@@ -70,6 +70,17 @@ export class MotorStartingDialog extends Dialog {
                 ]
             },
             {
+                // Both modes: from the start on each External Grid is a fixed voltage behind the
+                // short-circuit impedance of this case (Min / Max Short Circuit Power, R/X min / max).
+                id: 'grid_sc_case',
+                label: 'External Grid short-circuit power',
+                type: 'radio',
+                options: [
+                    { value: 'min', label: 'Minimum (deeper dip)', default: true },
+                    { value: 'max', label: 'Maximum' }
+                ]
+            },
+            {
                 id: 'motor_ids',
                 label: 'Motor(s) to Start',
                 type: 'select',
@@ -162,6 +173,8 @@ export class MotorStartingDialog extends Dialog {
             'Steady-state mode runs three load flows (before, locked-rotor during start, after) ' +
             'for DOL, soft-start, star-delta, autotransformer, or reactor starting. ' +
             'Dynamic mode uses ANDES Motor3 with a connect Toggle (DOL / approx. soft-start). ' +
+            'In both modes each External Grid dips behind its short-circuit impedance once the motor starts; ' +
+            'in steady-state mode a generator is behind its transient reactance xd\' during the start. ' +
             'Motors need <code>lrc_pu</code>, <code>rx</code>, and <code>vn_kv</code>. ' +
             'See the <a href="https://electrisim.com/documentation.html#motor-starting" target="_blank" rel="noopener noreferrer">documentation</a>.';
     }
