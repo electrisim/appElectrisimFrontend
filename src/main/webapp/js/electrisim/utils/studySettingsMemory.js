@@ -22,6 +22,8 @@ const STUDY_KEYS = {
     DataCenterSiteScreeningDialog: 'dataCenterSiteScreening',
     VoltageStabilityDialog: 'voltageStability',
     GridFormingStatcomDialog: 'gridFormingStatcom',
+    GridFormingEmtDialog: 'gridFormingEmt',
+    WeakGridConnectionDialog: 'weakGridConnection',
     ArcFlashDialog: 'arcFlash',
     MotorStartingDialog: 'motorStarting',
     TransientStabilityDialog: 'transientStability',

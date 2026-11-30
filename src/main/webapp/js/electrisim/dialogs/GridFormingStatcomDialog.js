@@ -10,27 +10,27 @@ const SETTINGS_ATTR = 'electrisim_study_settings';
  * agreed with the operator, so every number here is a starting assumption the user can change.
  */
 export const GRID_FORMING_REQUIREMENT_SETS = {
-    pse_grid_forming: {
-        label: 'PSE (Poland): synthetic inertia, oscillation damping, grid-forming STATCOM (newer connection conditions, 15.3 and 15.4)',
-        values: {
-            duty_inertia: true, inertia_h_s: '3', inertia_base: 'plant', rocof_hz_s: '2', f_min_hz: '47.5', f_max_hz: '51.5',
-            duty_phase_jump: true, phase_jump_deg: '10', phase_jump_tau_s: '0.2',
-            duty_damping: true, damping_percent: '5', damping_freq_hz: '0.5',
-            duty_frequency_support: false, droop_percent: '5', deadband_mhz: '20', support_range_percent: '5',
-            support_time_s: '15', activation_threshold_hz: '0', activation_delay_s: '0',
-            duty_frt: false
-        }
-    },
     pse_island: {
         // These conditions put FSM / LFSM and island operation on the turbines and the park controller.
         // They ask for no grid forming, so every duty is off and the result is "no supercapacitors".
-        label: 'PSE (Poland): island operation with FSM, LFSM-O, LFSM-U, no grid forming, so no supercapacitors (older connection conditions)',
+        label: 'PSE (Poland), 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U, no grid forming, so no supercapacitors',
         values: {
             duty_inertia: false, inertia_h_s: '3', inertia_base: 'plant', rocof_hz_s: '2', f_min_hz: '47.5', f_max_hz: '51.5',
             duty_phase_jump: false, phase_jump_deg: '10', phase_jump_tau_s: '0.2',
             duty_damping: false, damping_percent: '5', damping_freq_hz: '0.5',
             duty_frequency_support: false, droop_percent: '5', deadband_mhz: '20', support_range_percent: '5',
             support_time_s: '15', activation_threshold_hz: '0.5', activation_delay_s: '1',
+            duty_frt: false
+        }
+    },
+    pse_grid_forming: {
+        label: 'PSE (Poland), 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
+        values: {
+            duty_inertia: true, inertia_h_s: '3', inertia_base: 'plant', rocof_hz_s: '2', f_min_hz: '47.5', f_max_hz: '51.5',
+            duty_phase_jump: true, phase_jump_deg: '10', phase_jump_tau_s: '0.2',
+            duty_damping: true, damping_percent: '5', damping_freq_hz: '0.5',
+            duty_frequency_support: false, droop_percent: '5', deadband_mhz: '20', support_range_percent: '5',
+            support_time_s: '15', activation_threshold_hz: '0', activation_delay_s: '0',
             duty_frt: false
         }
     },
@@ -153,7 +153,7 @@ export class GridFormingStatcomDialog extends Dialog {
             },
             {
                 id: 'plant_mw', label: 'Plant or facility rated power [MW]', type: 'number', value: '', min: '0', step: '1',
-                description: 'Leave empty to use the facility chosen above (the Static Generators in service, or the load).'
+                description: 'Leave empty to use the facility chosen above (the Static Generators in service, or the load). With several STATCOMs in service, the chosen STATCOM is then sized for its part of it, split by rating.'
             },
             {
                 id: 'q_reserve_mode', label: 'Reactive power kept free for voltage control during the event', type: 'select',
@@ -173,10 +173,10 @@ export class GridFormingStatcomDialog extends Dialog {
                 options: [{ value: '50', label: '50 Hz', default: true }, { value: '60', label: '60 Hz' }]
             },
 
-            { type: 'section', label: 'Grid Code requirement', subtitle: 'Choosing a set switches the duties below on or off. Only duties that need active power call for supercapacitors; the older PSE conditions have none. The numbers are left to be agreed with the operator, so check each one.' },
+            { type: 'section', label: 'Grid Code requirement', subtitle: 'Choosing a set switches the duties below on or off. Only duties that need active power call for supercapacitors; the 1st set of PSE requirements has none. The numbers are left to be agreed with the operator, so check each one.' },
             {
                 id: 'requirement_set', label: 'Requirement set', type: 'select',
-                options: Object.entries(GRID_FORMING_REQUIREMENT_SETS).map(([value, set], i) => ({ value, label: set.label, default: i === 0 }))
+                options: Object.entries(GRID_FORMING_REQUIREMENT_SETS).map(([value, set]) => ({ value, label: set.label, default: value === 'pse_grid_forming' }))
             },
 
             { type: 'section', label: 'Frequency event', subtitle: 'The disturbance the STATCOM has to ride through, falling (discharge) and rising (charge).' },

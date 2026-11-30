@@ -48,6 +48,30 @@
       },
       "image": "renewables/offshore wind 1GW 100km rev7.webp"
     },
+    "renewables/offshore wind 900MW 100km.drawio": {
+      "bytes": 79708,
+      "pages": 1,
+      "stats": {
+        "buses": 140,
+        "lines": 70,
+        "transformers": 66,
+        "generators": 60,
+        "extGrids": 1,
+        "loads": 2,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          400,
+          275,
+          66,
+          15,
+          0.69,
+          0.4
+        ]
+      },
+      "image": "renewables/offshore wind 900MW 100km.webp"
+    },
     "renewables/PV 100MW.drawio": {
       "bytes": 10469,
       "pages": 2,

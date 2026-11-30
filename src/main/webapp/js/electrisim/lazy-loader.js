@@ -91,6 +91,8 @@
             'dataCenterSiteScreening',
             'voltageStability',
             'gridFormingStatcom',
+            'gridFormingEmt',
+            'weakGridConnection',
             'timeSeriesSimulation'
         ],
         

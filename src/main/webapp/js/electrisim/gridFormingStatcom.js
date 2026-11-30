@@ -38,7 +38,7 @@ function savedLoadFlowSettings(graph) {
     return {};
 }
 
-async function runGridFormingStatcomStudy(graph, values) {
+async function runGridFormingStatcomStudy(graph, values, editorUi) {
     const simProgress = startSimulationProgress({
         title: 'Grid-forming STATCOM sizing progress',
         statusText: 'Solving the model, then sizing the supercapacitor bank…',
@@ -101,7 +101,19 @@ async function runGridFormingStatcomStudy(graph, values) {
         }
 
         if (typeof window !== 'undefined') window.__electrisimLastGridFormingStatcomResultJson = dataJson;
-        new GridFormingStatcomResultsDialog(dataJson).show();
+        new GridFormingStatcomResultsDialog(dataJson, {
+            // the sized STATCOM and bank, tested in the time domain
+            onEmtTest: async () => {
+                const mod = await import('./gridFormingEmt.js?v=1');
+                const sized = dataJson.requirement_set;
+                const preset = {
+                    // the EMT test knows the two PSE sets; any other set runs on the remembered sizing settings
+                    requirement_set: sized === 'pse_grid_forming' || sized === 'pse_island' ? sized : 'custom',
+                    statcom_id: values?.statcom_id
+                };
+                (mod.gridFormingStatcomEmt || mod.default)(editorUi, graph, null, preset);
+            }
+        }).show();
         simProgress.overlay.append('Done.', { time: true });
         await settleSimulationProgress(simProgress.overlay, null, simProgress.abortController);
     } catch (err) {
@@ -114,7 +126,7 @@ async function runGridFormingStatcomStudy(graph, values) {
 function gridFormingStatcomSizing(a, b, c) {
     const graph = b;
     if (!graph.isEnabled() || graph.isCellLocked(graph.getDefaultParent())) return;
-    new GridFormingStatcomDialog(a).show((values) => runGridFormingStatcomStudy(graph, values));
+    new GridFormingStatcomDialog(a).show((values) => runGridFormingStatcomStudy(graph, values, a));
 }
 
 globalThis.gridFormingStatcomSizing = gridFormingStatcomSizing;
