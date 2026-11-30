@@ -107,7 +107,7 @@ async function runGridFormingStatcomStudy(graph, values, editorUi) {
                 const mod = await import('./gridFormingEmt.js?v=1');
                 const sized = dataJson.requirement_set;
                 const preset = {
-                    // the EMT test knows the two PSE sets; any other set runs on the remembered sizing settings
+                    // the EMT test knows the two TSO sets; any other set runs on the remembered sizing settings
                     requirement_set: sized === 'pse_grid_forming' || sized === 'pse_island' ? sized : 'custom',
                     statcom_id: values?.statcom_id
                 };

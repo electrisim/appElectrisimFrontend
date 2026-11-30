@@ -13,7 +13,7 @@ export const GRID_FORMING_REQUIREMENT_SETS = {
     pse_island: {
         // These conditions put FSM / LFSM and island operation on the turbines and the park controller.
         // They ask for no grid forming, so every duty is off and the result is "no supercapacitors".
-        label: 'PSE, 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U, no grid forming, so no supercapacitors',
+        label: 'TSO, 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U, no grid forming, so no supercapacitors',
         values: {
             duty_inertia: false, inertia_h_s: '3', inertia_base: 'plant', rocof_hz_s: '2', f_min_hz: '47.5', f_max_hz: '51.5',
             duty_phase_jump: false, phase_jump_deg: '10', phase_jump_tau_s: '0.2',
@@ -24,7 +24,7 @@ export const GRID_FORMING_REQUIREMENT_SETS = {
         }
     },
     pse_grid_forming: {
-        label: 'PSE, 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
+        label: 'TSO, 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
         values: {
             duty_inertia: true, inertia_h_s: '3', inertia_base: 'plant', rocof_hz_s: '2', f_min_hz: '47.5', f_max_hz: '51.5',
             duty_phase_jump: true, phase_jump_deg: '10', phase_jump_tau_s: '0.2',
@@ -173,7 +173,7 @@ export class GridFormingStatcomDialog extends Dialog {
                 options: [{ value: '50', label: '50 Hz', default: true }, { value: '60', label: '60 Hz' }]
             },
 
-            { type: 'section', label: 'Grid Code requirement', subtitle: 'Choosing a set switches the duties below on or off. Only duties that need active power call for supercapacitors; the 1st set of PSE requirements has none. The numbers are left to be agreed with the operator, so check each one.' },
+            { type: 'section', label: 'Grid Code requirement', subtitle: 'Choosing a set switches the duties below on or off. Only duties that need active power call for supercapacitors; the 1st set of TSO requirements has none. The numbers are left to be agreed with the operator, so check each one.' },
             {
                 id: 'requirement_set', label: 'Requirement set', type: 'select',
                 options: Object.entries(GRID_FORMING_REQUIREMENT_SETS).map(([value, set]) => ({ value, label: set.label, default: value === 'pse_grid_forming' }))

@@ -31,8 +31,8 @@ function listStatcoms(graph) {
 }
 
 export const EMT_REQUIREMENT_SETS = {
-    pse_island: 'PSE, 1st set of requirements: island operation with FSM / LFSM, plain STATCOM, no supercapacitors',
-    pse_grid_forming: 'PSE, 2nd set of requirements: grid-forming STATCOM with supercapacitors',
+    pse_island: 'TSO, 1st set of requirements: island operation with FSM / LFSM, plain STATCOM, no supercapacitors',
+    pse_grid_forming: 'TSO, 2nd set of requirements: grid-forming STATCOM with supercapacitors',
     custom: 'Custom: the sizing settings remembered in this diagram'
 };
 
