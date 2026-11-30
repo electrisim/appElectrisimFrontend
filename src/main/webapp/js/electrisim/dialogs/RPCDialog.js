@@ -65,7 +65,7 @@ const GRID_CODE_TEMPLATES = {
     },
     'polish_iriesp_type_d': {
         name: 'Polish Grid Code IRiESP \u2013 Type D (\u2265110 kV)',
-        description: 'PSE (Polskie Sieci Elektroenergetyczne) requirements for Type D generating modules at 110 kV and above. cos\u03C6 = 0.9 overexcited, cos\u03C6 = 0.95 underexcited at rated power.',
+        description: 'Polish TSO requirements for Type D generating modules at 110 kV and above. cos\u03C6 = 0.9 overexcited, cos\u03C6 = 0.95 underexcited at rated power.',
         rows: [
             { p_pu: 0.0,  q_min_pu: 0.0,     q_max_pu: 0.0 },
             { p_pu: 0.1,  q_min_pu: -0.033,   q_max_pu: 0.048 },
@@ -77,7 +77,7 @@ const GRID_CODE_TEMPLATES = {
     },
     'polish_iriesp_ppm': {
         name: 'Polish Grid Code IRiESP \u2013 PPM / Wind Farms',
-        description: 'PSE requirements for Power Park Modules (wind/solar) at the PCC. cos\u03C6 = 0.925 overexcited, cos\u03C6 = 0.95 underexcited at P \u2265 0.2\u00B7Pmax.',
+        description: 'Polish TSO requirements for Power Park Modules (wind/solar) at the PCC. cos\u03C6 = 0.925 overexcited, cos\u03C6 = 0.95 underexcited at P \u2265 0.2\u00B7Pmax.',
         rows: [
             { p_pu: 0.0,  q_min_pu: 0.0,     q_max_pu: 0.0 },
             { p_pu: 0.1,  q_min_pu: -0.033,   q_max_pu: 0.041 },

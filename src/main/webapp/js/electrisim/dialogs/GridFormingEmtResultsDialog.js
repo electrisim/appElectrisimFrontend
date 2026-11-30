@@ -14,8 +14,8 @@ const STATUS = {
     info: { text: 'Note', colour: '#6c757d' }
 };
 const SET_NAMES = {
-    pse_island: 'PSE, 1st set of requirements: island operation, no grid forming',
-    pse_grid_forming: 'PSE, 2nd set of requirements: grid-forming STATCOM',
+    pse_island: 'TSO, 1st set of requirements: island operation, no grid forming',
+    pse_grid_forming: 'TSO, 2nd set of requirements: grid-forming STATCOM',
     custom: 'Custom'
 };
 
