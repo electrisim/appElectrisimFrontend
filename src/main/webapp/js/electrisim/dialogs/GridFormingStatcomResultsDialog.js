@@ -15,8 +15,8 @@ const STATUS = {
     info: { text: 'Note', colour: '#6c757d' }
 };
 const SET_NAMES = {
-    pse_island: 'PSE (Poland), 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U (no grid forming)',
-    pse_grid_forming: 'PSE (Poland), 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
+    pse_island: 'PSE, 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U (no grid forming)',
+    pse_grid_forming: 'PSE, 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
     data_centre_frt: 'Data centre / demand facility: reactive current in voltage dips (FRT)',
     custom: 'Custom'
 };
