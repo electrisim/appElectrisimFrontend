@@ -1,290 +1,151 @@
 # Electrisim Frontend
 
-## About
+The browser editor of **[Electrisim](https://app.electrisim.com/)**, a web application for drawing power system single-line diagrams and running engineering studies on them: load flow, short circuit, protection, stability, grid connection and sizing studies.
 
-This repository contains the frontend code for **[Electrisim](https://app.electrisim.com/)** - an open-source web-based application for comprehensive power system modeling, simulation, and analysis. Electrisim provides powerful tools for electrical engineers and power system professionals to perform:
+The editor is built on draw.io (mxGraph). Electrisim adds the electrical symbol library, the element and study dialogs, and the result views. The studies run on the [backend](https://github.com/electrisim/appElectrisimBackend) (pandapower, OpenDSS, ANDES, OpenDER).
 
-🌐 **Online Application**: [app.electrisim.com](https://app.electrisim.com/)  
-📁 **Backend Repository**: [Backend Code](https://github.com/electrisim/appElectrisimBackend)
+- 🌐 **Application**: [app.electrisim.com](https://app.electrisim.com/)
+- 📖 **Documentation**: [electrisim.com/documentation.html](https://electrisim.com/documentation.html)
+- 📁 **Backend repository**: [electrisim/appElectrisimBackend](https://github.com/electrisim/appElectrisimBackend)
+- 🏷️ **Current release**: 1.24.0
 
-- **Power Flow Analysis** 
-- **Optimal Power Flow (OPF)** 
-- **Short-Circuit Analysis** 
-- **Contingency Analysis** 
-- **Discrete controllers in load flow** 
-- **Time Series Simulation** 
-
-🌐 **Live Application**: [app.electrisim.com](https://app.electrisim.com/)
-
-> **Note**: Optimized for desktop web browsers on a laptop or computer. Phone and tablet visitors see a notice that recommends a desktop browser and lets them send the link to their computer (`js/electrisim/mobileNotice.js`; add `?mobileNotice=1` to the URL to see it on a desktop).
+> Electrisim is made for desktop browsers. Phone and tablet visitors see a notice that it works best on a computer.
 
 ## Features
 
-- **Intuitive Graphical Interface** - Drag-and-drop power system modeling
-- **Industry-Standard Components** - Generators, transformers, transmission lines, loads, and more
-- **Advanced Analysis Tools** - Comprehensive simulation capabilities
-- **Real-time Collaboration** - Cloud-based with multi-user support
-- **Export/Import** - Multiple file formats supported
-- **Open Source** - Transparent and extensible codebase
+### Studies (Simulate menu)
 
-## Technology Stack
+| Group | Studies |
+|---|---|
+| **Power Flow** | Load Flow (pandapower or OpenDSS) · Contingency Analysis · Time Series Simulation · Optimal Power Flow |
+| **Short Circuit & Protection** | Short Circuit (IEC 60909 with breaking current, DC component and IEC 62271-100 breaker check; ANSI/IEEE C37; OpenDSS) · Protection Coordination · Arc Flash (IEEE 1584) |
+| **Stability & Dynamics** | Voltage Stability Margin (P-V curves) · Motor Starting · Transient Stability (ANDES) · Eigenvalue Analysis (ANDES) · Grid-Forming STATCOM EMT Test |
+| **Grid Connection & Power Quality** | Grid Code Compliance (P-Q) · Grid Code Compliance (V-Q) · Weak Grid Connection (CIGRE TB 671) · Harmonic Analysis |
+| **Planning & Sizing** | BESS Studies (Preliminary Design, Sizing for Busbar Requirements, Dispatch Reversal with OpenDER) · Grid-Forming STATCOM Sizing · Data Center Site Screening (Beta) · Economic Analysis |
 
-- **Frontend Framework**: Custom JavaScript with mxGraph library 
-- **Graphics Engine**: mxGraph for diagramming capabilities
-- **Build System**: Node.js with custom deployment scripts
-- **Authentication**: OAuth integration
-- **Cloud Storage**: Integration with Google Drive, OneDrive, Dropbox
-- **Mathematical Engine**: Integration with pandapower for calculations
+Each study dialog remembers its last settings. Short circuit, protection coordination and motor starting can run at 50 or 60 Hz.
 
-## Prerequisites
+### Diagram elements
 
-Before deploying Electrisim, ensure you have the following installed:
+Bus, External Grid, Generator, Static Generator, PV System, Wind Turbine, Storage, Load, Motor, two- and three-winding Transformer (with type libraries), Line (with a line/cable library), Impedance, Ward and Extended Ward, Shunt Reactor, Capacitor, Switch, Measurement, SVC, TCSC, SSC/STATCOM, VSC and back-to-back VSC, DC bus, DC line, DC load and DC source, plus asymmetric loads and generators and OpenDSS single-phase elements. Controllers: park controller, plant supervisory controller, storage controller, wind turbine controllers, and OpenDSS RegControl/CapControl.
 
-- **Node.js** (version 14.0 or higher)
-- **npm** (Node Package Manager)
-- **Git** (for version control)
-- **Web Server** (Apache, Nginx, or similar for production deployment)
+### Results
 
-## Step-by-Step Deployment Guide
+- Result boxes next to each element, and colouring of the diagram by loading and voltage
+- Power flow direction arrows and load-flow animation
+- Network health dashboard and scenario comparison
+- Time series playback, fault current waveforms and line current characteristics
+- Multi-page PDF engineering report
+- Export of the network as a pandapower Python script, of pandapower/OpenDSS results, and of OpenDSS commands
 
-### 1. Clone the Repository
+### Templates and import
 
-```bash
-git clone <repository-url>
-cd appElectrisim
+- **File > New** opens a gallery of 63 templates with previews and network facts: IEEE/MATPOWER test cases (case4gs to case3120sp, IEEE 118, Illinois 200, GB network), CIGRE networks, distribution and low-voltage networks, industrial plants, renewables (onshore wind, offshore wind up to 1 GW, PV, hybrid PV + BESS, small hydro, islanded microgrid), and tutorials.
+- Import of pandapower `.py` scripts and OpenDSS `.dss` files.
+- Map editor to draw a network on a map and turn it into a diagram.
+
+### Accounts
+
+Sign-up and login, with Stripe subscriptions (Personal, Company and Academic). Running studies needs an active subscription.
+
+## Technology
+
+| | |
+|---|---|
+| Editor | draw.io / mxGraph, plain JavaScript (ES modules for the Electrisim code) |
+| Tables | AG Grid Community |
+| Payments | Stripe |
+| Hosting | Cloudflare Pages (`_headers`, `_redirects`, `_routes.json`) |
+| Tooling | Node.js, Terser for minification |
+
+## Project structure
+
+```
+appElectrisim/
+├── src/main/webapp/
+│   ├── index.html                      # Editor entry point
+│   ├── js/app.min.js                   # draw.io app bundle with the Electrisim menus and actions
+│   ├── js/electrisim/
+│   │   ├── config/environment.js       # Backend and API URLs for development and production
+│   │   ├── dialogs/                    # Study dialogs and results dialogs
+│   │   ├── results/                    # Result boxes, colouring, dashboard, report, compare, playback
+│   │   ├── utils/                      # Shared helpers
+│   │   ├── loginsubscription/          # Auth and Stripe subscription
+│   │   ├── map/                        # Map editor
+│   │   ├── *Dialog.js                  # Element dialogs
+│   │   └── <study>.js                  # One module per study (loadFlow.js, shortCircuit.js, ...)
+│   ├── templates/                      # Template diagrams and gallery previews
+│   ├── _routes.json, _routes.dev.json  # Cloudflare Pages routes for production / development
+│   └── _headers, _redirects            # Cloudflare Pages headers and SPA fallback
+├── scripts/                            # Deploy, minify, template previews and tests
+├── package.json
+└── VERSION                             # draw.io base version
 ```
 
-### 2. Install Dependencies
+## Running locally
+
+Requires Node.js (current LTS) for the scripts, and any static file server.
 
 ```bash
+git clone https://github.com/electrisim/appElectrisimFrontend.git
+cd appElectrisimFrontend
 npm install
+npm run deploy:dev        # copies _routes.dev.json to _routes.json
+
+# serve the web app, for example:
+npx serve src/main/webapp -p 5501
+# or
+cd src/main/webapp && python -m http.server 5501
 ```
 
-This will install the required Node.js dependencies including:
-- `terser` for JavaScript minification
+Open `http://localhost:5501`. To run studies, start the [backend](https://github.com/electrisim/appElectrisimBackend) with `python app.py`.
 
-### 3. Environment Configuration
+### Choosing the backend
 
-#### For Development Environment:
+[environment.js](src/main/webapp/js/electrisim/config/environment.js) picks the environment by host name: `app.electrisim.com` is production, anything else is development.
+
+| Environment | Simulation backend | Account / subscription API |
+|---|---|---|
+| Production | `https://sim.electrisim.com` | `https://api.electrisim.com/api` |
+| Development on `localhost` / `127.0.0.1` | `http://127.0.0.1:5000` | `http://localhost:5502/api` |
+| Development on another HTTPS host | the VS Code dev tunnel | `http://localhost:5502/api` |
+
+Add `?backend=local` or `?backend=tunnel` to the URL to override the simulation backend. The choice is kept in `localStorage`.
+
+## Tests
+
 ```bash
-npm run deploy:dev
+npm test
 ```
 
-#### For Production Environment:
+Runs the Node tests in [scripts/](scripts): result box placement, dashboard, report and compare smoke tests, HTML escaping, dialog form values, three-winding transformer sides, harmonic limits, fault waveforms, the template gallery and the mobile notice.
+
+## Deployment
+
+Production is served by Cloudflare Pages from this repository and deploys on push.
+
 ```bash
 npm run deploy:prod
 ```
 
-The deployment script will automatically:
-- Copy the appropriate route configuration (`_routes.dev.json` for dev, `_routes.json` for prod)
-- Set up environment-specific settings
+This minifies the Electrisim scripts listed in [scripts/minify-js.js](scripts/minify-js.js) **in place** and copies the production routes file. Commit readable sources first; restore them with `git checkout -- <file>` if you need to keep editing.
 
-### 4. Web Server Setup
-
-#### Option A: Simple Local Development Server
-
-For quick testing, you can use any static file server:
-
-```bash
-# Using Python (if installed)
-cd src/main/webapp
-python -m http.server 8080
-
-# Using Node.js serve package
-npx serve src/main/webapp -p 8080
-```
-
-#### Option B: Apache Web Server
-
-1. Copy the contents of `src/main/webapp/` to your Apache document root (e.g., `/var/www/html/` or `C:\xampp\htdocs\`)
-
-2. Configure Apache virtual host:
-```apache
-<VirtualHost *:80>
-    ServerName your-domain.com
-    DocumentRoot /path/to/webapp
-    
-    # Enable compression
-    LoadModule deflate_module modules/mod_deflate.so
-    <Location />
-        SetOutputFilter DEFLATE
-    </Location>
-    
-    # Set cache headers
-    <FilesMatch "\.(js|css|png|jpg|gif|ico)$">
-        ExpiresActive On
-        ExpiresDefault "access plus 1 month"
-    </FilesMatch>
-</VirtualHost>
-```
-
-#### Option C: Nginx Web Server
-
-1. Copy webapp files to Nginx document root
-
-2. Configure Nginx:
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-    root /path/to/webapp;
-    index index.html;
-    
-    # Enable gzip compression
-    gzip on;
-    gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
-    
-    # Cache static assets
-    location ~* \.(js|css|png|jpg|gif|ico)$ {
-        expires 1M;
-        add_header Cache-Control "public, immutable";
-    }
-    
-    # Handle SPA routing
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
-```
-
-### 5. SSL/HTTPS Configuration (Production)
-
-For production deployments, configure SSL:
-
-#### Using Certbot (Let's Encrypt):
-```bash
-sudo certbot --nginx -d your-domain.com
-```
-
-#### Or configure SSL manually in your web server configuration.
-
-### 6. Backend Integration
-
-Electrisim requires a backend service for:
-- User authentication
-- File storage/management  
-- Simulation calculations
-- Real-time collaboration
-
-Ensure your backend is deployed and update the API endpoints in:
-- `src/main/webapp/js/electrisim/config/environment.js`
-- Route configuration files (`_routes.json`, `_routes.dev.json`)
-
-### 7. Testing the Deployment
-
-1. Navigate to your deployed URL
-2. Verify the application loads correctly
-3. Test core functionality:
-   - Creating new diagrams
-   - Adding power system components
-   - Running basic simulations
-   - Saving/loading files
-
-### 8. Monitoring and Maintenance
-
-#### Enable Application Monitoring:
-- Session recording is not used (Smartlook was removed in Nov 2026)
-- Set up error tracking and logging
-- Monitor performance metrics
-
-#### Regular Updates:
-```bash
-git pull origin main
-npm install  # Install any new dependencies
-npm run deploy:prod  # Rebuild for production
-# Copy updated files to web server
-```
-
-## Development Setup
-
-### For Contributors and Developers:
-
-1. **Fork and Clone**:
-```bash
-git clone <your-fork-url>
-cd appElectrisim
-```
-
-2. **Install Development Dependencies**:
-```bash
-npm install
-```
-
-3. **Run Development Server**:
-```bash
-npm run deploy:dev
-cd src/main/webapp
-python -m http.server 8000
-```
-
-4. **Development Workflow**:
-   - Main application code is in `src/main/webapp/js/electrisim/`
-   - Modify components and test locally
-   - Use browser developer tools for debugging
-   - Submit pull requests for contributions
-
-## Configuration Files
-
-- `package.json` - Node.js dependencies and scripts
-- `_routes.dev.json` - Development environment routes
-- `_routes.json` - Production environment routes  
-- `src/main/webapp/js/electrisim/config/environment.js` - Environment configuration
-
-## Troubleshooting
-
-### Common Issues:
-
-1. **Application won't load**:
-   - Check browser console for JavaScript errors
-   - Verify all static files are accessible
-   - Ensure web server configuration is correct
-
-2. **Authentication problems**:
-   - Verify backend API endpoints
-   - Check OAuth configuration
-   - Ensure HTTPS is configured for production
-
-3. **Performance issues**:
-   - Enable gzip compression
-   - Configure proper caching headers
-   - Consider using a CDN for static assets
-
-4. **Mobile compatibility**:
-   - Current version is optimized for desktop browsers
-   - Mobile support is under active development
+After adding or changing a template in `templates/index.xml`, regenerate the gallery previews with `node scripts/template-previews.js` (instructions are at the top of the script).
 
 ## Contributing
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
+Bug reports and feature requests go to [GitHub Issues](https://github.com/electrisim/appElectrisimFrontend/issues). For code:
 
-### Development Areas:
-- UI/UX improvements
-- Mobile responsiveness
-- New analysis features
-- Performance optimizations
-- Testing and documentation
+1. Create a branch.
+2. Study code lives in `src/main/webapp/js/electrisim/`; menu entries and actions are in `js/app.min.js`.
+3. Run `npm test`, check the change in the browser against a local backend, and open a pull request.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-- **Documentation**: [GitHub Wiki](../../wiki)
-- **Issues**: [GitHub Issues](../../issues)
-- **Discussions**: [GitHub Discussions](../../discussions)
-- **Stack Overflow**: Use the `electrisim` tag
-
-## Roadmap
-
-🚧 **Active Development Areas**:
-- Extended simulation capabilities by introducing other open-source projects (currently focused on pandapower and OpenDSS)
-- Advanced visualization features
-- Improving performance optimization
-- Integrating AI
+Apache License 2.0, see [LICENSE](LICENSE). The editor is based on [draw.io](https://github.com/jgraph/drawio) by JGraph Ltd, also under the Apache License 2.0.
 
 ---
 
-**Electrisim** - Empowering electrical engineers with modern, accessible power system analysis tools.
-
-For backend repository and API documentation, visit: [Backend Repository](../appElectrisimBackend/)
+For the study engines and the API, see the [backend repository](https://github.com/electrisim/appElectrisimBackend).
