@@ -15,8 +15,8 @@ const STATUS = {
     info: { text: 'Note', colour: '#6c757d' }
 };
 const SET_NAMES = {
-    pse_grid_forming: 'PSE (Poland): synthetic inertia, oscillation damping, grid-forming STATCOM',
-    pse_island: 'PSE (Poland): island operation with FSM, LFSM-O, LFSM-U (no grid forming)',
+    pse_island: 'PSE (Poland), 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U (no grid forming)',
+    pse_grid_forming: 'PSE (Poland), 2nd set of requirements: synthetic inertia, oscillation damping, grid-forming STATCOM',
     data_centre_frt: 'Data centre / demand facility: reactive current in voltage dips (FRT)',
     custom: 'Custom'
 };
@@ -35,6 +35,38 @@ function niceStep(span, target) {
 
 function hasSignal(arr) {
     return Array.isArray(arr) && arr.some((v) => Math.abs(v) > 1e-6);
+}
+
+const EVENT_NAMES = { under: 'Frequency falls (discharge)', over: 'Frequency rises (charge)' };
+
+/** Title and legend above a saved chart, so the image explains itself. */
+function drawSavedHeader(ctx, W, H, results, eventKey, u) {
+    const ev = results?.events?.[eventKey] || {};
+    const s = results?.statcom || {};
+    const font = (px, weight = 400) => `${weight} ${Math.round(px * u)}px -apple-system, "Segoe UI", Arial, sans-serif`;
+    const left = 74 * u;
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#12263a';
+    ctx.font = font(15, 600);
+    const where = [s.name, s.rating_mva != null ? `${num(s.rating_mva, 0)} MVA` : null,
+        s.vn_kv != null ? `at ${num(s.vn_kv, 0)} kV` : null].filter(Boolean).join(' ');
+    ctx.fillText(`${EVENT_NAMES[eventKey] || eventKey}${where ? ` — ${where}` : ''}`, left, H * 0.36);
+    let x = left;
+    const y = H * 0.78;
+    ctx.font = font(12);
+    SERIES.filter((it) => it.key === 'p_total' || hasSignal(ev[it.key])).forEach((it) => {
+        ctx.fillStyle = it.colour;
+        ctx.fillRect(x, y - 2 * u, 18 * u, 4 * u);
+        x += 24 * u;
+        ctx.fillStyle = '#495057';
+        ctx.fillText(it.label, x, y);
+        x += ctx.measureText(it.label).width + 18 * u;
+    });
+    ctx.restore();
 }
 
 /** Three stacked panels on one time axis: frequency, active power, bank voltage. */
@@ -161,8 +193,9 @@ export function drawGridFormingEventChart(ctx, W, H, results, eventKey, u = 1) {
 }
 
 export class GridFormingStatcomResultsDialog {
-    constructor(results) {
+    constructor(results, options = {}) {
         this.results = results || {};
+        this.options = options || {};
         this._event = 'under';
     }
 
@@ -257,6 +290,15 @@ export class GridFormingStatcomResultsDialog {
 
         const footer = document.createElement('div');
         footer.style.cssText = 'padding:12px 24px;border-top:1px solid #e9ecef;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;background:#fafbfc;';
+        if (typeof this.options.onEmtTest === 'function') {
+            const emtBtn = this._button('Test in the time domain (EMT)', '#0b7285');
+            emtBtn.title = 'Run the Grid-Forming STATCOM EMT Test with these sizing settings';
+            emtBtn.onclick = () => {
+                closeAll();
+                Promise.resolve(this.options.onEmtTest()).catch((e) => alert('Could not start the EMT test: ' + (e.message || e)));
+            };
+            footer.appendChild(emtBtn);
+        }
         const closeBtn = this._button('Close', '#007bff');
         closeBtn.onclick = closeAll;
         footer.appendChild(closeBtn);
@@ -301,7 +343,14 @@ export class GridFormingStatcomResultsDialog {
         const c = document.createElement('canvas');
         c.width = 1920;
         c.height = 1080;
-        drawGridFormingEventChart(c.getContext('2d'), c.width, c.height, this.results, this._event, 1.6);
+        const ctx = c.getContext('2d');
+        const u = 1.6;
+        const head = Math.round(50 * u);
+        drawSavedHeader(ctx, c.width, head, this.results, this._event, u);
+        ctx.save();
+        ctx.translate(0, head);
+        drawGridFormingEventChart(ctx, c.width, c.height - head, this.results, this._event, u);
+        ctx.restore();
         const a = document.createElement('a');
         a.href = c.toDataURL('image/png');
         a.download = `${this._fileStem()}_${this._event}_frequency.png`;
@@ -466,7 +515,7 @@ export class GridFormingStatcomResultsDialog {
     _buildChecklist() {
         const r = this.results;
         return this._table(`Grid Code requirement: ${SET_NAMES[r.requirement_set] || r.requirement_set}`,
-            ['Item', 'Requirement', 'This design', 'Status'],
+            ['Topic', 'Requirement', 'This design', 'Status'],
             (r.checklist || []).map((c) => [c.item, c.requirement, c.result, STATUS[c.status] || STATUS.info]), 3);
     }
 
@@ -517,15 +566,22 @@ export class GridFormingStatcomResultsDialog {
             ['Reactive power kept free in the converter check', `${num(s.q_reserved_mvar, 1)} Mvar`],
             p.kind === 'load'
                 ? ['Facility (load)', `${p.name || '—'}: ${num(p.p_mw, 0)} MW, ${num(p.base_mva ?? p.s_mva, 0)} MVA`]
-                : ['Plant', `${num(p.p_mw, 0)} MW` + (p.units ? `, ${p.units} generating units, ${num(p.s_mva, 0)} MVA` : '')],
+                : ['Plant', `${num(p.share ? p.share.p_total_mw : p.p_mw, 0)} MW` + (p.units ? `, ${p.units} generating units, ${num(p.s_mva, 0)} MVA` : '')],
+            ...(p.share ? [[`Part sized for this STATCOM (${p.share.statcoms} STATCOMs in service, split ${p.share.basis === 'rating' ? 'by rating' : 'equally'})`,
+                `${num(p.p_mw, 0)} MW = ${num(p.share.percent, 0)} % of the ${p.kind === 'load' ? 'facility' : 'plant'}`]] : []),
             ['Grid short-circuit power at the STATCOM bus', strength(g.statcom_bus)],
             ['Short-circuit ratio of the STATCOM', scr(g.statcom_bus)]
         ];
         if (g.connection_point) {
-            rows.push([`Grid short-circuit power at the connection point (${g.connection_point.bus})`, strength(g.connection_point)]);
+            rows.push([`Grid short-circuit power at the connection point (${String(g.connection_point.bus ?? '—').trim()})`, strength(g.connection_point)]);
             rows.push([`Short-circuit ratio of the ${p.kind === 'load' ? 'facility' : 'plant'} at the connection point`, scr(g.connection_point)]);
         }
-        if (s.phase_jump_mw != null && r.storage_needed !== false) rows.push(['Power drawn by the phase jump', `${num(s.phase_jump_mw)} MW`]);
+        if (s.phase_jump_mw != null && r.storage_needed !== false) {
+            // above 1 p.u. the internal voltage comes from the reactive power the STATCOM carries in the load flow
+            const e = Number(s.phase_jump_e_pu);
+            rows.push(['Power drawn by the phase jump', `${num(s.phase_jump_mw)} MW`
+                + (e > 1 ? ` (internal voltage ${e.toFixed(2)} p.u. at ${num(s.q_operating_mvar, 0)} Mvar)` : '')]);
+        }
         return this._table('Read from the model', ['Quantity', 'Value'], rows);
     }
 
@@ -558,7 +614,7 @@ export class GridFormingStatcomResultsDialog {
         rows.push('duty,basis,peak_mw,energy_to_deliver_mj,energy_to_absorb_mj');
         (r.duties || []).forEach((d) => rows.push([d.label, d.basis, d.peak_mw, d.energy_discharge_mj, d.energy_charge_mj].map(csv).join(',')));
         rows.push('');
-        rows.push('item,requirement,this_design,status');
+        rows.push('topic,requirement,this_design,status');
         (r.checklist || []).forEach((c) => rows.push([c.item, c.requirement, c.result, c.status].map(csv).join(',')));
         ['under', 'over'].forEach((key) => {
             const ev = r.events?.[key];
