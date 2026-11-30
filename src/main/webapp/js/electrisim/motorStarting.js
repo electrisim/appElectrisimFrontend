@@ -286,6 +286,7 @@ window.motorStartingPandaPower = function (a, b, c) {
                 t_start: values.t_start || '0.1',
                 t_end: values.t_end || '5',
                 frequency: values.frequency || '50',
+                grid_sc_case: values.grid_sc_case || 'min',
                 sn_mva: values.sn_mva || '100',
                 user_email: getUserEmail()
             };

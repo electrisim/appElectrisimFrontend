@@ -60,6 +60,27 @@ export class MotorStartingDialog extends Dialog {
                 ]
             },
             {
+                // Both modes: the cable charging of the load flows and the Motor3 synchronous speed.
+                id: 'frequency',
+                label: 'System frequency',
+                type: 'radio',
+                options: [
+                    { value: '50', label: '50 Hz', default: true },
+                    { value: '60', label: '60 Hz' }
+                ]
+            },
+            {
+                // Both modes: from the start on each External Grid is a fixed voltage behind the
+                // short-circuit impedance of this case (Min / Max Short Circuit Power, R/X min / max).
+                id: 'grid_sc_case',
+                label: 'External Grid short-circuit power',
+                type: 'radio',
+                options: [
+                    { value: 'min', label: 'Minimum (deeper dip)', default: true },
+                    { value: 'max', label: 'Maximum' }
+                ]
+            },
+            {
                 id: 'motor_ids',
                 label: 'Motor(s) to Start',
                 type: 'select',
@@ -137,14 +158,6 @@ export class MotorStartingDialog extends Dialog {
                 step: '0.1'
             },
             {
-                id: 'frequency',
-                label: 'Dynamic: System Frequency (Hz)',
-                type: 'number',
-                value: '50',
-                min: '50',
-                step: '10'
-            },
-            {
                 id: 'sn_mva',
                 label: 'Dynamic: System Base (MVA)',
                 type: 'number',
@@ -160,6 +173,8 @@ export class MotorStartingDialog extends Dialog {
             'Steady-state mode runs three load flows (before, locked-rotor during start, after) ' +
             'for DOL, soft-start, star-delta, autotransformer, or reactor starting. ' +
             'Dynamic mode uses ANDES Motor3 with a connect Toggle (DOL / approx. soft-start). ' +
+            'In both modes each External Grid dips behind its short-circuit impedance once the motor starts; ' +
+            'in steady-state mode a generator is behind its transient reactance xd\' during the start. ' +
             'Motors need <code>lrc_pu</code>, <code>rx</code>, and <code>vn_kv</code>. ' +
             'See the <a href="https://electrisim.com/documentation.html#motor-starting" target="_blank" rel="noopener noreferrer">documentation</a>.';
     }
@@ -181,20 +196,11 @@ export class MotorStartingDialog extends Dialog {
                 if (values && typeof values === 'object' && !Array.isArray(values) && ('mode' in values || 'starting_method' in values)) {
                     params = values;
                 } else if (Array.isArray(values)) {
-                    params = {
-                        mode: values[0],
-                        motor_ids: values[1],
-                        starting_method: values[2],
-                        i_limit_pu: values[3],
-                        at_tap_pu: values[4],
-                        reactor_x_pu: values[5],
-                        voltage_limit_percent: values[6],
-                        thermal_limit_percent: values[7],
-                        t_start: values[8],
-                        t_end: values[9],
-                        frequency: values[10],
-                        sn_mva: values[11]
-                    };
+                    // Dialog.getFormValues lists the values in parameter order.
+                    params = {};
+                    this.parameters
+                        .filter((param) => param.type !== 'section')
+                        .forEach((param, i) => { params[param.id] = values[i]; });
                 } else {
                     params = values || {};
                 }
