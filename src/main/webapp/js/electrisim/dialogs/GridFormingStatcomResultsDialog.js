@@ -451,7 +451,8 @@ export class GridFormingStatcomResultsDialog {
         };
         if (r.storage_needed === false || !b.cells_total) {
             grid.appendChild(tile('None', 'Supercapacitors', 'no duty needs stored energy', '#198754'));
-            grid.appendChild(tile(`${num(s.rating_mva, 0)} MVA`, 'STATCOM rating', `${num(s.q_reserved_mvar, 0)} Mvar in use in the load flow`));
+            grid.appendChild(tile(`${num(s.rating_mva, 0)} MVA`, 'STATCOM rating', `${num(s.q_reserved_mvar, 0)} Mvar `
+                + (s.q_reserve_mode && s.q_reserve_mode !== 'load_flow' ? 'kept free for reactive power' : 'in use in the load flow')));
             if (r.frt?.enabled) {
                 grid.appendChild(tile(`${num(r.frt.iq_total_mva, 0)} MVA`, 'Reactive current in the dip', `converter gives ${num(r.frt.available_mva, 0)} MVA`, r.frt.rating_ok ? '#198754' : '#c92a2a'));
             }
@@ -577,10 +578,11 @@ export class GridFormingStatcomResultsDialog {
             rows.push([`Short-circuit ratio of the ${p.kind === 'load' ? 'facility' : 'plant'} at the connection point`, scr(g.connection_point)]);
         }
         if (s.phase_jump_mw != null && r.storage_needed !== false) {
-            // above 1 p.u. the internal voltage comes from the reactive power the STATCOM carries in the load flow
+            // above 1 p.u. the internal voltage comes from the reactive power the STATCOM carries in the load flow,
+            // or from the reactive power kept free when that is larger
             const e = Number(s.phase_jump_e_pu);
             rows.push(['Power drawn by the phase jump', `${num(s.phase_jump_mw)} MW`
-                + (e > 1 ? ` (internal voltage ${e.toFixed(2)} p.u. at ${num(s.q_operating_mvar, 0)} Mvar)` : '')]);
+                + (e > 1 ? ` (internal voltage ${e.toFixed(2)} p.u. at ${num(s.phase_jump_q_mvar ?? s.q_operating_mvar, 0)} Mvar)` : '')]);
         }
         return this._table('Read from the model', ['Quantity', 'Value'], rows);
     }

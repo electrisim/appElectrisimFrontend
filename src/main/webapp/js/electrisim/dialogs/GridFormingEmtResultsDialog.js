@@ -662,9 +662,14 @@ export class GridFormingEmtResultsDialog {
         const cg = r.control?.gfm;
         const cl = r.control?.gfl || {};
         const bank = r.bank;
+        // the sizing may run with a typed rating above the STATCOM in the diagram
+        const diagram = Number(s.rating_diagram_mva);
+        const ratingFrom = diagram > 0 && Math.abs(diagram - Number(s.rating_model_mva)) > 0.05
+            ? `sizing ${num(s.rating_model_mva, 1)} MVA, STATCOM in the diagram ${num(diagram, 1)} MVA`
+            : `model ${num(s.rating_model_mva, 1)} MVA`;
         const rows = [
             ['STATCOM', `${s.name || '—'} at ${s.bus || '—'} (${num(s.vn_kv, 0)} kV)`],
-            ['Converter rating used', `${num(s.rating_mva, 1)} MVA (model ${num(s.rating_model_mva, 1)} MVA; the sizing asks for ${num(s.required_rating_mva, 1)} MVA)`],
+            ['Converter rating used', `${num(s.rating_mva, 1)} MVA (${ratingFrom}; the sizing asks for ${num(s.required_rating_mva, 1)} MVA)`],
             ['Coupling impedance', `${num(s.r_coupling_pu, 4)} + j${num(s.x_coupling_pu, 4)} p.u.`],
             ['Grid equivalent', `${num(g.r_pu, 4)} + j${num(g.x_pu, 4)} p.u. (SCR ${num(g.scr, 2)}, X/R ${num(g.xr, 1)})`]
         ];
