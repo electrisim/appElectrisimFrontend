@@ -377,7 +377,7 @@ export class GridFormingStatcomResultsDialog {
             const d0 = document.createElement('div');
             d0.style.cssText = `padding:12px 16px;margin-bottom:14px;border-radius:8px;border-left:6px solid ${s.rating_ok ? '#198754' : '#c92a2a'};background:#f8f9fa;font-size:14px;line-height:1.55;`;
             const why = r.requirement_set === 'pse_island'
-                ? 'These connection conditions ask for island operation with FSM, LFSM-O and LFSM-U from the turbines and the park controller. They do not ask for grid forming or synthetic inertia.'
+                ? 'The 1st set of TSO requirements asks for island operation with FSM, LFSM-O and LFSM-U from the turbines and the park controller. It does not ask for grid forming or synthetic inertia.'
                 : 'No duty that needs active power is switched on.';
             const eventsOk = s.rating_ok_events !== false;
             d0.innerHTML = `<strong>No supercapacitors are needed.</strong> ${this._escape(why)}<br>` +
