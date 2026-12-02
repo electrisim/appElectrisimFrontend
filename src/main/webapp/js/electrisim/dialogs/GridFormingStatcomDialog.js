@@ -144,7 +144,7 @@ export class GridFormingStatcomDialog extends Dialog {
             },
             {
                 id: 'statcom_rating_mva', label: 'STATCOM rating [MVA]', type: 'number', value: '', min: '0', step: '1',
-                description: 'Leave empty to use the Q rating of the STATCOM in the model.'
+                description: 'Leave empty to use the Q rating of the STATCOM in the model. A grid-forming converter can be rated above its reactive power range: the rest of its current is free for active power.'
             },
             {
                 id: 'facility_id', label: 'Facility the STATCOM serves', type: 'select',
@@ -160,7 +160,7 @@ export class GridFormingStatcomDialog extends Dialog {
                 options: [
                     { value: 'load_flow', label: 'What the STATCOM carries in the load flow of this model', default: true },
                     { value: 'percent', label: 'A share of the STATCOM rating (next field)' },
-                    { value: 'full', label: 'The full STATCOM rating' }
+                    { value: 'full', label: 'The full reactive power range of the STATCOM (Q max / Q min in the model)' }
                 ]
             },
             { id: 'q_reserve_percent', label: 'Share of the STATCOM rating kept for reactive power [%]', type: 'number', value: '50', min: '0', max: '100', step: '5' },
