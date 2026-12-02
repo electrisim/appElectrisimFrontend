@@ -6,12 +6,12 @@ import { listDiagramBusbars } from '../utils/scFaultBuses.js';
 const SETTINGS_ATTR = 'electrisim_study_settings';
 
 /**
- * Requirement sets. The connection conditions name the capabilities and leave the numbers to be
+ * Requirement sets. The TSO requirements name the capabilities and leave the numbers to be
  * agreed with the operator, so every number here is a starting assumption the user can change.
  */
 export const GRID_FORMING_REQUIREMENT_SETS = {
     pse_island: {
-        // These conditions put FSM / LFSM and island operation on the turbines and the park controller.
+        // The 1st set puts FSM / LFSM and island operation on the turbines and the park controller.
         // They ask for no grid forming, so every duty is off and the result is "no supercapacitors".
         label: 'TSO, 1st set of requirements: island operation with FSM, LFSM-O, LFSM-U, no grid forming, so no supercapacitors',
         values: {
