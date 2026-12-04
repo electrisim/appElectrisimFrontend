@@ -14,7 +14,7 @@ import { devLog } from './utils/devLog.js';
 //  5. The response is shown via ProtectionCoordinationResultsDialog.
 
 import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js';
-import { ProtectionCoordinationResultsDialog } from './dialogs/ProtectionCoordinationResultsDialog.js';
+import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js';
 import ENV from './config/environment.js';
 import {
     startSimulationProgress,
@@ -207,7 +207,7 @@ function downloadProtectionResultsText(dataJson) {
         scenarios.forEach((sc, idx) => {
             const loc = sc.fault_location_mode === 'bus'
                 ? `bus fault at ${sc.fault_bus ?? '?'}`
-                : `line ${sc.sc_line_id}, fraction=${sc.sc_fraction}, fault bus=${sc.fault_bus ?? '?'}`;
+                : `${formatLineFaultLocation(sc)}, fraction=${sc.sc_fraction}`;
             lines.push(`--- SCENARIO ${idx + 1} (${loc}) ---`);
             if (sc.short_circuit && sc.short_circuit.ikss_ka != null) {
                 lines.push(`  Short-circuit at fault bus: Ikss=${sc.short_circuit.ikss_ka} kA`);
@@ -233,7 +233,8 @@ function downloadProtectionResultsText(dataJson) {
         if (dataJson.miscoordination && dataJson.miscoordination.length) {
             lines.push('--- MISCOORDINATION ---');
             dataJson.miscoordination.forEach(m => {
-                lines.push(`  primary=${m.primary_user_friendly_name} (t=${m.primary_t_s}s) | backup=${m.backup_user_friendly_name} (t=${m.backup_t_s}s) | Δt=${m.delta_t_s}s (< ${m.required_t_diff_s}s)`);
+                const where = m.sc_line_id != null ? formatLineFaultLocation(m) : `bus ${m.fault_bus ?? '?'}`;
+                lines.push(`  primary=${m.primary_user_friendly_name} (t=${m.primary_t_s}s) | backup=${m.backup_user_friendly_name} (t=${m.backup_t_s}s) | Δt=${m.delta_t_s}s (< ${m.required_t_diff_s}s) | fault: ${where}`);
             });
             lines.push('');
         }

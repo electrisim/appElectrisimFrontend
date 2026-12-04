@@ -4,6 +4,7 @@
 import { Dialog } from '../Dialog.js';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js';
 import { getDrawioStudyDialogHeight, getDrawioStudyDialogWidth, SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js';
+import { listDiagramLines } from '../utils/pandapowerLineIndex.js';
 
 export class ProtectionCoordinationDialog extends Dialog {
     constructor(editorUi) {
@@ -53,10 +54,12 @@ export class ProtectionCoordinationDialog extends Dialog {
                 ]
             },
             {
+                // Options: every line on the diagram (value = cell id), see populateLines().
                 id: 'sc_line_id',
-                label: 'Faulted line (pandapower line index, leave "all" to sweep every in-service line)',
-                type: 'text',
+                label: 'Faulted line',
+                type: 'select',
                 value: 'all',
+                options: [{ value: 'all', label: 'All in-service lines (one fault on each)' }],
                 showWhen: 'line'
             },
             { id: 'sc_fraction', label: 'Fault location along the line (0-1, mid-line = 0.5)', type: 'number', value: '0.5', showWhen: 'line' }
@@ -105,7 +108,7 @@ export class ProtectionCoordinationDialog extends Dialog {
     getDescription() {
         return '<strong>Configure the Protection Coordination study</strong><br>' +
             'Set the per-switch protection device on each switch (Switch dialog &rarr; Protection tab) - OCR, earth-fault, directional, fuse, differential, or distance protection. ' +
-            'Choose a <strong>line fault</strong> (pandapower creates an intermediate SC bus on the line) or a <strong>busbar fault</strong> (short-circuit calculated directly at the selected bus). ' +
+            'Choose a <strong>line fault</strong> (a fault bus is placed on the line at the given fraction of its length) or a <strong>busbar fault</strong> (short-circuit calculated directly at the selected bus). ' +
             'Fuse melting times appear in the tripping table when fuses are assigned. ' +
             'See the <a href="https://pandapower.readthedocs.io/en/latest/protection.html" target="_blank" rel="noopener noreferrer">pandapower protection docs</a>.';
     }
@@ -135,6 +138,23 @@ export class ProtectionCoordinationDialog extends Dialog {
                 ? busbars
                 : [{ value: '', label: 'No busbar found on diagram' }];
         }
+    }
+
+    // Lines by name, with the index that exported scripts and result files show. The value is
+    // the line's cell id, which the backend resolves to its line.
+    populateLines() {
+        const lineParam = this.faultParameters.find(p => p.id === 'sc_line_id');
+        if (!lineParam || !this.graph) return;
+        let lines = [];
+        try {
+            lines = listDiagramLines(this.graph).filter(line => line.index !== null);
+        } catch (e) {
+            console.warn('ProtectionCoordinationDialog: could not list the lines', e);
+        }
+        lineParam.options = [
+            { value: 'all', label: 'All in-service lines (one fault on each)' },
+            ...lines.map(line => ({ value: line.id, label: `${line.name} (index ${line.index})` }))
+        ];
     }
 
     _getCellDisplayName(cell) {
@@ -255,6 +275,7 @@ export class ProtectionCoordinationDialog extends Dialog {
         this.recreateForm();
         if (tabId === 'fault') {
             this.populateBusbars();
+            this.populateLines();
             this.recreateForm();
             this._bindFaultLocationModeRadios();
             this._updateFaultFieldVisibility();
@@ -422,11 +443,14 @@ export class ProtectionCoordinationDialog extends Dialog {
             backgroundColor: '#ffffff',
             boxSizing: 'border-box'
         });
+        // The chosen option survives a tab switch and remembered settings (param.value).
+        const chosen = param.value != null && param.value !== ''
+            && (param.options || []).some(opt => String(opt.value) === String(param.value));
         (param.options || []).forEach(opt => {
             const o = document.createElement('option');
             o.value = opt.value || '';
             o.textContent = opt.label || '';
-            if (opt.default) o.selected = true;
+            if (chosen ? String(opt.value) === String(param.value) : opt.default) o.selected = true;
             select.appendChild(o);
         });
         this.inputs.set(param.id, select);
@@ -472,6 +496,9 @@ export class ProtectionCoordinationDialog extends Dialog {
     }
 
     show(callback) {
+        // Fill the busbar and line lists first, so remembered choices find their options.
+        this.populateBusbars();
+        this.populateLines();
         callback = globalThis.rememberStudySettings?.(this, callback) ?? callback;
         this.inputs.clear();
 
@@ -510,7 +537,6 @@ export class ProtectionCoordinationDialog extends Dialog {
         container.appendChild(scrollableContent);
 
         if (this.currentTab === 'fault') {
-            this.populateBusbars();
             this.recreateForm();
             this._bindFaultLocationModeRadios();
             this._updateFaultFieldVisibility();
