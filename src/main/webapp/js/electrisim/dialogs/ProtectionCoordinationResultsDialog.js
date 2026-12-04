@@ -189,6 +189,13 @@ export class ProtectionCoordinationResultsDialog {
             box.appendChild(list);
             section.appendChild(box);
         }
+        if (scenarios.some(sc => (sc.trip || []).some(t => this._residualA(t) != null))) {
+            const note = document.createElement('div');
+            note.style.cssText = 'font-size:12px;color:#495057;line-height:1.5;margin:0 0 10px 0;';
+            note.innerHTML = '3I<sub>0</sub>: residual current at the switch, which earth-fault relays compare with their pickup '
+                + '(I<sub>kss</sub> is the phase current). A delta winding passes no 3I<sub>0</sub>, and two- and three-phase faults have none.';
+            section.appendChild(note);
+        }
         if (!scenarios.length) {
             const empty = document.createElement('div');
             empty.style.cssText = 'padding:12px;border:1px solid #ffecb5;background:#fff3cd;color:#664d03;border-radius:6px;font-size:13px;line-height:1.5;margin-bottom:12px;';
@@ -231,6 +238,9 @@ export class ProtectionCoordinationResultsDialog {
                     return;
                 }
             }
+            const trips = sc.trip || [];
+            // A residual current column only where earth-fault relays report one.
+            const showResidual = trips.some(t => this._residualA(t) != null);
             const table = document.createElement('table');
             table.style.cssText = 'border-collapse:collapse;width:100%;margin-bottom:8px;border:1px solid #ddd;font-size:12px;';
             table.innerHTML = `
@@ -238,12 +248,12 @@ export class ProtectionCoordinationResultsDialog {
                     <th style="border:1px solid #ddd;padding:6px;text-align:left;">Switch</th>
                     <th style="border:1px solid #ddd;padding:6px;text-align:left;">Device</th>
                     <th style="border:1px solid #ddd;padding:6px;text-align:right;">I<sub>kss</sub> [kA]</th>
+                    ${showResidual ? '<th style="border:1px solid #ddd;padding:6px;text-align:right;" title="Residual current at the switch, compared with the earth-fault pickup">3I<sub>0</sub> [A]</th>' : ''}
                     <th style="border:1px solid #ddd;padding:6px;text-align:right;">t<sub>trip</sub> [s]</th>
                     <th style="border:1px solid #ddd;padding:6px;text-align:right;">Melting time [s]</th>
                     <th style="border:1px solid #ddd;padding:6px;text-align:center;">Tripped</th>
                 </tr>
             `;
-            const trips = sc.trip || [];
             if (!trips.length) {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `<td colspan="6" style="border:1px solid #ddd;padding:8px;text-align:center;color:#6c757d;font-style:italic;">No protection devices tripped for this fault.</td>`;
@@ -255,10 +265,14 @@ export class ProtectionCoordinationResultsDialog {
                     const meltCell = t.is_fuse || (t.device && String(t.device).toLowerCase().startsWith('fuse'))
                         ? this._fmt(t.t_melt_s != null ? t.t_melt_s : t.t_trip_s)
                         : '—';
+                    const residualCell = showResidual
+                        ? `<td style="border:1px solid #ddd;padding:6px;text-align:right;">${this._residualCellHtml(t)}</td>`
+                        : '';
                     tr.innerHTML = `
                         <td style="border:1px solid #ddd;padding:6px;">${this._escape(t.user_friendly_name || t.switch_name || t.switch_id || '?')}</td>
                         <td style="border:1px solid #ddd;padding:6px;">${this._escape(t.device || '?')}</td>
                         <td style="border:1px solid #ddd;padding:6px;text-align:right;">${this._fmt(t.ikss_ka)}</td>
+                        ${residualCell}
                         <td style="border:1px solid #ddd;padding:6px;text-align:right;">${this._fmt(t.t_trip_s)}</td>
                         <td style="border:1px solid #ddd;padding:6px;text-align:right;">${meltCell}</td>
                         <td style="border:1px solid #ddd;padding:6px;text-align:center;">${t.tripped ? 'Yes' : 'No'}</td>
@@ -508,16 +522,20 @@ export class ProtectionCoordinationResultsDialog {
             });
 
         const trips = [];
+        // Earth-fault relays trip on the residual current 3I0, so their points sit at 3I0
+        // rather than at the phase current (rows without a residual current stay at Ikss).
+        const earthFaultTrips = [];
         (this.results.scenarios || []).forEach((sc, sci) => {
             const where = sc.fault_location_mode === 'bus' ? `busbar ${sc.fault_bus ?? '?'}` : formatLineFaultLocation(sc);
             (sc.trip || []).forEach(t => {
-                if (t.ikss_ka != null && isFinite(t.ikss_ka) && t.t_trip_s != null && isFinite(t.t_trip_s)) {
-                    const name = t.user_friendly_name || t.switch_name || t.switch_id || 'trip';
-                    trips.push({
-                        x: t.ikss_ka * 1000.0,
-                        y: t.t_trip_s,
-                        meta: `Scenario ${sci + 1} · ${where} · ${name}`
-                    });
+                if (t.t_trip_s == null || !isFinite(t.t_trip_s)) return;
+                const name = t.user_friendly_name || t.switch_name || t.switch_id || 'trip';
+                const meta = `Scenario ${sci + 1} · ${where} · ${name}`;
+                const residual = this._residualA(t);
+                if (residual != null) {
+                    if (residual > 0) earthFaultTrips.push({ x: residual, y: t.t_trip_s, meta });
+                } else if (t.ikss_ka != null && isFinite(t.ikss_ka)) {
+                    trips.push({ x: t.ikss_ka * 1000.0, y: t.t_trip_s, meta });
                 }
             });
         });
@@ -540,13 +558,31 @@ export class ProtectionCoordinationResultsDialog {
                 order: 1000
             });
         }
+        if (earthFaultTrips.length) {
+            datasets.push({
+                label: 'Earth-fault trip points (at 3I₀)',
+                type: 'scatter',
+                data: earthFaultTrips.map(t => ({ x: t.x, y: t.y })),
+                tripMeta: earthFaultTrips.map(t => t.meta),
+                currentSymbol: '3I₀',
+                showLine: false,
+                borderColor: '#1a1a1a',
+                backgroundColor: 'rgba(26,26,26,0.92)',
+                pointStyle: 'triangle',
+                pointRadius: 8,
+                pointHoverRadius: 11,
+                borderWidth: 1,
+                parsing: false,
+                order: 1001
+            });
+        }
 
         if (!datasets.length) {
             canvas.parentElement.innerHTML = '<div style="padding:24px;text-align:center;color:#6c757d;font-style:italic;">Protection device characteristic data is empty - nothing to plot.</div>';
             return;
         }
 
-        const { xs, ys } = this._protCollectAxisSamples(curveDatasets, trips);
+        const { xs, ys } = this._protCollectAxisSamples(curveDatasets, [...trips, ...earthFaultTrips]);
         const xLim = this._protLogAxisMinMax(xs, 0.2);
         const yLim = this._protLogAxisMinMax(ys, 0.25);
 
@@ -588,7 +624,8 @@ export class ProtectionCoordinationResultsDialog {
                                     if (!v) return ctx.dataset.label || '';
                                     const ix = Number(v.x);
                                     const iy = Number(v.y);
-                                    let line = `${ctx.dataset.label}: I = ${ix.toPrecision(4)} A, t = ${iy.toPrecision(4)} s`;
+                                    const symbol = ctx.dataset.currentSymbol || 'I';
+                                    let line = `${ctx.dataset.label}: ${symbol} = ${ix.toPrecision(4)} A, t = ${iy.toPrecision(4)} s`;
                                     const metaArr = ctx.dataset.tripMeta;
                                     if (metaArr && metaArr[ctx.dataIndex]) {
                                         line += ` — ${metaArr[ctx.dataIndex]}`;
@@ -673,6 +710,29 @@ export class ProtectionCoordinationResultsDialog {
         } catch (e) {
             console.error('Failed to export protection settings CSV:', e);
         }
+    }
+
+    /**
+     * Residual current 3I0 [A] that an earth-fault relay compared with its pickup, or null for
+     * other devices and for responses without it. (Backends before 1.25.0 sent the phase
+     * current here for a single-phase fault.)
+     */
+    _residualA(trip) {
+        const v = trip?.evaluation?.residual_current_a;
+        if (v == null) return null;
+        const n = Number(v);
+        return isFinite(n) ? n : null;
+    }
+
+    /** 3I0 cell of the tripping table: the residual current, with the relay's pickup below it. */
+    _residualCellHtml(trip) {
+        const residual = this._residualA(trip);
+        if (residual == null) return '—';
+        const pickup = Number(trip.evaluation.pickup_a);
+        const pickupLine = trip.evaluation.pickup_a != null && isFinite(pickup)
+            ? `<div style="color:#6c757d;font-size:11px;">pickup ${+pickup.toFixed(1)} A</div>`
+            : '';
+        return `${this._fmt(residual, 1)}${pickupLine}`;
     }
 
     _fmt(v, digits = 3) {
