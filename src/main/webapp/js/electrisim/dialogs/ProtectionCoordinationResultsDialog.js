@@ -11,6 +11,18 @@ import { attachBackdropCloseHandler } from '../utils/dialogStyles.js';
 // Loads Chart.js lazily from CDN, matching the approach used by
 // TimeSeriesSimulationResultsDialog.js.
 
+// "line Line122 (index 14) at 50 %" for a line-fault scenario or miscoordination entry
+// (older backends send no sc_line_name).
+export function formatLineFaultLocation(sc) {
+    const index = sc?.sc_line_id != null ? String(sc.sc_line_id) : '?';
+    const name = sc?.sc_line_name != null && String(sc.sc_line_name) !== '' && String(sc.sc_line_name) !== index
+        ? `${sc.sc_line_name} (index ${index})`
+        : `index ${index}`;
+    const fraction = Number(sc?.sc_fraction);
+    const at = sc?.sc_fraction != null && isFinite(fraction) ? `${+(fraction * 100).toFixed(1)} %` : '?';
+    return `line ${name} at ${at}`;
+}
+
 export class ProtectionCoordinationResultsDialog {
     constructor(results) {
         this.results = results || {};
@@ -193,7 +205,7 @@ export class ProtectionCoordinationResultsDialog {
             if (sc.fault_location_mode === 'bus') {
                 header.textContent = `Scenario ${idx + 1} — busbar fault at ${sc.fault_bus ?? '?'}`;
             } else {
-                header.textContent = `Scenario ${idx + 1} — line ${sc.sc_line_id}, fraction=${sc.sc_fraction}, fault bus=${sc.fault_bus ?? '?'}`;
+                header.textContent = `Scenario ${idx + 1} — fault on ${formatLineFaultLocation(sc)} of its length`;
             }
             section.appendChild(header);
 
@@ -343,7 +355,7 @@ export class ProtectionCoordinationResultsDialog {
                 <td style="border:1px solid #f5c2c7;padding:6px;text-align:right;">${this._fmt(m.backup_t_s)}</td>
                 <td style="border:1px solid #f5c2c7;padding:6px;text-align:right;color:#b02a37;font-weight:600;">${this._fmt(m.delta_t_s)}</td>
                 <td style="border:1px solid #f5c2c7;padding:6px;text-align:right;">${this._fmt(m.required_t_diff_s)}</td>
-                <td style="border:1px solid #f5c2c7;padding:6px;">line ${this._escape(m.sc_line_id)} @ ${this._fmt(m.sc_fraction)}</td>
+                <td style="border:1px solid #f5c2c7;padding:6px;">${this._escape(m.sc_line_id != null ? formatLineFaultLocation(m) : (m.fault_bus || '?'))}</td>
             `;
             table.appendChild(tr);
         });
@@ -497,15 +509,14 @@ export class ProtectionCoordinationResultsDialog {
 
         const trips = [];
         (this.results.scenarios || []).forEach((sc, sci) => {
-            const lineId = sc.sc_line_id != null ? String(sc.sc_line_id) : '?';
-            const frac = sc.sc_fraction != null ? String(sc.sc_fraction) : '?';
+            const where = sc.fault_location_mode === 'bus' ? `busbar ${sc.fault_bus ?? '?'}` : formatLineFaultLocation(sc);
             (sc.trip || []).forEach(t => {
                 if (t.ikss_ka != null && isFinite(t.ikss_ka) && t.t_trip_s != null && isFinite(t.t_trip_s)) {
                     const name = t.user_friendly_name || t.switch_name || t.switch_id || 'trip';
                     trips.push({
                         x: t.ikss_ka * 1000.0,
                         y: t.t_trip_s,
-                        meta: `Scenario ${sci + 1} · line ${lineId} @ ${frac} · ${name}`
+                        meta: `Scenario ${sci + 1} · ${where} · ${name}`
                     });
                 }
             });
