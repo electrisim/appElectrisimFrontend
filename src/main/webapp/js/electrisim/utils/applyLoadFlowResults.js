@@ -155,6 +155,20 @@ function graphAttr(graphCell, name) {
     return value == null ? '' : String(value);
 }
 
+// With Enforce Q Limits ticked, a generator on its Min/Max Reactive Power no longer
+// holds its voltage setpoint. Say so, or Um[pu] looks like a regulator fault.
+export function formatGeneratorQLimitNote(result) {
+    const side = result && result.q_limit;
+    if (side !== 'min' && side !== 'max') return '';
+    let note = `\n            Q at ${side} limit (${formatNumber(result.q_limit_mvar)} MVar)`;
+    const vSet = Number(result.vm_set_pu);
+    const vm = Number(result.vm_pu);
+    if (Number.isFinite(vSet) && Number.isFinite(vm) && Math.abs(vm - vSet) > 1e-4) {
+        note += `\n            U setpoint ${formatNumber(vSet)} pu not held`;
+    }
+    return note;
+}
+
 function formatShuntRatingNote(result, graphCell) {
     const tableOn = ['true', '1', 'yes', 'on'].includes(graphAttr(graphCell, 'step_dependency_table').toLowerCase());
     if (tableOn) {
@@ -592,7 +606,7 @@ Q/P: ${formatNumber(d.qp)}`;
             P[MW]: ${formatNumber(cell.p_mw)}
             Q[MVar]: ${formatNumber(cell.q_mvar)}
             U[degree]: ${formatNumber(cell.va_degree)}
-            Um[pu]: ${formatNumber(cell.vm_pu)}`;
+            Um[pu]: ${formatNumber(cell.vm_pu)}${formatGeneratorQLimitNote(cell)}`;
             if (noteLargeResult(resultCell, text)) return;
             updateEdgeAttachedPlaceholder(graph, resultCell, text, { width: 60, height: 40, positionX: -0.3 });
         });
