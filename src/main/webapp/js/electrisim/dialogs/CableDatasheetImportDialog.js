@@ -14,6 +14,7 @@
 import {
     CABLE_PARAMETERS, CANONICAL_UNIT, buildRows, extractCableParameters, describeConditions,
     buildAiInstructions, AI_RESULT_SCHEMA, parseAiAnswerText, parametersFromAiJson,
+    applyCatalogueEntry, pickCatalogueEntry,
 } from '../utils/cableDatasheetParser.js';
 import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js';
 import { escapeHtml } from '../utils/htmlEscape.js';
@@ -191,6 +192,19 @@ const STYLE = `
 .esim-cds .footer{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #e9ecef}
 .esim-cds .changed{background:#fff8d6}
 .esim-cds .how{color:#555;font-size:11px}
+.esim-cds .cat{margin-top:8px;border:1px solid #dfe3e8;border-radius:6px;padding:8px 10px;background:#fbfcfd}
+.esim-cds .cat-h{font-weight:600;font-size:12px;color:#1a2b4a;margin-bottom:6px}
+.esim-cds .cat-row{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
+.esim-cds .cat-row+.cat-row{border-top:1px dashed #e9ecef}
+.esim-cds .cat-v{flex:none;width:122px;font-size:12px;font-weight:600;color:#1a2b4a;padding-top:2px}
+.esim-cds .cat-v small{display:block;font-weight:400;font-size:10.5px;color:#6c757d}
+.esim-cds .cat-v small.fit{color:#1e7e34}
+.esim-cds .cat-v small.low{color:#b71c1c}
+.esim-cds .chips{display:flex;flex-wrap:wrap;gap:4px}
+.esim-cds .chip{border:1px solid #ced4da;background:#fff;border-radius:12px;padding:2px 9px;font-size:11.5px;cursor:pointer;color:#333;font-family:inherit}
+.esim-cds .chip:hover{border-color:#1f8a70}
+.esim-cds .chip.on{background:#1f8a70;border-color:#1f8a70;color:#fff;font-weight:600}
+.esim-cds .cat-row.dim .chip:not(.on){color:#8a8f94}
 `;
 
 /**
@@ -214,7 +228,10 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
         fileName: '',
         bytes: null,
         rowsText: '',
-        readerResult: null,
+        baseResult: null, // built-in reader, whole document (all cables of a catalogue)
+        catalogueIndex: -1,
+        sizeHintAuto: true,
+        readerResult: null, // built-in reader, the cable in use
         aiResult: null,
         use: 'reader',
         selection: {},
@@ -255,11 +272,12 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
           <div class="card">
             <h3><span class="step">1</span>Datasheet</h3>
             <div class="drop" data-r="drop">Drop a cable datasheet PDF here, or <u>choose a file</u>
-              <div class="muted">One cable per datasheet works best (e.g. a manufacturer product sheet).</div></div>
+              <div class="muted">Product sheets and catalogue tables (one row per cable size) are read in your browser.</div></div>
             <input type="file" accept="application/pdf,.pdf" data-r="file" style="display:none">
             <div class="status-line" data-r="fileStatus"></div>
+            <div class="cat" data-r="catalogueBox" style="display:none"></div>
             <details data-r="aiBox">
-              <summary>Read with your own AI (scanned PDFs, catalogues with many sizes)</summary>
+              <summary>Read with your own AI (scanned PDFs, unusual layouts)</summary>
               <div class="muted" style="margin:6px 0">The AI only reports what is printed and where; Electrisim converts the units and runs the checks.</div>
               <label class="f" style="margin-bottom:6px">Cable to read, if the datasheet lists several
                 <input type="text" data-r="sizeHint" placeholder="e.g. 3x240/25 12/20 kV"></label>
@@ -424,11 +442,17 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
             const { numPages, pages } = await readPdfText(state.bytes);
             const rows = buildRows(pages);
             state.rowsText = pages.map(pg => `--- page ${pg.page} ---\n` + rows.filter(r => r.page === pg.page).map(r => r.text).join('\n')).join('\n');
-            state.readerResult = extractCableParameters(rows);
+            state.baseResult = extractCableParameters(rows);
+            const cat = state.baseResult.catalogue;
+            state.catalogueIndex = cat ? pickCatalogueEntry(cat, { busKv: maxBusKv(), hintText: lineHint() }) : -1;
+            state.readerResult = cat ? applyCatalogueEntry(state.baseResult, state.catalogueIndex) : state.baseResult;
+            if (cat && state.sizeHintAuto) $('sizeHint').value = entryHint();
             const n = Object.keys(state.readerResult.params).length;
             if (!rows.length) {
                 setStatus('fileStatus', `${file.name}: ${numPages} page(s) but no text layer (scanned PDF?). Use "Read with your own AI" below.`, true);
                 $('aiBox').open = true;
+            } else if (cat) {
+                setStatus('fileStatus', `${file.name}: a catalogue with ${cat.entries.length} cables in ${cat.tables.length} table${cat.tables.length > 1 ? 's' : ''}, read from ${numPages} page(s) by the built-in reader. Nothing left your browser.`);
             } else if (n < 4) {
                 setStatus('fileStatus', `${file.name}: only ${n} value(s) recognised. The layout may be a catalogue table: try "Read with your own AI" below, or type the values in the table.`, true);
                 $('aiBox').open = true;
@@ -437,10 +461,68 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
             }
         } catch (e) {
             console.error('Cable datasheet: PDF reading failed', e);
-            state.readerResult = { meta: {}, params: {}, rowsUsed: 0, rowsTotal: 0 };
+            state.baseResult = state.readerResult = { meta: {}, params: {}, rowsUsed: 0, rowsTotal: 0 };
+            state.catalogueIndex = -1;
             setStatus('fileStatus', `Could not read the PDF (${e.message}). You can still use an AI reader or type the values.`, true);
             $('aiBox').open = true;
         }
+        renderCatalogue();
+        renderValues();
+        refresh();
+    }
+
+    // ------------------------------------------------------------------ catalogue: pick the cable
+    function maxBusKv() {
+        const bus = (busVoltagesKv || []).filter(v => Number.isFinite(v) && v > 0);
+        return bus.length ? Math.max(...bus) : null;
+    }
+    function lineHint() {
+        return `${existing.name || ''} ${lineCell?.value?.getAttribute?.('name') || ''}`;
+    }
+    function entryHint() {
+        const cat = state.baseResult?.catalogue;
+        const e = cat?.entries?.[state.catalogueIndex];
+        if (!e) return '';
+        const t = cat.tables[e.table];
+        return [e.size.raw, t?.voltage?.raw].filter(Boolean).join(' ');
+    }
+    $('sizeHint').addEventListener('input', () => { state.sizeHintAuto = !$('sizeHint').value.trim(); });
+
+    function renderCatalogue() {
+        const box = $('catalogueBox');
+        const cat = state.baseResult?.catalogue;
+        if (!cat?.entries?.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const busKv = maxBusKv();
+        const rowsHtml = cat.tables.map((t, ti) => {
+            const list = cat.entries.map((e, i) => ({ e, i })).filter(x => x.e.table === ti);
+            if (!list.length) return '';
+            let fit = '';
+            let dim = false;
+            if (t.voltage && busKv) {
+                const ok = t.voltage.u >= busKv * 0.95 && (t.voltage.um ?? t.voltage.u * 1.1) >= busKv;
+                fit = ok ? `<small class="fit">fits the ${busKv} kV bus</small>` : `<small class="low">U below ${busKv} kV</small>`;
+                dim = !ok;
+            }
+            const head = t.voltage ? t.voltage.raw : t.label;
+            return `<div class="cat-row${dim ? ' dim' : ''}"><div class="cat-v">${escapeHtml(head)}<small>page ${escapeHtml(t.page)}</small>${fit}</div>
+              <div class="chips">${list.map(({ e, i }) => `<button class="chip${i === state.catalogueIndex ? ' on' : ''}" data-entry="${i}">${escapeHtml(e.label)}</button>`).join('')}</div></div>`;
+        }).join('');
+        box.innerHTML = `<div class="cat-h">Pick your cable: ${cat.entries.length} cables in this catalogue</div>${rowsHtml}`;
+        box.style.display = '';
+        box.querySelectorAll('[data-entry]').forEach(b => b.addEventListener('click', (e) => {
+            e.preventDefault();
+            chooseEntry(Number(b.dataset.entry));
+        }));
+    }
+
+    function chooseEntry(i) {
+        state.catalogueIndex = i;
+        state.readerResult = applyCatalogueEntry(state.baseResult, i);
+        state.use = 'reader';
+        state.selection = {};
+        state.overrides = {};
+        if (state.sizeHintAuto) $('sizeHint').value = entryHint();
+        renderCatalogue();
         renderValues();
         refresh();
     }
@@ -568,6 +650,9 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
             else if (!cand) source = '<span class="src">—</span>';
             else if (list.length > 1) {
                 source = `<select data-pick="${key}">${list.map((c, i) => `<option value="${i}"${c === cand ? ' selected' : ''}>${escapeHtml(`${typeof c.value === 'number' ? sig(c.value, 5) : c.value} ${c.unit || ''} — p. ${c.page ?? '?'} ${describeConditions(c.conditions) || (c.columns > 1 ? `column ${c.column + 1}` : '')}`.trim())}</option>`).join('')}</select>`;
+            } else if (cand.table) {
+                // catalogue cell: the printed column header and the value in the row of the cable
+                source = `<span class="src">p. ${escapeHtml(cand.page ?? '?')} · ${escapeHtml(cand.label)}: <b>${escapeHtml(cand.rawText)}</b>${cand.ok ? '' : ` <b style="color:#b71c1c">(${escapeHtml(cand.reason)})</b>`}</span>`;
             } else {
                 source = `<span class="src">p. ${escapeHtml(cand.page ?? '?')}: ${escapeHtml(cand.rawText)}${cand.ok ? '' : ` <b style="color:#b71c1c">(${escapeHtml(cand.reason)})</b>`}</span>`;
             }

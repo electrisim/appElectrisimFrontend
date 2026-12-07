@@ -313,9 +313,10 @@ export function evaluateCable(extracted, project, selection = {}) {
     }
     if (rating) {
         values.max_i_ka = sig(rating / 1000, 5);
+        const note = ratingKey && c(ratingKey)?.conditions?.note;
         const cond = c('rating_conditions')?.value;
         add(G_MISS, 'info', `Current rating for the installation: ${fmt(rating)} A`,
-            `${cond ? `Valid at the reference conditions of ${cond}. ` : 'Valid at the reference conditions of the datasheet. '}For grouping, soil thermal resistivity, depth or ambient temperature that differ, set the derating factor df (now ${p.df}).`);
+            `${note ? `Valid for ${note}. ` : cond ? `Valid at the reference conditions of ${cond}. ` : 'Valid at the reference conditions of the datasheet. '}For grouping, soil thermal resistivity, depth or ambient temperature that differ, set the derating factor df (now ${p.df}).`);
         if (S) {
             const J = rating / S;
             if (J < 0.3 || J > 15) add(G_PLAUS, 'warn', `Current density ${J.toFixed(2)} A/mm² is unusual`, 'Check A vs kA and the cross-section.');
@@ -378,7 +379,13 @@ export function evaluateCable(extracted, project, selection = {}) {
     }
 
     if (nCores != null) {
-        if (nCores === 1) add(G_FREQ, 'info', 'Single-core cable', 'Three cables make one three-phase circuit; the values are per phase. The reactance depends on the laying formation (trefoil or flat) used in the datasheet.');
+        if (nCores === 1) {
+            const formation = c('reactance')?.conditions?.formation || c('inductance')?.conditions?.formation;
+            add(G_FREQ, 'info', formation ? `Single-core cables in ${formation} formation` : 'Single-core cable',
+                `Three cables make one three-phase circuit; the values are per phase. ${formation
+                    ? `The datasheet reactance is for ${formation} formation: ${formation === 'trefoil' ? 'cables laid flat or spaced apart have a higher X′; ask for the value of your formation.' : 'trefoil gives a lower X′.'}`
+                    : 'The reactance depends on the laying formation (trefoil or flat) used in the datasheet.'}`);
+        }
         else if (nCores === 2) add(G_FREQ, 'warn', 'Two-core cable: single-phase or DC circuit',
             'Electrisim\'s Line is a balanced three-phase element and the datasheet values are per conductor. For a two-wire single-phase circuit the voltage drop uses the loop impedance (2·R′ and 2·X′ for go and return). Use the single-phase OpenDSS line, or make sure a three-phase representation is intended.');
         else if (nCores === 3) add(G_FREQ, 'pass', 'Three-core cable: one three-phase circuit', 'Values per phase.');
