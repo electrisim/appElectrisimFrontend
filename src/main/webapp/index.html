@@ -5,7 +5,7 @@
     <!-- Resource Hints for Performance -->
     <link rel="preconnect" href="https://js.stripe.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preload" href="js/app.min.js?v=gfm-emt2" as="script">
+    <link rel="preload" href="js/app.min.js?v=connlock1" as="script">
     <link rel="preload" href="https://unpkg.com/ag-grid-community@31.3.2/dist/ag-grid-community.min.js" as="script">
 
     <!-- Module preload hints for analysis engines: makes browser fetch them earlier (HTTP/2 prioritized)
@@ -325,7 +325,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js' },
-            { src: 'js/app.min.js?v=gfm-emt2' },
+            { src: 'js/app.min.js?v=connlock1' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js', type: 'module', async: true },
@@ -413,6 +413,10 @@
                                 app && app.editor && app.editor.graph) {
                                 window.initializePerformanceOptimizers(app.editor.graph);
                             }
+                            // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
+                            import('./js/electrisim/connectionLock.js?v=1')
+                                .then(function (m) { m.installConnectionLock(app); })
+                                .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                         });
                     }
                 } catch (e) {
@@ -629,7 +633,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=gfm-emt2';
+							appScript.src = 'js/app.min.js?v=connlock1';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
