@@ -625,6 +625,10 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         cos_phi: 'cos_phi',
                         pg_percent: 'pg_percent',
                         power_station_trafo: 'power_station_trafo',
+                        // Reactive limits: the load flow caps the machine at them when
+                        // Enforce Q Limits is ticked (0/0 = no limit).
+                        min_q_mvar: { name: 'min_q_mvar', optional: true },
+                        max_q_mvar: { name: 'max_q_mvar', optional: true },
                         ansi_machine_type: { name: 'ansi_machine_type', optional: true },
                         spectrum: { name: 'spectrum', optional: true },
                         spectrum_csv: { name: 'spectrum_csv', optional: true },
