@@ -19,7 +19,8 @@ vm.runInNewContext(
     strip(fs.readFileSync(path.join(dir, 'cableDatasheetChecker.js'), 'utf8')) +
     '\n;Object.assign(this, { parseNumber, parseQuantity, splitVoltageTriple, matchLabel, buildRows, rowsFromPlainText,' +
     ' extractCableParameters, parametersFromAiJson, parseAiAnswerText, evaluateCable, impliedFrequency,' +
-    ' adiabaticEndTemperature, geometricCapacitance, formatCheckReport, detectDecimalComma });',
+    ' adiabaticEndTemperature, geometricCapacitance, formatCheckReport, detectDecimalComma, findCatalogueTables,' +
+    ' applyCatalogueEntry, pickCatalogueEntry, matchColumnLabel, summariseRatingNote, parseSize, describeConditions });',
     sandbox
 );
 const S = sandbox;
@@ -265,6 +266,130 @@ check(ai.meta.type, 'Test 1x240/25 12/20 kV', 'AI: cable name');
 const report = S.formatCheckReport({ fileName: 'x.pdf', extracted: ex, project: { frequencyHz: 50, lengthKm: 2.5, installation: 'ground', df: 1, parallel: 1, resistanceBasis: '20' }, result: S.evaluateCable(ex, base) });
 check(/r_ohm_per_km = 1\.15/.test(report), true, 'report lists the line values');
 check(/p\. 3 "1,15 Ohm\/km"/.test(report), true, 'report keeps the source');
+
+// ------------------------------------------------------------------ catalogue datasheet
+// Layout of a medium-voltage catalogue: page 1 has two text columns ("Label: value" on the
+// right), page 2 one table per voltage class (title line with U0/U (Um), a header of five
+// lines with symbols and units, one row per size, footnotes and a note), page 3 a table of
+// short-circuit current density per duration.
+check(S.parseSize('1 x 240', true).crossSection, 240, 'size: 1 x 240');
+check(S.parseSize('3x240/25', true).screen, 25, 'size: screen after the slash');
+check(S.parseSize('1x240RM/25', true).nCores, 1, 'size: conductor shape code');
+check(S.parseSize('Weight', true), null, 'size: text is not a size');
+const colKey = (l) => S.matchColumnLabel(l).key;
+check(colKey('R max. 20°C (Ω/km)'), 'r_dc20', 'column: R max. 20 °C');
+check(colKey('R 90°C AC (Ω/km)'), 'r_ac', 'column: R at 90 °C');
+check(colKey('X (Ω/km)'), 'reactance', 'column: X');
+check(colKey('L (mH/km)'), 'inductance', 'column: L');
+check(colKey('C (μF/km)'), 'capacitance', 'column: C');
+check(colKey('Open air (A) 1'), 'current_air', 'column: open air');
+check(colKey('Buried (A) 2'), 'current_ground', 'column: buried');
+check(S.matchColumnLabel('Buried (A) 2').footnote, '2', 'column: footnote mark');
+check(colKey('In duct (A)'), 'current_duct', 'column: duct');
+check(colKey('Screen (mm2)'), 'screen_cross_section', 'column: screen');
+check(colKey('External Diameter (mm)'), 'outer_diameter', 'column: external diameter');
+check(colKey('Insulation Diameter (mm)'), 'diameter_over_insulation', 'column: diameter over insulation');
+check(colKey('Weight (Kg/Km)'), null, 'column: weight ignored');
+check(S.summariseRatingNote('Three single-core cables direct buried at 0,8 m depth with soil thermal resistivity of 1,5 K·m/W and 20°C of ground temperature according to IEC 60502-2.'),
+    '3 single-core, buried, 0.8 m deep, 1.5 K·m/W, 20 °C ground, IEC 60502-2', 'rating footnote summary');
+
+function cataloguePages() {
+    const page = (n) => ({ page: n, items: [] });
+    const p1 = page(1); const p2 = page(2); const p3 = page(3);
+    const T = (pg, str, x, y, h = 7) => pg.items.push({ str, x, y, width: str.length * h * 0.5, height: h });
+    T(p1, 'X-VOLT CU', 172, 802, 30);
+    T(p1, 'Medium Voltage copper cable, XLPE insulation.', 172, 746, 10);
+    T(p1, 'APPLICATION X-VOLT RHZ1 (S) is a Medium Voltage copper cable halogen-free', 37, 645); T(p1, 'CHARACTERISTICS', 306, 645, 10);
+    T(p1, 'Medium Voltage: 6/10 (12) kV', 327, 618);
+    T(p1, 'Electrolytic annealed copper, class 2 according to EN 60228 and', 37, 559); T(p1, 'Maximum conductor temperature: 90°C.', 327, 559);
+    T(p1, 'IEC 60228.', 37, 549); T(p1, 'Maximum short-circuit temperature: 250°C (max 5 s).', 327, 549);
+    T(p1, 'Copper wires and copper tape screen, with a minimum cross-', 37, 401);
+    T(p1, 'section of 16mm2.', 37, 394);
+    T(p1, 'and -2OL). Outer sheath', 37, 360); T(p1, 'Water Resistance: AD6 Waves.', 327, 360);
+    let y = 640;
+    const xs = [71, 133, 187, 240, 284, 323, 359, 399, 438, 480, 518];
+    const table = (title, sizes) => {
+        T(p2, title, 214, y, 10); y -= 18;
+        T(p2, 'Conductor', 176, y); T(p2, 'Insulation', 229, y); T(p2, 'External', 276, y); T(p2, 'R max.', 357, y); y -= 4.8;
+        ['Cross-section@60', 'Screen@128', 'Weight@319', 'X@406', 'C@445', 'Open air@471', 'Buried@513'].forEach((s) => { const [t, x] = s.split('@'); T(p2, t, Number(x), y); }); y -= 4.2;
+        T(p2, 'Diameter', 178, y); T(p2, 'Diameter', 231, y); T(p2, 'Diameter', 275, y); T(p2, '20°C', 364, y, 5); y -= 2.6;
+        ['(mm2)@73', '(mm2)@129', '(Kg/Km)@317', '(Ω/km)@396', '(μF/km)@433', '(A) 1@479', '(A) 2@517'].forEach((s) => { const [t, x] = s.split('@'); T(p2, t, Number(x), y); }); y -= 7.1;
+        T(p2, '(mm)', 185, y); T(p2, '(mm)', 238, y); T(p2, '(mm)', 282, y); T(p2, '(Ω/km)', 357, y); y -= 11;
+        sizes.forEach((row) => { row.split(' | ').forEach((s, k) => T(p2, s, xs[k], y)); y -= 11.4; });
+        y -= 22;
+    };
+    table('X-VOLT RHZ1 (S) 6/10 (12) kV', ['1 x 70 | H16 | 10,0 | 17,2 | 25,1 | 1.215 | 0,268 | 0,117 | 0,270 | 296 | 239',
+        '1 x 240 | H16 | 18,1 | 25,3 | 31,6 | 2.810 | 0,0754 | 0,094 | 0,463 | 641 | 469']);
+    table('X-VOLT RHZ1 (S) 12/20 (24) kV', ['1 x 95 | H16 | 11,1 | 22,1 | 28,2 | 1.535 | 0,193 | 0,118 | 0,216 | 361 | 285',
+        '1 x 240 | H16 | 18,1 | 29,1 | 36,3 | 3,040 | 0,0754 | 0,103 | 0,309 | 641 | 469',
+        '1 x 630 | H16 | 30,0 | 42,1 | 50,8 | 7.215 | 0,0283 | 0,092 | 0,592 | 1.196 | 772']);
+    T(p2, '1 Three single-core cables in open air at 30°C ambient temperature according to IEC 60502-2.', 37, y); y -= 9.5;
+    T(p2, '2 Three single-core cables direct buried at 0,8 m depth with soil thermal resistivity of 1,5 K·m/W and 20°C of ground temperature according to IEC 60502-2.', 37, y); y -= 22;
+    T(p2, 'Reactance (X) is calculated at 50 Hz and for three single-core cables (in triangle or trefoil formation).', 37, y);
+    T(p3, 'Time (s)', 37, 705); ['0,1', '0,5', '1', '2', '3'].forEach((s, k) => T(p3, s, 96 + k * 45, 705));
+    T(p3, 'A/mm2', 37, 691); ['452', '202', '143', '101', '83'].forEach((s, k) => T(p3, s, 95 + k * 45, 691));
+    return [p1, p2, p3];
+}
+const catRows = S.buildRows(cataloguePages());
+const cx = S.extractCableParameters(catRows);
+check(cx.catalogue && cx.catalogue.kind, 'rows', 'catalogue: tables found');
+check(cx.catalogue.tables.length, 2, 'catalogue: one table per voltage class');
+check(cx.catalogue.entries.length, 5, 'catalogue: one entry per row');
+check(cx.catalogue.tables[1].label, '12/20 (24) kV', 'catalogue: voltage from the title line');
+check(cx.catalogue.tables[1].baseType, 'X-VOLT RHZ1 (S)', 'catalogue: type from the title line');
+check(cx.catalogue.tables[1].columns.map(c => c.key || '-').join(','),
+    'cross_section,screen_cross_section,conductor_diameter,diameter_over_insulation,outer_diameter,-,r_dc20,reactance,capacitance,current_air,current_ground',
+    'catalogue: header lines joined per column');
+check(cx.catalogue.tables[1].columns[6].label, 'R max. 20°C (Ω/km)', 'catalogue: three-line header label');
+check(cx.params.reactance, undefined, 'prose: no reactance from "Reactance (X) is calculated at 50 Hz ..."');
+check(cx.params.r_dc20, undefined, 'prose: "Water Resistance: AD6" is not a conductor resistance');
+check(cx.params.cross_section, undefined, 'prose: "section of 16mm2" is not the conductor size');
+check(cx.params.max_conductor_temp[0].value, 90, 'two-column page: "Label: value" cell on the right');
+check(cx.params.sc_temp[0].value, 250, 'two-column page: short-circuit temperature');
+check(cx.params.conductor_material[0].value, 'Cu', 'material from the title line');
+check(cx.params.insulation_material[0].value, 'XLPE', 'insulation from the title line');
+const pick20 = S.pickCatalogueEntry(cx.catalogue, { busKv: 20, hintText: 'A1-2 cable 1x240 Al, 0.8 km' });
+check(cx.catalogue.entries[pick20].label + ' ' + cx.catalogue.tables[cx.catalogue.entries[pick20].table].label, '1 x 240 12/20 (24) kV', 'preselect: 20 kV bus, size from the line name');
+check(S.pickCatalogueEntry(cx.catalogue, { busKv: 10, hintText: '' }), 0, 'preselect: 10 kV bus, first size of the 6/10 kV table');
+const c240 = S.applyCatalogueEntry(cx, pick20);
+const cv = (k) => c240.params[k]?.[0]?.value;
+check(cv('r_dc20'), 0.0754, 'row: R 20 °C');
+check(cv('reactance'), 0.103, 'row: X');
+check(cv('capacitance'), 309, 'row: C µF/km -> nF/km');
+check(cv('current_ground'), 469, 'row: buried rating');
+check(cv('current_air'), 641, 'row: rating in air');
+check(cv('u0') + '/' + cv('u') + '/' + cv('um'), '12/20/24', 'row: voltage of its table, not the family list on page 1');
+check(cv('n_cores'), 1, 'row: single core'); check(cv('cross_section'), 240, 'row: 240 mm²'); check(cv('screen_cross_section'), 16, 'row: screen H16');
+check(cv('sc_current_conductor'), 143 * 240, 'short circuit: 143 A/mm² for 1 s × 240 mm²');
+check(c240.params.sc_current_conductor[0].conditions.durationS, 1, 'short circuit: 1 s');
+check(c240.params.reactance[0].conditions.frequencyHz, 50, 'note under the table: 50 Hz');
+check(c240.params.reactance[0].conditions.formation, 'trefoil', 'note under the table: trefoil');
+check(/0\.8 m deep, 1\.5 K·m\/W, 20 °C ground/.test(S.describeConditions(c240.params.current_ground[0].conditions)), true, 'footnote 2 on the buried rating');
+check(c240.meta.type, 'X-VOLT RHZ1 (S) 1 x 240 12/20 (24) kV', 'cable name: type, size and voltage');
+r = S.evaluateCable(c240, { busVoltagesKv: [20, 20], lengthKm: 0.8 });
+check(r.blocking, false, 'catalogue cable on a 20 kV line: no errors');
+check(r.values.r_ohm_per_km, 0.0754, 'catalogue: R');
+check(r.values.x_ohm_per_km, 0.103, 'catalogue: X');
+check(r.values.c_nf_per_km, 309, 'catalogue: C');
+check(r.values.max_i_ka, 0.469, 'catalogue: rating in ground');
+check(has(r, 'pass', /IEC 60228 for 240 mm² Cu/), true, 'catalogue: IEC 60228');
+check(has(r, 'pass', /Capacitance agrees/), true, 'catalogue: capacitance vs. diameters');
+check(has(r, 'pass', /withstand 34\.32 kA for 1 s is consistent/), true, 'catalogue: short-circuit withstand');
+check(has(r, 'info', /Single-core cables in trefoil formation/), true, 'catalogue: formation of the reactance');
+check(r.checks.some(c => /Current rating for the installation/.test(c.title) && /Valid for 3 single-core, buried, 0\.8 m deep/.test(c.detail)), true, 'catalogue: rating conditions from the footnote');
+const c610 = S.applyCatalogueEntry(cx, 1);
+r = S.evaluateCable(c610, { busVoltagesKv: [20, 20], lengthKm: 0.8 });
+check(has(r, 'error', /rated U = 10 kV is below the bus voltage 20 kV/), true, 'catalogue: 6/10 kV cable on a 20 kV line');
+
+// sizes across the columns of one row
+const cols = S.extractCableParameters(S.rowsFromPlainText(
+    'Nominal cross-section (mm²)\t95\t120\t150\nDC resistance at 20 °C (Ω/km)\t0,320\t0,253\t0,206\nCapacitance (µF/km)\t0,20\t0,22\t0,24\nRated voltage: 12/20 (24) kV'));
+check(cols.catalogue && cols.catalogue.kind, 'columns', 'size columns: catalogue');
+check(cols.catalogue.entries.length, 3, 'size columns: one entry per size');
+const c120 = S.applyCatalogueEntry(cols, 1);
+check(c120.params.r_dc20.length + ' ' + c120.params.r_dc20[0].value, '1 0.253', 'size columns: R of the 120 mm² column');
+check(c120.params.capacitance[0].value, 220, 'size columns: C of the 120 mm² column');
+check(c120.params.u[0].value, 20, 'size columns: values for all sizes kept');
 
 if (failed) {
     console.error(`cable-datasheet: ${failed} failed, ${passed} passed`);

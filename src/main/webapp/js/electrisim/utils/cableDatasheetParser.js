@@ -6,9 +6,13 @@
 // unit Electrisim works in. Every value keeps its source: page, the printed text, and the
 // conditions found in the label (temperature, frequency, duration, installation).
 //
+// Catalogue datasheets with one table row per cable size (often one table per voltage class) are
+// read as tables: the column headers give the parameter and unit, footnotes and notes below the
+// table give the reference conditions, and the user picks the cable (applyCatalogueEntry).
+//
 // No AI and no network: this runs in the browser on the text layer of the PDF. Scanned
-// datasheets (no text layer) and catalogue tables with one row per cable size need the AI route,
-// which returns the same structure through parametersFromAiJson().
+// datasheets (no text layer) and unusual layouts need the AI route, which returns the same
+// structure through parametersFromAiJson().
 //
 // Pure functions only (no DOM), so scripts/cable-datasheet.test.js runs them in Node.
 
@@ -118,7 +122,9 @@ const RX = {
     insulation: /(insulation|isolatie|isolierung|isolation|izolacj|isolant)/,
     thickness: /(thickness|dikte|dicke|wanddicke|[ée]paisseur|grubo)/,
     diameter: /(diameter|durchmesser|diam[èe]tre|[śs]rednic)/,
-    outer: /(outer|overall|outside|buiten|au[ßs]en|ext[ée]rieur|zewn[ęe]trz)/,
+    outer: /(outer|overall|outside|external|buiten|au[ßs]en|ext[ée]rieur|zewn[ęe]trz)/,
+    // "Water resistance", "UV resistant": properties of the sheath, not of the conductor.
+    nonElectrical: /(water|fire|flame|\buv\b|abrasion|tear|chemical|\boil\b|corros|weather|ozone|impact|crush|termite|rodent|hydrocarbon)/,
     overInsulation: /(over (the )?(insulation|isolatie)|over de isolatie|[üu]ber (der )?isolierung|sur isolant|na izolacji)/,
     frequency: /(frequen|frequenz|cz[ęe]stotliw)/,
     typeLabel: /^(type|typ|cable type|kabeltype|kabeltyp|designation|type designation|typebenaming|bezeichnung|d[ée]signation|oznaczenie)\b/,
@@ -152,6 +158,7 @@ export function matchLabel(label, valueText = '') {
     if (has(RX.inductance, l)) return 'inductance';
     if (has(RX.capacitance, l)) return 'capacitance';
 
+    if (has(RX.resistance, l) && has(RX.nonElectrical, l)) return null;
     if (has(RX.resistance, l) && !has(RX.insulationRes, l)) {
         if (has(RX.screen, l)) return 'screen_r_dc';
         if (has(RX.ac, l)) return 'r_ac';
@@ -326,7 +333,8 @@ export function describeConditions(c = {}) {
     if (c.atMaxOperatingTemp && c.temperatureC == null) parts.push('at max. operating temperature');
     if (c.frequencyHz) parts.push(`${c.frequencyHz} Hz`);
     if (c.durationS) parts.push(`${c.durationS} s`);
-    if (c.formation) parts.push(c.formation);
+    if (c.formation && !(c.note && c.note.includes(c.formation))) parts.push(c.formation);
+    if (c.note) parts.push(c.note); // footnote of a catalogue table column
     return parts.join(', ');
 }
 
@@ -337,7 +345,7 @@ export function describeConditions(c = {}) {
 /**
  * Turn pdf.js text content into rows of cells.
  * pages: [{ page: 1, items: [{ str, x, y, width, height }] }] (x, y from item.transform[4], [5]).
- * Returns [{ page, y, cells: [{ text, x }], text }], top to bottom.
+ * Returns [{ page, y, h, cells: [{ text, x, xEnd }], text }], top to bottom (h = text height).
  */
 export function buildRows(pages) {
     const rows = [];
@@ -366,7 +374,7 @@ export function buildRows(pages) {
                     cells.push({ text: it.str, x: it.x, xEnd: it.x + (it.width || 0) });
                 }
             }
-            r.cells = cells.map(c => ({ text: c.text.replace(/\s+/g, ' ').trim(), x: c.x })).filter(c => c.text);
+            r.cells = cells.map(c => ({ text: c.text.replace(/\s+/g, ' ').trim(), x: c.x, xEnd: c.xEnd })).filter(c => c.text);
         }
         pageRows.sort((a, b) => b.y - a.y);
         // A wrapped label: a lone cell at the label column just below a row that has a value.
@@ -383,7 +391,7 @@ export function buildRows(pages) {
             merged.push(r);
         }
         for (const r of merged) {
-            rows.push({ page: r.page, y: r.y, cells: r.cells, text: r.cells.map(c => c.text).join(' | ') });
+            rows.push({ page: r.page, y: r.y, h: r.h, cells: r.cells, text: r.cells.map(c => c.text).join(' | ') });
         }
     }
     return rows;
@@ -428,6 +436,33 @@ function splitRow(row) {
     return { label: '', values: [] };
 }
 
+/** Label/value pairs of a row: the row itself, plus "Label: value" cells further right (two-column pages). */
+function labelValuePairs(row) {
+    const pairs = [splitRow(row)];
+    const cells = row.cells || [];
+    for (let i = 1; i < cells.length; i++) {
+        const m = cells[i].text.match(/^(.*?[^\d\s(]):\s*(.+)$/);
+        if (m) pairs.push({ label: m[1], values: [m[2]] });
+    }
+    return pairs;
+}
+
+const PROSE_WORDS_RX = /\b(is|are|was|were|been|calculated|according|supposed|reserves?|shall|should|must|may|can|will|wird|werden|ist|sind|wordt|worden|zijn|est|sont|jest|please|note)\b/;
+const TRAILING_WORD_RX = /\b(of|at|to|for|with|by|in|on|from|the|an|and|or|than|van|von|de|der|die|das|des|du|mit|bei|met|voor|bij|op|en|und|et|ou|à|au|aux|na|do|przy|dla|oraz)$/;
+
+/** A sentence of running text ("Reactance (X) is calculated at 50 Hz and for ..."), not a label. */
+function isProse(label, valueText, quantity) {
+    const l = normaliseLabel(label).replace(/[.,;]+$/, '');
+    if (l.split(/\s+/).filter(Boolean).length > 9) return true;
+    if (PROSE_WORDS_RX.test(l) || TRAILING_WORD_RX.test(l)) return true;
+    if (quantity !== 'text') {
+        const tail = String(valueText || '').replace(NUMBER_RX, ' ').replace(/[()[\],.;:]/g, ' ');
+        const words = tail.split(/\s+/).filter(w => /^[a-zà-ž-]{3,}$/i.test(w) && !/^(max|min|nom|approx|per|bei|bij|und|and|sec|cont|kcmil)$/i.test(w));
+        if (words.length >= 4) return true;
+    }
+    return false;
+}
+
 const UNIT_IN_LABEL_RX = /[([]\s*([^()[\]]*?(?:Ω|Ω|ohm|F|H|A|kV|V|°C|mm²|mm)[^()[\]]*?)\s*[)\]]/i;
 
 function guessConductorMaterial(text) {
@@ -449,11 +484,13 @@ function guessInsulation(text) {
 
 /**
  * Extract cable parameters from rows (buildRows or rowsFromPlainText).
- * Returns { meta, params: { key: [candidate] }, decimalComma, rowsUsed, rowsTotal }.
+ * Returns { meta, params: { key: [candidate] }, decimalComma, rowsUsed, rowsTotal, catalogue, scDensity }.
  * candidate: { key, value, unit, rawText, rawValue, rawUnit, page, label, conditions, column, columns, ok, reason, source }
+ * catalogue: null, or the cables of a catalogue datasheet; pick one with applyCatalogueEntry().
  */
 export function extractCableParameters(rows, { decimalComma } = {}) {
-    const allText = (rows || []).map(r => r.text).join('\n');
+    rows = rows || [];
+    const allText = rows.map(r => r.text).join('\n');
     const dc = decimalComma ?? detectDecimalComma(allText);
     const params = {};
     const add = (cand) => {
@@ -464,54 +501,65 @@ export function extractCableParameters(rows, { decimalComma } = {}) {
     };
     let rowsUsed = 0;
 
-    for (const row of rows || []) {
-        const { label, values } = splitRow(row);
-        const nl = normaliseLabel(label);
-        if (!nl || !values.length) continue;
-        const key = matchLabel(nl, values.join(' '));
-        if (!key) continue;
-        const def = CABLE_PARAMETERS[key];
-        const conditions = parseConditions(label);
-        const unitHint = (label.match(UNIT_IN_LABEL_RX) || [])[1] || '';
-        rowsUsed++;
+    // Catalogue tables (one row per size) and short-circuit current-density tables are not
+    // label | value rows: read them as tables and keep them out of the label pass.
+    const tables = findCatalogueTables(rows, dc);
+    const scDensity = findScDensity(rows, dc);
+    const inTable = new Set();
+    tables.forEach(t => t.rowIndexes.forEach(i => inTable.add(i)));
+    (scDensity?.rowIndexes || []).forEach(i => inTable.add(i));
+    const freeRows = rows.filter((r, i) => !inTable.has(i));
 
-        if (['u0', 'u', 'um'].includes(key)) {
-            const triple = splitVoltageTriple(values.join(' '), dc);
-            if (triple && (key === 'u0' || /\//.test(nl))) {
-                for (const k of ['u0', 'u', 'um']) {
-                    if (triple[k] == null) continue;
-                    add({ key: k, value: triple[k], unit: 'kV', rawText: triple.raw, rawValue: triple.raw, rawUnit: 'kV', page: row.page, label, conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
+    for (const row of freeRows) {
+        for (const { label, values } of labelValuePairs(row)) {
+            const nl = normaliseLabel(label);
+            if (!nl || !values.length) continue;
+            const key = matchLabel(nl, values.join(' '));
+            if (!key) continue;
+            const def = CABLE_PARAMETERS[key];
+            if (isProse(label, values.join(' '), def.quantity)) continue;
+            const conditions = parseConditions(label);
+            const unitHint = (label.match(UNIT_IN_LABEL_RX) || [])[1] || '';
+            rowsUsed++;
+
+            if (['u0', 'u', 'um'].includes(key)) {
+                const triple = splitVoltageTriple(values.join(' '), dc);
+                if (triple && (key === 'u0' || /\//.test(nl))) {
+                    for (const k of ['u0', 'u', 'um']) {
+                        if (triple[k] == null) continue;
+                        add({ key: k, value: triple[k], unit: 'kV', rawText: triple.raw, rawValue: triple.raw, rawUnit: 'kV', page: row.page, label, conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
+                    }
+                    continue;
                 }
-                continue;
             }
-        }
 
-        const numericValues = def.quantity === 'text' ? [values[0]] : values.filter(v => /\d/.test(v));
-        const list = numericValues.length ? numericValues : values;
-        list.forEach((v, idx) => {
-            const p = parseQuantity(v, def.quantity, { decimalComma: dc, unitHint });
-            let value = p.value;
-            if (key === 'conductor_material') value = guessConductorMaterial(v) || v;
-            if (key === 'insulation_material') value = guessInsulation(v) || v;
-            const cond = { ...conditions };
-            if (key === 'frequency' || def.quantity !== 'ohm_per_km') delete cond.temperatureC;
-            if (['current_ground', 'current_air', 'current_duct', 'sc_current_conductor', 'sc_current_screen'].includes(key)) delete cond.temperatureC;
-            add({
-                key, value, unit: p.unit ?? CANONICAL_UNIT[def.quantity], rawText: v, rawValue: p.rawValue, rawUnit: p.rawUnit, factor: p.factor,
-                page: row.page, label, conditions: cond, column: idx, columns: list.length,
-                ok: !!p.ok, reason: p.reason || '', source: 'reader',
+            const numericValues = def.quantity === 'text' ? [values[0]] : values.filter(v => /\d/.test(v));
+            const list = numericValues.length ? numericValues : values;
+            list.forEach((v, idx) => {
+                const p = parseQuantity(v, def.quantity, { decimalComma: dc, unitHint });
+                let value = p.value;
+                if (key === 'conductor_material') value = guessConductorMaterial(v) || v;
+                if (key === 'insulation_material') value = guessInsulation(v) || v;
+                const cond = { ...conditions };
+                if (key === 'frequency' || def.quantity !== 'ohm_per_km') delete cond.temperatureC;
+                if (['current_ground', 'current_air', 'current_duct', 'sc_current_conductor', 'sc_current_screen'].includes(key)) delete cond.temperatureC;
+                add({
+                    key, value, unit: p.unit ?? CANONICAL_UNIT[def.quantity], rawText: v, rawValue: p.rawValue, rawUnit: p.rawUnit, factor: p.factor,
+                    page: row.page, label, conditions: cond, column: idx, columns: list.length,
+                    ok: !!p.ok, reason: p.reason || '', source: 'reader',
+                });
             });
-        });
+        }
     }
 
     // Fallbacks from free text: designation like "3x240/25", "2 x 16", "NA2XS2Y", "12/20 kV".
     const meta = { title: '', decimalComma: dc };
-    const firstRows = (rows || []).filter(r => r.page === (rows[0]?.page ?? 1)).slice(0, 8);
+    const firstRows = freeRows.filter(r => r.page === (rows[0]?.page ?? 1)).slice(0, 8);
     const titleRow = firstRows.find(r => /\d+(?:[.,]\d+)?\s*\/\s*\d+(?:[.,]\d+)?\s*(?:\(\s*\d+(?:[.,]\d+)?\s*\))?\s*kV/i.test(r.text))
         || firstRows.find(r => /[A-Z]{2,}/.test(r.text));
     if (titleRow) meta.title = titleRow.cells.map(c => c.text).join(' ');
     if (!params.u0 && !params.u) {
-        const src = (rows || []).find(r => splitVoltageTriple(r.text, dc));
+        const src = freeRows.find(r => splitVoltageTriple(r.text, dc));
         const triple = src && splitVoltageTriple(src.text, dc);
         if (triple) {
             for (const k of ['u0', 'u', 'um']) {
@@ -521,7 +569,7 @@ export function extractCableParameters(rows, { decimalComma } = {}) {
         }
     }
     if (!params.n_cores || !params.cross_section) {
-        const src = (rows || []).find(r => /\b(\d{1,2})\s*[x×]\s*(\d{1,4}(?:[.,]\d+)?)\b/.test(r.text) && !/mm\b(?!²)/.test(r.text.replace(/mm²|mm2/g, '')));
+        const src = freeRows.find(r => /\b(\d{1,2})\s*[x×]\s*(\d{1,4}(?:[.,]\d+)?)\b/.test(r.text) && !/mm\b(?!²)/.test(r.text.replace(/mm²|mm2/g, '')));
         const m = src && src.text.match(/\b(\d{1,2})\s*[x×]\s*(\d{1,4}(?:[.,]\d+)?)\b/);
         if (m) {
             if (!params.n_cores) add({ key: 'n_cores', value: Number(m[1]), unit: '', rawText: m[0], rawValue: m[1], rawUnit: '', page: src.page, label: '(from the description)', conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
@@ -534,9 +582,15 @@ export function extractCableParameters(rows, { decimalComma } = {}) {
         const code = String(d).match(/\b(N|NA|EG-|GK|YM|VMvKas|YMeKas)[A-Z0-9-]*\b/);
         if (code && /^NA/.test(code[0])) add({ key: 'conductor_material', value: 'Al', unit: '', rawText: code[0], rawValue: code[0], rawUnit: '', page: 1, label: '(from the type code: NA… = aluminium)', conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
     }
+    // The heading lines of the first page ("Medium voltage copper cable, XLPE insulation").
+    const intro = firstRows.filter(r => r.cells.length <= 2);
+    if (!params.conductor_material) {
+        const src = intro.find(r => guessConductorMaterial(r.text));
+        if (src) add({ key: 'conductor_material', value: guessConductorMaterial(src.text), unit: '', rawText: src.text, rawValue: src.text, rawUnit: '', page: src.page, label: '(from the title)', conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
+    }
     if (!params.insulation_material) {
-        const ins = guessInsulation(meta.title);
-        if (ins) add({ key: 'insulation_material', value: ins, unit: '', rawText: meta.title, rawValue: meta.title, rawUnit: '', page: 1, label: '(from the title)', conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
+        const src = [{ text: meta.title, page: 1 }, ...intro].find(r => guessInsulation(r.text));
+        if (src) add({ key: 'insulation_material', value: guessInsulation(src.text), unit: '', rawText: src.text, rawValue: src.text, rawUnit: '', page: src.page, label: '(from the title)', conditions: {}, column: 0, columns: 1, ok: true, source: 'reader' });
     }
     if (!params.frequency) {
         const m = allText.match(/\b(50|60)\s*Hz\b/i);
@@ -545,7 +599,370 @@ export function extractCableParameters(rows, { decimalComma } = {}) {
     }
 
     meta.type = params.type_designation?.[0]?.value || meta.title || '';
-    return { meta, params, decimalComma: dc, rowsUsed, rowsTotal: (rows || []).length };
+
+    // Catalogue: tables with one row per size, or one label row with a value per size.
+    let catalogue = null;
+    const entries = [];
+    tables.forEach((t, ti) => t.rows.forEach((row, ri) => entries.push({ table: ti, row: ri, size: row.size, cells: row.cells, label: row.size.raw })));
+    if (entries.length) {
+        catalogue = { kind: 'rows', tables, entries };
+    } else {
+        const sizes = (params.cross_section || []).filter(c => c.ok && c.columns >= 2 && c.source === 'reader');
+        if (sizes.length >= 2 && new Set(sizes.map(c => c.label)).size === 1) {
+            catalogue = {
+                kind: 'columns',
+                tables: [{ label: sizes[0].label || 'Sizes', title: sizes[0].label, page: sizes[0].page, voltage: null, columns: [] }],
+                entries: sizes.map(c => ({ table: 0, column: c.column, columns: c.columns, size: { nCores: null, crossSection: c.value, screen: null, raw: `${c.value} mm²` }, label: `${c.value} mm²` })),
+            };
+        }
+    }
+    if (!catalogue && scDensity && !params.sc_current_conductor) {
+        const S = (params.cross_section || []).find(c => c.ok)?.value;
+        if (S) addScFromDensity(params, scDensity, S);
+    }
+    return { meta, params, decimalComma: dc, rowsUsed, rowsTotal: rows.length, catalogue, scDensity };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Catalogue tables: one row per cable size, column headers above, footnotes below
+// ---------------------------------------------------------------------------------------------
+
+const SIZE_RX = /^(\d{1,2})\s*[x×]\s*(\d{1,4}(?:[.,]\d+)?)(?:\s*(?:rm|re|sm|se|rmv|ocu|oal)\b\.?)?(?:\s*\/\s*(\d{1,3}(?:[.,]\d+)?))?/i;
+
+/** "1 x 240", "3x240/25", "1x240RM/25" -> { nCores, crossSection, screen, raw }; null otherwise. */
+export function parseSize(text, decimalComma = false) {
+    const m = String(text || '').trim().match(SIZE_RX);
+    if (!m) return null;
+    const crossSection = parseNumber(m[2], decimalComma);
+    if (!(crossSection > 0)) return null;
+    const screen = m[3] ? parseNumber(m[3], decimalComma) : NaN;
+    return { nCores: Number(m[1]), crossSection, screen: Number.isFinite(screen) ? screen : null, raw: m[0].trim().replace(/\s+/g, ' ') };
+}
+
+const cellCentre = (c) => (Number.isFinite(c.xEnd) && c.xEnd > c.x ? (c.x + c.xEnd) / 2 : c.x);
+const median = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : NaN; };
+const SUPERSCRIPT_DIGITS = { '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const ELECTRICAL_KEYS = ['r_dc20', 'r_ac', 'reactance', 'inductance', 'capacitance', 'current_ground', 'current_air', 'current_duct',
+    'sc_current_conductor', 'r0', 'x0', 'c0'];
+
+/** Size of a table row: "1 x 240 | H16 | 18,1 | ..." (or a plain cross-section "240 | ..."); null if not a data row. */
+function dataRowSize(row, dc) {
+    const cells = row.cells || [];
+    if (cells.length < 4 || cells.slice(1).filter(c => /\d/.test(c.text)).length < 3) return null;
+    const size = parseSize(cells[0].text, dc);
+    if (size) return size;
+    const t = cells[0].text.trim();
+    if (/^\d{1,4}(?:[.,]\d+)?$/.test(t) && cells.every(c => /\d/.test(c.text))) {
+        return { nCores: null, crossSection: parseNumber(t, dc), screen: null, raw: `${t} mm²`, plain: true };
+    }
+    return null;
+}
+
+/**
+ * Column header of a catalogue table -> { key, unit, conditions, footnote }.
+ * Headers use words ("Conductor diameter (mm)", "Current rating in ground (A)") or symbols
+ * ("R max. 20°C (Ω/km)", "X (Ω/km)", "C (µF/km)", "Open air (A) 1").
+ */
+export function matchColumnLabel(label) {
+    const text = String(label || '').trim();
+    const fnMatch = text.match(/\)\s*([1-9])\s*$/) || text.match(/([¹²³⁴⁵⁶⁷⁸⁹])\s*$/);
+    const footnote = fnMatch ? (SUPERSCRIPT_DIGITS[fnMatch[1]] || fnMatch[1]) : null;
+    const clean = fnMatch ? text.slice(0, fnMatch.index + (fnMatch[0].startsWith(')') ? 1 : 0)).trim() : text;
+    const l = normaliseLabel(clean);
+    const unit = (clean.match(UNIT_IN_LABEL_RX) || [])[1] || '';
+    const nu = normaliseUnit(unit);
+    const sym = l.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+    const inTable = (q) => nu in (UNIT_FACTORS[q] || {});
+    let key = matchLabel(l);
+    if (['type_designation', 'article_number', 'description', 'rating_conditions', 'frequency'].includes(key)) key = null;
+    if (!key) {
+        if (/^r\s*[0₀]\b/.test(sym)) key = 'r0';
+        else if (/^x\s*[0₀]\b/.test(sym)) key = 'x0';
+        else if (/^c\s*[0₀]\b/.test(sym)) key = 'c0';
+        else if (/^r(\s|$|[.'′]|1\b|dc|ac|20|70|90)/.test(sym) && (inTable('ohm_per_km') || !nu)) {
+            const t = sym.match(/(\d{2,3})\s*°?\s*c\b/);
+            key = /\bac\b|^rac/.test(sym) || (t && Number(t[1]) > 25) ? 'r_ac' : 'r_dc20';
+        } else if (/^x(\s|$|[.'′]|1\b|l\b)/.test(sym) && inTable('ohm_per_km')) key = 'reactance';
+        else if (/^l(\s|$|[.'′]|1\b)/.test(sym) && inTable('mh_per_km')) key = 'inductance';
+        else if (/^c(\s|$|[.'′]|1\b|b\b)/.test(sym) && inTable('nf_per_km')) key = 'capacitance';
+        else if (inTable('current')) {
+            if (/(short|kurz|kort|zwarc|court|\bi\s*k\b|\bsc\b)/.test(sym)) key = /(screen|shield|scherm|schirm|[ée]cran|ekran)/.test(sym) ? 'sc_current_screen' : 'sc_current_conductor';
+            else if (/(ground|soil|buried|earth|direct|grond|erde|terre|\bsol\b|ziemi|grunt)/.test(sym)) key = 'current_ground';
+            else if (/(duct|pipe|conduit|buis|rohr|fourreau|\brur|kana[łl])/.test(sym)) key = 'current_duct';
+            else if (/(\bair\b|lucht|\bluft\b|powietrz)/.test(sym)) key = 'current_air';
+        } else if (nu === 'mm2' && /(screen|shield|scherm|schirm|[ée]cran|ekran|concentric)/.test(sym)) key = 'screen_cross_section';
+    }
+    const conditions = parseConditions(clean);
+    if (key !== 'r_dc20' && key !== 'r_ac') delete conditions.temperatureC;
+    return { key, unit, conditions, footnote };
+}
+
+/** Short summary of a rating footnote: installation, depth, soil, temperatures, formation, standard. */
+export function summariseRatingNote(note) {
+    const n = String(note || '').replace(/\s+/g, ' ').trim();
+    const l = n.toLowerCase();
+    const parts = [];
+    if (/three single.?core|3 single.?core|3\s*[x×]\s*1/.test(l)) parts.push('3 single-core');
+    if (/buried|in (the )?ground|in soil|laid direct|in earth|in erde|in de grond|w ziemi/.test(l)) parts.push('buried');
+    else if (/(open|free|still)\s+air|in air|in luft|in lucht|w powietrzu/.test(l)) parts.push('in air');
+    else if (/duct|conduit|pipe|rohr|buis/.test(l)) parts.push('in duct');
+    const depth = l.match(/(\d+(?:[.,]\d+)?)\s*m\s*(?:of\s*)?(?:depth|deep|laying depth)|depth\s*(?:of\s*)?(\d+(?:[.,]\d+)?)\s*m\b/);
+    if (depth) parts.push(`${(depth[1] || depth[2]).replace(',', '.')} m deep`);
+    const rho = n.match(/(\d+(?:[.,]\d+)?)\s*K\s*[·.⋅*]?\s*m\s*\/\s*W/i);
+    if (rho) parts.push(`${rho[1].replace(',', '.')} K·m/W`);
+    const tg = l.match(/(\d{1,2})\s*°\s*c\s*(?:of\s*)?(?:ground|soil)|(?:ground|soil)\s*temperature\s*(?:of\s*)?(\d{1,2})\s*°\s*c/);
+    if (tg) parts.push(`${tg[1] || tg[2]} °C ground`);
+    const ta = l.match(/(\d{1,2})\s*°\s*c\s*(?:of\s*)?(?:ambient|air)|(?:ambient|air)\s*temperature\s*(?:of\s*)?(\d{1,2})\s*°\s*c/);
+    if (ta) parts.push(`${ta[1] || ta[2]} °C ambient`);
+    if (/trefoil|triangle|driehoek|dreieck/.test(l)) parts.push('trefoil');
+    else if (/\bflat\b|vlak|nebeneinander/.test(l)) parts.push('flat');
+    const std = n.match(/\b(IEC\s*60287(?:-\d+(?:-\d+)?)?|IEC\s*60502-2|VDE\s*0276(?:-\d+)?|NPR\s*3626|HD\s*620|BS\s*7671)\b/i);
+    if (std) parts.push(std[1].replace(/\s+/g, ' '));
+    return parts.length >= 2 ? parts.join(', ') : n.slice(0, 90);
+}
+
+// Notes under a table that qualify a column ("Reactance (X) is calculated at 50 Hz ... trefoil").
+const NOTE_WORDS = {
+    reactance: /(reactance|reactantie|reaktanz|r[ée]actance|reaktancj|\(x\))/i,
+    inductance: /(inductance|inductie|induktivit|indukcyjn|\(l\))/i,
+    capacitance: /(capacitance|capaciteit|kapazit|capacit[ée]|pojemno|\(c\))/i,
+};
+
+/** Catalogue tables of a document: data rows with the header lines above and the title line. */
+export function findCatalogueTables(rows, dc = false) {
+    const tables = [];
+    let i = 0;
+    while (i < rows.length) {
+        const first = dataRowSize(rows[i], dc);
+        if (!first) { i++; continue; }
+        const block = [{ idx: i, size: first }];
+        let j = i + 1;
+        while (j < rows.length && rows[j].page === rows[i].page) {
+            const s = dataRowSize(rows[j], dc);
+            if (!s || !!s.plain !== !!first.plain || Math.abs(rows[j].cells.length - rows[i].cells.length) > 2) break;
+            block.push({ idx: j, size: s });
+            j++;
+        }
+        const t = buildCatalogueTable(rows, block, dc);
+        if (t) tables.push(t);
+        i = j;
+    }
+    // Footnotes ("1 Three single-core cables in open air at 30 °C ...") and notes of each page.
+    const used = new Set(tables.flatMap(t => t.rowIndexes));
+    for (const t of tables) {
+        const pageRows = rows.map((r, k) => ({ r, k })).filter(({ r, k }) => r.page === t.page && !used.has(k));
+        const footnotes = {};
+        const notes = [];
+        for (const { r } of pageRows) {
+            const txt = r.cells.map(c => c.text).join(' ');
+            const words = txt.split(/\s+/).filter(w => /[a-zà-ž]{2,}/i.test(w)).length;
+            const fn = txt.match(/^([1-9¹²³⁴⁵⁶⁷⁸⁹])\s*([A-Z(].*)$/);
+            if (fn && words >= 4) footnotes[SUPERSCRIPT_DIGITS[fn[1]] || fn[1]] = fn[2];
+            else if (words >= 6) notes.push(txt);
+        }
+        for (const col of t.columns) {
+            if (!col.key) continue;
+            const note = col.footnote && footnotes[col.footnote];
+            if (note) col.conditions.note = /^current_|^sc_current/.test(col.key) ? summariseRatingNote(note) : note.slice(0, 90);
+            const words = NOTE_WORDS[col.key];
+            if (words) {
+                notes.filter(n => words.test(n)).forEach((n) => {
+                    const nc = parseConditions(n);
+                    if (nc.frequencyHz && !col.conditions.frequencyHz) col.conditions.frequencyHz = nc.frequencyHz;
+                    if (nc.formation && !col.conditions.formation) col.conditions.formation = nc.formation;
+                });
+            }
+        }
+    }
+    return tables;
+}
+
+function buildCatalogueTable(rows, block, dc) {
+    const page = rows[block[0].idx].page;
+    const dataRows = block.map(b => rows[b.idx]);
+    // Column centres from the rows with the most common number of cells.
+    const counts = {};
+    dataRows.forEach(r => { counts[r.cells.length] = (counts[r.cells.length] || 0) + 1; });
+    const n = Number(Object.entries(counts).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]);
+    const ref = dataRows.filter(r => r.cells.length === n);
+    const centres = Array.from({ length: n }, (_, k) => median(ref.map(r => cellCentre(r.cells[k]))));
+    const nearest = (x) => centres.reduce((best, c, k) => (Math.abs(c - x) < Math.abs(centres[best] - x) ? k : best), 0);
+    const cellsOf = (r) => {
+        const out = new Array(n).fill('');
+        if (r.cells.length === n) r.cells.forEach((c, k) => { out[k] = c.text; });
+        else r.cells.forEach((c) => { const k = nearest(cellCentre(c)); out[k] = out[k] ? `${out[k]} ${c.text}` : c.text; });
+        return out;
+    };
+    const xMin = Math.min(...ref.map(r => r.cells[0].x)) - 15;
+    const xMax = Math.max(...ref.map(r => { const c = r.cells[n - 1]; return Number.isFinite(c.xEnd) ? c.xEnd : c.x + 20; })) + 15;
+
+    // Header lines directly above the first data row, up to the title line or a gap.
+    const pitch = dataRows.length > 1 ? median(dataRows.slice(1).map((r, k) => dataRows[k].y - r.y)) : (dataRows[0].h || 8) * 1.5;
+    const headerIdx = [];
+    let prevY = dataRows[0].y;
+    for (let k = block[0].idx - 1; k >= 0 && headerIdx.length < 6; k--) {
+        const r = rows[k];
+        if (r.page !== page || r.y - prevY > Math.max(1.45 * pitch, 2.2 * (r.h || 8))) break;
+        if (splitVoltageTriple(r.text, dc) || dataRowSize(r, dc)) break;
+        if (!r.cells.some(c => cellCentre(c) >= xMin && cellCentre(c) <= xMax)) break;
+        headerIdx.unshift(k);
+        prevY = r.y;
+    }
+    // Title: a line with a voltage ("X-VOLT RHZ1 (S) 12/20 (24) kV") just above the header.
+    const top = headerIdx.length ? headerIdx[0] : block[0].idx;
+    let titleIdx = null;
+    for (let k = top - 1; k >= 0 && k >= top - 3; k--) {
+        const r = rows[k];
+        if (r.page !== page || r.y - rows[top].y > 4 * pitch) break;
+        if (splitVoltageTriple(r.text, dc)) { titleIdx = k; break; }
+    }
+    if (titleIdx == null && top > 0) {
+        const r = rows[top - 1];
+        if (r.page === page && r.cells.length === 1 && r.y - rows[top].y <= 2.5 * pitch && /[A-Za-z]/.test(r.text)) titleIdx = top - 1;
+    }
+
+    const colText = centres.map(() => []);
+    headerIdx.forEach(k => rows[k].cells.forEach((c) => {
+        const x = cellCentre(c);
+        if (x >= xMin - 15 && x <= xMax + 15) colText[nearest(x)].push(c.text);
+    }));
+    const columns = colText.map((parts) => {
+        const label = parts.join(' ').replace(/\s+/g, ' ').trim();
+        return { label, ...matchColumnLabel(label) };
+    });
+    // A table of cables has at least two electrical columns (not a table of correction factors).
+    if (columns.filter(c => ELECTRICAL_KEYS.includes(c.key)).length < 2) return null;
+    if (block[0].size.plain && columns[0].key !== 'cross_section') return null;
+
+    const title = titleIdx != null ? rows[titleIdx].cells.map(c => c.text).join(' ') : '';
+    const voltage = title ? splitVoltageTriple(title, dc) : null;
+    const baseType = voltage ? title.replace(voltage.raw, '').replace(/\s+/g, ' ').trim() : title;
+    return {
+        page,
+        title,
+        baseType,
+        voltage,
+        label: voltage ? voltage.raw : (title || `Table on page ${page}`),
+        columns,
+        rows: block.map((b) => ({ size: b.size, cells: cellsOf(rows[b.idx]), y: rows[b.idx].y })),
+        rowIndexes: [...(titleIdx != null ? [titleIdx] : []), ...headerIdx, ...block.map(b => b.idx)],
+    };
+}
+
+/** "Time (s) | 0,1 | ... | 1 | ..." above "A/mm2 | 452 | ... | 143 | ...": short-circuit current density. */
+export function findScDensity(rows, dc = false) {
+    for (let i = 0; i < rows.length - 1; i++) {
+        const a = rows[i];
+        if (!/^(time|duration|tijd|duur|zeit|dauer|czas|dur[ée]e|t)\b[^|]*(\(\s*s\s*\)|\[\s*s\s*\])/i.test(a.cells[0]?.text || '')) continue;
+        for (let j = i + 1; j <= i + 2 && j < rows.length; j++) {
+            const b = rows[j];
+            if (b.page !== a.page) break;
+            if (!/^(a\s*\/\s*mm\s*(2|²)|j\b|current density|stroomdichtheid|stromdichte)/i.test(b.cells[0]?.text || '')) continue;
+            const ts = a.cells.slice(1).map(c => c.text);
+            const js = b.cells.slice(1).map(c => c.text);
+            if (ts.length < 2 || ts.length !== js.length) continue;
+            const points = ts.map((t, k) => ({ t: parseNumber(t, dc), j: parseNumber(js[k], dc), raw: js[k] })).filter(p => p.t > 0 && p.j > 0);
+            if (points.length >= 2) return { page: a.page, points, label: `${a.cells[0].text} / ${b.cells[0].text}`, rowIndexes: [i, j] };
+        }
+    }
+    return null;
+}
+
+/** Short-circuit current of the conductor = density (A/mm² for 1 s) × cross-section. */
+function addScFromDensity(params, d, S) {
+    if (!d || !(S > 0)) return;
+    const pt = d.points.find(p => Math.abs(p.t - 1) < 1e-9) || d.points.slice().sort((a, b) => Math.abs(a.t - 1) - Math.abs(b.t - 1))[0];
+    if (!pt) return;
+    params.sc_current_conductor = [{
+        key: 'sc_current_conductor', value: pt.j * S, unit: 'A', rawText: `${pt.raw} A/mm² × ${S} mm² for ${pt.t} s`,
+        rawValue: pt.raw, rawUnit: 'A/mm²', factor: S, page: d.page, label: `${d.label}: current density × cross-section`,
+        conditions: { durationS: pt.t }, column: 0, columns: 1, ok: true, source: 'reader',
+    }];
+}
+
+/** Candidates of one catalogue row: size, voltage of its table, and one value per known column. */
+function catalogueRowParams(t, entry, dc) {
+    const out = {};
+    const where = { label: t.label, size: entry.size.raw, page: t.page };
+    const put = (cand) => { (out[cand.key] = out[cand.key] || []).push({ page: t.page, column: 0, columns: 1, source: 'reader', table: where, conditions: {}, ok: true, ...cand }); };
+    const sizeLabel = t.columns[0]?.label || 'Size';
+    if (entry.size.nCores) put({ key: 'n_cores', value: entry.size.nCores, unit: '', rawText: entry.size.raw, rawValue: String(entry.size.nCores), rawUnit: '', label: sizeLabel });
+    put({ key: 'cross_section', value: entry.size.crossSection, unit: 'mm²', rawText: entry.size.raw, rawValue: String(entry.size.crossSection), rawUnit: 'mm²', label: sizeLabel });
+    if (entry.size.screen) put({ key: 'screen_cross_section', value: entry.size.screen, unit: 'mm²', rawText: entry.size.raw, rawValue: String(entry.size.screen), rawUnit: 'mm²', label: sizeLabel });
+    if (t.voltage) {
+        for (const k of ['u0', 'u', 'um']) {
+            if (t.voltage[k] != null) put({ key: k, value: t.voltage[k], unit: 'kV', rawText: t.voltage.raw, rawValue: t.voltage.raw, rawUnit: 'kV', label: 'Table title' });
+        }
+    }
+    t.columns.forEach((col, k) => {
+        if (!col.key || (k === 0 && (col.key === 'cross_section' || col.key === 'n_cores'))) return;
+        if (out[col.key]) return; // size and voltage come from the row and the table title
+        const text = entry.cells[k];
+        if (!text || !/\d/.test(text)) return;
+        const def = CABLE_PARAMETERS[col.key];
+        const p = parseQuantity(text, def.quantity, { decimalComma: dc, unitHint: col.unit });
+        put({
+            key: col.key, value: p.value, unit: p.unit ?? CANONICAL_UNIT[def.quantity], rawText: text, rawValue: p.rawValue, rawUnit: p.rawUnit,
+            factor: p.factor, label: col.label, conditions: { ...col.conditions }, ok: !!p.ok, reason: p.reason || '',
+        });
+    });
+    return out;
+}
+
+/**
+ * The extraction for one cable of a catalogue (index into result.catalogue.entries): its row
+ * values replace the general values of the document, the rest (temperatures, material) stays.
+ */
+export function applyCatalogueEntry(result, index) {
+    const cat = result?.catalogue;
+    const entry = cat?.entries?.[index];
+    if (!entry) return result;
+    const t = cat.tables[entry.table];
+    let params = {};
+    let type = result.meta?.type || '';
+    let sizeNote;
+    if (cat.kind === 'columns') {
+        for (const [k, list] of Object.entries(result.params)) {
+            const kept = list.filter(c => c.columns !== entry.columns || c.column === entry.column);
+            if (kept.length) params[k] = kept;
+        }
+        type = `${type} ${entry.size.raw}`.trim();
+        sizeNote = `Column ${entry.column + 1} of ${entry.columns} (${entry.size.raw}), page ${t.page}.`;
+    } else {
+        const fromRow = catalogueRowParams(t, entry, result.decimalComma);
+        const replaced = new Set([...Object.keys(fromRow), 'n_cores', 'cross_section', 'screen_cross_section', ...(t.voltage ? ['u0', 'u', 'um'] : [])]);
+        for (const [k, list] of Object.entries(result.params)) if (!replaced.has(k)) params[k] = list;
+        params = { ...params, ...fromRow };
+        type = [t.baseType || type, entry.size.raw, t.voltage?.raw].filter(Boolean).join(' ');
+        sizeNote = `Row ${entry.size.raw} of the ${t.label} table, page ${t.page}.`;
+    }
+    if (!params.sc_current_conductor && result.scDensity) addScFromDensity(params, result.scDensity, entry.size.crossSection);
+    return { ...result, params, meta: { ...result.meta, type, sizeNote }, catalogueIndex: index };
+}
+
+/**
+ * Catalogue entry to preselect: the lowest rated voltage U that covers the bus voltage, then the
+ * size named in the line ("A1-2 cable 1x240 Al" -> 240 mm²); otherwise the first entry.
+ */
+export function pickCatalogueEntry(catalogue, { busKv = null, hintText = '' } = {}) {
+    const entries = catalogue?.entries || [];
+    if (!entries.length) return -1;
+    let pool = entries.map((e, i) => ({ e, i }));
+    const vOf = (e) => catalogue.tables[e.table]?.voltage;
+    if (busKv > 0) {
+        const fits = pool.filter(({ e }) => { const v = vOf(e); return v && v.u >= busKv * 0.95 && (v.um ?? v.u * 1.1) >= busKv; });
+        if (fits.length) {
+            const minU = Math.min(...fits.map(({ e }) => vOf(e).u));
+            pool = fits.filter(({ e }) => vOf(e).u === minU);
+        }
+    }
+    const m = String(hintText || '').match(/(\d{1,2})\s*[x×]\s*(\d{2,4})(?![\d.,])/);
+    if (m) {
+        const hit = pool.find(({ e }) => e.size.crossSection === Number(m[2]) && e.size.nCores === Number(m[1]))
+            || pool.find(({ e }) => e.size.crossSection === Number(m[2]));
+        if (hit) return hit.i;
+    }
+    return pool[0].i;
 }
 
 // ---------------------------------------------------------------------------------------------
