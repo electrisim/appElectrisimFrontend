@@ -668,6 +668,17 @@ assert(
         === 'Bus\n1.055 pu\n69.6 kV\nP 44.6\nQ -27.2',
     'bus results stack into a square label'
 );
+// On-load tap changer: the final tap position stays visible in the collapsed box.
+{
+    const moved = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\nLoading[%]: 65.1\ntap_pos: 6 → 13 [1…21]\nU_lv[pu]: 1.000 [0.990…1.010]');
+    assert(/\ntap 6→13(\n|$)/.test(moved), 'collapsed transformer box shows the tap move (got ' + JSON.stringify(moved) + ')');
+    const kept = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\nLoading[%]: 65.1\ntap_pos (after control): 11 [1…21] (DiscreteTapControl)');
+    assert(/\ntap 11(\n|$)/.test(kept), 'collapsed transformer box shows an unchanged tap (got ' + JSON.stringify(kept) + ')');
+    const atLimit = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\ntap_pos: 11 → 21 [1…21]\nU_lv[pu]: 1.032 [0.990…1.010] NOT held (tap at limit)');
+    assert(/tap 11→21/.test(atLimit) && /U band not\s+held/.test(atLimit), 'collapsed box flags a voltage band the tap cannot hold (got ' + JSON.stringify(atLimit) + ')');
+    const noTap = compactDiagramResult('TR02\nP_HV[MW]: 10.0\nP_LV[MW]: -9.9\nLoading[%]: 40.0');
+    assert(!/tap/.test(noTap), 'no tap line for a transformer without tap control');
+}
 assert(!looksLikeFullResult('Offshore 66kV -\n3x800 RM Cu\nP 74.3\nQ 27.2  [+]'), 'a collapsed label is not saved as the full result');
 assert(!looksLikeFullResult('HV -14.9 / LV\n88%\n[+]'), 'the expand marker is not stored as the full result');
 assert(/cursor:pointer/.test(resultToggleMarker(false)) && /pointer-events:auto/.test(resultToggleMarker(false)) && /\[\+\]/.test(resultToggleMarker(false)), 'the expand marker takes a single click');

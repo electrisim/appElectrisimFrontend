@@ -204,6 +204,83 @@
         return resultCell;
     }
 
+    function isBusCell(cell) {
+        var st = cell && cell.style ? String(cell.style) : '';
+        return st.indexOf('shapeELXXX=Bus') >= 0 || st.indexOf('mxgraph.electrical.transmission.busbar') >= 0;
+    }
+
+    function busVnKv(cell) {
+        var v = cell && cell.value;
+        if (!v) return NaN;
+        var raw = null;
+        if (typeof v.getAttribute === 'function') raw = v.getAttribute('vn_kv');
+        if ((raw === null || raw === undefined) && v.attributes) {
+            for (var i = 0; i < v.attributes.length; i++) {
+                if (v.attributes[i].nodeName === 'vn_kv') raw = v.attributes[i].nodeValue;
+            }
+        }
+        var n = parseFloat(raw);
+        return isFinite(n) ? n : NaN;
+    }
+
+    /** The busbar at the far end of a transformer edge (a bus child resolves to its bus). */
+    function farBusOfEdge(edge, trafoCell) {
+        if (!edge) return null;
+        var other = edge.source === trafoCell ? edge.target : edge.source;
+        if (!other || other === trafoCell) return null;
+        if (isBusCell(other)) return other;
+        if (other.parent && isBusCell(other.parent)) return other.parent;
+        return null;
+    }
+
+    /**
+     * Two-winding transformer edges with the side (HV / LV) of the busbar each one reaches.
+     * Same rule as loadFlow.js getTransformerConnections: higher vn_kv is HV, otherwise the
+     * first connected busbar is HV.
+     */
+    function trafoBusEdges(graph, trafoCell) {
+        var edges = (graph.getEdges && graph.getEdges(trafoCell)) || trafoCell.edges || [];
+        var found = [];
+        var seen = {};
+        for (var i = 0; i < edges.length; i++) {
+            var bus = farBusOfEdge(edges[i], trafoCell);
+            if (!bus) continue;
+            var key = String(bus.id);
+            if (seen[key]) continue;
+            seen[key] = true;
+            found.push({ edge: edges[i], bus: bus });
+        }
+        if (found.length < 2) return [];
+        found = found.slice(0, 2);
+        var vA = busVnKv(found[0].bus);
+        var vB = busVnKv(found[1].bus);
+        var aIsHv = !(isFinite(vA) && isFinite(vB) && vA !== vB) || vA > vB;
+        found[0].isHv = aIsHv;
+        found[1].isHv = !aIsHv;
+        return found;
+    }
+
+    /**
+     * Re-express transformer terminal results (p/q at HV and LV) in the orientation of one
+     * drawn edge (source → target). One end of the edge is the transformer symbol, the other
+     * a busbar: the busbar end carries that winding's terminal power, the transformer end the
+     * opposite winding's (the transformer passes it through).
+     */
+    function orientTrafoRowToEdge(row, farBusIsHv, edgeSourceIsFarBus) {
+        function num(k) {
+            var v = Number(row && row[k]);
+            return isFinite(v) ? v : 0;
+        }
+        var pBus = farBusIsHv ? num('p_hv_mw') : num('p_lv_mw');
+        var pOther = farBusIsHv ? num('p_lv_mw') : num('p_hv_mw');
+        var qBus = farBusIsHv ? num('q_hv_mvar') : num('q_lv_mvar');
+        var qOther = farBusIsHv ? num('q_lv_mvar') : num('q_hv_mvar');
+        if (edgeSourceIsFarBus) {
+            return { p_from_mw: pBus, p_to_mw: pOther, q_from_mvar: qBus, q_to_mvar: qOther };
+        }
+        return { p_from_mw: pOther, p_to_mw: pBus, q_from_mvar: qOther, q_to_mvar: qBus };
+    }
+
     function maxAbsFromRows(rows, keys) {
         var max = 0;
         (rows || []).forEach(function (row) {
@@ -228,9 +305,12 @@
 
         function addRow(row, opts) {
             opts = opts || {};
-            var resultCell = resolveCell(graph, row);
-            if (!resultCell) return;
-            var branchCell = branchDrawableCell(graph, resultCell);
+            var branchCell = opts.branchCell;
+            if (!branchCell) {
+                var resultCell = resolveCell(graph, row);
+                if (!resultCell) return;
+                branchCell = branchDrawableCell(graph, resultCell);
+            }
             if (!branchCell) return;
 
             var pDir = window.resolveBranchFlowDirection(row, branchCell, model, {
@@ -278,6 +358,19 @@
         lines.forEach(function (row) { addRow(row, {}); });
 
         trafos.forEach(function (row) {
+            // A transformer is a vertex drawn with one edge per winding. The edge endpoints
+            // are (transformer, busbar), not (HV bus, LV bus), so p_hv/p_lv must be mapped
+            // onto each edge by which busbar it reaches; otherwise the arrows run backwards
+            // whenever the edge points from the transformer to the HV busbar.
+            var trafoCell = resolveCell(graph, row);
+            var sides = trafoCell && !trafoCell.edge ? trafoBusEdges(graph, trafoCell) : [];
+            if (sides.length === 2) {
+                sides.forEach(function (s) {
+                    var edgeRow = orientTrafoRowToEdge(row, s.isHv, s.edge.source !== trafoCell);
+                    addRow(edgeRow, { branchCell: s.edge });
+                });
+                return;
+            }
             addRow(row, {
                 pFromKey: 'p_hv_mw',
                 pToKey: 'p_lv_mw',
@@ -740,4 +833,10 @@
     window.startLoadFlowPowerAnimation = startLoadFlowPowerAnimation;
     window.stopLoadFlowPowerAnimation = stopLoadFlowPowerAnimation;
     window.readSavedAnimatePowerFlow = readPref;
+    // For scripts/loadflow-animation-trafo.test.js
+    window.__electrisimLoadFlowAnimationInternals = {
+        trafoBusEdges: trafoBusEdges,
+        orientTrafoRowToEdge: orientTrafoRowToEdge,
+        collectBranchSpecs: collectBranchSpecs
+    };
 })();

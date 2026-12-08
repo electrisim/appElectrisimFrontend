@@ -517,6 +517,16 @@ function compactDiagramResult(text) {
     else if (p) bits.push('P ' + compactNum(p, 1));
     if (q) bits.push('Q ' + compactNum(q, 1));
     if (load) bits.push(compactNum(load, 0) + '%');
+    // On-load tap changer: keep the final tap position visible without opening the box.
+    var tapBit = null;
+    for (var ti = 1; ti < lines.length && !tapBit; ti++) {
+        var tm = lines[ti].match(/tap_pos(?:\s*\(after control\))?:\s*(-?[\d.]+)(?:\s*→\s*(-?[\d.]+))?/);
+        if (tm) tapBit = 'tap ' + (tm[2] != null ? compactNum(tm[1], 0) + '→' + compactNum(tm[2], 0) : compactNum(tm[1], 0));
+    }
+    if (tapBit) {
+        bits.push(tapBit);
+        if (/NOT held/.test(lines.join('\n'))) bits.push('U band not held');
+    }
     var stacked = wrapWords(head, 16);
     if (!bits.length) stacked = stacked.concat(lines.slice(1, 4));
     else bits.forEach(function (bit) { stacked = stacked.concat(wrapWords(bit, 16)); });
