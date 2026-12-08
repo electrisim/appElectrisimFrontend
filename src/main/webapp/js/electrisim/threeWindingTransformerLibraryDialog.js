@@ -84,3 +84,15 @@ export const gridOptionsThreeWindingTransformerLibrary = {
 globalThis.rowDefsThreeWindingTransformerLibrary = rowDefsThreeWindingTransformerLibrary;
 globalThis.columnDefsThreeWindingTransformerLibrary = columnDefsThreeWindingTransformerLibrary;
 globalThis.gridOptionsThreeWindingTransformerLibrary = gridOptionsThreeWindingTransformerLibrary;
+
+// Types saved by "Import datasheet (PDF)" in the Three Winding Transformer dialog (TransformerDatasheetImportDialog.js).
+try {
+    const saved = JSON.parse(localStorage.getItem('electrisim.userTrafo3wTypes') || '[]');
+    if (Array.isArray(saved)) {
+        saved.forEach((row) => {
+            if (row && row.name && !rowDefsThreeWindingTransformerLibrary.some(r => r.name === row.name)) rowDefsThreeWindingTransformerLibrary.push(row);
+        });
+    }
+} catch (e) {
+    console.warn('Three Winding Transformer Library: saved types not restored', e);
+}

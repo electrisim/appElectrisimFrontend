@@ -612,7 +612,20 @@ export class ThreeWindingTransformerDialog extends Dialog {
         };
         leftButtons.appendChild(libraryButton);
 
-        // Right side buttons  
+        const datasheetButton = this.createButton('Import datasheet (PDF)', '#6f42c1', '#59359a');
+        datasheetButton.title = 'Read the ratings, voltages, uk per winding pair, losses, vector group and taps from a transformer datasheet PDF, with engineering checks';
+        datasheetButton.onclick = (e) => {
+            e.preventDefault();
+            import('./dialogs/TransformerDatasheetImportDialog.js')
+                .then(m => m.openTransformerDatasheetImport({ ui: this.ui, dialog: this, cell: this.cell, windings: 3 }))
+                .catch((err) => {
+                    console.error('Transformer datasheet import could not be opened:', err);
+                    alert('Could not open the datasheet import: ' + err.message);
+                });
+        };
+        leftButtons.appendChild(datasheetButton);
+
+        // Right side buttons
         const rightButtons = document.createElement('div');
         Object.assign(rightButtons.style, {
             display: 'flex',
@@ -1094,9 +1107,11 @@ export class ThreeWindingTransformerDialog extends Dialog {
             'vk0_lv_percent': transformerData.vk0_lv_percent || 0,
             'vkr0_hv_percent': transformerData.vkr0_hv_percent || 0,
             'vkr0_mv_percent': transformerData.vkr0_mv_percent || 0,
-            'vkr0_lv_percent': transformerData.vkr0_lv_percent || 0,
-            'vector_group': transformerData.vector_group || ''
+            'vkr0_lv_percent': transformerData.vkr0_lv_percent || 0
         };
+        // Only a type that names its vector group changes it (an empty value would blank the list).
+        const vectorGroup = String(transformerData.vector_group || '').replace(/[^A-Za-z]/g, '');
+        if (vectorGroup) mappings.vector_group = vectorGroup;
 
         // Update input values
         Object.keys(mappings).forEach(key => {
@@ -1107,6 +1122,9 @@ export class ThreeWindingTransformerDialog extends Dialog {
                 if (input.type === 'checkbox') {
                     input.checked = Boolean(value);
                 } else if (input.tagName === 'SELECT') {
+                    if (key === 'vector_group' && ![...input.options].some(o => o.value === value)) {
+                        input.appendChild(new Option(value, value));
+                    }
                     input.value = value;
                 } else {
                     // Handle values for optional parameters
