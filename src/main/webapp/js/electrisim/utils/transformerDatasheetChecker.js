@@ -301,6 +301,8 @@ export function evaluateTransformer(extracted, project, selection = {}) {
     // ---------------------------------------------------------------- voltages against the buses
     const bus = p.busVoltagesKv;
     const windings = is3 ? ['hv', 'mv', 'lv'] : ['hv', 'lv'];
+    let ratioSlot = -1; // 2W with an off-nominal winding: one line for the ratio, written once the taps are known
+    let voltErr = false;
     if (!bus || windings.every(w => !(bus[w] > 0))) {
         add(G_FREQ, 'info', 'Bus voltages not checked', 'The transformer is not connected on the diagram (or its buses have no rated voltage).');
     } else {
@@ -315,8 +317,13 @@ export function evaluateTransformer(extracted, project, selection = {}) {
                 const d = u / b - 1;
                 const W = w.toUpperCase();
                 if (Math.abs(d) <= 0.02) add(G_FREQ, 'pass', `${W} rating ${fmt(u)} kV matches the ${fmt(b)} kV bus`, '');
-                else if (Math.abs(d) <= 0.105) add(G_FREQ, 'info', `${W} rating ${fmt(u)} kV on a ${fmt(b)} kV bus (${d > 0 ? '+' : ''}${(d * 100).toFixed(1)} %)`, w === 'hv' ? 'An off-nominal ratio: the load flow shows its effect on the voltages.' : 'Usual: the rated (no-load) voltage of the secondary winding sits above the network voltage to make up for the voltage drop under load.');
-                else add(G_FREQ, 'error', `${W} rating ${fmt(u)} kV does not fit the ${fmt(b)} kV bus`, `${(d * 100).toFixed(0)} % off: wrong transformer, wrong winding, or the bus voltage is wrong.`);
+                else if (Math.abs(d) <= 0.105) {
+                    if (!is3) { if (ratioSlot < 0) ratioSlot = checks.length; }
+                    else add(G_FREQ, 'info', `${W} rating ${fmt(u)} kV on a ${fmt(b)} kV bus (${d > 0 ? '+' : ''}${(d * 100).toFixed(1)} %)`, w === 'hv' ? 'An off-nominal ratio: the load flow shows its effect on the voltages.' : 'Usual: the rated (no-load) voltage of the secondary winding sits above the network voltage to make up for the voltage drop under load.');
+                } else {
+                    voltErr = true;
+                    add(G_FREQ, 'error', `${W} rating ${fmt(u)} kV does not fit the ${fmt(b)} kV bus`, `${(d * 100).toFixed(0)} % off: wrong transformer, wrong winding, or the bus voltage is wrong.`);
+                }
             }
         }
     }
@@ -394,6 +401,33 @@ export function evaluateTransformer(extracted, project, selection = {}) {
         }
     } else {
         add(G_MISS, 'info', 'Tapping range not found', `${trC && !trC.ok ? `"${trC.rawText}": ${trC.reason}. ` : ''}Kept the tap settings of the dialog.`);
+    }
+
+    // ---------------------------------------------------------------- ratio against the network (2W)
+    // An off-nominal winding matters through the ratio: 22/0.4 kV on a 20/0.4 kV network leaves the LV side 9 % low
+    // at no load, 21/0.42 kV on the same network fits, 20/0.42 kV is the usual +5 % for the voltage drop under load.
+    if (ratioSlot >= 0 && !voltErr) {
+        const tapSide = values.tap_side || p.tapSide || 'hv';
+        const lv0 = (pct) => (bus.hv * U.lv / U.hv) * (tapSide === 'lv' ? 1 + pct / 100 : 1 / (1 + pct / 100));
+        const u0 = lv0(0);
+        const dl = u0 / bus.lv - 1;
+        const pc = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1)} %`;
+        const ratio = `${fmt(U.hv)}/${fmt(U.lv)} kV`;
+        const net = `${fmt(bus.hv)}/${fmt(bus.lv)} kV`;
+        const base = `LV no-load voltage ${fmt(u0, 3)} kV (${pc(dl)}) at the principal tap with ${fmt(bus.hv)} kV on the HV bus.`;
+        let ch;
+        if (Math.abs(dl) <= 0.02) ch = { status: 'pass', title: `Ratio ${ratio} fits the ${net} network`, detail: base };
+        else if (dl > 0 && dl <= 0.08) ch = { status: 'info', title: `Ratio ${ratio} on a ${net} network: LV ${pc(dl)} at no load`, detail: `${base} Usual: the secondary is rated above the network voltage to make up for the voltage drop under load.` };
+        else {
+            let reach = '';
+            if (tr?.ok) {
+                const a = lv0(tr.tapMin * tr.stepPercent);
+                const b = lv0(tr.tapMax * tr.stepPercent);
+                reach = ` The taps reach ${fmt(Math.min(a, b), 3)}–${fmt(Math.max(a, b), 3)} kV.`;
+            }
+            ch = { status: 'warn', title: `Ratio ${ratio} on a ${net} network: LV ${pc(dl)} at no load`, detail: `${base}${reach} Is this the transformer on site? If not, use the datasheet for the network voltage.` };
+        }
+        checks.splice(ratioSlot, 0, { group: G_FREQ, ...ch });
     }
 
     // ---------------------------------------------------------------- conflicting values

@@ -138,6 +138,18 @@ const rFar = C.evaluateTransformer(sheet2, { ...project2, busVoltagesKv: { hv: 3
 check(has(rFar, 'error', /HV rating/), true, '20 kV winding on a 33 kV bus is an error');
 const rTap = C.evaluateTransformer(sheet2, { ...project2, busVoltagesKv: { hv: 21, lv: 0.4 } }, {});
 check(rTap.blocking, false, '20 kV winding on a 21 kV bus is not an error');
+// Off-nominal windings are judged by the ratio: the LV no-load voltage with the network voltage on the HV side.
+const withVoltages = (hv, lv) => { const x = JSON.parse(JSON.stringify(sheet2)); x.params.un_hv = [{ ...x.params.un_hv[0], value: hv }]; x.params.un_lv = [{ ...x.params.un_lv[0], value: lv }]; return x; };
+const r22 = C.evaluateTransformer(withVoltages(22, 0.4), project2, {});
+const ratio22 = r22.checks.find(c => /^Ratio 22\/0.4 kV/.test(c.title));
+check(ratio22?.status, 'warn', '22/0.4 kV on a 20/0.4 kV network: warning');
+check(/0\.364 kV \(−9\.1 %\)/.test(ratio22?.detail || ''), true, 'LV no-load voltage 0.364 kV, −9.1 %');
+check(/taps reach 0\.346–0\.383 kV/.test(ratio22?.detail || ''), true, 'voltage reach of the ±2 x 2.5 % taps');
+check(r22.blocking, false, 'an off-nominal ratio does not block');
+check(r22.checks.filter(c => /HV rating/.test(c.title)).length, 0, 'no separate HV line when the ratio line is shown');
+check(C.evaluateTransformer(withVoltages(21, 0.42), project2, {}).checks.find(c => /^Ratio/.test(c.title))?.status, 'pass', '21/0.42 kV fits a 20/0.4 kV network');
+check(C.evaluateTransformer(withVoltages(20, 0.42), project2, {}).checks.find(c => /^Ratio/.test(c.title))?.status, 'info', '20/0.42 kV: the usual +5 % secondary');
+check(C.evaluateTransformer(sheet2, project2, {}).checks.some(c => /^Ratio/.test(c.title)), false, 'no ratio line when both windings match');
 const r60 = C.evaluateTransformer(sheet2, { ...project2, frequencyHz: 60 }, {});
 check(r60.checks.some(c => /frequency/i.test(c.title) && c.status !== 'pass'), true, '50 Hz transformer in a 60 Hz study reported');
 
