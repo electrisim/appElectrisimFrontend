@@ -169,6 +169,15 @@ export function formatGeneratorQLimitNote(result) {
     return note;
 }
 
+// Load Flow option "External Grid model": the grid's voltage setpoint is the voltage behind
+// its S"k impedance, so its busbar voltage differs from the setpoint. Show both.
+export function formatExternalGridSourceNote(result) {
+    const model = result && result.source_model;
+    if (model !== 'sk_max' && model !== 'sk_min') return '';
+    return `\n            behind S"k ${model.slice(3)}: U source ${formatNumber(result.vm_source_pu)} pu` +
+        `\n            U busbar ${formatNumber(result.vm_bus_pu)} pu`;
+}
+
 function formatShuntRatingNote(result, graphCell) {
     const tableOn = ['true', '1', 'yes', 'on'].includes(graphAttr(graphCell, 'step_dependency_table').toLowerCase());
     if (tableOn) {
@@ -580,7 +589,7 @@ Q/P: ${formatNumber(d.qp)}`;
             P[MW]: ${formatNumber(cell.p_mw)}
             ${qLine}
             PF: ${formatNumber(cell.pf)}
-            Q/P: ${formatNumber(cell.q_p)}`;
+            Q/P: ${formatNumber(cell.q_p)}${formatExternalGridSourceNote(cell)}`;
             if (noteLargeResult(resultCell, text)) return;
             updateEdgeAttachedPlaceholder(graph, resultCell, text, { width: 95, height: 68, positionX: -0.3 });
         });
