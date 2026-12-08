@@ -409,12 +409,12 @@ export function rowsFromPlainText(text, page = 1) {
     });
 }
 
-function normaliseLabel(s) {
+export function normaliseLabel(s) {
     return String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[:：]\s*$/, '').trim();
 }
 
 /** Split one row into label and value cells. */
-function splitRow(row) {
+export function splitRow(row) {
     const cells = row.cells || [];
     if (cells.length >= 2) {
         // "Article no.: 9591 | 15-12-2025": the label carries its own value.
@@ -437,7 +437,7 @@ function splitRow(row) {
 }
 
 /** Label/value pairs of a row: the row itself, plus "Label: value" cells further right (two-column pages). */
-function labelValuePairs(row) {
+export function labelValuePairs(row) {
     const pairs = [splitRow(row)];
     const cells = row.cells || [];
     for (let i = 1; i < cells.length; i++) {
@@ -451,7 +451,7 @@ const PROSE_WORDS_RX = /\b(is|are|was|were|been|calculated|according|supposed|re
 const TRAILING_WORD_RX = /\b(of|at|to|for|with|by|in|on|from|the|an|and|or|than|van|von|de|der|die|das|des|du|mit|bei|met|voor|bij|op|en|und|et|ou|à|au|aux|na|do|przy|dla|oraz)$/;
 
 /** A sentence of running text ("Reactance (X) is calculated at 50 Hz and for ..."), not a label. */
-function isProse(label, valueText, quantity) {
+export function isProse(label, valueText, quantity) {
     const l = normaliseLabel(label).replace(/[.,;]+$/, '');
     if (l.split(/\s+/).filter(Boolean).length > 9) return true;
     if (PROSE_WORDS_RX.test(l) || TRAILING_WORD_RX.test(l)) return true;
