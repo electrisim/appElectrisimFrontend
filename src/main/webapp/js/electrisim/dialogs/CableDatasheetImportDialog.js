@@ -21,11 +21,12 @@ import { escapeHtml } from '../utils/htmlEscape.js';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const ANTHROPIC_SDK_URL = 'https://esm.sh/@anthropic-ai/sdk@1.17.0';
-const KEY_STORAGE = 'electrisim.cableDatasheet.anthropicKey';
-const MODEL_STORAGE = 'electrisim.cableDatasheet.model';
+// Shared with the transformer datasheet import: the user enters their own key once.
+export const KEY_STORAGE = 'electrisim.cableDatasheet.anthropicKey';
+export const MODEL_STORAGE = 'electrisim.cableDatasheet.model';
 export const USER_LINE_TYPES_STORAGE = 'electrisim.userLineTypes';
 
-const CLAUDE_MODELS = [
+export const CLAUDE_MODELS = [
     { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (most accurate)' },
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
     { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (cheapest)' },
@@ -62,7 +63,7 @@ const STATUS = {
 const GROUP_ORDER = ['Units and reference conditions', 'Frequency and connection basis', 'Missing or conflicting values', 'Plausibility'];
 
 let pdfjsPromise = null;
-function loadPdfJs() {
+export function loadPdfJs() {
     if (!pdfjsPromise) {
         pdfjsPromise = import(/* webpackIgnore: true */ PDFJS_BASE + 'pdf.min.mjs').then((m) => {
             m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
@@ -78,7 +79,7 @@ function loadAnthropicSdk() {
     return sdkPromise;
 }
 
-function bytesToBase64(bytes) {
+export function bytesToBase64(bytes) {
     let bin = '';
     const chunk = 0x8000;
     for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
@@ -86,7 +87,7 @@ function bytesToBase64(bytes) {
 }
 
 /** Text items of every page, for buildRows(). */
-async function readPdfText(bytes) {
+export async function readPdfText(bytes) {
     const pdfjs = await loadPdfJs();
     const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
     const pages = [];
@@ -146,7 +147,7 @@ export function saveUserLineType(row) {
     localStorage.setItem(USER_LINE_TYPES_STORAGE, JSON.stringify(list));
 }
 
-const STYLE = `
+export const DATASHEET_STYLE = `
 .esim-cds{font-family:Arial,sans-serif;font-size:13px;color:#222;display:flex;flex-direction:column;height:100%;box-sizing:border-box}
 .esim-cds *{box-sizing:border-box}
 .esim-cds h3{font-size:14px;margin:0 0 8px;color:#1a2b4a;display:flex;align-items:center;gap:8px}
@@ -207,6 +208,15 @@ const STYLE = `
 .esim-cds .cat-row.dim .chip:not(.on){color:#8a8f94}
 `;
 
+/** Styles of the datasheet import dialogs (cable and transformer). */
+export function ensureDatasheetStyle() {
+    if (document.getElementById('esim-cds-style')) return;
+    const st = document.createElement('style');
+    st.id = 'esim-cds-style';
+    st.textContent = DATASHEET_STYLE;
+    document.head.appendChild(st);
+}
+
 /**
  * Open the importer on top of the Line dialog.
  * lineDialog: the LineDialog instance (its inputs receive the values). cell: the line edge (optional).
@@ -254,12 +264,7 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
         result: null,
     };
 
-    if (!document.getElementById('esim-cds-style')) {
-        const st = document.createElement('style');
-        st.id = 'esim-cds-style';
-        st.textContent = STYLE;
-        document.head.appendChild(st);
-    }
+    ensureDatasheetStyle();
 
     const root = document.createElement('div');
     root.className = 'esim-cds';
@@ -825,6 +830,20 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
  * Returns the JSON object described by AI_RESULT_SCHEMA.
  */
 export async function readWithClaude({ apiKey, model, bytes, sizeHint = '' }) {
+    return askClaudeForJson({
+        apiKey, model, bytes,
+        system: buildAiInstructions({ sizeHint }),
+        schema: AI_RESULT_SCHEMA,
+        userText: 'Report the parameters of the cable in this datasheet.',
+        cutOffHint: 'Enter the cable size to read and try again.',
+    });
+}
+
+/**
+ * Send a datasheet PDF to Claude with the user's own API key (from the browser) and return the
+ * JSON object of the given schema. Shared by the cable and transformer datasheet imports.
+ */
+export async function askClaudeForJson({ apiKey, model, bytes, system, schema, userText, cutOffHint = '' }) {
     if (!apiKey) throw new Error('Enter your Anthropic API key.');
     if (!bytes?.length) throw new Error('Load a datasheet PDF first.');
     let Anthropic;
@@ -837,13 +856,13 @@ export async function readWithClaude({ apiKey, model, bytes, sizeHint = '' }) {
     const request = {
         model,
         max_tokens: 16000,
-        system: buildAiInstructions({ sizeHint }),
-        output_config: { effort: 'medium', format: { type: 'json_schema', schema: AI_RESULT_SCHEMA } },
+        system,
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
         messages: [{
             role: 'user',
             content: [
                 { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: bytesToBase64(bytes) } },
-                { type: 'text', text: 'Report the parameters of the cable in this datasheet.' },
+                { type: 'text', text: userText },
             ],
         }],
     };
@@ -863,7 +882,7 @@ export async function readWithClaude({ apiKey, model, bytes, sizeHint = '' }) {
         throw e;
     }
     if (response.stop_reason === 'refusal') throw new Error('The model declined to read this document.');
-    if (response.stop_reason === 'max_tokens') throw new Error('The answer was cut off (too many parameters). Enter the cable size to read and try again.');
+    if (response.stop_reason === 'max_tokens') throw new Error(`The answer was cut off (too many parameters). ${cutOffHint}`.trim());
     const text = (response.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
     try {
         return JSON.parse(text);

@@ -342,6 +342,30 @@ export function getThreeWindingSideBusNames(cell) {
     };
 };
 
+/**
+ * Rated voltage (kV) of the bus on each winding: { hv, lv } for a two-winding transformer
+ * (edges[0] = hv, edges[1] = lv, as exported), { hv, mv, lv } for a three-winding one.
+ * null for a winding that is not connected or whose bus has no vn_kv. Never throws.
+ */
+export function getTransformerSideBusVoltagesKv(cell, windings = 2) {
+    const vn = (edge) => {
+        const bus = edge ? getOtherTerminalCell(edge, cell) : null;
+        const v = parseFloat(readCellAttribute(bus, 'vn_kv'));
+        return Number.isFinite(v) && v > 0 ? v : null;
+    };
+    try {
+        if (windings === 3) {
+            if (!cell?.edges || cell.edges.length < 3) return { hv: null, mv: null, lv: null };
+            const [lvEdge, mvEdge, hvEdge] = getThreeWindingEdges(cell);
+            return { hv: vn(hvEdge), mv: vn(mvEdge), lv: vn(lvEdge) };
+        }
+        if (!cell?.edges || cell.edges.length < 2) return { hv: null, lv: null };
+        return { hv: vn(cell.edges[0]), lv: vn(cell.edges[1]) };
+    } catch (e) {
+        return windings === 3 ? { hv: null, mv: null, lv: null } : { hv: null, lv: null };
+    }
+}
+
 // Get impedance connections
 export const getImpedanceConnections = (cell) => {
     if (!cell.edges || cell.edges.length < 2) {
