@@ -14,6 +14,17 @@ import {
     flattenQCap2dToPqPoints
 } from './utils/qCapabilityVoltageDependent.js';
 
+/**
+ * Value from an import row, or the fallback when the row had none. Import rows reach
+ * here through template strings, so a missing value can be the text "null" or "NaN".
+ */
+export function importValueOr(value, fallback) {
+    if (value == null) return fallback;
+    const s = String(value).trim();
+    if (s === "" || /^(null|undefined|none|nan)$/i.test(s)) return fallback;
+    return s;
+}
+
 /** Default scaling for load/gen/sgen etc.: use "1" when value is "0", null, undefined, or empty */
 function defaultScaling(value) {
     if (value == null || value === "" || value === "0") return "1";
@@ -75,7 +86,8 @@ export function configureGeneratorAttributes(grafka, vertex, options = {}) {
 
     // Create XML document
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Generator");                
+    // Imports pass the element's own name; the palette passes none
+    g.setAttribute("name", importValueOr(options.name, "Generator"));
     g.setAttribute("Load_flow_parameters", "");
     g.setAttribute("p_mw", options.p_mw || "0");
     g.setAttribute("vm_pu", options.vm_pu || "1");
@@ -166,7 +178,7 @@ export function configureStaticGeneratorAttributes(grafka, vertex, options = {})
 
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Static Generator");
+    g.setAttribute("name", importValueOr(options.name, "Static Generator"));
     g.setAttribute("Load_flow_parameters", "");
     g.setAttribute("p_mw", options.p_mw || "0");
     g.setAttribute("q_mvar", options.q_mvar ||  "0");
@@ -600,7 +612,7 @@ export function configureLoadAttributes(grafka, vertex, options = {}) {
     g.setAttribute("q_mvar", options.q_mvar ||"0");
     g.setAttribute("const_z_percent", options.const_z_percent ||"0");
     g.setAttribute("const_i_percent", options.const_i_percent ||"0");
-    g.setAttribute("sn_mva", options.sn_mva ||"0");
+    g.setAttribute("sn_mva", importValueOr(options.sn_mva, "0"));
     g.setAttribute("scaling", defaultScaling(options.scaling));
     g.setAttribute("type", options.type || "Wye");
     //g.setAttribute("in_service", "True"); //in_service nie działa
@@ -1312,13 +1324,14 @@ export function configureLineAttributes(grafka, vertex, options = {}) {
     g.setAttribute("c_nf_per_km", options.c_nf_per_km || "0");
     g.setAttribute("g_us_per_km", options.g_us_per_km || "0");
     g.setAttribute("max_i_ka", options.max_i_ka || "1");
-    g.setAttribute("type", options.type || "cs");
+    // An imported line without a type arrives as "null"
+    g.setAttribute("type", importValueOr(options.type, "cs"));
 
     //Short circuit parameters
-    g.setAttribute("r0_ohm_per_km", options.r0_ohm_per_km || "0.1");
-    g.setAttribute("x0_ohm_per_km", options.x0_ohm_per_km || "0.1");
-    g.setAttribute("c0_nf_per_km", options.c0_nf_per_km || "0.1");
-    g.setAttribute("endtemp_degree", "0");  
+    g.setAttribute("r0_ohm_per_km", importValueOr(options.r0_ohm_per_km, "0.1"));
+    g.setAttribute("x0_ohm_per_km", importValueOr(options.x0_ohm_per_km, "0.1"));
+    g.setAttribute("c0_nf_per_km", importValueOr(options.c0_nf_per_km, "0.1"));
+    g.setAttribute("endtemp_degree", importValueOr(options.endtemp_degree, "0"));
 
     g.setAttribute("OPF_parameters", "");
     g.setAttribute("max_loading_percent", options.max_loading_percent != null ? String(options.max_loading_percent) : "0");

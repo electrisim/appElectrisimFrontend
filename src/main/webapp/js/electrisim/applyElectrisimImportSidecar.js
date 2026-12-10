@@ -34,6 +34,17 @@ function setAttr(cell, key, val) {
     } catch (e) { /* ignore */ }
 }
 
+/**
+ * pandapower has no rdss_pu column; older backends sent it as-is. Convert on the
+ * machine base, Z_base = vn_kv^2 / sn_mva. Returns null when it cannot.
+ */
+export function rdssOhmFromPu(rdssPu, vnKv, snMva) {
+    const r = Number(rdssPu), vn = Number(vnKv), sn = Number(snMva);
+    if (rdssPu == null || rdssPu === '' || !Number.isFinite(r)) return null;
+    if (!Number.isFinite(vn) || !Number.isFinite(sn) || vn <= 0 || sn <= 0) return null;
+    return r * vn * vn / sn;
+}
+
 export function applyElectrisimImportSidecar(graph, modelData) {
     const sidecar = parseSidecar(modelData);
     if (!sidecar || !graph) return;
@@ -60,11 +71,14 @@ export function applyElectrisimImportSidecar(graph, modelData) {
             return null;
         };
         const style = cell.getStyle?.() || '';
-        const isSwitch = style.includes('sym-switch') || style.includes('Switch');
-        const objName = cell.value.getAttribute?.('name') || '';
+        // Match on the element type in the style. Imported cells carry their pandapower
+        // name, so the name no longer says "Generator" or "Static Generator", and
+        // "Static Generator" must not count as a Generator.
+        const shape = (/shapeELXXX=([^;]+)/.exec(style) || [])[1] || '';
+        const isSwitch = shape === 'Switch' || style.includes('sym-switch');
 
         const sw = pick(sidecar.switch);
-        if (sw && (isSwitch || objName === 'Switch')) {
+        if (sw && isSwitch) {
             const s = sw;
             setAttr(cell, 'interrupting_rating_ka', s.interrupting_rating_ka);
             setAttr(cell, 'momentary_rating_ka', s.momentary_rating_ka);
@@ -76,31 +90,35 @@ export function applyElectrisimImportSidecar(graph, modelData) {
             setAttr(cell, 'ansi_device_class', s.ansi_device_class);
         }
         const gen = pick(sidecar.gen);
-        if (gen && (objName === 'Generator' || style.includes('Generator'))) {
+        if (gen && shape === 'Generator') {
             const g = gen;
             setAttr(cell, 'vn_kv', g.vn_kv);
             setAttr(cell, 'xdss_pu', g.xdss_pu);
-            setAttr(cell, 'rdss_ohm', g.rdss_ohm ?? g.rdss_pu);
+            setAttr(cell, 'rdss_ohm', g.rdss_ohm ?? rdssOhmFromPu(g.rdss_pu, g.vn_kv, cell.value.getAttribute?.('sn_mva')));
+            setAttr(cell, 'cos_phi', g.cos_phi);
+            setAttr(cell, 'pg_percent', g.pg_percent);
+            setAttr(cell, 'power_station_trafo', g.power_station_trafo);
         }
         const sgRow = pick(sidecar.sgen);
-        if (sgRow && (objName === 'Static Generator' || objName === 'Wind Turbine' || style.includes('wind'))) {
+        if (sgRow && (shape === 'Static Generator' || shape === 'Wind Turbine')) {
             const sg = sgRow;
             setAttr(cell, 'generator_type', sg.generator_type);
             setAttr(cell, 'max_ik_ka', sg.max_ik_ka);
             setAttr(cell, 'rx', sg.rx);
             setAttr(cell, 'k', sg.k);
+            setAttr(cell, 'kappa', sg.kappa);
             setAttr(cell, 'current_source', sg.current_source);
             setAttr(cell, 'lrc_pu', sg.lrc_pu);
         }
         const stRow = pick(sidecar.storage);
-        if (stRow && (objName === 'Storage' || objName.includes('Storage'))) {
+        if (stRow && shape === 'Storage') {
             const st = stRow;
             setAttr(cell, 'max_ik_ka', st.max_ik_ka);
             setAttr(cell, 'rx', st.rx);
             setAttr(cell, 'current_source', st.current_source);
         }
         const trRow = pick(sidecar.trafo);
-        if (trRow && (objName === 'Transformer' || style.includes('Transformer'))) {
+        if (trRow && shape === 'Transformer') {
             const tr = trRow;
             setAttr(cell, 'vector_group', tr.vector_group);
             setAttr(cell, 'vk0_percent', tr.vk0_percent);
