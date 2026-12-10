@@ -128,6 +128,11 @@ function _checkedRadioValue(dialog, param) {
     }
     const byId = dialog.inputs?.get?.(param.id);
     if (byId && byId.type === 'radio' && byId.checked) return String(byId.value);
+    // LoadFlowDialog registers the radio group's container under the parameter id.
+    if (byId && typeof byId.querySelector === 'function') {
+        const checked = byId.querySelector(`input[type="radio"][name="${param.id}"]:checked`);
+        if (checked) return String(checked.value);
+    }
     return null;
 }
 
