@@ -228,6 +228,9 @@ export class HarmonicAnalysisDialog extends Dialog {
                '(<code>Solve mode=harmonics</code>) and, if selected, the impedance at the chosen buses is ' +
                'scanned over frequency. Harmonic sources are the spectra set on loads, generators and ' +
                'inverters (Harmonic parameters of each element). ' +
+               'For the compliance of a wind or PV plant at its connection point (scenarios, grid impedance locus, ' +
+               'IEC 61000-3-6 allocation, resonance root cause, stability screening and filter design), use ' +
+               '<strong>Simulate &rarr; Harmonic Assessment (CIGRE TB 766 / TB 928)</strong>. ' +
                'See the <a href="https://electrisim.com/documentation.html#harmonic-analysis" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
     }
 

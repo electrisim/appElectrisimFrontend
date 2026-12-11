@@ -93,6 +93,7 @@
             'gridFormingStatcom',
             'gridFormingEmt',
             'weakGridConnection',
+            'harmonicAssessment',
             'timeSeriesSimulation'
         ],
         
