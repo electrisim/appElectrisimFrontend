@@ -24,6 +24,7 @@ const STUDY_KEYS = {
     GridFormingStatcomDialog: 'gridFormingStatcom',
     GridFormingEmtDialog: 'gridFormingEmt',
     WeakGridConnectionDialog: 'weakGridConnection',
+    HarmonicAssessmentDialog: 'harmonicAssessment',
     ArcFlashDialog: 'arcFlash',
     MotorStartingDialog: 'motorStarting',
     TransientStabilityDialog: 'transientStability',
@@ -38,6 +39,11 @@ export function isSimulationStudyDialog(dialog) {
 
 // Field types whose value is a plain string/boolean that can be stored and restored.
 const REMEMBERED_TYPES = new Set(['text', 'number', 'select', 'checkbox', 'radio']);
+
+// Custom fields (e.g. text areas) opt in with `remember: true`.
+function _remembered(param) {
+    return REMEMBERED_TYPES.has(param.type) || (param.type === 'custom' && param.remember === true);
+}
 
 function _graphOf(dialog) {
     return dialog?.graph
@@ -87,7 +93,7 @@ function _writeAll(graph, all) {
 
 function _applySaved(parameters, saved) {
     (parameters || []).forEach((param) => {
-        if (!param || !param.id || !REMEMBERED_TYPES.has(param.type) || !(param.id in saved)) return;
+        if (!param || !param.id || !_remembered(param) || !(param.id in saved)) return;
         const value = saved[param.id];
         if (param.type === 'radio') {
             // A value no option has (e.g. a frequency typed into the old number field) would leave
@@ -139,7 +145,7 @@ function _checkedRadioValue(dialog, param) {
 function _snapshot(dialog) {
     const values = {};
     (dialog.parameters || []).forEach((param) => {
-        if (!param || !param.id || !REMEMBERED_TYPES.has(param.type)) return;
+        if (!param || !param.id || !_remembered(param)) return;
         if (param.type === 'radio') {
             const selected = _checkedRadioValue(dialog, param);
             if (selected != null) values[param.id] = selected;
