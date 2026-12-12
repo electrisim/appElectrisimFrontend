@@ -3,6 +3,10 @@
 import { Dialog } from '../Dialog.js';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js';
 import { listExternalGrids } from './WeakGridConnectionDialog.js';
+import {
+    requirementCurves, requirementChartSvg, locusFromValues, locusAt, locusPolys, lociChartSvg, scPoint, describeShape,
+    converterAdmittance, parseAdmittanceTable, sourceSpectrum, negativeBands, conductanceChartSvg, spectrumChartSvg, parseOrderValues
+} from '../utils/harmonicAssessmentCharts.js';
 
 const ORDER_LIST_HINT = 'Order:value pairs (5:1.1, 7:0.8, 11:0.45) or one order and value per row, as copied from a spreadsheet.';
 
@@ -85,6 +89,91 @@ const TABLE_UNITS = [
     { value: 'si', label: 'ohm / siemens at the converter terminals' }
 ];
 
+/** Cell attribute (the value is an XML node in the diagram). */
+function attrOf(cell, name) {
+    const v = cell?.value;
+    if (v && typeof v.getAttribute === 'function') return v.getAttribute(name);
+    return undefined;
+}
+
+function shapeOf(cell) {
+    const style = typeof cell?.getStyle === 'function' ? (cell.getStyle() || '') : (cell?.style || '');
+    const m = /shapeELXXX=([^;]+)/.exec(style);
+    return m ? m[1] : '';
+}
+
+/**
+ * What the charts of the dialog need from the diagram: the PoC voltage (the bus of the External
+ * Grid), the plant rating (the Static Generators in service) and the External Grid short-circuit data.
+ */
+function modelContext(graph, grid) {
+    const out = { vnKv: null, pRated: 0, nGen: 0, grid };
+    try {
+        const model = graph?.getModel?.();
+        const cells = model ? Object.values(model.cells || {}) : [];
+        const eg = cells.find((c) => shapeOf(c) === 'External Grid' && attrOf(c, 'in_service') !== 'false');
+        if (eg && model.getEdges) {
+            model.getEdges(eg).some((e) => {
+                const other = e.source === eg ? e.target : e.source;
+                const kv = parseFloat(attrOf(other, 'vn_kv'));
+                if (shapeOf(other) === 'Bus' && kv > 0) { out.vnKv = kv; return true; }
+                return false;
+            });
+        }
+        if (!out.vnKv) {
+            const kvs = cells.filter((c) => shapeOf(c) === 'Bus').map((c) => parseFloat(attrOf(c, 'vn_kv'))).filter((v) => v > 0);
+            if (kvs.length) out.vnKv = Math.max(...kvs);
+        }
+        const busKv = (cell) => {
+            let kv = null;
+            (model.getEdges ? model.getEdges(cell) : []).some((e) => {
+                const other = e.source === cell ? e.target : e.source;
+                const v = parseFloat(attrOf(other, 'vn_kv'));
+                if (shapeOf(other) === 'Bus' && v > 0) { kv = v; return true; }
+                return false;
+            });
+            return kv;
+        };
+        cells.forEach((c) => {
+            if (attrOf(c, 'in_service') === 'false') return;
+            if (shapeOf(c) === 'Static Generator') {
+                const p = Math.abs(parseFloat(attrOf(c, 'p_mw')));
+                if (Number.isFinite(p)) { out.pRated += p; out.nGen += 1; }
+                if (!out.wtg) out.wtg = { vnKv: busKv(c), snMva: parseFloat(attrOf(c, 'sn_mva')) || null };
+            } else if (shapeOf(c) === 'SSC') {
+                out.nStatcom = (out.nStatcom || 0) + 1;
+                if (!out.statcom) {
+                    const vn = busKv(c);
+                    const s = Math.max(Math.abs(parseFloat(attrOf(c, 'q_max_mvar')) || 0), Math.abs(parseFloat(attrOf(c, 'q_min_mvar')) || 0), 1);
+                    const zb = vn ? vn * vn / s : null;
+                    out.statcom = {
+                        vnKv: vn, snMva: s,
+                        rc: zb ? (parseFloat(attrOf(c, 'r_ohm')) || 0) / zb : 0,
+                        lc: zb ? Math.max((parseFloat(attrOf(c, 'x_ohm')) || 0) / zb, 0.05) : 0.15
+                    };
+                }
+            }
+        });
+    } catch (e) { /* the charts fall back to defaults */ }
+    return out;
+}
+
+function compactRanges(list) {
+    const out = [];
+    let a = null;
+    let b = null;
+    list.forEach((h) => {
+        if (a === null) { a = b = h; return; }
+        if (h === b + 1) { b = h; return; }
+        out.push(a === b ? `${a}` : `${a}-${b}`);
+        a = b = h;
+    });
+    if (a !== null) out.push(a === b ? `${a}` : `${a}-${b}`);
+    return out.join(', ');
+}
+
+const CHART_TEXT = 'font-size:11.5px;line-height:1.45;color:#495057;margin-top:4px;';
+
 export class HarmonicAssessmentDialog extends Dialog {
     constructor(editorUi) {
         super('Harmonic Assessment (CIGRE TB 766 / TB 928)', 'Calculate');
@@ -93,6 +182,7 @@ export class HarmonicAssessmentDialog extends Dialog {
         this.ui = editorUi || window.App?.main?.editor?.editorUi;
         this.graph = this.ui?.editor?.graph;
         const grid = listExternalGrids(this.graph)[0] || {};
+        this._model = modelContext(this.graph, grid);
         const fromGrid = (v, unit) => (v !== undefined && v !== '' ? `Empty uses the External Grid: ${v}${unit ? ' ' + unit : ''}.` : 'Empty uses the External Grid in the model.');
 
         this.parameters = [
@@ -152,6 +242,7 @@ export class HarmonicAssessmentDialog extends Dialog {
                 id: 'planning_thd_pct', label: 'THD planning level [%]', type: 'number', value: '', min: '0', step: '0.1',
                 description: 'Empty: from the requirement set.'
             },
+            { id: 'requirement_chart', label: 'What the requirement set asks for at the PoC', type: 'custom', kind: 'chart', chart: 'requirement' },
 
             {
                 type: 'section', label: 'Grid at the PoC (TSO data)',
@@ -195,6 +286,7 @@ export class HarmonicAssessmentDialog extends Dialog {
                 placeholder: LOCUS_FORMAT, example: LOCUS_FORMAT, file: true,
                 description: 'One shape per row: an order band (or a band in Hz), then sector, circle or polygon. Orders no shape covers use the generic sector.'
             },
+            { id: 'locus_chart', label: 'Grid impedance locus in the R-X plane', type: 'custom', kind: 'chart', chart: 'locus' },
 
             {
                 type: 'section', label: 'Background distortion at the PoC',
@@ -256,6 +348,7 @@ export class HarmonicAssessmentDialog extends Dialog {
                 id: 'statcom_spectrum', label: 'STATCOM Norton source currents [% of rated current]', type: 'custom', kind: 'textarea', rows: 2, remember: true,
                 description: 'Empty: generic MMC spectrum (illustrative). ' + ORDER_LIST_HINT
             },
+            { id: 'converter_chart', label: 'Converter characteristics: Norton conductance and source currents', type: 'custom', kind: 'chart', chart: 'converter' },
             {
                 id: 'aggregation', label: 'Summation of the turbine emissions (design)', type: 'select',
                 description: 'The coherent and vector sums and a Monte Carlo CP95 are always reported for comparison.',
@@ -338,6 +431,164 @@ export class HarmonicAssessmentDialog extends Dialog {
             angle.value = match || 'custom';
         }
         this._refresh();
+        this._wireCharts();
+    }
+
+    /** Redraw the requirement and locus charts whenever an input of the form changes. */
+    _wireCharts() {
+        const anyChart = this._charts && [...this._charts.values()][0];
+        const form = anyChart?.closest('form');
+        if (!form) return;
+        let timer = null;
+        const later = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => this._renderCharts(), 120);
+        };
+        this.addEventListener(form, 'input', later);
+        this.addEventListener(form, 'change', later);
+        this._renderCharts();
+    }
+
+    /** Values of the fields the charts read. */
+    _chartValues() {
+        const ids = ['requirement_set', 'max_order', 'planning_margin_pct', 'allocation_s_t_mva', 'emission_limits', 'emission_thd_pct',
+            'planning_levels', 'planning_thd_pct', 'grid_s_sc_max_mva', 'grid_s_sc_min_mva', 'grid_rx_max', 'grid_rx_min', 'locus_type',
+            'locus_angle_min_deg', 'locus_angle_max_deg', 'locus_bands', 'tso_loci_text', 'background_type', 'background_percent_of_planning',
+            'background_values', 'scan_max_hz', 'wtg_model', 'wtg_admittance_table', 'wtg_table_form', 'wtg_table_unit', 'wtg_spectrum',
+            'statcom_model', 'statcom_admittance_table', 'statcom_table_form', 'statcom_table_unit', 'statcom_spectrum'];
+        const v = {};
+        ids.forEach((id) => { const el = this.inputs.get(id); if (el) v[id] = el.value; });
+        v.frequency = this.inputs.get('frequency_60')?.checked ? '60' : '50';
+        return v;
+    }
+
+    /** Short-circuit range as the study uses it (the backend replaces a minimum that is not credible). */
+    _chartGrid(v) {
+        const g = this._model?.grid || {};
+        const n = (a, b) => { const x = parseFloat(a); if (Number.isFinite(x) && x > 0) return x; const y = parseFloat(b); return Number.isFinite(y) && y > 0 ? y : null; };
+        let scMax = n(v.grid_s_sc_max_mva, g.sk_max_mva) || 10000;
+        let scMin = n(v.grid_s_sc_min_mva, g.sk_min_mva);
+        const rxIn = (a, b, d) => { const x = parseFloat(a); if (Number.isFinite(x) && x >= 0) return x; const y = parseFloat(b); return Number.isFinite(y) && y >= 0 ? y : d; };
+        const rxMax = rxIn(v.grid_rx_max, g.rx_max, 0.1);
+        const rxMin = rxIn(v.grid_rx_min, g.rx_min, rxMax);
+        const p = this._model?.pRated || 0;
+        let note = '';
+        if (!scMin || scMin < 0.05 * scMax || scMin < 3 * p) {
+            note = `The minimum short-circuit power ${Math.round(scMin || 0).toLocaleString('en-GB')} MVA is not credible for this plant: the study uses 25 % of the maximum.`;
+            scMin = 0.25 * scMax;
+        }
+        if (scMin > scMax) [scMin, scMax] = [scMax, scMin];
+        return { vnKv: this._model?.vnKv || 400, scMax, scMin, rxMax, rxMin, note };
+    }
+
+    _renderCharts() {
+        if (!this._charts) return;
+        const v = this._chartValues();
+        const kv = this._model?.vnKv || 400;
+        const f1 = Number(v.frequency) || 50;
+        const req = this._charts.get('requirement');
+        if (req) {
+            const r = requirementCurves(v, { vnKv: kv, pRated: this._model?.pRated || 0 });
+            req._svg.innerHTML = requirementChartSvg({ orders: r.orders, planning: r.planning, background: r.background, limit: r.limit, thd: r.thd, width: 420, height: 290 });
+            const fx = (x, d = 2) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: d });
+            const strict = r.orders.map((h, k) => [h, r.limit[k]]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([h, l]) => `${h} (${fx(l, 3)} %)`);
+            req._text.innerHTML = `<strong>${r.set}</strong>, PoC ${fx(kv, 0)} kV, plant ${fx(this._model?.pRated || 0, 0)} MW. ` +
+                `Plant limit: ${r.method}. THD: planning level ${fx(r.thd.planning)} %, plant limit ${fx(r.thd.limit, 3)} % (${r.thd.how}). ` +
+                `Tightest orders: ${strict.join(', ')}.` +
+                (r.warnings.length ? `<div style="color:#c92a2a;margin-top:2px;">${r.warnings.join(' ')}</div>` : '') +
+                '<div style="color:#868e96;">Hover a column for its values. The study computes these values again and reports them in the results.</div>';
+        }
+        const cv = this._charts.get('converter');
+        if (cv) this._renderConverterChart(cv, v, f1);
+        const loc = this._charts.get('locus');
+        if (loc) {
+            const grid = this._chartGrid(v);
+            const locus = locusFromValues(v, grid, f1);
+            const maxOrder = Math.round(Math.min(Math.max(parseFloat(v.max_order) || 50, 25), 100));
+            loc._order.max = String(maxOrder);
+            const h = Math.min(Math.max(Number(loc._order.value) || 5, 2), maxOrder);
+            loc._orderLabel.textContent = `Order h = ${h} (${h * f1} Hz)`;
+            const parts = locusAt(locus, h);
+            const g1 = scPoint(h, grid.vnKv, grid.scMax, grid.rxMax);
+            const g2 = scPoint(h, grid.vnKv, grid.scMin, grid.rxMin);
+            const fx = (x, d = 1) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: d });
+            const points = [
+                { r: g1[0], x: g1[1], colour: '#1971c2', marker: 'square', label: 'SC max (G1)', tip: `G1: ${fx(g1[0])} + j${fx(g1[1])} Ω` },
+                { r: g2[0], x: g2[1], colour: '#e8590c', marker: 'square', label: 'SC min (G2)', tip: `G2: ${fx(g2[0])} + j${fx(g2[1])} Ω` }
+            ];
+            loc._svg.innerHTML = lociChartSvg({ polys: locusPolys(parts, h, locus), points, width: 420, height: 360 });
+            let text;
+            if (locus.type === 'none') {
+                text = 'No locus: compliance on the short-circuit equivalents R + jhX only (not for final compliance).';
+            } else {
+                text = parts.map((p) => (p.generic && locus.type !== 'sector' ? 'No TSO shape covers this order: generic ' : '') + describeShape(p.shape, h, locus)).join('; ') + '.';
+                const covered = (hh) => locus.shapes.some((s) => s.h_min - 1e-9 <= hh && hh <= s.h_max + 1e-9);
+                if (locus.type !== 'sector') {
+                    const gaps = [];
+                    for (let k = 2; k <= maxOrder; k++) if (!covered(k)) gaps.push(k);
+                    if (gaps.length) text += ` Orders without a shape (generic sector): ${compactRanges(gaps)}.`;
+                }
+            }
+            text += ` |Z_sc| = V²/S_sc: ${fx(locus.zAtScMax, 2)} Ω at ${fx(grid.scMax, 0)} MVA, ${fx(locus.zAtScMin, 2)} Ω at ${fx(grid.scMin, 0)} MVA (PoC ${fx(grid.vnKv, 0)} kV).`;
+            if (grid.note) text += ` ${grid.note}`;
+            if (locus.errors.length) text += `<div style="color:#c92a2a;">${locus.errors.slice(0, 3).join('; ')}</div>`;
+            loc._text.innerHTML = text + '<div style="color:#868e96;">The study takes the worst point of the locus at every order.</div>';
+        }
+    }
+
+    /** Norton conductance of the turbine and STATCOM models (non-passive bands shaded) and their source currents. */
+    _renderConverterChart(cv, v, f1) {
+        const fMax = Math.min(Math.max(parseFloat(v.scan_max_hz) || 3000, 10 * f1), 5000);
+        const fx = (x, d = 0) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: d });
+        const bandsText = (b) => (b.length ? b.map(([a, c]) => (a === c ? `${fx(a)} Hz` : `${fx(a)}-${fx(c)} Hz`)).join(', ') : 'none');
+        const units = [
+            { kind: 'wtg', name: 'Turbine converter', model: v.wtg_model || 'tb928_gfl', ctx: this._model?.wtg || {}, colour: '#1971c2', light: '#74c0fc',
+              table: v.wtg_admittance_table, form: v.wtg_table_form, unit: v.wtg_table_unit, present: (this._model?.nGen || 0) > 0 },
+            { kind: 'statcom', name: 'STATCOM', model: v.statcom_model || 'mmc_gfl', ctx: this._model?.statcom || {}, colour: '#e8590c', light: '#ffa94d',
+              table: v.statcom_admittance_table, form: v.statcom_table_form, unit: v.statcom_table_unit, present: (this._model?.nStatcom || 0) > 0 }
+        ];
+        let svg = '';
+        const notes = [];
+        units.forEach((u) => {
+            if (!u.present) return;
+            let table = null;
+            if (u.model === 'table') {
+                const r = parseAdmittanceTable(u.table, u.form, u.unit);
+                table = r.table;
+                if (!table) notes.push(`${u.name}: ${r.errors.slice(-1)[0]}; the generic model is shown.`);
+                else notes.push(`${u.name}: table ${fx(table.fMin)} to ${fx(table.fMax)} Hz, generic model outside it.`);
+            }
+            const y = converterAdmittance({ kind: u.kind, model: u.model, table, rc: u.ctx.rc, lc: u.ctx.lc, vnKv: u.ctx.vnKv, snMva: u.ctx.snMva }, f1, fMax);
+            if (!y) {
+                notes.push(`${u.name}: ideal current source, no admittance (sensitivity case).`);
+                return;
+            }
+            svg += conductanceChartSvg({
+                title: `${u.name}: G = Re{Y}, pu on the converter rating`, f: y.f, f1, width: 420, height: 200,
+                series: [{ name: 'positive sequence', y: y.gPos, colour: u.colour }, { name: 'negative sequence', y: y.gNeg, colour: u.light, dash: '4,3' }]
+            });
+            svg += '<div style="height:6px;"></div>';
+            notes.push(`${u.name} non-passive (G < 0): positive sequence ${bandsText(negativeBands(y.f, y.gPos))}; negative sequence ${bandsText(negativeBands(y.f, y.gNeg))}.`);
+        });
+        const maxOrder = Math.round(Math.min(Math.max(parseFloat(v.max_order) || 50, 25), 100));
+        const orders = [];
+        for (let h = 2; h <= maxOrder; h++) orders.push(h);
+        const specUnits = [];
+        const specNote = [];
+        units.forEach((u) => {
+            if (!u.present) return;
+            const entered = parseOrderValues(u.kind === 'wtg' ? v.wtg_spectrum : v.statcom_spectrum);
+            const n = Object.keys(entered).length;
+            specUnits.push({ name: u.name, values: sourceSpectrum(u.kind, orders, entered), colour: u.colour });
+            specNote.push(`${u.kind === 'wtg' ? 'turbine' : 'STATCOM'} ${n ? `entered at ${n} order(s), generic elsewhere` : 'generic (illustrative)'}`);
+        });
+        if (specUnits.length) {
+            svg += spectrumChartSvg({ title: 'Norton source currents, % of rated current', orders, units: specUnits, width: 420, height: 200 });
+            notes.push(`Source currents: ${specNote.join('; ')}.`);
+        }
+        cv._svg.innerHTML = svg;
+        cv._text.innerHTML = notes.join(' ') +
+            '<div style="color:#868e96;">A converter with G < 0 adds negative damping in that band: a network resonance there is a harmonic stability risk (CIGRE TB 928). The study screens it in the harmonic stability results.</div>';
     }
 
     /** Form group (the row with the label and the hint) of a field. */
@@ -379,6 +630,38 @@ export class HarmonicAssessmentDialog extends Dialog {
     /** Text areas (with optional "Load from file" and "Insert example" buttons) and the information box. */
     createCustomParameter(param) {
         this._custom = this._custom || new Map();
+        if (param.kind === 'chart') {
+            this._charts = this._charts || new Map();
+            const box = document.createElement('div');
+            box.dataset.chart = param.chart;
+            if (param.chart === 'locus') {
+                const bar = document.createElement('div');
+                bar.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12px;';
+                const label = document.createElement('span');
+                label.style.cssText = 'min-width:150px;font-weight:600;color:#343a40;';
+                const order = document.createElement('input');
+                order.type = 'range';
+                order.min = '2';
+                order.max = '50';
+                order.step = '1';
+                order.value = '5';
+                order.style.cssText = 'flex:1;';
+                order.title = 'Harmonic order shown';
+                bar.appendChild(label);
+                bar.appendChild(order);
+                box.appendChild(bar);
+                box._order = order;
+                box._orderLabel = label;
+            }
+            box._svg = document.createElement('div');
+            box._text = document.createElement('div');
+            box._text.style.cssText = CHART_TEXT;
+            box.appendChild(box._svg);
+            box.appendChild(box._text);
+            this._charts.set(param.chart, box);
+            this._custom.set(param.id, box);
+            return box;
+        }
         if (param.kind === 'info') {
             const box = document.createElement('div');
             Object.assign(box.style, {
@@ -427,13 +710,13 @@ export class HarmonicAssessmentDialog extends Dialog {
                         return;
                     }
                     const reader = new FileReader();
-                    reader.onload = () => { ta.value = String(reader.result || ''); };
+                    reader.onload = () => { ta.value = String(reader.result || ''); ta.dispatchEvent(new Event('input', { bubbles: true })); };
                     reader.readAsText(file);
                     picker.value = '';
                 });
             }
             if (param.example) {
-                this.addEventListener(button('Insert example'), 'click', () => { ta.value = param.example; });
+                this.addEventListener(button('Insert example'), 'click', () => { ta.value = param.example; ta.dispatchEvent(new Event('input', { bubbles: true })); });
             }
             wrap.appendChild(bar);
         }

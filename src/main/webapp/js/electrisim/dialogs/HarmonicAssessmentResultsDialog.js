@@ -2,6 +2,7 @@
 // stability assessment (scope of work after CIGRE TB 766 / TB 928): one tab per deliverable,
 // impedance and compliance charts, and CSV / JSON / HTML report downloads.
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js';
+import { requirementChartSvg, lociChartSvg, locusAt, locusPolys, scPoint, describeShape, filterSldSvg } from '../utils/harmonicAssessmentCharts.js';
 
 const STATUS = {
     pass: '#2b8a3e',
@@ -42,6 +43,20 @@ function marginCell(v) {
     if (v === null || v === undefined) return '–';
     const colour = v < 0 ? '#c92a2a' : (v < 10 ? '#e67700' : '#2b8a3e');
     return `<span style="color:${colour};font-weight:600;">${num(v, 1)}</span>`;
+}
+
+function compact(list) {
+    const out = [];
+    let a = null;
+    let b = null;
+    (list || []).forEach((h) => {
+        if (a === null) { a = b = h; return; }
+        if (h === b + 1) { b = h; return; }
+        out.push(a === b ? `${a}` : `${a}-${b}`);
+        a = b = h;
+    });
+    if (a !== null) out.push(a === b ? `${a}` : `${a}-${b}`);
+    return out.join(', ');
 }
 
 function csvCell(v) {
@@ -157,6 +172,7 @@ export class HarmonicAssessmentResultsDialog {
         this.scanNode = 0;
         this.scanView = 'grids';
         this.resonanceFilter = 'PoC';
+        this.locusOrder = null;
     }
 
     // ------------------------------------------------------------------ shell
@@ -256,6 +272,15 @@ export class HarmonicAssessmentResultsDialog {
         if (view) view.onchange = () => { this.scanView = view.value; this._render(); };
         const rf = this._body.querySelector('[data-res-filter]');
         if (rf) rf.onchange = () => { this.resonanceFilter = rf.value; this._render(); };
+        const lo = this._body.querySelector('[data-locus-order]');
+        if (lo) {
+            lo.onchange = () => {
+                const top = this._body.scrollTop;
+                this.locusOrder = Number(lo.value);
+                this._render();
+                this._body.scrollTop = top;
+            };
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -346,6 +371,7 @@ export class HarmonicAssessmentResultsDialog {
         const rows = comp.orders || [];
         const m = comp.method || {};
         let html = this._requirementSetHtml();
+        html += this._locusHtml();
         html += this._note(`<strong>Compliance cases:</strong> ${esc(m.compliance_cases)}. <strong>Informative:</strong> ${esc(m.informative_cases || 'none')}. ` +
             `Locus: ${esc(m.locus_treatment || '')}. Background: ${esc(m.background || '')}. Design summation: ${esc(m.design_aggregation || '')}.`);
         const thd = comp.thd || {};
@@ -387,6 +413,18 @@ export class HarmonicAssessmentResultsDialog {
         const rs = this.r.requirement_set;
         if (!rs) return '';
         let html = this._section('Requirement set', 'Example limits from the source named; the connection agreement or the TSO allocation for the connection replaces them.');
+        const rows0 = (this.r.compliance || {}).orders || [];
+        if (rows0.length) {
+            const thd = (this.r.compliance || {}).thd || {};
+            html += `<div style="max-width:1060px;">${requirementChartSvg({
+                title: 'What the requirement set asks for at the PoC, and the plant emission found',
+                orders: rows0.map((x) => x.order), planning: rows0.map((x) => x.planning_pct), background: rows0.map((x) => x.background_pct),
+                limit: rows0.map((x) => x.limit_pct), plant: rows0.map((x) => x.owf_pct),
+                thd: { planning: thd.planning_pct ?? rs.planning_thd, limit: thd.allocation_pct ?? rs.thd_alloc, background: rs.background_thd, plant: thd.owf_pct },
+                width: 1060, height: 330, fontSize: 11
+            })}</div>`;
+            html += `<div style="font-size:12px;color:#6c757d;margin:4px 0 10px;">Per order: the planning level is the total allowed at the PoC, the grey part is the background, the red mark is the plant emission limit and the dot is the worst plant emission over the scenarios and the compliance grid cases. Hover a column for its values.</div>`;
+        }
         const rows = [
             ['Set', esc(rs.label)],
             ['Plant limit per order', esc(rs.method)],
@@ -404,6 +442,86 @@ export class HarmonicAssessmentResultsDialog {
             if (m) rows.push([label, `${esc(m.label)}${m.table ? ' — ' + esc(m.table) : ''}; source currents ${esc(m.emission)} [${esc(m.class)}]`]);
         });
         html += this._table(['Item', 'Value'], rows, { align: ['left', 'left'] });
+        return html;
+    }
+
+    /** The grid impedance locus at one order in the R-X plane, with the plant impedance and the worst grid point. */
+    _locusHtml() {
+        const L = this.r.impedance_locus;
+        const rows = (this.r.compliance || {}).orders || [];
+        if (!L || !rows.length) return '';
+        const f1 = L.f1_hz || 50;
+        const locus = {
+            type: L.type, shapes: L.shapes || [], generic: L.generic_sector_deg || [-80, 80],
+            zAtScMax: L.z_sc_at_sc_max_ohm, zAtScMin: L.z_sc_at_sc_min_ohm, vnKv: L.vn_kv, f1
+        };
+        const s = this.r.summary || {};
+        const orders = rows.map((x) => x.order);
+        let h = this.locusOrder;
+        if (!orders.includes(h)) h = orders.includes(s.k_max_order) ? s.k_max_order : (orders.includes(5) ? 5 : orders[0]);
+        const row = rows.find((x) => x.order === h) || {};
+        const opts = orders.map((o) => `<option value="${o}" ${o === h ? 'selected' : ''}>${o} (${num(o * f1, 0)} Hz)${o === s.k_max_order ? ' - largest k' : ''}</option>`).join('');
+        let html = this._section('Grid impedance locus at the PoC (compliance case G3)', esc(L.description || ''));
+        html += `<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;"><label style="font-weight:600;">Harmonic order <select data-locus-order style="margin-left:6px;padding:3px;">${opts}</select></label></div>`;
+
+        // plant impedance at the PoC (grid open), from the scan of the base configuration
+        const sc = this.r.scans || {};
+        const poc = (sc.nodes || []).find((n) => n.role === 'PoC');
+        const zAt = (curve, fx) => {
+            const f = sc.f_hz || [];
+            if (!curve || !f.length) return null;
+            let best = 0;
+            f.forEach((v, i) => { if (Math.abs(v - fx) < Math.abs(f[best] - fx)) best = i; });
+            if (Math.abs(f[best] - fx) > 0.6 * ((f[1] - f[0]) || 5)) return null;
+            const m = curve.mag_ohm[best];
+            const a = curve.ang_deg[best] * Math.PI / 180;
+            return [m * Math.cos(a), m * Math.sin(a)];
+        };
+        const zp = zAt(poc && poc.curves && poc.curves.G0, h * f1);
+        const zpf = zAt(sc.poc_with_filter && sc.poc_with_filter.G0, h * f1);
+        const parts = locusAt(locus, h);
+        const g1 = scPoint(h, L.vn_kv, L.sc_max_mva, L.rx_max);
+        const g2 = scPoint(h, L.vn_kv, L.sc_min_mva, L.rx_min);
+        const points = [
+            { r: g1[0], x: g1[1], colour: GRID_COLOUR.G1, marker: 'square', label: 'SC max (G1)', tip: `G1: ${num(g1[0], 1)} + j${num(g1[1], 1)} ohm` },
+            { r: g2[0], x: g2[1], colour: GRID_COLOUR.G2, marker: 'square', label: 'SC min (G2)', tip: `G2: ${num(g2[0], 1)} + j${num(g2[1], 1)} ohm` }
+        ];
+        let text = `Order ${h} (${num(h * f1, 0)} Hz): ` + parts.map((p) => (p.generic && locus.type !== 'sector' ? 'no TSO shape at this order, generic ' : '') + esc(describeShape(p.shape, h, locus))).join('; ') + '.';
+        if (zp) {
+            // amplification of the background k = Z_plant / (Z_plant + Z_grid): largest where Z_grid is nearest -Z_plant
+            let kMax = -1;
+            let worst = null;
+            parts.forEach((p) => {
+                const pts = p.perimeter;
+                pts.forEach((a, i) => {
+                    const b = pts[(i + 1) % pts.length];
+                    for (let t = 0; t < 1; t += 0.05) {
+                        const zr = a[0] + (b[0] - a[0]) * t;
+                        const zx = a[1] + (b[1] - a[1]) * t;
+                        const dr = zp[0] + zr;
+                        const dx = zp[1] + zx;
+                        const k = Math.hypot(zp[0], zp[1]) / Math.max(Math.hypot(dr, dx), 1e-12);
+                        if (k > kMax) { kMax = k; worst = [zr, zx]; }
+                    }
+                });
+            });
+            const ext = Math.max(...parts.flatMap((p) => p.perimeter.map(([r, x]) => Math.hypot(r, x))), Math.hypot(g2[0], g2[1]));
+            const far = Math.hypot(zp[0], zp[1]) > 2.5 * ext;
+            points.push({ r: -zp[0], x: -zp[1], colour: '#862e9c', marker: 'dot', label: '−Z plant (parallel resonance point)', noFit: far,
+                tip: `Plant impedance at the PoC (grid open) ${num(zp[0], 1)} ${zp[1] < 0 ? '−' : '+'} j${num(Math.abs(zp[1]), 1)} ohm; a grid impedance equal to −Z plant resonates with it` });
+            if (zpf) points.push({ r: -zpf[0], x: -zpf[1], colour: '#2b8a3e', marker: 'dot', label: '−Z plant with filter', noFit: Math.hypot(zpf[0], zpf[1]) > 2.5 * ext, tip: 'With the recommended filter' });
+            if (worst && locus.type !== 'none') points.push({ r: worst[0], x: worst[1], colour: '#c92a2a', marker: 'cross', label: `Worst grid impedance (k = ${num(kMax, 2)})`, tip: `Worst point of the locus: ${num(worst[0], 1)} + j${num(worst[1], 1)} ohm, k = ${num(kMax, 2)}` });
+            text += ` Plant impedance at the PoC (grid open): ${num(zp[0], 1)} ${zp[1] < 0 ? '−' : '+'} j${num(Math.abs(zp[1]), 1)} ohm (|Z| ${num(Math.hypot(zp[0], zp[1]), 1)} ohm).` +
+                (worst ? ` Worst grid impedance on the locus: ${num(worst[0], 1)} + j${num(worst[1], 1)} ohm, background amplification k = ${num(kMax, 2)} (study: k = ${num(row.k_max, 2)} over all scenarios).` : '') +
+                (far ? ' −Z plant lies outside the chart: the locus is far from a parallel resonance at this order.' : '');
+        }
+        html += `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;"><div style="flex:1 1 560px;max-width:700px;">` +
+            lociChartSvg({ polys: locusPolys(parts, h, locus), points, width: 640, height: 520, fontSize: 11 }) + '</div>' +
+            `<div style="flex:1 1 300px;font-size:12.5px;line-height:1.5;color:#343a40;">${text}` +
+            `<div style="color:#6c757d;margin-top:6px;">|Z_sc| = V²/S_sc: ${num(L.z_sc_at_sc_max_ohm, 2)} ohm at ${num(L.sc_max_mva, 0)} MVA, ${num(L.z_sc_at_sc_min_ohm, 2)} ohm at ${num(L.sc_min_mva, 0)} MVA (PoC ${num(L.vn_kv, 0)} kV). ` +
+            `The background at the PoC is amplified by k = |Z_plant| / |Z_plant + Z_grid|: the closer the grid impedance comes to −Z_plant, the larger k. ` +
+            `The study takes the worst point of the locus for every scenario; this chart shows the base configuration.` +
+            ((L.uncovered_orders || []).length && L.type === 'tso' ? ` Orders without a TSO shape (generic sector): ${esc(compact(L.uncovered_orders))}.` : '') + '</div></div></div>';
         return html;
     }
 
@@ -585,6 +703,10 @@ export class HarmonicAssessmentResultsDialog {
                 this._tile('Worst combined margin', `${num(f.worst_combined_margin_pct, 1)} %`, (f.failing_orders || []).length ? `orders ${esc(f.failing_orders.join(', '))} still fail` : 'all orders pass', f.worst_combined_margin_pct >= 0 ? '#2b8a3e' : '#c92a2a') +
                 this._tile('k with the filter', num(f.k_max, 2), 'largest background amplification on the locus') +
                 this._tile('New resonances', (f.new_resonances || []).length, 'new or higher peaks with the filter') + '</div>';
+            const fr = ((this.r.compliance || {}).orders || [])[0];
+            const f1 = fr && fr.order ? fr.f_hz / fr.order : 50;
+            html += this._section('Single-line diagram with preliminary ratings', 'One phase of the shunt filter, star-connected to earth. Values and ratings from the worst case over all scenarios, compliance grid cases and detuning tolerances; generic converter data and assumed TSO data, so not for procurement.');
+            html += `<div style="max-width:1060px;margin-bottom:10px;">${filterSldSvg(f, f1)}</div>`;
             html += this._section('Filter parts and component ratings');
             html += this._table(['Type', 'Q at 50 Hz [Mvar]', 'Tuning order', 'Quality factor'], (f.parts || []).map((p) => [esc(p.type), num(p.mvar_50hz, 1), num(p.tuning_order, 2), num(p.quality, 2)]), { align: ['left'] });
             html += this._table(['Kind', 'C1 [µF]', 'C2 [µF]', 'L [mH]', 'R [ohm]', 'I rms [A]', 'C1 rms / peak [kV]', 'R loss [kW]', 'Worst case'],

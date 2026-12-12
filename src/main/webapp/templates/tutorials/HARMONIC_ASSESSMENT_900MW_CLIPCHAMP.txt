@@ -1,0 +1,37 @@
+CLIPCHAMP TEXT TO SPEECH
+Harmonic assessment of a 900 megawatt offshore wind farm, Electrisim tutorial
+Paste this whole file into Clipchamp text to speech. Spoken words only. No abbreviations.
+
+Welcome to this Electrisim tutorial. Today we run a full harmonic assessment of a 900 megawatt offshore wind farm: the study a transmission system operator asks for with a connection application. The network modelling follows Cigré brochure 766, the stability screening follows brochure 928, and the limits come from I E C sixty-one thousand three six. Everything runs in your web browser, in open-source Electrisim.
+
+Six steps. Open the template. Look at the plant. Set up the study: the limits, the grid impedance locus, the background and the converter models. Run it. Read the results: compliance, resonances and stability. And finally, the filter and the report.
+
+Step one. Open Electrisim, click Create New Diagram, and search for 900. Select Offshore wind farm 900 megawatt. The preview shows 140 buses, from 400 kilovolt down to the turbines. Click Create.
+
+Step two, the plant. Sixty 15 megawatt turbines on 66 kilovolt arrays feed two offshore substations. Two 100 kilometre export cables at 275 kilovolt bring the power ashore. Onshore, each circuit has switchable shunt reactors, a STATCOM, and a transformer to the 400 kilovolt busbar, which connects to the grid at the point of connection. Long cables mean a lot of capacitance, and that capacitance forms resonances with the grid and the transformers.
+
+Step three, the study. Open Simulate, and choose Harmonic Assessment. The comprehensive scope runs fifteen operating scenarios: power from zero to rated, reactive power import and export, half of the turbines or strings out, one export circuit out, reactors and STATCOMs out, and partial energisation. Each scenario has its own load flow. The frequency scan goes up to 3 kilohertz, and it is refined at every resonance.
+
+Next, the limits. The requirement set holds examples from grid codes. For a Polish connection, choose regulation paragraph 45: a generating module at 110 kilovolt or above may cause at most half of the planning table, and 1.5 percent T H D. The P S E grid code values, and the Irish and Danish methods, are here too. The box below explains each set and names its source. For this tutorial we keep the generic I E C allocation.
+
+Then the grid. Leave the short-circuit power empty to use the external grid. The compliance case is an impedance locus: a generic sector of plus and minus 80 degrees, or the T S O's own loci, which you can paste or load from a file. The background distortion is half of the planning level at every order. And the converters: the turbines use the Cigré brochure 928 benchmark, and the STATCOMs a generic modular multilevel converter. When you have the manufacturer's Norton tables, select the O E M table and paste them in.
+
+Step four. Click Calculate. The progress window lists every step: the load flows of all scenarios, the frequency scans of each network configuration, the resonance mode analysis, compliance, sensitivity, the stability screening and the filter design. On this 900 megawatt model it takes about half a minute.
+
+Step five, the results. The summary tells the story. The plant itself is quiet: its emission is 0.17 percent T H D against an allocation of 1.75 percent, a margin of 27.5 percent at the tightest order. But the combined distortion at the point of connection reaches 7.9 percent against a planning level of 3 percent. The cables amplify the background up to 5.45 times.
+
+The compliance tab first states the requirement set and the converter models used. The chart shows, per harmonic order, the emission limit, the plant emission, the planning level and the combined level. The table below names the scenario and the grid case behind every worst value.
+
+The frequency scans show the impedance at the point of connection. The short-circuit equivalents have sharp, undamped peaks; the locus envelope is the compliance case. Below is the background amplification, k, over the locus, with and without the filter.
+
+Resonances and root cause. The resonance mode analysis names the equipment behind each peak. The dominant one, at 1271 hertz, is the 400 kilovolt grid connection cable against the grid inductance, damped mainly by the grid transformer.
+
+Harmonic stability, after brochure 928. No resonance has negative net damping, but the lowest damping is only 0.57 percent at 1225 hertz, close to the band where the generic turbine converter is not passive. With generic models this is a screening result. The manufacturer's admittances decide.
+
+The sensitivity tab ranks the model choices by impact. Treat the converters as ideal current sources, and the emission margin drops from plus 30 to minus 204 percent, because the converter admittance damps the resonances. That is why the scope asks for the manufacturer's Norton equivalent.
+
+Step six, mitigation. The study sizes a 45 megavar second-order damped high-pass filter at the 400 kilovolt busbar, tuned to the 9th harmonic. It clears every order from the 5th up, cuts the amplification to 4.06, and creates no new resonance. The 2nd to 4th orders still fail in partial energisation: they need the T S O's low-order loci before they need more equipment.
+
+Finally, the registers: requirements, data with its class, hold points, deliverables and acceptance criteria, so a reviewer sees what is shown and what is assumed. Export it all as an HTML report, a compliance CSV, or the full results in JSON.
+
+That is a complete harmonic assessment of a 900 megawatt offshore wind farm in Electrisim. Generic data supports concept selection and a preliminary assessment. Final compliance needs the T S O's data and the manufacturer's models, and you can enter both. Try it at app dot electrisim dot com, and read the full analysis in the newsletter.
