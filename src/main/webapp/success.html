@@ -148,32 +148,6 @@
         </div>
     </div>
 
-    <script>
-
-
-
-        // Add some interactive effects
-        document.addEventListener('DOMContentLoaded', function() {
-            const container = document.querySelector('.success-container');
-            container.style.opacity = '0';
-            container.style.transform = 'translateY(20px)';
-            
-            setTimeout(() => {
-                container.style.transition = 'all 0.6s ease';
-                container.style.opacity = '1';
-                container.style.transform = 'translateY(0)';
-            }, 100);
-
-            // Set correct dashboard URL based on environment
-            const dashboardBtn = document.getElementById('dashboard-btn');
-            const isProduction = !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1');
-            
-            if (isProduction) {
-                dashboardBtn.href = '/';
-            } else {
-                dashboardBtn.href = '/src/main/webapp/index.html';
-            }
-        });
-    </script>
+    <script src="js/electrisim/pages/success.js"></script>
 </body>
 </html>
