@@ -687,22 +687,236 @@ assert(looksLikeFullResult('Line\nP_from[MW]: 74.3\nQ_from[MVar]: 27.2\ni_from[k
 var busSize = summaryBoxSize('Bus\n1.055 pu\n69.6 kV\nP 44.6\nQ -27.2  [+]');
 assert(busSize.h > busSize.w * 0.75 && busSize.w > 70, 'collapsed result box is close to square');
 
-// A whole turbine string of overlapping boxes is packed so none cover each other or the symbol.
+// A box that covers another box moves to the nearest clear spot; a clear box stays put.
 {
-    var symbol = { x: 80, y: 80, w: 58, h: 58 };
-    var pile = [];
-    var n;
-    for (n = 0; n < 4; n++) pile.push({ x: 140, y: 70 + n * 8, w: 100, h: 72 });
-    var shifts = separateBoxRects(pile, [symbol], 6);
-    var moved = pile.map(function (r, i) {
-        return { x: r.x + shifts[i].dx, y: r.y + shifts[i].dy, w: r.w, h: r.h };
+    const symbol = { x: 80, y: 80, w: 58, h: 58 };
+    const free = nudgeResultRect({ x: 150, y: 80, w: 60, h: 60 }, [symbol], [], 'y');
+    assert(free && free.dx === 0 && free.dy === 0, 'a box that covers nothing stays where the rules put it');
+
+    const taken = { x: 0, y: 0, w: 70, h: 80 };
+    const box = { x: 20, y: 40, w: 70, h: 80 };
+    const along = nudgeResultRect(box, [taken], [], 'x');
+    const moved = { x: box.x + along.dx, y: box.y + along.dy, w: box.w, h: box.h };
+    assert(!resultRectsOverlap(moved, taken, RESULT_NUDGE_GAP - 0.01), 'a nudged box clears the box it covered');
+    assert(along.dy === 0, 'a busbar box slides along the bar (got dy ' + along.dy + ')');
+    const riser = nudgeResultRect(box, [taken], [], 'y');
+    assert(riser.dx === 0, 'a box beside a riser slides along the riser (got dx ' + riser.dx + ')');
+
+    // A conductor in the cheapest spot: the box takes the next clear spot instead of covering it.
+    const wire = { x1: 100, y1: -200, x2: 100, y2: 400 };
+    const pick = nudgeResultRect(box, [taken], [wire], 'x');
+    const at = { x: box.x + pick.dx, y: box.y + pick.dy, w: box.w, h: box.h };
+    assert(!segmentHitsRect(wire, at), 'a nudged box avoids covering a conductor when it can');
+
+    const walls = [];
+    for (let gx = -400; gx <= 400; gx += 40) {
+        for (let gy = -400; gy <= 400; gy += 40) walls.push({ x: gx, y: gy, w: 38, h: 38 });
+    }
+    assert(nudgeResultRect({ x: 2, y: 2, w: 70, h: 80 }, walls, [], 'x') === null, 'no clear spot within reach: the box keeps its rule spot');
+    // A conductor through an otherwise clear box: a short slide clears it, a long one is not worth it.
+    const through = { x1: 10, y1: -300, x2: 10, y2: 300 };
+    const slid = nudgeResultRect({ x: 0, y: 0, w: 70, h: 80 }, [], [through], 'x');
+    assert(slid.dx > 0 && slid.dx <= 12 && slid.dy === 0, 'a busbar box slides off a conductor near its edge (got ' + JSON.stringify(slid) + ')');
+    const middle = { x1: 35, y1: -300, x2: 35, y2: 300 };
+    const boxedIn = [{ x: -40, y: -300, w: 36, h: 700 }, { x: 74, y: -300, w: 36, h: 700 }];
+    const kept = nudgeResultRect({ x: 0, y: 0, w: 70, h: 80 }, boxedIn, [middle], 'x');
+    assert(kept.dx === 0 && kept.dy === 0, 'a clear box stays when no short slide clears the conductor');
+}
+
+// Repro: a new 20 kV busbar 200 px below the last substation of a feeder, fed by a vertical line,
+// with a load on it. The new boxes must not cover each other, the template boxes or the symbols,
+// and the template boxes stay exactly where the rules put them.
+function buildFeederEnd(newFlags) {
+    const G = makeGraph();
+    G.model.setValue = function (c, v) { c.value = v; };
+    G.model.setStyle = function (c, s) { c.style = s; };
+    const flag = newFlags ? ';elxxxAutoPos=1' : '';
+    function wire(edge, pts) { edge.absolutePoints = pts; return edge; }
+    const up = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, -160, 200, 12) }));
+    const ss3 = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, 40, 200, 12) }));
+    const load3 = G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(228, 92, 44, 56) }));
+    const feed = wire(G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 160, y: -154 }, { x: 160, y: 46 }]);
+    G.link(feed, up, ss3);
+    const lead3 = wire(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 250, y: 92 }, { x: 250, y: 46 }]);
+    G.link(lead3, load3, ss3);
+    // What a user (or the AI Agent) adds:
+    const ss4 = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, 240, 200, 12) }));
+    const load4 = G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(118, 292, 44, 56) }));
+    const cable = wire(G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 230, y: 46 }, { x: 230, y: 246 }]);
+    G.link(cable, ss3, ss4);
+    const lead4 = wire(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 140, y: 292 }, { x: 140, y: 246 }]);
+    G.link(lead4, load4, ss4);
+
+    const boxes = {};
+    function box(name, host, owner, style, text, auto) {
+        const b = G.cell({
+            style: style + ';fillColor=#F8F9FA;connectedTo=' + owner.id + (auto ? flag : ''),
+            geometry: makeGeo(0, 0, 70, 50),
+            value: text
+        });
+        b.geometry.relative = true;
+        b.geometry.offset = new mxPoint(0, 0);
+        G.model.add(host, b);
+        boxes[name] = b;
+    }
+    box('up', up, up, 'shapeELXXX=ResultBus', 'SS_A1_2_20kV\nU[pu]: 0.995\nU[kV]: 19.9\nP[MW]: 2.0\nQ[MVar]: 1.2', false);
+    box('feed', feed, feed, 'shapeELXXX=Result', 'Line A1-3\nP_from[MW]: 2.0\nQ_from[MVar]: 1.2\ni_from[kA]: 0.07\nLoading[%]: 13', false);
+    box('ss3', ss3, ss3, 'shapeELXXX=ResultBus', 'SS_A1_3_20kV\nU[pu]: 0.993\nU[kV]: 19.9\nP[MW]: 1.0\nQ[MVar]: 0.6', false);
+    box('load3', lead3, load3, 'shapeELXXX=Result', 'SS A1-3\nP[MW]: 1.0\nQ[MVar]: 0.6', false);
+    box('ss4', ss4, ss4, 'shapeELXXX=ResultBus', 'SS_A1_4_20kV\nU[pu]: 0.992\nU[kV]: 19.8\nP[MW]: 1.0\nQ[MVar]: 0.6', true);
+    box('cable', cable, cable, 'shapeELXXX=Result', 'Line A1-4\nP_from[MW]: 1.0\nQ_from[MVar]: 0.6\ni_from[kA]: 0.03\nLoading[%]: 13', true);
+    box('load4', lead4, load4, 'shapeELXXX=Result', 'SS A1-4\nP[MW]: 1.0\nQ[MVar]: 0.6', true);
+    const symbols = [up, ss3, load3, ss4, load4].map(function (c) {
+        const g = c.geometry;
+        return /Bus/.test(c.style) ? { x: g.x, y: g.y + g.height / 2 - 2, w: g.width, h: 4 } : { x: g.x, y: g.y, w: g.width, h: g.height };
     });
-    var a, b;
-    for (a = 0; a < moved.length; a++) {
-        assert(!resultRectsOverlap(moved[a], symbol, 0), 'packed box ' + a + ' stays off the symbol');
-        for (b = a + 1; b < moved.length; b++) {
-            assert(!resultRectsOverlap(moved[a], moved[b], 4), 'packed boxes ' + a + ' and ' + b + ' do not overlap');
+    return { G, boxes, symbols, cable };
+}
+function boxOverlaps(F) {
+    const names = Object.keys(F.boxes);
+    const rects = {};
+    names.forEach(function (n) { rects[n] = resultBoxDrawnRect(F.G.graph, F.boxes[n]); });
+    const out = [];
+    for (let i = 0; i < names.length; i++) {
+        for (let j = i + 1; j < names.length; j++) {
+            if (resultRectsOverlap(rects[names[i]], rects[names[j]], 0)) out.push(names[i] + '/' + names[j]);
         }
+        F.symbols.forEach(function (s, k) {
+            if (resultRectsOverlap(rects[names[i]], s, 0)) out.push(names[i] + '/symbol' + k);
+        });
+    }
+    return { out, rects };
+}
+{
+    const before = buildFeederEnd(false);
+    repositionAllResultBoxes(before.G.graph);
+    const old = boxOverlaps(before);
+    assert(old.out.length > 0, 'fixture: without the new rule the new boxes overlap (' + old.out.join(', ') + ')');
+
+    const after = buildFeederEnd(true);
+    repositionAllResultBoxes(after.G.graph);
+    const now = boxOverlaps(after);
+    assert(now.out.length === 0, 'boxes of the new busbar, line and load cover nothing (got ' + now.out.join(', ') + ')');
+    ['up', 'feed', 'ss3', 'load3'].forEach(function (n) {
+        const a = before.boxes[n].geometry;
+        const b = after.boxes[n].geometry;
+        assert(a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height &&
+            a.offset.x === b.offset.x && a.offset.y === b.offset.y, 'template box ' + n + ' is not moved');
+    });
+    ['ss4', 'cable', 'load4'].forEach(function (n) {
+        const a = old.rects[n];
+        const b = now.rects[n];
+        assert(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 260, 'new box ' + n + ' stays near its element');
+    });
+    assert(after.G.model.getParent(after.boxes.cable) === after.cable, 'line box stays on the line');
+
+    // The next study gives the same layout.
+    const first = Object.keys(after.boxes).map(function (n) { const g = after.boxes[n].geometry; return [g.x, g.y, g.offset.x, g.offset.y].join(','); }).join(' ');
+    repositionAllResultBoxes(after.G.graph);
+    const second = Object.keys(after.boxes).map(function (n) { const g = after.boxes[n].geometry; return [g.x, g.y, g.offset.x, g.offset.y].join(','); }).join(' ');
+    assert(first === second, 'a second load flow keeps the same layout');
+
+    // A box the user dragged in this session is not nudged, even if it is a new one.
+    const dragged = buildFeederEnd(true);
+    dragged.boxes.cable.geometry.offset = new mxPoint(-60, -40);
+    dragged.boxes.cable.geometry.x = 0;
+    dragged.G.graph._elxxxUserMovedIds = {};
+    dragged.G.graph._elxxxUserMovedIds[dragged.boxes.cable.id] = 1;
+    repositionAllResultBoxes(dragged.G.graph);
+    assertNear(dragged.boxes.cable.geometry.offset.x, -60, 'a dragged new box keeps its offset');
+    assertNear(dragged.boxes.cable.geometry.offset.y, -40, 'a dragged new box keeps its vertical offset');
+    const dragRect = resultBoxDrawnRect(dragged.G.graph, dragged.boxes.cable);
+    ['ss4', 'load4'].forEach(function (n) {
+        assert(!resultRectsOverlap(resultBoxDrawnRect(dragged.G.graph, dragged.boxes[n]), dragRect, 0), 'new box ' + n + ' makes way for the dragged box');
+    });
+}
+
+// Two template boxes that overlap each other are left as they are (only new boxes move).
+{
+    const G = makeGraph();
+    const a = G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(0, 0, 58, 58) }));
+    const b = G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(70, 0, 58, 58) }));
+    const ba = G.cell({ style: 'shapeELXXX=Result;connectedTo=' + a.id, geometry: makeGeo(1, 0.5, 60, 50), value: 'Static Generator\nP[MW]: 1' });
+    ba.geometry.relative = true;
+    ba.geometry.offset = new mxPoint(8, -25);
+    G.model.add(a, ba);
+    const bb = G.cell({ style: 'shapeELXXX=Result;connectedTo=' + b.id, geometry: makeGeo(1, 0.5, 60, 50), value: 'Static Generator\nP[MW]: 2' });
+    bb.geometry.relative = true;
+    bb.geometry.offset = new mxPoint(8, -25);
+    G.model.add(b, bb);
+    repositionAllResultBoxes(G.graph);
+    const ra = resultBoxDrawnRect(G.graph, ba);
+    assert(resultRectsOverlap(ra, { x: 70, y: 0, w: 58, h: 58 }, 0), 'a template box covering a symbol is left where the rules put it');
+    // The same layout with boxes the editor created: the first box moves off the second symbol.
+    ba.style += ';elxxxAutoPos=1';
+    repositionAllResultBoxes(G.graph);
+    const na = resultBoxDrawnRect(G.graph, ba);
+    assert(!resultRectsOverlap(na, { x: 70, y: 0, w: 58, h: 58 }, 0), 'a new box moves off the neighbouring symbol');
+    assert(!resultRectsOverlap(na, resultBoxDrawnRect(G.graph, bb), 0), 'and off the neighbouring box');
+}
+
+// A box of a turned symbol moves where it is drawn: the move is turned back into the offset.
+{
+    const G = makeGraph();
+    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer;rotation=90', geometry: makeGeo(100, 30, 72, 108) }));
+    const box = G.cell({ style: 'shapeELXXX=Result;elxxxAutoPos=1;connectedTo=' + trafo.id, geometry: makeGeo(0.5, 0.5, 60, 50), value: 'x' });
+    box.geometry.relative = true;
+    box.geometry.offset = new mxPoint(-30, -25);
+    G.model.add(trafo, box);
+    const r0 = resultBoxDrawnRect(G.graph, box);
+    shiftResultBox(G.model, box, 30, -12);
+    const r1 = resultBoxDrawnRect(G.graph, box);
+    assertNear(r1.x - r0.x, 30, 'rotated parent: drawn x moves by the requested amount');
+    assertNear(r1.y - r0.y, -12, 'rotated parent: drawn y moves by the requested amount');
+}
+
+// loadFlow.js puts transformer boxes back beside the windings after the batch pass:
+// a new transformer's box gets its move back, a template box stays on its rule spot.
+{
+    const G = makeGraph();
+    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(100, 40, 72, 108) }));
+    const sgRect = { x: 180, y: 60, w: 58, h: 58 };
+    G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(sgRect.x, sgRect.y, sgRect.w, sgRect.h) }));
+    const box = G.cell({
+        style: 'shapeELXXX=Result;elxxxAutoPos=1;connectedTo=' + trafo.id,
+        geometry: makeGeo(0, 0, 70, 64),
+        value: 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\nloading[%]: 88'
+    });
+    box.geometry.relative = true;
+    box.geometry.offset = new mxPoint(0, 0);
+    G.model.add(trafo, box);
+    repositionAllResultBoxes(G.graph);
+    const moved = resultBoxDrawnRect(G.graph, box);
+    assert(!resultRectsOverlap(moved, sgRect, 0), 'a new transformer box moves off the symbol beside it');
+    window.placeResultBoxBesideVertex(G.graph, box, trafo, 'right');
+    const again = resultBoxDrawnRect(G.graph, box);
+    assertNear(again.x, moved.x, 'transformer pass: the new box keeps its move (x)');
+    assertNear(again.y, moved.y, 'transformer pass: the new box keeps its move (y)');
+    box.style = box.style.replace(';elxxxAutoPos=1', '');
+    repositionAllResultBoxes(G.graph);
+    const rule = resultBoxDrawnRect(G.graph, box);
+    window.placeResultBoxBesideVertex(G.graph, box, trafo, 'right');
+    const ruleAgain = resultBoxDrawnRect(G.graph, box);
+    assert(resultRectsOverlap(rule, sgRect, 0), 'a template transformer box stays on its rule spot');
+    assertNear(ruleAgain.x, rule.x, 'transformer pass: the template box is not moved (x)');
+    assertNear(ruleAgain.y, rule.y, 'transformer pass: the template box is not moved (y)');
+}
+
+// A drop clears its boxes at once; a model built in one edit waits for the first study.
+{
+    const G = makeGraph();
+    const cleared = [];
+    const original = global.clearAutoPlacedResultBox;
+    global.clearAutoPlacedResultBox = function (g, b) { cleared.push(b.id); };
+    try {
+        G.model.currentEdit = {};
+        for (let i = 0; i < 3 * RESULT_NUDGE_ON_CREATE; i++) clearNewResultBox(G.graph, { id: 'bulk' + i });
+        assert(cleared.length === RESULT_NUDGE_ON_CREATE, 'one large edit clears only its first boxes at creation (got ' + cleared.length + ')');
+        G.model.currentEdit = {};
+        clearNewResultBox(G.graph, { id: 'drop' });
+        assert(cleared[cleared.length - 1] === 'drop', 'the next edit (a drop) is cleared at once');
+    } finally {
+        global.clearAutoPlacedResultBox = original;
     }
 }
 
