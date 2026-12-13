@@ -1,4 +1,27 @@
+# Content-Security-Policy of the web build, report-only for now: browsers report violations in
+# the console and block nothing. Every origin below is one the app really uses:
+#   script-src  unpkg.com: AG Grid, xlsx-style, Leaflet, web-vitals (?inpLog=1), jsPDF fallback
+#               cdn.jsdelivr.net: pdf.js (datasheet imports), Plotly, Chart.js, jsPDF/svg2pdf, Bootstrap (subscription.html)
+#               cdnjs.cloudflare.com: jsPDF + autotable (engineering report)
+#               cdn.sheetjs.com: SheetJS (time series Excel export)
+#               ppete2.github.io: Leaflet.PolylineMeasure (Map Editor)
+#               js.stripe.com: Stripe.js (subscription checkout)
+#               (the Anthropic SDK is bundled in js/vendor/anthropic-sdk.js, so it needs no CDN)
+#   style-src   'unsafe-inline': mxGraph/draw.io, AG Grid, MathJax and the dialogs set inline styles;
+#               unpkg.com: leaflet.css; cdn.jsdelivr.net: bootstrap.css; ppete2.github.io: PolylineMeasure css
+#   img-src     data:/blob: diagram images and exports; server.arcgisonline.com: Map Editor tiles;
+#               content.linkedin.com: LinkedIn sign-in logo
+#   font-src    data: AG Grid icon fonts. No Google Fonts (privacy, see js/electrisim/third-party-optimizer.js)
+#   connect-src sim.electrisim.com: simulation backend; api.electrisim.com: auth and subscription API;
+#               api.anthropic.com: Claude with each user's own key (datasheet imports, AI Agent)
+#   worker-src  blob: the pdf.js worker (pdf.js wraps its CDN worker in a blob: URL)
+#   frame-src   js.stripe.com: the Stripe.js frame
+# No inline scripts, inline event handlers or eval(): keep scripts in .js files. npm test runs
+# scripts/csp-headers.test.js, which checks the pages and this policy (and fails on unused origins). draw.io shape packages
+# load as <script> elements, see js/electrisim/utils/stencilScriptLoader.js.
+# Cloudflare Pages allows 2,000 characters per _headers line.
 /*
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://ppete2.github.io https://js.stripe.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://ppete2.github.io; img-src 'self' data: blob: https://server.arcgisonline.com https://content.linkedin.com; font-src 'self' data:; connect-src 'self' https://sim.electrisim.com https://api.electrisim.com https://api.anthropic.com; worker-src 'self' blob:; frame-src https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer-when-downgrade
