@@ -152,9 +152,11 @@ function namedCell(files, name) {
     assert(/this\.put\("offshoreExportAvailability"/.test(app), 'the action offshoreExportAvailability exists');
     assert(/weakGridConnectionTB671 offshoreExportAvailability harmonicAnanalysis/.test(app), 'the menu lists it after Weak Grid Connection');
     assert(app.includes("import('./electrisim/exportAvailability.js?v=1')"), 'the action loads exportAvailability.js');
-    const index = fs.readFileSync(path.join(webapp, 'index.html'), 'utf8');
+    // index.html preloads app.min.js; the boot loader (CSP build) loads it.
+    const index = fs.readFileSync(path.join(webapp, 'index.html'), 'utf8') +
+        fs.readFileSync(path.join(webapp, 'js/electrisim/boot/appLoader.js'), 'utf8');
     const tags = index.match(/js\/app\.min\.js\?v=[^'"]+/g) || [];
-    assert(tags.length === 3 && new Set(tags).size === 1, `one cache tag for app.min.js in index.html: ${tags.join(', ')}`);
+    assert(tags.length === 3 && new Set(tags).size === 1, `one cache tag for app.min.js in index.html and appLoader.js: ${tags.join(', ')}`);
 
     // 4. The runner sends the study type the backend routes on, and never names the TSO otherwise
     const runner = fs.readFileSync(path.join(webapp, 'js/electrisim/exportAvailability.js'), 'utf8');
