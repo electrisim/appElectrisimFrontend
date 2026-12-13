@@ -576,7 +576,7 @@
 								'js/electrisim/utils/autoInitOptimizers.js',
 								// Then load other utilities and dialogs
 								'js/electrisim/dialogs/EditDataDialog.js',
-                                'js/electrisim/results/resultBoxes.js?v=39',
+                                'js/electrisim/results/resultBoxes.js?v=40',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=15',
                                 'js/electrisim/results/loadFlowAnimation.js?v=13',
                                 'js/electrisim/results/loadFlowColouring.js?v=1',
