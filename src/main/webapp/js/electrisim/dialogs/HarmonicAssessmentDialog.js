@@ -32,14 +32,14 @@ const REQUIREMENT_SETS = {
             'consolidated text Dz.U. 2025 poz. 919). Contract values may replace these parameters (§ 45 ust. 2).'
     },
     pl_iriesp_220: {
-        label: 'Poland: PSE IRiESP 2.2.3.3.3.8.3, wind farm at 220 kV or above',
+        label: 'Poland: TSO grid code (IRiESP) 2.2.3.3.3.8.3, wind farm at 220 kV or above',
         maxOrder: 50,
         info: 'Plant limit: harmonic voltages of orders 2 to 50 at the connection point at most 1.0 %; THD below 1.5 %; ' +
             'met with 99 % probability over a week (2.2.3.3.3.8.5). The total level is checked against the § 45 ust. 1 table of the regulation (THD 3 %).\n' +
             'Source: IRiESP, Warunki korzystania, prowadzenia ruchu, eksploatacji i planowania rozwoju sieci, consolidated text in force from 13 May 2022.'
     },
     pl_iriesp_110: {
-        label: 'Poland: PSE IRiESP 2.2.3.3.3.8.4, wind farm on the coordinated 110 kV network',
+        label: 'Poland: TSO grid code (IRiESP) 2.2.3.3.3.8.4, wind farm on the coordinated 110 kV network',
         maxOrder: 50,
         info: 'Plant limit: harmonic voltages of orders 2 to 50 at the connection point at most 1.5 %; THD below 2.5 %; ' +
             'met with 99 % probability over a week. The total level is checked against the § 45 ust. 1 table (THD 3 %).\n' +
