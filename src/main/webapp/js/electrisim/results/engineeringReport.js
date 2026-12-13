@@ -2548,7 +2548,7 @@
   @media print { .print-btn { display: none; } }
 </style></head>
 <body>
-  <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  <button class="print-btn" type="button">Print / Save as PDF</button>
   <h1>${escapeHtml(meta.project || 'Engineering Report')}</h1>
   <div class="muted">Engineer: ${escapeHtml(meta.engineer || '—')} · Company: ${escapeHtml(meta.company || '—')}
     · Generated: ${new Date().toLocaleString()}</div>
@@ -2583,6 +2583,9 @@
                                     w.document.open();
                                     w.document.write(html);
                                     w.document.close();
+                                    // Listener instead of an inline onclick: the Content-Security-Policy blocks inline handlers.
+                                    const printBtn = w.document.querySelector('.print-btn');
+                                    if (printBtn) printBtn.addEventListener('click', () => w.print());
                                 }
                             }
                         } catch (e) { /* ignore */ }
