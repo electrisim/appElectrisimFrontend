@@ -65,6 +65,17 @@ for (const page of PAGES) {
     check(page + ': no javascript: URLs', !/javascript:/i.test(html));
 }
 
+// Scripts moved out of the pages live in js/electrisim/boot/ and js/electrisim/pages/; their import()
+// and import ... from resolve against the file, not the page, so page-relative paths would 404.
+for (const dir of ['boot', 'pages']) {
+    const folder = path.join(WEBAPP, 'js', 'electrisim', dir);
+    for (const name of fs.existsSync(folder) ? fs.readdirSync(folder) : []) {
+        const code = fs.readFileSync(path.join(folder, name), 'utf8');
+        check('js/electrisim/' + dir + '/' + name + ': imports are relative to the file',
+            !/(import\(\s*|from\s+)['"`]\.\/js\//.test(code));
+    }
+}
+
 // ---- external scripts and stylesheets in the code ---------------------------------------------
 function listFiles(dir, out) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -240,7 +240,8 @@
                                 window.initializePerformanceOptimizers(app.editor.graph);
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
-                            import('./js/electrisim/connectionLock.js?v=1')
+                            // import() resolves against this file (js/electrisim/boot/), not the page.
+                            import('../connectionLock.js?v=1')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                         });
