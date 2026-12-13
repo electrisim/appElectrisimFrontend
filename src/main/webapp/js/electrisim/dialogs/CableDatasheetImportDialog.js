@@ -20,7 +20,8 @@ import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDat
 import { escapeHtml } from '../utils/htmlEscape.js';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-const ANTHROPIC_SDK_URL = 'https://esm.sh/@anthropic-ai/sdk@1.17.0';
+// Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.
+const ANTHROPIC_SDK_URL = new URL('../../vendor/anthropic-sdk.js', import.meta.url).href;
 // Shared with the transformer datasheet import: the user enters their own key once.
 export const KEY_STORAGE = 'electrisim.cableDatasheet.anthropicKey';
 export const MODEL_STORAGE = 'electrisim.cableDatasheet.model';
@@ -852,7 +853,7 @@ export async function askClaudeForJson({ apiKey, model, bytes, system, schema, u
     } catch (e) {
         throw new Error(`Could not load the Anthropic SDK (${e.message}). Check the internet connection.`);
     }
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+    const client = new Anthropic({ apiKey, baseURL: 'https://api.anthropic.com', dangerouslyAllowBrowser: true });
     const request = {
         model,
         max_tokens: 16000,
