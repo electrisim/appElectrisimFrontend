@@ -25,6 +25,7 @@ const STUDY_KEYS = {
     GridFormingEmtDialog: 'gridFormingEmt',
     WeakGridConnectionDialog: 'weakGridConnection',
     HarmonicAssessmentDialog: 'harmonicAssessment',
+    ExportAvailabilityDialog: 'exportAvailability',
     ArcFlashDialog: 'arcFlash',
     MotorStartingDialog: 'motorStarting',
     TransientStabilityDialog: 'transientStability',

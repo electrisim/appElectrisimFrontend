@@ -94,6 +94,7 @@
             'gridFormingEmt',
             'weakGridConnection',
             'harmonicAssessment',
+            'exportAvailability',
             'timeSeriesSimulation'
         ],
         
