@@ -15,10 +15,16 @@ import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
-    isConnectionLostError,
-    describeRequestError,
     readNdjsonStream
 } from './utils/simulationProgressOverlay.js';
+// The two helpers below are newer than the module: a browser that still holds an older copy of
+// simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
+// load this whole study on a named import, so they are read from the namespace with a fallback.
+import * as progressOverlay from './utils/simulationProgressOverlay.js';
+
+const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
+const describeRequestError = progressOverlay.describeRequestError ||
+    ((error) => (error && error.message ? error.message : String(error)));
 
 devLog('rpcAnalysis.js LOADED');
 
