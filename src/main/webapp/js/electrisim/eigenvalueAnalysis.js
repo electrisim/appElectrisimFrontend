@@ -1,12 +1,12 @@
 // eigenvalueAnalysis.js - ANDES small-signal (eigenvalue) engine
-import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js';
-import ENV from './config/environment.js';
-import { prepareNetworkData } from './utils/networkDataPreparation.js';
+import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=e4e6b02b11';
+import ENV from './config/environment.js?v=99cfb3065e';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d38cd25e0b';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js';
+} from './utils/simulationProgressOverlay.js?v=4a98b333da';
 
 function getUserEmail() {
     try {
@@ -64,7 +64,7 @@ async function processResults(url, obj, simProgress) {
         if (window.EigenvalueResultsDialog) {
             new window.EigenvalueResultsDialog(dataJson).show();
         } else {
-            await import('./dialogs/EigenvalueResultsDialog.js');
+            await import('./dialogs/EigenvalueResultsDialog.js?v=e5256a3d88');
             new window.EigenvalueResultsDialog(dataJson).show();
         }
     } catch (err) {

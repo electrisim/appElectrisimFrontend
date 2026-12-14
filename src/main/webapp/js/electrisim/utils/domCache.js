@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 // DOM Cache Utility - Eliminates repeated querySelector calls
 // This utility caches DOM queries to improve performance significantly
 

@@ -1,7 +1,7 @@
-import { devLog } from './utils/devLog.js';
-import { Dialog } from './Dialog.js';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js';
-import ENV from './config/environment.js';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { Dialog } from './Dialog.js?v=6156fb94f3';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import ENV from './config/environment.js?v=99cfb3065e';
 
 /**
  * Keys from pandapower.basic_fuse_std_types() — HV fuses (6.3–200 A) and Siemens NH (16–1000 A).

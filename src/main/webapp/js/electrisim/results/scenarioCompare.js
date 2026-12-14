@@ -1978,7 +1978,7 @@
         };
         panel.querySelector('.esc-close').addEventListener('click', closeAll);
         panel.querySelector('.esc-close-btn').addEventListener('click', closeAll);
-        import('../utils/dialogStyles.js').then(({ attachBackdropCloseHandler }) => {
+        import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
             attachBackdropCloseHandler(overlay, panel, closeAll);
         });
 

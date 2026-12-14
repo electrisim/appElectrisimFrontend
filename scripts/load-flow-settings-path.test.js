@@ -51,7 +51,7 @@ function assert(cond, msg) {
     const versions = {};
     function scan(file) {
         const text = fs.readFileSync(file, 'utf8');
-        const re = /([A-Za-z0-9_]+\.js)\?v=(\d+)/g;
+        const re = /([A-Za-z0-9_]+\.js)\?v=([A-Za-z0-9._-]+)/g;
         let m;
         while ((m = re.exec(text))) {
             (versions[m[1]] = versions[m[1]] || new Set()).add(m[2]);

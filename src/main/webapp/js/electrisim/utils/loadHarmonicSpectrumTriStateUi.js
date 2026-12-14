@@ -7,7 +7,7 @@
 import {
     drawHarmonicSpectrumChart,
     getHarmonicSpectrumPreviewSeries
-} from './harmonicSpectrumChart.js';
+} from './harmonicSpectrumChart.js?v=10d8a59c0f';
 
 export const MODE_DEFAULT = 'default';
 export const MODE_LINEAR = 'linear';

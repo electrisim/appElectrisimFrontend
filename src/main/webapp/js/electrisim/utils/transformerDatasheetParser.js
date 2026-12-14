@@ -17,7 +17,7 @@
 
 import {
     buildRows, rowsFromPlainText, parseNumber, detectDecimalComma, labelValuePairs, normaliseLabel, parseAiAnswerText, isProse,
-} from './cableDatasheetParser.js';
+} from './cableDatasheetParser.js?v=81179a97fb';
 
 export { buildRows, rowsFromPlainText, parseAiAnswerText };
 
