@@ -112,6 +112,35 @@ export function isNetworkStreamError(error) {
         msg.includes('stream');
 }
 
+/** Shown in place of the browser's own text when the connection to the backend drops mid-study. */
+export const CONNECTION_LOST_TEXT =
+    'The connection to the calculation server was lost before the result arrived. ' +
+    'This happens when a study runs longer than the server allows, or when the network drops. ' +
+    'Please try again; if it happens again, write to electrisim@electrisim.com with the study you ran.';
+
+/**
+ * True when the request, or its streamed answer, was cut off: the browser then gives only a bare
+ * TypeError, worded per browser ("Load failed" in Safari, "Failed to fetch" in Chrome and Edge,
+ * "NetworkError when attempting to fetch resource." in Firefox, "network error" mid-stream).
+ */
+export function isConnectionLostError(error) {
+    if (!error || isAbortError(error)) return false;
+    if (error.connectionLost) return true;
+    const msg = String(error.message || error).toLowerCase();
+    return msg.includes('load failed') ||
+        msg.includes('failed to fetch') ||
+        msg.includes('networkerror') ||
+        msg.includes('network error') ||
+        msg.includes('network connection was lost');
+}
+
+/** Text for a failed study request: the explanation above for a lost connection, else the error's own message. */
+export function describeRequestError(error) {
+    if (error && error.connectionLost) return error.message;
+    const own = error && error.message ? error.message : String(error);
+    return isConnectionLostError(error) ? `${CONNECTION_LOST_TEXT} (Browser message: "${own}")` : own;
+}
+
 export function formatDurationMs(ms) {
     const n = Number(ms);
     if (!Number.isFinite(n) || n < 0) return '0 ms';
@@ -468,7 +497,17 @@ export async function settleSimulationProgress(overlay, error, abortController) 
         overlay.remove();
         return { aborted: true };
     }
-    overlay.append('Error: ' + (error && error.message ? error.message : error), { time: true });
+    if (isConnectionLostError(error) && !error.connectionLost) {
+        // reworded in place, so the study's own alert after this call shows the explanation too
+        const text = describeRequestError(error);
+        try {
+            error.message = text;
+            error.connectionLost = true;
+        } catch (e) { /* frozen error: the overlay still shows the explanation */ }
+        overlay.append('Error: ' + text, { time: true });
+    } else {
+        overlay.append('Error: ' + (error && error.message ? error.message : error), { time: true });
+    }
     overlay.setStatus('Failed');
     overlay.setFinished();
     await overlay.waitUntilClosed();

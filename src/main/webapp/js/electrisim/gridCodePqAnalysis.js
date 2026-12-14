@@ -12,6 +12,8 @@ import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
+    isConnectionLostError,
+    describeRequestError,
     readNdjsonStream
 } from './utils/simulationProgressOverlay.js';
 
@@ -383,21 +385,23 @@ function gridCodePqAnalysis(a, b, c) {
             }
             console.error('Grid Code Compliance (P-Q) failed:', error);
             const msg = String(error && error.message ? error.message : error).toLowerCase();
+            const lost = isConnectionLostError(error);
+            const text = describeRequestError(error);
             let hint = '';
             if (msg.includes('504') || msg.includes('gateway timeout')) {
                 hint = ' The backend took too long and the tunnel/proxy timed out (504). ' +
                     'Increase the sweep step or reduce voltage levels, or run the backend on localhost.';
-            } else if (isNetworkStreamError(error)) {
+            } else if (!lost && isNetworkStreamError(error)) {
                 hint = ' Network/streaming error reaching the backend. ' +
                     'Check the dev tunnel is running, or run the backend on localhost.';
             }
             if (overlay) {
-                overlay.append('Error: ' + error.message + hint, { time: true });
+                overlay.append('Error: ' + text + hint, { time: true });
                 overlay.setStatus('Failed');
                 overlay.setFinished();
                 await overlay.waitUntilClosed();
             }
-            alert('Grid code compliance (P-Q) analysis failed: ' + error.message + hint);
+            alert('Grid code compliance (P-Q) analysis failed: ' + text + hint);
         }
     });
 }

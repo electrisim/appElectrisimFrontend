@@ -15,6 +15,8 @@ import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
+    isConnectionLostError,
+    describeRequestError,
     readNdjsonStream
 } from './utils/simulationProgressOverlay.js';
 
@@ -370,21 +372,23 @@ function rpcAnalysis(a, b, c) {
             }
             console.error('RPC Analysis failed:', error);
             const msg = String(error && error.message ? error.message : error).toLowerCase();
+            const lost = isConnectionLostError(error);
+            const text = describeRequestError(error);
             let hint = '';
             if (msg.includes('504') || msg.includes('gateway timeout')) {
                 hint = ' The backend took too long and the tunnel/proxy timed out (504). ' +
                     'Reduce the number of voltage levels or P steps, or run the backend on localhost for large models.';
-            } else if (_isRpcNetworkStreamError(error)) {
+            } else if (!lost && _isRpcNetworkStreamError(error)) {
                 hint = ' Network/streaming error reaching the backend. ' +
                     'Check the dev tunnel (devtunnels.ms) is running and reachable, or run the backend on localhost.';
             }
             if (overlay) {
-                overlay.append('Error: ' + error.message + hint, { time: true });
+                overlay.append('Error: ' + text + hint, { time: true });
                 overlay.setStatus('Failed');
                 overlay.setFinished();
                 await overlay.waitUntilClosed();
             }
-            alert('Grid code compliance analysis failed: ' + error.message + hint);
+            alert('Grid code compliance analysis failed: ' + text + hint);
         }
     });
 }
