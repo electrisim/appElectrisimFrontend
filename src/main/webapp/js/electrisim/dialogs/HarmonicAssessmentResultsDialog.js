@@ -2,7 +2,7 @@
 // stability assessment (scope of work after CIGRE TB 766 / TB 928): one tab per deliverable,
 // impedance and compliance charts, and CSV / JSON / HTML report downloads.
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { requirementChartSvg, lociChartSvg, locusAt, locusPolys, scPoint, describeShape, filterSldSvg } from '../utils/harmonicAssessmentCharts.js?v=09bff149b3';
+import { requirementChartSvg, lociChartSvg, locusAt, locusPolys, scPoint, describeShape, filterSldSvg } from '../utils/harmonicAssessmentCharts.js?v=343b00a24d';
 
 const STATUS = {
     pass: '#2b8a3e',

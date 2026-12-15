@@ -135,6 +135,7 @@ for (const key of ['backendUrl', 'apiBaseUrl']) {
     check('connect-src allows the production ' + key + ' ' + origin, origin != null && has('connect-src', origin));
 }
 check('connect-src allows https://api.anthropic.com (Claude with the user\'s own key)', has('connect-src', 'https://api.anthropic.com'));
+check('connect-src allows https://api.openai.com (OpenAI models with the user\'s own key)', has('connect-src', 'https://api.openai.com'));
 
 if (failed) {
     console.error(failed + ' of ' + checks + ' Content-Security-Policy check(s) failed');

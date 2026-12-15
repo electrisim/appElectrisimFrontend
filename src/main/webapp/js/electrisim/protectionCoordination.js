@@ -13,14 +13,14 @@ import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 //     pandapower_electrisim.protection_coordination().
 //  5. The response is shown via ProtectionCoordinationResultsDialog.
 
-import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js?v=9f956b0339';
+import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js?v=30e3913e63';
 import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js?v=4bd02bf114';
 import ENV from './config/environment.js?v=99cfb3065e';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=4a98b333da';
+} from './utils/simulationProgressOverlay.js?v=faa02ecbaa';
 
 // The list of protection-coordination-specific attributes we copy from each Switch
 // cell into the backend payload (in addition to the standard switch attributes
@@ -278,7 +278,7 @@ async function postProtectionPayload(payload, signal) {
 async function buildPayloadFromGraph(graph, dialogValues) {
     // Dynamic import keeps protectionCoordination.js a leaf module that does not
     // force the heavy loadFlow.js to be parsed up front.
-    const { prepareNetworkData } = await import('./utils/networkDataPreparation.js?v=d38cd25e0b');
+    const { prepareNetworkData } = await import('./utils/networkDataPreparation.js?v=4b43dc3512');
 
     const userEmail = (() => {
         try {

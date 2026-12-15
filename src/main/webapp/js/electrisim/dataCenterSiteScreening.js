@@ -1,14 +1,14 @@
 import { DataCenterSiteScreeningDialog } from './dialogs/DataCenterSiteScreeningDialog.js?v=e6fb0b60c9';
 import { DataCenterSiteScreeningResultsDialog } from './dialogs/DataCenterSiteScreeningResultsDialog.js?v=2ef362c3b6';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d38cd25e0b';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=4b43dc3512';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     readNdjsonStream,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=4a98b333da';
+} from './utils/simulationProgressOverlay.js?v=faa02ecbaa';
 
 function getUserEmail() {
     try {

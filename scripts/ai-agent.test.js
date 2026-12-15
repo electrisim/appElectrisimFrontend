@@ -11,7 +11,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const SRC = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim', 'aiAgent');
-const FILES = ['elementCatalog', 'agentTools', 'agentLoop'];
+const FILES = ['elementCatalog', 'agentTools', 'agentLoop', 'openaiClient'];
 
 let failed = 0;
 let passed = 0;
@@ -345,6 +345,111 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
         await s.send('x');
         check(ran.length, 1, 'only the tool call after the fallback runs');
         check(s.messages[2].content.map(b => b.tool_use_id), ['new'], 'result only for the echoed call');
+    }
+
+    // --- OpenAI provider (fake fetch, no network, no key) --------------------------------------
+    {
+        const O = await load('openaiClient');
+        const sse = chunks => new Response(new ReadableStream({
+            start(c) {
+                const enc = new TextEncoder();
+                // split mid-line on purpose: the parser must join partial lines
+                const text = chunks.map(x => `data: ${typeof x === 'string' ? x : JSON.stringify(x)}\n\n`).join('');
+                c.enqueue(enc.encode(text.slice(0, 37)));
+                c.enqueue(enc.encode(text.slice(37)));
+                c.close();
+            },
+        }), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+        const ch = (delta, finish = null) => ({ choices: [{ index: 0, delta, finish_reason: finish }] });
+        const fetches = [];
+        const script = [];
+        const fakeFetch = async (url, init) => {
+            fetches.push({ url, init, body: JSON.parse(init.body) });
+            const next = script.shift();
+            if (!next) throw new Error('no scripted response');
+            return typeof next === 'function' ? next() : next;
+        };
+        const client = O.createOpenAiClient('sk-test-not-a-key', { fetchImpl: fakeFetch });
+
+        // translation of the history
+        const hist = O.toOpenAiMessages('SYS', [
+            { role: 'user', content: [{ type: 'text', text: 'hi' }] },
+            { role: 'assistant', content: [{ type: 'thinking', thinking: 'x', signature: 's' }, { type: 'text', text: 'ok' }, { type: 'tool_use', id: 't1', name: 'get_network', input: { type: 'Load' } }] },
+            { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: '{"ok":true}' }, { type: 'text', text: '(The user pressed Stop here.)' }] },
+        ]);
+        check(hist.map(m => m.role), ['system', 'user', 'assistant', 'tool', 'user'], 'openai: roles in order, tool result before the user note');
+        check(hist[2].tool_calls[0], { id: 't1', type: 'function', function: { name: 'get_network', arguments: '{"type":"Load"}' } }, 'openai: tool_use -> tool_calls');
+        check(hist[2].content, 'ok', 'openai: thinking dropped, text kept');
+        check(hist[3], { role: 'tool', tool_call_id: 't1', content: '{"ok":true}' }, 'openai: tool_result -> tool message');
+        const tools = O.toOpenAiTools(T.apiTools());
+        check(tools.length, T.apiTools().length, 'openai: every tool translated');
+        ok(tools.every(t => t.type === 'function' && t.function.parameters.type === 'object' && !('eager_input_streaming' in t.function)), 'openai: function tools with object schemas');
+        const req = O.toOpenAiRequest(L.buildRequest({ model: 'gpt-5', system: 'S', messages: [{ role: 'user', content: [{ type: 'text', text: 'a' }] }] }).body);
+        ok(!('thinking' in req) && !('betas' in req) && !('cache_control' in req) && !('output_config' in req) && !('fallbacks' in req), 'openai: Claude-only fields left out');
+        check([req.stream, req.stream_options.include_usage, req.tool_choice, req.max_completion_tokens], [true, true, 'auto', 32000], 'openai: streaming request with tools');
+
+        // a full agent turn through the real loop: text + two tool calls, then a final answer
+        script.push(sse([
+            ch({ role: 'assistant', content: 'Reading ' }),
+            ch({ content: 'the diagram.' }),
+            ch({ tool_calls: [{ index: 0, id: 'call_a', type: 'function', function: { name: 'get_network', arguments: '' } }] }),
+            ch({ tool_calls: [{ index: 0, function: { arguments: '{"type":' } }] }),
+            ch({ tool_calls: [{ index: 0, function: { arguments: '"Load"}' } }] }),
+            ch({ tool_calls: [{ index: 1, id: 'call_b', type: 'function', function: { name: 'check_network', arguments: '{}' } }] }),
+            ch({}, 'tool_calls'),
+            { choices: [], usage: { prompt_tokens: 1200, completion_tokens: 40, prompt_tokens_details: { cached_tokens: 1000 } } },
+            '[DONE]',
+        ]));
+        script.push(sse([ch({ content: 'Done: no problems.' }), ch({}, 'stop'), { choices: [], usage: { prompt_tokens: 1300, completion_tokens: 10 } }, '[DONE]']));
+        const ran = [];
+        const events = [];
+        const s = new L.AgentSession({ client, model: 'gpt-5', executeTool: async (n, i) => { ran.push([n, i]); return { ok: true }; }, onEvent: e => events.push(e.type) });
+        const out = await s.send('check feeder A1');
+        check(ran, [['get_network', { type: 'Load' }], ['check_network', {}]], 'openai: tool calls run in order with joined arguments');
+        check(out, { stopReason: 'end_turn', text: 'Done: no problems.' }, 'openai: final text');
+        check(fetches.length, 2, 'openai: two model calls');
+        check(fetches.every(f => f.url === 'https://api.openai.com/v1/chat/completions'), true, 'openai: only api.openai.com');
+        check(fetches[0].init.headers.Authorization, 'Bearer sk-test-not-a-key', 'openai: key in the Authorization header');
+        check(fetches[1].body.messages.map(m => m.role), ['system', 'user', 'assistant', 'tool', 'tool'], 'openai: second call carries both tool results');
+        check(s.usage, { input_tokens: 1500, output_tokens: 50, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 }, 'openai: usage summed, cached tokens split');
+        ok(events.includes('tool_pending') && events.includes('text_delta'), 'openai: panel events (tool_pending, text_delta)');
+
+        // errors
+        script.push(new Response(JSON.stringify({ error: { message: 'Incorrect API key provided: JSON', code: 'invalid_api_key' } }), { status: 401 }));
+        let err = null;
+        try { await new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) }).send('x'); } catch (e) { err = e; }
+        check([err?.status, script.length], [401, 0], 'openai: 401 thrown once, not retried as garbled JSON');
+        ok(/not accepted/.test(O.describeOpenAiError(err, 'gpt-5')), 'openai: readable 401');
+        ok(/ChatGPT Plus/.test(O.describeOpenAiError(new O.OpenAIApiError(429, 'quota', 'insufficient_quota'), 'gpt-5')), 'openai: no-credit 429 explains ChatGPT Plus');
+        ok(/model name/.test(O.describeOpenAiError(new O.OpenAIApiError(404, 'nf'), 'gpt-x')), 'openai: 404 points to the model name');
+
+        // garbled tool arguments: asked again (same as the Claude path)
+        script.push(sse([ch({ tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'get_network', arguments: '{"type": ' } }] }), ch({}, 'tool_calls'), '[DONE]']));
+        script.push(sse([ch({ content: 'ok' }), ch({}, 'stop'), '[DONE]']));
+        const s2 = new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) });
+        check((await s2.send('x')).text, 'ok', 'openai: garbled arguments retried');
+
+        // refusal and length
+        script.push(sse([ch({ refusal: 'I cannot help with that.' }), ch({}, 'stop'), '[DONE]']));
+        check((await new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) }).send('x')).stopReason, 'refusal', 'openai: refusal mapped');
+        script.push(sse([ch({ content: 'long' }), ch({}, 'length'), '[DONE]']));
+        check((await new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) }).send('x')).stopReason, 'max_tokens', 'openai: length -> max_tokens');
+
+        // stop: an aborted fetch ends the request as stopped
+        const ac = new AbortController();
+        script.push(() => { ac.abort(); const e = new Error('aborted'); e.name = 'AbortError'; throw e; });
+        check((await new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) }).send('x', { signal: ac.signal })).stopReason, 'stopped', 'openai: stop');
+
+        check([O.cleanModelId(' gpt-5-mini '), O.cleanModelId('gpt 5'), O.cleanModelId('<x>')], ['gpt-5-mini', '', ''], 'openai: model id cleaned');
+    }
+
+    // the panel offers both providers and never sends the OpenAI key anywhere but OpenAI
+    {
+        const panel = fs.readFileSync(path.join(SRC, 'aiAgentPanel.js'), 'utf8');
+        ok(/data-k="provider"/.test(panel) && /data-k="openaiKey"/.test(panel), 'panel: provider choice and OpenAI key field');
+        ok(/ChatGPT Plus or Pro subscription does not include API use/.test(panel), 'panel: explains that ChatGPT Plus is not an API key');
+        const oc = fs.readFileSync(path.join(SRC, 'openaiClient.js'), 'utf8');
+        check((oc.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u, i, a) => a.indexOf(u) === i), ['https://api.openai.com'], 'openaiClient: the only host is api.openai.com');
     }
 
     fs.rmSync(tmp, { recursive: true, force: true });

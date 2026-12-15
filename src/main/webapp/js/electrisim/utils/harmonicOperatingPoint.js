@@ -4,7 +4,7 @@
 // OpenDSS has no park controller, plant supervisory controller, STATCOM or tap control. The
 // backend therefore runs the pandapower load flow (which has them) on this request first and
 // writes its result (turbine Q, STATCOM Q, reactor steps, tap positions) into the OpenDSS data.
-import { prepareNetworkData } from './networkDataPreparation.js?v=d38cd25e0b';
+import { prepareNetworkData } from './networkDataPreparation.js?v=4b43dc3512';
 
 const SETTINGS_ATTR = 'electrisim_study_settings';
 
