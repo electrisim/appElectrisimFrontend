@@ -441,6 +441,22 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
         check((await new L.AgentSession({ client, model: 'gpt-5', executeTool: async () => ({}) }).send('x', { signal: ac.signal })).stopReason, 'stopped', 'openai: stop');
 
         check([O.cleanModelId(' gpt-5-mini '), O.cleanModelId('gpt 5'), O.cleanModelId('<x>')], ['gpt-5-mini', '', ''], 'openai: model id cleaned');
+
+        // datasheet imports: one PDF request with JSON output
+        const sent = [];
+        const pdfFetch = reply => async (url, init) => { sent.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization }); return reply; };
+        const okReply = new Response(JSON.stringify({ choices: [{ message: { content: '{"cable":{"name":"N2XSY"},"parameters":[],"notes":[]}' }, finish_reason: 'stop' }] }), { status: 200 });
+        const txt = await O.askOpenAiForJsonText({ apiKey: 'sk-test', model: 'gpt-5', pdfBase64: 'JVBERi0=', filename: 'sheet <1>.pdf', system: 'SYS', schema: { type: 'object' }, userText: 'Read it', fetchImpl: pdfFetch(okReply) });
+        check(JSON.parse(txt).cable.name, 'N2XSY', 'openai pdf: answer text returned');
+        const b = sent[0].body;
+        check([sent[0].url, sent[0].auth, b.model, b.messages[0].role], ['https://api.openai.com/v1/chat/completions', 'Bearer sk-test', 'gpt-5', 'system'], 'openai pdf: request to OpenAI with the key');
+        check(b.messages[1].content[0], { type: 'file', file: { filename: 'sheet _1_.pdf', file_data: 'data:application/pdf;base64,JVBERi0=' } }, 'openai pdf: PDF as a file part, safe filename');
+        check([b.response_format.type, b.response_format.json_schema.strict, b.max_completion_tokens], ['json_schema', false, 16000], 'openai pdf: JSON schema output');
+        const pdfErr = async (reply) => { try { await O.askOpenAiForJsonText({ apiKey: 'k', model: 'gpt-5', pdfBase64: 'x', fetchImpl: pdfFetch(reply) }); return ''; } catch (e) { return e.message; } };
+        ok(/cut off/.test(await pdfErr(new Response(JSON.stringify({ choices: [{ message: { content: '{' }, finish_reason: 'length' }] }), { status: 200 }))), 'openai pdf: cut off');
+        ok(/declined/.test(await pdfErr(new Response(JSON.stringify({ choices: [{ message: { content: null, refusal: 'no' }, finish_reason: 'stop' }] }), { status: 200 }))), 'openai pdf: refusal');
+        ok(/ChatGPT Plus/.test(await pdfErr(new Response(JSON.stringify({ error: { message: 'quota', code: 'insufficient_quota' } }), { status: 429 }))), 'openai pdf: no credit explained');
+        ok(/Enter your OpenAI API key/.test(await (async () => { try { await O.askOpenAiForJsonText({ apiKey: '', pdfBase64: 'x' }); } catch (e) { return e.message; } })()), 'openai pdf: key required');
     }
 
     // the panel offers both providers and never sends the OpenAI key anywhere but OpenAI
@@ -448,6 +464,11 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
         const panel = fs.readFileSync(path.join(SRC, 'aiAgentPanel.js'), 'utf8');
         ok(/data-k="provider"/.test(panel) && /data-k="openaiKey"/.test(panel), 'panel: provider choice and OpenAI key field');
         ok(/ChatGPT Plus or Pro subscription does not include API use/.test(panel), 'panel: explains that ChatGPT Plus is not an API key');
+        const cableDlg = fs.readFileSync(path.join(SRC, '..', 'dialogs', 'CableDatasheetImportDialog.js'), 'utf8');
+        const trafoDlg = fs.readFileSync(path.join(SRC, '..', 'dialogs', 'TransformerDatasheetImportDialog.js'), 'utf8');
+        ok(/data-r="aiProvider"/.test(cableDlg) && /data-r="openaiKey"/.test(cableDlg), 'datasheet: provider choice and OpenAI key field');
+        ok(/\$\{aiOptionAHtml\(\)\}/.test(cableDlg) && /\$\{aiOptionAHtml\(\)\}/.test(trafoDlg), 'datasheet: both dialogs use the shared Option A');
+        ok(/askAiForJson\(/.test(trafoDlg) && !/askClaudeForJson\(/.test(trafoDlg), 'datasheet: transformer import goes through the provider choice');
         const oc = fs.readFileSync(path.join(SRC, 'openaiClient.js'), 'utf8');
         check((oc.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u, i, a) => a.indexOf(u) === i), ['https://api.openai.com'], 'openaiClient: the only host is api.openai.com');
     }

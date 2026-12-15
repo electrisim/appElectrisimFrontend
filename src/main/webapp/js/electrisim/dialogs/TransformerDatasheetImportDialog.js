@@ -19,7 +19,7 @@ import {
 import { evaluateTransformer, formatTrafoReport, defaultSelection } from '../utils/transformerDatasheetChecker.js';
 import { chosen, sig } from '../utils/cableDatasheetChecker.js';
 import {
-    readPdfText, loadPdfJs, ensureDatasheetStyle, askClaudeForJson, CLAUDE_MODELS, KEY_STORAGE, MODEL_STORAGE,
+    readPdfText, loadPdfJs, ensureDatasheetStyle, askAiForJson, aiOptionAHtml, setupAiOptionA,
 } from './CableDatasheetImportDialog.js';
 import { escapeHtml } from '../utils/htmlEscape.js';
 import { getTransformerSideBusVoltagesKv } from '../utils/gridUtils.js';
@@ -168,17 +168,7 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
               <div class="muted" style="margin:6px 0">The AI only reports what is printed and where; Electrisim converts the units and runs the checks.</div>
               <label class="f" style="margin-bottom:6px">Transformer to read, if the datasheet lists several
                 <input type="text" data-r="ratingHint" placeholder="e.g. 630 kVA 20/0.4 kV"></label>
-              <div style="font-weight:600;font-size:12px;margin:8px 0 4px">Option A — Claude, with your Anthropic API key</div>
-              <div class="grid2">
-                <label class="f">API key<input type="password" data-r="apiKey" placeholder="sk-ant-…" autocomplete="off"></label>
-                <label class="f">Model<select data-r="model">${CLAUDE_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
-              </div>
-              <label class="chk" style="margin-top:6px"><input type="checkbox" data-r="rememberKey"> Remember the key in this browser (stored locally, never sent to Electrisim)</label>
-              <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
-                <button class="btn sm" style="background:#6f42c1" data-r="runClaude" disabled>Read with Claude</button>
-                <span class="muted">The PDF goes from your browser straight to Anthropic, billed to your API account (typically a few cents).</span>
-              </div>
-              <div class="status-line" data-r="claudeStatus"></div>
+              ${aiOptionAHtml()}
               <div style="font-weight:600;font-size:12px;margin:12px 0 4px">Option B — any AI chat you already use (ChatGPT, Claude, Copilot, Gemini…)</div>
               <div class="muted">Copy the prompt, paste it into the chat (attach the PDF if it is scanned), then paste the answer here.</div>
               <div style="display:flex;gap:8px;margin:6px 0"><button class="btn sm" style="background:#495057" data-r="copyPrompt" disabled>Copy prompt</button></div>
@@ -262,17 +252,12 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
         : `Connected buses: ${wnames.map(w => `${w.toUpperCase()} ${bus?.[w] ? bus[w] + ' kV' : '(not connected)'}`).join(', ')}.`;
 
     // ------------------------------------------------------------------ AI settings
-    try {
-        const savedKey = localStorage.getItem(KEY_STORAGE);
-        if (savedKey) { $('apiKey').value = savedKey; $('rememberKey').checked = true; }
-        const savedModel = localStorage.getItem(MODEL_STORAGE);
-        if (savedModel && CLAUDE_MODELS.some(m => m.id === savedModel)) $('model').value = savedModel;
-    } catch (e) { /* storage unavailable */ }
+    const ai = setupAiOptionA($);
     const updateAiButtons = () => {
-        $('runClaude').disabled = !state.bytes || !$('apiKey').value.trim();
+        $('runClaude').disabled = !state.bytes || !ai.hasKey();
         $('copyPrompt').disabled = !state.bytes;
     };
-    $('apiKey').addEventListener('input', updateAiButtons);
+    ai.onChange(updateAiButtons);
 
     // ------------------------------------------------------------------ helpers
     const active = () => (state.use === 'ai' && state.aiResult) ? state.aiResult : state.readerResult;
@@ -430,26 +415,21 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
 
     $('runClaude').addEventListener('click', async (e) => {
         e.preventDefault();
-        const apiKey = $('apiKey').value.trim();
-        const model = $('model').value;
-        try {
-            if ($('rememberKey').checked) localStorage.setItem(KEY_STORAGE, apiKey); else localStorage.removeItem(KEY_STORAGE);
-            localStorage.setItem(MODEL_STORAGE, model);
-        } catch (err) { /* storage unavailable */ }
+        const { provider, apiKey, model } = ai.save();
         $('runClaude').disabled = true;
         setStatus('claudeStatus', `Sending ${state.fileName} to ${model}…`);
         try {
-            const json = await askClaudeForJson({
-                apiKey, model, bytes: state.bytes,
+            const json = await askAiForJson({
+                provider, fileName: state.fileName, apiKey, model, bytes: state.bytes,
                 system: buildAiInstructions({ mode, ratingHint: $('ratingHint').value.trim() }),
                 schema: AI_RESULT_SCHEMA,
                 userText: `Report the parameters of the ${mode === '3w' ? 'three-winding ' : ''}transformer in this datasheet.`,
                 cutOffHint: 'Enter the rating to read and try again.',
             });
-            const n = acceptAiJson(json, `Claude (${model})`);
+            const n = acceptAiJson(json, `${provider === 'openai' ? 'OpenAI' : 'Claude'} (${model})`);
             setStatus('claudeStatus', `${n} parameters read by ${model}.`);
         } catch (err) {
-            console.error('Transformer datasheet: Claude reading failed', err);
+            console.error('Transformer datasheet: AI reading failed', err);
             setStatus('claudeStatus', err.message || String(err), true);
         } finally {
             updateAiButtons();

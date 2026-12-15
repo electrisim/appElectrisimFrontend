@@ -18,6 +18,10 @@ import {
 } from '../utils/cableDatasheetParser.js';
 import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js';
 import { escapeHtml } from '../utils/htmlEscape.js';
+import {
+    OPENAI_MODELS, askOpenAiForJsonText, readOpenAiKey, storeOpenAiKey, readOpenAiModel, storeOpenAiModel,
+    cleanModelId, readProvider, storeProvider,
+} from '../aiAgent/openaiClient.js';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 // Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.
@@ -287,17 +291,7 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
               <div class="muted" style="margin:6px 0">The AI only reports what is printed and where; Electrisim converts the units and runs the checks.</div>
               <label class="f" style="margin-bottom:6px">Cable to read, if the datasheet lists several
                 <input type="text" data-r="sizeHint" placeholder="e.g. 3x240/25 12/20 kV"></label>
-              <div style="font-weight:600;font-size:12px;margin:8px 0 4px">Option A — Claude, with your Anthropic API key</div>
-              <div class="grid2">
-                <label class="f">API key<input type="password" data-r="apiKey" placeholder="sk-ant-…" autocomplete="off"></label>
-                <label class="f">Model<select data-r="model">${CLAUDE_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
-              </div>
-              <label class="chk" style="margin-top:6px"><input type="checkbox" data-r="rememberKey"> Remember the key in this browser (stored locally, never sent to Electrisim)</label>
-              <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
-                <button class="btn sm" style="background:#6f42c1" data-r="runClaude" disabled>Read with Claude</button>
-                <span class="muted">The PDF goes from your browser straight to Anthropic, billed to your API account (typically a few cents).</span>
-              </div>
-              <div class="status-line" data-r="claudeStatus"></div>
+              ${aiOptionAHtml()}
               <div style="font-weight:600;font-size:12px;margin:12px 0 4px">Option B — any AI chat you already use (ChatGPT, Claude, Copilot, Gemini…)</div>
               <div class="muted">Copy the prompt, paste it into the chat (attach the PDF if it is scanned), then paste the answer here.</div>
               <div style="display:flex;gap:8px;margin:6px 0"><button class="btn sm" style="background:#495057" data-r="copyPrompt" disabled>Copy prompt</button></div>
@@ -388,17 +382,12 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
         : `Line ends: ${busVoltagesKv.map((v, i) => `${i ? 'to' : 'from'} bus ${v != null ? v + ' kV' : '(not connected)'}`).join(', ')}.`;
 
     // ------------------------------------------------------------------ AI settings
-    try {
-        const savedKey = localStorage.getItem(KEY_STORAGE);
-        if (savedKey) { $('apiKey').value = savedKey; $('rememberKey').checked = true; }
-        const savedModel = localStorage.getItem(MODEL_STORAGE);
-        if (savedModel && CLAUDE_MODELS.some(m => m.id === savedModel)) $('model').value = savedModel;
-    } catch (e) { /* storage unavailable */ }
+    const ai = setupAiOptionA($);
     const updateAiButtons = () => {
-        $('runClaude').disabled = !state.bytes || !$('apiKey').value.trim();
+        $('runClaude').disabled = !state.bytes || !ai.hasKey();
         $('copyPrompt').disabled = !state.bytes;
     };
-    $('apiKey').addEventListener('input', updateAiButtons);
+    ai.onChange(updateAiButtons);
 
     // ------------------------------------------------------------------ helpers
     const active = () => (state.use === 'ai' && state.aiResult) ? state.aiResult : state.readerResult;
@@ -560,20 +549,15 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
 
     $('runClaude').addEventListener('click', async (e) => {
         e.preventDefault();
-        const apiKey = $('apiKey').value.trim();
-        const model = $('model').value;
-        try {
-            if ($('rememberKey').checked) localStorage.setItem(KEY_STORAGE, apiKey); else localStorage.removeItem(KEY_STORAGE);
-            localStorage.setItem(MODEL_STORAGE, model);
-        } catch (err) { /* storage unavailable */ }
+        const { provider, apiKey, model } = ai.save();
         $('runClaude').disabled = true;
         setStatus('claudeStatus', `Sending ${state.fileName} to ${model}…`);
         try {
-            const json = await readWithClaude({ apiKey, model, bytes: state.bytes, sizeHint: $('sizeHint').value.trim() });
-            const n = acceptAiJson(json, `Claude (${model})`);
+            const json = await readWithAi({ provider, apiKey, model, bytes: state.bytes, fileName: state.fileName, sizeHint: $('sizeHint').value.trim() });
+            const n = acceptAiJson(json, `${provider === 'openai' ? 'OpenAI' : 'Claude'} (${model})`);
             setStatus('claudeStatus', `${n} parameters read by ${model}.`);
         } catch (err) {
-            console.error('Cable datasheet: Claude reading failed', err);
+            console.error('Cable datasheet: AI reading failed', err);
             setStatus('claudeStatus', err.message || String(err), true);
         } finally {
             updateAiButtons();
@@ -826,13 +810,98 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
     return { root, state };
 }
 
+const PROVIDER_LABELS = { anthropic: 'Claude (Anthropic API key)', openai: 'OpenAI / ChatGPT models (OpenAI API key)' };
+
+/** "Option A" of the AI box, shared by the cable and transformer datasheet imports. */
+export function aiOptionAHtml() {
+    return `<div style="font-weight:600;font-size:12px;margin:8px 0 4px">Option A — your own AI API key (Claude or OpenAI)</div>
+              <div class="grid2">
+                <label class="f" style="grid-column:1/-1">AI provider<select data-r="aiProvider">${Object.entries(PROVIDER_LABELS).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('')}</select></label>
+                <label class="f" data-ai="anthropic">Anthropic API key<input type="password" data-r="apiKey" placeholder="sk-ant-…" autocomplete="off"></label>
+                <label class="f" data-ai="anthropic">Model<select data-r="model">${CLAUDE_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</select></label>
+                <label class="f" data-ai="openai">OpenAI API key<input type="password" data-r="openaiKey" placeholder="sk-…" autocomplete="off"></label>
+                <label class="f" data-ai="openai">Model<input type="text" data-r="openaiModel" list="eds-openai-models" autocomplete="off" spellcheck="false">
+                  <datalist id="eds-openai-models">${OPENAI_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</datalist></label>
+              </div>
+              <label class="chk" style="margin-top:6px"><input type="checkbox" data-r="rememberKey"> Remember the key in this browser (stored locally, never sent to Electrisim)</label>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+                <button class="btn sm" style="background:#6f42c1;white-space:nowrap;flex:none" data-r="runClaude" disabled>Read with Claude</button>
+                <span class="muted" data-ai="anthropic">The PDF goes from your browser straight to Anthropic, billed to your API account (typically a few cents).</span>
+                <span class="muted" data-ai="openai">The PDF goes from your browser straight to OpenAI, billed to your API account. A ChatGPT Plus or Pro subscription does not include API use: create the key and add credit at platform.openai.com.</span>
+              </div>
+              <div class="status-line" data-r="claudeStatus"></div>`;
+}
+
+/** Wire "Option A": saved keys/models/provider, provider switch. $ looks up data-r elements. */
+export function setupAiOptionA($) {
+    const root = $('aiProvider').closest('details') || document;
+    const listeners = [];
+    const provider = () => ($('aiProvider').value === 'openai' ? 'openai' : 'anthropic');
+    const show = () => {
+        for (const n of root.querySelectorAll('[data-ai]')) n.style.display = n.getAttribute('data-ai') === provider() ? '' : 'none';
+        $('runClaude').textContent = provider() === 'openai' ? 'Read with OpenAI' : 'Read with Claude';
+        listeners.forEach(f => f());
+    };
+    try {
+        const savedKey = localStorage.getItem(KEY_STORAGE);
+        if (savedKey) $('apiKey').value = savedKey;
+        const savedModel = localStorage.getItem(MODEL_STORAGE);
+        if (savedModel && CLAUDE_MODELS.some(m => m.id === savedModel)) $('model').value = savedModel;
+    } catch (e) { /* storage unavailable */ }
+    const savedOpenAi = readOpenAiKey();
+    if (savedOpenAi) $('openaiKey').value = savedOpenAi;
+    $('openaiModel').value = readOpenAiModel();
+    $('rememberKey').checked = !!($('apiKey').value || savedOpenAi);
+    $('aiProvider').value = readProvider();
+    $('aiProvider').addEventListener('change', () => { storeProvider(provider()); show(); });
+    for (const k of ['apiKey', 'openaiKey', 'openaiModel']) $(k).addEventListener('input', () => listeners.forEach(f => f()));
+    show();
+    const keyInput = () => (provider() === 'openai' ? $('openaiKey') : $('apiKey'));
+    return {
+        onChange(f) { listeners.push(f); f(); },
+        hasKey: () => !!keyInput().value.trim() && (provider() === 'anthropic' || !!cleanModelId($('openaiModel').value)),
+        /** Store the settings (key only with Remember) and return what to send. */
+        save() {
+            const p = provider();
+            const remember = $('rememberKey').checked;
+            const apiKey = keyInput().value.trim();
+            let model;
+            if (p === 'openai') {
+                model = cleanModelId($('openaiModel').value) || readOpenAiModel();
+                storeOpenAiKey(apiKey, remember);
+                storeOpenAiModel(model);
+            } else {
+                model = $('model').value;
+                try {
+                    if (remember && apiKey) localStorage.setItem(KEY_STORAGE, apiKey); else localStorage.removeItem(KEY_STORAGE);
+                    localStorage.setItem(MODEL_STORAGE, model);
+                } catch (e) { /* storage unavailable */ }
+            }
+            storeProvider(p);
+            return { provider: p, apiKey, model };
+        },
+    };
+}
+
+/** Send a datasheet PDF to the chosen provider and return the JSON object of the schema. */
+export async function askAiForJson({ provider = 'anthropic', fileName, fetchImpl, ...args }) {
+    if (provider !== 'openai') return askClaudeForJson(args);
+    if (!args.bytes?.length) throw new Error('Load a datasheet PDF first.');
+    const text = await askOpenAiForJsonText({ ...args, pdfBase64: bytesToBase64(args.bytes), filename: fileName, fetchImpl });
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        return parseAiAnswerText(text);
+    }
+}
+
 /**
- * Read a datasheet PDF with Claude (the user's own API key, called from the browser).
+ * Read a cable datasheet PDF with the user's own AI key (Claude or OpenAI), from the browser.
  * Returns the JSON object described by AI_RESULT_SCHEMA.
  */
-export async function readWithClaude({ apiKey, model, bytes, sizeHint = '' }) {
-    return askClaudeForJson({
-        apiKey, model, bytes,
+export async function readWithAi({ provider, apiKey, model, bytes, fileName, sizeHint = '', fetchImpl }) {
+    return askAiForJson({
+        provider, fileName, fetchImpl, apiKey, model, bytes,
         system: buildAiInstructions({ sizeHint }),
         schema: AI_RESULT_SCHEMA,
         userText: 'Report the parameters of the cable in this datasheet.',
