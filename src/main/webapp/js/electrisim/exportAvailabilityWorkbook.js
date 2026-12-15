@@ -2,7 +2,7 @@
 // Summary (each requirement with its required and achieved value and PASS / FAIL, by formula), Inputs (named
 // values the formulas use), TSO matrix (count, FR, MTBF, MTTR, AOD, CDF, EOD, FCU as live formulas), Outage
 // cases (the load flow behind each CDF and the loss of section 24), Failure data (TSO and CIGRE values with their
-// sources), Energy Dp (expected operational availability of section 21), Export system and Assumptions.
+// sources, and the lower failure rate of the two), Energy Dp (expected operational availability of section 21), Export system and Assumptions.
 // Requirements: chapter 3 of Dz.U. 2022 poz. 1257 and the TSO procedure for verifying the design availability.
 import { XlsxWorkbook, XLSX_MIME, absRef, rangeRef, quoteSheet } from './utils/xlsxWriter.js?v=45b2f93b1b';
 import { HOURS, WIND_STEP_MS, aodHours, windBins, energyShareLost } from './exportAvailabilityMath.js?v=ecedfe65c9';
@@ -18,7 +18,10 @@ const SHEET = {
     notes: 'Assumptions'
 };
 
-const DATA_SET_LABEL = { calc: 'As calculated', tso: 'TSO reference values', cigre: 'Latest CIGRE surveys' };
+const DATA_SET_LABEL = {
+    calc: 'As calculated', tso: 'TSO reference values', cigre: 'Latest CIGRE surveys',
+    lowest: 'Lowest failure rate of the TSO and CIGRE sets'
+};
 const STATUS_TEXT = { full: 'Full output', curtailed: 'Curtailed', lost: 'No export', blocked: 'No export' };
 const KIND_TEXT = {
     circuit: 'Cable connection', bus: 'Busbar', switch: 'Bus coupler', trafo: 'Transformer', trafo3w: 'Transformer',
@@ -103,7 +106,7 @@ export function workbookFileName(fileName, date = new Date()) {
 
 /**
  * Build the workbook. results: the study result. opts: { rows (the TSO matrix as shown, possibly edited),
- * dataSet ('calc' | 'tso' | 'cigre', as chosen in the results window), fileName, date }.
+ * dataSet ('calc' | 'tso' | 'cigre' | 'lowest', as chosen in the results window), fileName, date }.
  */
 export function buildExportAvailabilityWorkbook(results, opts = {}) {
     const res = results || {};
@@ -120,6 +123,9 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
     const installed = n(s.installed_mw) ?? n(s.p_ref_mw) ?? conn;
     const pref = Math.min(conn, installed);
     const pintact = n(s.p_intact_mw) ?? 0;
+    // the CDF against the capability with all devices in service, or against the connection capacity (TSO procedure)
+    const basisConn = s.cdf_basis === 'connection';
+    const pcdf = basisConn ? pref : pintact;
     const nExp = n(s.export_cables) ?? 0;
     const multi = nExp > 1;
     const dpBase = multi ? 99 : 98;
@@ -167,8 +173,11 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
     const caseCdf = (c) => {
         const p = n(c.p_max_mw);
         if (p == null) return null;
-        return pintact > 0 ? Math.min(1, Math.max(0, 1 - p / pintact)) : 1;
+        return pcdf > 0 ? Math.min(1, Math.max(0, 1 - p / pcdf)) : 1;
     };
+    // a device whose outage has no load flow of its own (a busbar of a double busbar, an auxiliary bay) costs
+    // nothing against the capability, but the shortfall of the intact system against the connection capacity
+    const noCaseCdf = basisConn && pref > 0 ? Math.min(1, Math.max(0, 1 - pintact / pref)) : 0;
     const reference = (i) => {
         const o = original[i] || rows[i];
         if (dataSet === 'calc') return o;
@@ -211,6 +220,12 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
     put('Pintact', 'Export capability with all devices in service', pintact, 'MW',
         s.intact_status === 'full' ? 'load flow: the full reference output' : `load flow: ${s.intact_detail || 'limited'}`,
         numStyle(FMT.mw, 'flow'));
+    inp.validate(`B${r}`, { type: 'list', f1: '"connection capacity,capability"', title: 'CDF', error: 'Choose connection capacity or capability.' });
+    put('CDFBasis', 'The CDF is measured against', basisConn ? 'connection capacity' : 'capability', '',
+        'type "connection capacity" (the TSO procedure) or "capability" (the export capability with all devices in service)',
+        numStyle('General', 'input'));
+    put('Pcdf', 'Reference of the CDF', pcdf, 'MW', 'Pref for "connection capacity", Pintact for "capability"',
+        numStyle(FMT.mw), 'IF(CDFBasis="connection capacity",Pref,Pintact)');
     put('ExportCables', 'Export cables between the onshore and the offshore substations', nExp, '',
         'parallel circuits counted; more than one sets the requirements for more than one export cable', numStyle(FMT.int, 'flow'));
     r++;
@@ -325,6 +340,9 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
             cdf = linked.value;
             mx.formula(rr, 10, X('cases', linked.row, 7), cdf, numStyle(FMT.cdf, 'flow'));
             caseLabels = [linked.label, ...caseLabels.filter((l) => l !== linked.label)];
+        } else if (!cdfEdited && !(row.outages || []).length && Math.abs(cdf - noCaseCdf) <= 1e-5) {
+            cdf = noCaseCdf;
+            mx.formula(rr, 10, 'IF(Pcdf>0,MIN(1,MAX(0,1-Pintact/Pcdf)),0)', cdf, numStyle(FMT.cdf, 'flow'));
         } else {
             mx.set(rr, 10, cdf, numStyle(FMT.cdf, cdfEdited || 'flow'));
         }
@@ -406,8 +424,8 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
     oc.height(1, 26);
     oc.set(2, 1, 'The wind farm at 100 % of the connection capacity; for each outage the study searched the largest export that keeps ' +
         'the loading and voltage limits of the sheet Inputs and the reactive power at the connection point. ' +
-        'CDF = (capability with all devices in service − capability with the device out) / capability with all devices in service. ' +
-        'Section 24 counts only outages of devices of the export system.', ST.subtitle);
+        'CDF = (Pcdf − capability with the device out) / Pcdf, where Pcdf (sheet Inputs) is the capability with all devices in ' +
+        'service or the connection capacity. Section 24 counts only outages of devices of the export system.', ST.subtitle);
     oc.merge(2, 1, 2, 14);
     oc.height(2, 42);
     header(oc, 4, ['Outage', 'Element', 'Status', 'Export with the device out [MW]', 'Capability, all devices in service [MW]',
@@ -429,7 +447,7 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
         oc.set(rr, 4, p, numStyle(FMT.mw, 'flow'));
         oc.formula(rr, 5, 'Pintact', pintact, numStyle(FMT.mw));
         oc.formula(rr, 6, `MAX(0,E${rr}-D${rr})`, loss, numStyle(FMT.mw));
-        oc.formula(rr, 7, `IF(E${rr}>0,MIN(1,MAX(0,1-D${rr}/E${rr})),1)`, cdf, numStyle(FMT.cdf, 'calc', { font: { bold: true } }));
+        oc.formula(rr, 7, `IF(Pcdf>0,MIN(1,MAX(0,1-D${rr}/Pcdf)),1)`, cdf, numStyle(FMT.cdf, 'calc', { font: { bold: true } }));
         oc.set(rr, 8, inZu ? 'yes' : 'no', ST.center);
         oc.formula(rr, 9, `IF(H${rr}="yes",F${rr},0)`, inZu ? loss : 0, numStyle(FMT.mw));
         oc.formula(rr, 10, `IF(H${rr}="yes",IF(F${rr}<=Limit24+1E-6,"within the limit","over the limit"),"not counted")`,
@@ -466,20 +484,23 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
 
     // ------------------------------------------------------------------ Failure data
     const fd = sh.data;
-    [40, 26, 6, 9, 9, 10, 10, 10, 30, 26, 10, 10, 10, 36, 30].forEach((w, i) => fd.width(i + 1, w));
+    [40, 26, 6, 9, 9, 10, 10, 10, 30, 26, 10, 10, 10, 36, 30, 10, 10, 10, 44].forEach((w, i) => fd.width(i + 1, w));
     fd.set(1, 1, 'Failure data (reliability coefficients)', ST.title);
     fd.height(1, 26);
     fd.set(2, 1, 'FR: failures per year, per km of cable or per piece. MTTR: mean time to repair in days. MTBF = 1 / FR in years. ' +
-        'The TSO matrix uses the data set chosen in the study dialog or the results window; the other is here for comparison. ' +
+        'The TSO matrix uses the data set chosen in the study dialog or the results window; the others are here for comparison. ' +
         'The CIGRE values come from the latest surveys (TB 815 cables, TB 939 transformers and reactors, TB 947 switchgear and ' +
-        'circuit breakers); where they give nothing newer the TSO value is kept and the source says so.', ST.subtitle);
-    fd.merge(2, 1, 2, 15);
+        'circuit breakers); where they give nothing newer the TSO value is kept and the source says so. The lowest-FR set takes, ' +
+        'device by device, the lower failure rate of the two with the repair time of the same set. The STATCOM and its ' +
+        'transformer have Electrisim defaults in every set: the TSO list gives no values for them.', ST.subtitle);
+    fd.merge(2, 1, 2, 19);
     fd.height(2, 42);
     fd.set(3, 1, `Used in the TSO matrix: ${dataLabel}`, ST.bold);
-    fd.merge(3, 1, 3, 15);
+    fd.merge(3, 1, 3, 19);
     header(fd, 4, ['Device type', 'Section', 'Unit', 'In this export system', 'Export cable line', 'TSO: FR [1/yr]',
         'TSO: MTTR [days]', 'TSO: MTBF [yr]', 'TSO: source of FR', 'TSO: source of MTTR', 'CIGRE: FR [1/yr]',
-        'CIGRE: MTTR [days]', 'CIGRE: MTBF [yr]', 'CIGRE: source of FR', 'CIGRE: source of MTTR'], 44);
+        'CIGRE: MTTR [days]', 'CIGRE: MTBF [yr]', 'CIGRE: source of FR', 'CIGRE: source of MTTR',
+        'Lowest FR: FR [1/yr]', 'Lowest FR: MTTR [days]', 'Lowest FR: MTBF [yr]', 'Lowest FR: set and source'], 44);
     let fr0 = 5;
     Object.entries(res.data_sets || {}).forEach(([key, d]) => {
         const tso = d.tso || [];
@@ -501,6 +522,11 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
         fd.formula(fr0, 13, `IF(K${fr0}>0,1/K${fr0},"")`, n(cig[0]) > 0 ? 1 / cig[0] : '', numStyle(FMT.mtbf));
         fd.set(fr0, 14, cig[2] || '', ST.note);
         fd.set(fr0, 15, cig[3] || '', ST.note);
+        const low = d.lowest || [];
+        fd.set(fr0, 16, n(low[0]), numStyle(FMT.fr));
+        fd.set(fr0, 17, n(low[1]), numStyle(FMT.mttr));
+        fd.formula(fr0, 18, `IF(P${fr0}>0,1/P${fr0},"")`, n(low[0]) > 0 ? 1 / low[0] : '', numStyle(FMT.mtbf));
+        fd.set(fr0, 19, low[2] || '', ST.note);
         fr0++;
     });
     fd.freeze(4, 1);
@@ -785,7 +811,9 @@ export function buildExportAvailabilityWorkbook(results, opts = {}) {
             null, '', '"n/a"', 'n/a', null);
     }
     const intactOk = pintact >= pref - Math.max(0.5, 0.005 * pref);
-    req(16, 6, 'Export capability with all devices in service, against the reference output', 'Design check: each CDF is measured against this capability',
+    req(16, 6, 'Export capability with all devices in service, against the reference output', basisConn
+        ? 'Design check: the export system should carry the connection capacity; each CDF is measured against the connection capacity'
+        : 'Design check: each CDF is measured against this capability',
         'Pref', pref, FMT.atLeastMw, 'Pintact', pintact, FMT.mw, 'MW', 'IF(E16>=D16-MAX(0.5,0.005*D16),"PASS","FAIL")', intactOk ? 'PASS' : 'FAIL', 'inputs');
     const critCount = used.filter((u) => u.cdf >= 0.99 && u.count > 0).length;
     req(17, 7, 'Device types whose failure stops the whole export (CDF = 1)', 'TSO procedure: to be listed with MTBF and MTTR',
