@@ -14,6 +14,7 @@
 #   font-src    data: AG Grid icon fonts. No Google Fonts (privacy, see js/electrisim/third-party-optimizer.js)
 #   connect-src sim.electrisim.com: simulation backend; api.electrisim.com: auth and subscription API;
 #               api.anthropic.com: Claude with each user's own key (datasheet imports, AI Agent)
+#               api.openai.com: OpenAI models with each user's own key (AI Agent)
 #   worker-src  blob: the pdf.js worker (pdf.js wraps its CDN worker in a blob: URL)
 #   frame-src   js.stripe.com: the Stripe.js frame
 # No inline scripts, inline event handlers or eval(): keep scripts in .js files. npm test runs
@@ -21,7 +22,7 @@
 # draw.io shape packages load as <script> elements, see js/electrisim/utils/stencilScriptLoader.js.
 # Cloudflare Pages allows 2,000 characters per _headers line.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://ppete2.github.io https://js.stripe.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://ppete2.github.io; img-src 'self' data: blob: https://server.arcgisonline.com https://content.linkedin.com; font-src 'self' data:; connect-src 'self' https://sim.electrisim.com https://api.electrisim.com https://api.anthropic.com; worker-src 'self' blob:; frame-src https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.sheetjs.com https://ppete2.github.io https://js.stripe.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://ppete2.github.io; img-src 'self' data: blob: https://server.arcgisonline.com https://content.linkedin.com; font-src 'self' data:; connect-src 'self' https://sim.electrisim.com https://api.electrisim.com https://api.anthropic.com https://api.openai.com; worker-src 'self' blob:; frame-src https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer-when-downgrade
