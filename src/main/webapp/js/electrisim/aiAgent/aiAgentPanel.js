@@ -1,7 +1,8 @@
 // aiAgentPanel.js - the AI Agent chat panel (toolbar "AI Agent", Edit > AI Agent).
 //
 // The user types what they want in plain words; Claude (with the user's own Anthropic API key,
-// as in the datasheet import) reads and edits the diagram through the tools in graphEditor.js.
+// as in the datasheet import) or an OpenAI model (with the user's own OpenAI API key) reads and
+// edits the diagram through the tools in graphEditor.js.
 // Every tool call shows as a step in the chat; deletions can wait for the user's approval; one
 // click undoes everything a request changed.
 
@@ -13,11 +14,17 @@ import {
 import { AgentSession } from './agentLoop.js';
 import { DiagramEditor, describeSelection } from './graphEditor.js';
 import { MUTATING_TOOLS } from './agentTools.js';
+import {
+    OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
+    readOpenAiModel, storeOpenAiModel, cleanModelId,
+} from './openaiClient.js';
 
 const PANEL_ID = 'electrisim-ai-agent';
 const STYLE_ID = 'electrisim-ai-agent-style';
 const AGENT_MODEL_STORAGE = 'electrisim.aiAgent.model';
 const CONFIRM_DELETE_STORAGE = 'electrisim.aiAgent.confirmDelete';
+const PROVIDER_STORAGE = 'electrisim.aiAgent.provider';
+const PROVIDERS = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI (ChatGPT models)' };
 const PURPLE = '#6f42c1';
 
 const EXAMPLES = [
@@ -40,7 +47,7 @@ const STYLE = `
 #${PANEL_ID} .eai-settings{padding:10px 12px;border-bottom:1px solid #e5e7eb;background:#faf8ff;display:flex;flex-direction:column;gap:7px;}
 #${PANEL_ID} .eai-settings label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#334155;}
 #${PANEL_ID} .eai-settings label.eai-check{flex-direction:row;align-items:center;gap:6px;}
-#${PANEL_ID} .eai-settings input[type=password],#${PANEL_ID} .eai-settings select{padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;}
+#${PANEL_ID} .eai-settings input[type=password],#${PANEL_ID} .eai-settings input[type=text],#${PANEL_ID} .eai-settings select{padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;}
 #${PANEL_ID} .eai-note{font-size:11px;color:#64748b;}
 #${PANEL_ID} .eai-log{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
 #${PANEL_ID} .eai-user{align-self:flex-end;max-width:88%;background:#efe9fb;border-radius:10px 10px 2px 10px;padding:6px 9px;white-space:pre-wrap;word-break:break-word;}
@@ -220,15 +227,27 @@ class AiAgentPanel {
                 <button type="button" data-act="close" title="Close (the chat is kept)">✕</button>
             </div>
             <div class="eai-settings" hidden>
-                <label>Anthropic API key
+                <label>AI provider
+                    <select data-k="provider">${Object.entries(PROVIDERS).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('')}</select>
+                </label>
+                <label data-p="anthropic">Anthropic API key
                     <input type="password" data-k="key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
                 </label>
+                <label data-p="openai">OpenAI API key
+                    <input type="password" data-k="openaiKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+                </label>
                 <label class="eai-check"><input type="checkbox" data-k="remember"> Remember the key in this browser (stored locally, never sent to Electrisim; leave unticked on a shared computer)</label>
-                <label>Model
+                <label data-p="anthropic">Model
                     <select data-k="model">${CLAUDE_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</select>
                 </label>
+                <label data-p="openai">Model (any model your key can use)
+                    <input type="text" data-k="openaiModel" list="eai-openai-models" autocomplete="off" spellcheck="false">
+                    <datalist id="eai-openai-models">${OPENAI_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</datalist>
+                </label>
                 <label class="eai-check"><input type="checkbox" data-k="confirm"> Ask me before the agent deletes anything</label>
-                <div class="eai-note">The agent uses your own Claude API key, like the datasheet import. Your requests and the diagram data the agent reads go from this browser straight to Anthropic and are billed to your Anthropic account. Text inside a diagram from someone else can try to steer the agent, so check its steps on shared files. Every change can be undone (Edit &gt; Undo, or "Undo these changes" below).</div>
+                <div class="eai-note" data-p="anthropic">The agent uses your own Claude API key, like the datasheet import. Your requests and the diagram data the agent reads go from this browser straight to Anthropic and are billed to your Anthropic account.</div>
+                <div class="eai-note" data-p="openai">The agent uses your own OpenAI API key, created at platform.openai.com &gt; API keys. A ChatGPT Plus or Pro subscription does not include API use: the API is billed separately to your OpenAI account. Your requests and the diagram data the agent reads go from this browser straight to OpenAI.</div>
+                <div class="eai-note">Text inside a diagram from someone else can try to steer the agent, so check its steps on shared files. Every change can be undone (Edit &gt; Undo, or "Undo these changes" below).</div>
                 <div class="eai-row"><button type="button" class="eai-btn primary" data-act="save">Done</button></div>
             </div>
             <div class="eai-log" aria-live="polite"></div>
@@ -252,11 +271,21 @@ class AiAgentPanel {
         this.rememberInput = root.querySelector('[data-k=remember]');
         this.modelSelect = root.querySelector('[data-k=model]');
         this.confirmInput = root.querySelector('[data-k=confirm]');
+        this.providerSelect = root.querySelector('[data-k=provider]');
+        this.openaiKeyInput = root.querySelector('[data-k=openaiKey]');
+        this.openaiModelInput = root.querySelector('[data-k=openaiModel]');
 
         const stored = readStoredKey();
+        const storedOpenAi = readOpenAiKey();
         this.keyInput.value = stored;
-        this.rememberInput.checked = !!stored;
+        this.openaiKeyInput.value = storedOpenAi;
+        this.rememberInput.checked = !!(stored || storedOpenAi);
         this.modelSelect.value = readStoredModel(AGENT_MODEL_STORAGE);
+        this.openaiModelInput.value = readOpenAiModel();
+        let provider = 'anthropic';
+        try { provider = localStorage.getItem(PROVIDER_STORAGE) === 'openai' ? 'openai' : 'anthropic'; } catch (e) { /* default */ }
+        this.providerSelect.value = provider;
+        this.showProvider();
         let confirmDelete = true;
         try { confirmDelete = localStorage.getItem(CONFIRM_DELETE_STORAGE) !== 'false'; } catch (e) { /* default */ }
         this.confirmInput.checked = confirmDelete;
@@ -280,12 +309,16 @@ class AiAgentPanel {
             }
         });
         this.modelSelect.addEventListener('change', () => storeModel(this.modelSelect.value, AGENT_MODEL_STORAGE));
+        this.providerSelect.addEventListener('change', () => {
+            try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
+            this.showProvider();
+        });
         this.confirmInput.addEventListener('change', () => {
             try { localStorage.setItem(CONFIRM_DELETE_STORAGE, this.confirmInput.checked ? 'true' : 'false'); } catch (e) { /* ignore */ }
         });
         this.makeDraggable(root.querySelector('.eai-head'));
         this.showWelcome();
-        if (!this.keyInput.value) this.toggleSettings(true);
+        if (!this.activeKeyInput.value) this.toggleSettings(true);
         this.updateStatus();
     }
 
@@ -308,15 +341,38 @@ class AiAgentPanel {
         handle.addEventListener('pointercancel', end);
     }
 
+    get provider() {
+        return this.providerSelect.value === 'openai' ? 'openai' : 'anthropic';
+    }
+
+    get activeKeyInput() {
+        return this.provider === 'openai' ? this.openaiKeyInput : this.keyInput;
+    }
+
+    /** The model id for the chosen provider. */
+    get model() {
+        return this.provider === 'openai' ? (cleanModelId(this.openaiModelInput.value) || readOpenAiModel()) : this.modelSelect.value;
+    }
+
+    /** Show the settings rows of the chosen provider only. */
+    showProvider() {
+        for (const n of this.settingsEl.querySelectorAll('[data-p]')) n.hidden = n.getAttribute('data-p') !== this.provider;
+        this.updateStatus?.();
+    }
+
     toggleSettings(force) {
         const show = force ?? this.settingsEl.hidden;
         this.settingsEl.hidden = !show;
-        if (show) setTimeout(() => (this.keyInput.value ? this.modelSelect : this.keyInput).focus(), 0);
+        if (show) setTimeout(() => (this.activeKeyInput.value ? this.providerSelect : this.activeKeyInput).focus(), 0);
     }
 
     saveSettings() {
         storeKey(this.keyInput.value.trim(), this.rememberInput.checked);
+        storeOpenAiKey(this.openaiKeyInput.value.trim(), this.rememberInput.checked);
         storeModel(this.modelSelect.value, AGENT_MODEL_STORAGE);
+        if (cleanModelId(this.openaiModelInput.value)) storeOpenAiModel(this.openaiModelInput.value);
+        else this.openaiModelInput.value = readOpenAiModel();
+        try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
         this.toggleSettings(false);
         this.input.focus();
     }
@@ -374,7 +430,9 @@ class AiAgentPanel {
         if (s && (s.usage.input_tokens || s.usage.output_tokens)) {
             const u = s.usage;
             const tokensIn = u.input_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens;
-            t = `≈ $${estimateCost(s.model, u).toFixed(3)} this chat · ${Math.round(tokensIn / 1000)}k tokens in, ${Math.round(u.output_tokens / 1000)}k out`;
+            const tokens = `${Math.round(tokensIn / 1000)}k tokens in, ${Math.round(u.output_tokens / 1000)}k out`;
+            // Claude prices are known; for OpenAI the token count is shown (prices vary by model).
+            t = s.provider === 'openai' ? `${tokens} this chat` : `≈ $${estimateCost(s.model, u).toFixed(3)} this chat · ${tokens}`;
         }
         this.statusEl.textContent = [extra, t].filter(Boolean).join(' · ');
         this.sendBtn.textContent = this.abort ? 'Stop' : 'Send';
@@ -405,6 +463,18 @@ class AiAgentPanel {
     /* ----------------------------------------------------------- running a request */
 
     async makeClient() {
+        if (this.provider === 'openai') {
+            const apiKey = this.openaiKeyInput.value.trim();
+            if (!apiKey) {
+                this.toggleSettings(true);
+                throw new Error('Enter your OpenAI API key in Settings first (platform.openai.com > API keys).');
+            }
+            if (!cleanModelId(this.openaiModelInput.value)) {
+                this.toggleSettings(true);
+                throw new Error('Enter an OpenAI model name in Settings, for example gpt-5.');
+            }
+            return { Anthropic: null, client: createOpenAiClient(apiKey), provider: 'openai' };
+        }
         const apiKey = this.keyInput.value.trim();
         if (!apiKey) {
             this.toggleSettings(true);
@@ -417,7 +487,7 @@ class AiAgentPanel {
             throw new Error(`Could not load the Anthropic SDK (${e.message}). Check the internet connection.`);
         }
         const Anthropic = mod.default;
-        return { Anthropic, client: createClient(Anthropic, apiKey) };
+        return { Anthropic, client: createClient(Anthropic, apiKey), provider: 'anthropic' };
     }
 
     async send() {
@@ -436,7 +506,7 @@ class AiAgentPanel {
         this.add(el('div', { class: 'eai-user', text }));
         this.afterEl.hidden = true;
 
-        const model = this.modelSelect.value;
+        const model = this.model;
         if (!this.session) {
             this.session = new AgentSession({
                 client: sdk.client,
@@ -450,6 +520,7 @@ class AiAgentPanel {
             this.session.Anthropic = sdk.Anthropic;
             this.session.model = model;
         }
+        this.session.provider = sdk.provider;
         this.Anthropic = sdk.Anthropic;
 
         const undo = this.ui.editor.undoManager;
@@ -468,7 +539,8 @@ class AiAgentPanel {
         try {
             outcome = await this.session.send(text, { context, signal: this.abort.signal });
         } catch (e) {
-            this.add(el('div', { class: 'eai-error', text: describeApiError(e, this.Anthropic, model) }));
+            const msg = sdk.provider === 'openai' ? describeOpenAiError(e, model) : describeApiError(e, this.Anthropic, model);
+            this.add(el('div', { class: 'eai-error', text: msg }));
         } finally {
             this.cancelApproval();
             this.abort = null;

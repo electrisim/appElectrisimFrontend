@@ -101,6 +101,7 @@ export function echoContent(content) {
 function isJsonParseError(e, Anthropic) {
     if (!e) return false;
     if (Anthropic?.APIError && e instanceof Anthropic.APIError) return false;
+    if (e.status != null) return false; // an HTTP error from any provider, not a garbled tool call
     if (e.name === 'AbortError' || (Anthropic?.APIUserAbortError && e instanceof Anthropic.APIUserAbortError)) return false;
     return /JSON/i.test(String(e.message || ''));
 }
