@@ -1,4 +1,4 @@
-import { devLog } from './utils/devLog.js';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // ensureSubscriptionFunctions.js - Ensures subscription functions are available globally
 
 // Function to wait for subscription functions to be loaded
@@ -51,7 +51,7 @@ async function ensureSubscriptionFunctions() {
         
         // Try to manually import the subscription module
         try {
-            const { default: config } = await import('./config/environment.js');
+            const { default: config } = await import('./config/environment.js?v=99cfb3065e');
             
             // If checkSubscriptionStatus is not available, create a fallback
             if (typeof window.checkSubscriptionStatus !== 'function') {

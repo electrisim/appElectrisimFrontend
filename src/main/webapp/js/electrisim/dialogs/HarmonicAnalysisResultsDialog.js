@@ -6,9 +6,9 @@
  * plus the operating point the study started from, warnings and a CSV export.
  */
 
-import { createDialogNameResolver } from '../utils/attributeUtils.js';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js';
-import { HARMONIC_LIMIT_STANDARDS, harmonicVoltageLimits, rateBusHarmonics } from '../utils/harmonicLimits.js';
+import { createDialogNameResolver } from '../utils/attributeUtils.js?v=c73a52d30d';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { HARMONIC_LIMIT_STANDARDS, harmonicVoltageLimits, rateBusHarmonics } from '../utils/harmonicLimits.js?v=4146f7fba0';
 
 const NS = 'http://www.w3.org/2000/svg';
 const FONT = 'Arial, sans-serif';

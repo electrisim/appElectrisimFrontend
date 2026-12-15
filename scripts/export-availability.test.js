@@ -114,7 +114,7 @@ function namedCell(files, name) {
     const writerUrl = copy('utils/xlsxWriter.js');
     const workbookUrl = copy('exportAvailabilityWorkbook.js');
     const dialogUrl = copy('dialogs/ExportAvailabilityResultsDialog.js', (s) => s
-        .replace(/^import .*dialogStyles\.js';\r?$/m, 'const attachBackdropCloseHandler = () => {}; const parkOverlayForCanvas = () => ({});')
+        .replace(/^import .*dialogStyles\.js(?:\?v=[^']*)?';\r?$/m, 'const attachBackdropCloseHandler = () => {}; const parkOverlayForCanvas = () => ({});')
         .replace(/globalThis\.ExportAvailabilityResultsDialog = .*$/m, ''));
     const m = await import(dialogUrl);
     const W = await import(workbookUrl);
@@ -151,7 +151,7 @@ function namedCell(files, name) {
     const app = fs.readFileSync(path.join(webapp, 'js/app.min.js'), 'utf8');
     assert(/this\.put\("offshoreExportAvailability"/.test(app), 'the action offshoreExportAvailability exists');
     assert(/weakGridConnectionTB671 offshoreExportAvailability harmonicAnanalysis/.test(app), 'the menu lists it after Weak Grid Connection');
-    assert(app.includes("import('./electrisim/exportAvailability.js?v=1')"), 'the action loads exportAvailability.js');
+    assert(/import\('\.\/electrisim\/exportAvailability\.js(\?v=[^']*)?'\)/.test(app), 'the action loads exportAvailability.js');
     // index.html preloads app.min.js; the boot loader (CSP build) loads it.
     const index = fs.readFileSync(path.join(webapp, 'index.html'), 'utf8') +
         fs.readFileSync(path.join(webapp, 'js/electrisim/boot/appLoader.js'), 'utf8');
@@ -169,7 +169,7 @@ function namedCell(files, name) {
 
     // 5. Excel workbook of the results window
     const dialogSrc = fs.readFileSync(path.join(webapp, 'js/electrisim/dialogs/ExportAvailabilityResultsDialog.js'), 'utf8');
-    assert(dialogSrc.includes("'Download Excel'") && dialogSrc.includes("import('../exportAvailabilityWorkbook.js')"),
+    assert(dialogSrc.includes("'Download Excel'") && /import\('\.\.\/exportAvailabilityWorkbook\.js(\?v=[^']*)?'\)/.test(dialogSrc),
         'the results window has a Download Excel button that loads the workbook module');
     assert(XW.crc32(Buffer.from('123456789')) === 0xCBF43926, 'CRC-32 of the zip writer');
     assert(XW.colName(1) === 'A' && XW.colName(26) === 'Z' && XW.colName(27) === 'AA' && XW.colName(703) === 'AAA', 'column names');

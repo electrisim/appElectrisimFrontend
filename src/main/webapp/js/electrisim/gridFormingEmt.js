@@ -1,15 +1,15 @@
 // gridFormingEmt.js - Grid-Forming STATCOM EMT Test runner (the sized STATCOM and bank in the time domain)
-import { GridFormingEmtDialog } from './dialogs/GridFormingEmtDialog.js';
-import { GridFormingEmtResultsDialog } from './dialogs/GridFormingEmtResultsDialog.js';
-import { GridFormingStatcomDialog, GRID_FORMING_REQUIREMENT_SETS } from './dialogs/GridFormingStatcomDialog.js';
-import ENV from './config/environment.js';
-import { prepareNetworkData } from './utils/networkDataPreparation.js';
+import { GridFormingEmtDialog } from './dialogs/GridFormingEmtDialog.js?v=a7c102e25a';
+import { GridFormingEmtResultsDialog } from './dialogs/GridFormingEmtResultsDialog.js?v=98f31b4fa5';
+import { GridFormingStatcomDialog, GRID_FORMING_REQUIREMENT_SETS } from './dialogs/GridFormingStatcomDialog.js?v=812e1f0a6f';
+import ENV from './config/environment.js?v=99cfb3065e';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=4b43dc3512';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
-} from './utils/simulationProgressOverlay.js';
+} from './utils/simulationProgressOverlay.js?v=faa02ecbaa';
 
 const SETTINGS_ATTR = 'electrisim_study_settings';
 

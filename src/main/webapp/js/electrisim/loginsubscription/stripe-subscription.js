@@ -1,8 +1,8 @@
-import { devLog } from '../utils/devLog.js';
+import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 // stripe-subscription.js - Manages subscription-related functionality
 
-import config from '../config/environment.js';
-import { DIALOG_STYLES } from '../utils/dialogStyles.js';
+import config from '../config/environment.js?v=99cfb3065e';
+import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=4b97fab69e';
 
 const API_BASE_URL = config.apiBaseUrl;
 

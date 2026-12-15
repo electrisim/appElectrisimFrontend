@@ -1,4 +1,4 @@
-import { devLog } from './utils/devLog.js';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // index.js - Entry point for modern Electrisim dialog implementations
 import { initializeDialogs } from './dialogInitializer.js';
 

@@ -4,8 +4,8 @@
 // cases (the load flow behind each CDF and the loss of section 24), Failure data (TSO and CIGRE values with their
 // sources), Energy Dp (expected operational availability of section 21), Export system and Assumptions.
 // Requirements: chapter 3 of Dz.U. 2022 poz. 1257 and the TSO procedure for verifying the design availability.
-import { XlsxWorkbook, XLSX_MIME, absRef, rangeRef, quoteSheet } from './utils/xlsxWriter.js';
-import { HOURS, WIND_STEP_MS, aodHours, windBins, energyShareLost } from './exportAvailabilityMath.js';
+import { XlsxWorkbook, XLSX_MIME, absRef, rangeRef, quoteSheet } from './utils/xlsxWriter.js?v=45b2f93b1b';
+import { HOURS, WIND_STEP_MS, aodHours, windBins, energyShareLost } from './exportAvailabilityMath.js?v=ecedfe65c9';
 
 const SHEET = {
     summary: 'Summary',

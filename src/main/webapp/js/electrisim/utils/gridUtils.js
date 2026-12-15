@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 export const numberParser = (params) => {
     if (Number(params.newValue) >= 0) {
         return Number(params.newValue);

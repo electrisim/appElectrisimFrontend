@@ -5,15 +5,15 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import * as configure from '../configureAttributes.js';
-import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js';
-import { checkConnections } from '../utils/connectionRules.js';
+import * as configure from '../configureAttributes.js?v=509cd60d4a';
+import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=4704527156';
+import { checkConnections } from '../utils/connectionRules.js?v=8698baef58';
 import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js';
-import { coerceParameters, closest, searchRows } from './agentTools.js';
+} from './elementCatalog.js?v=838f97119e';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=3cd02448d6';
 
 export class AgentToolError extends Error {}
 
@@ -262,9 +262,9 @@ let libraryCache = null;
 async function libraries() {
     if (libraryCache) return libraryCache;
     const [lines, trafos, trafos3w] = await Promise.all([
-        import('../lineLibraryDialog.js').catch(() => ({})),
-        import('../transformerLibraryDialog.js').catch(() => ({})),
-        import('../threeWindingTransformerLibraryDialog.js').catch(() => ({})),
+        import('../lineLibraryDialog.js?v=5adfa03d7e').catch(() => ({})),
+        import('../transformerLibraryDialog.js?v=f47aaf90ee').catch(() => ({})),
+        import('../threeWindingTransformerLibraryDialog.js?v=9365eb67f9').catch(() => ({})),
     ]);
     const merge = (base, key) => {
         const rows = Array.isArray(base) ? base.slice() : [];

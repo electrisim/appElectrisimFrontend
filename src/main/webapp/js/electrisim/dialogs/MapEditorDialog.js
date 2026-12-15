@@ -1,13 +1,13 @@
-import { escapeHtml } from '../utils/htmlEscape.js';
+import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 /**
  * MapEditorDialog - Dialog with embedded map for placing nodes and drawing cables
  * Generates electrical model with real cable lengths from geographic coordinates
  */
 
-import { Dialog } from '../Dialog.js';
-import { MapEditor, NODE_TYPES } from '../map/MapEditor.js';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=2';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js';
+import { Dialog } from '../Dialog.js?v=6156fb94f3';
+import { MapEditor, NODE_TYPES } from '../map/MapEditor.js?v=400bd6df5b';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=9a841aa744';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
 
 export class MapEditorDialog extends Dialog {
     constructor(editorUi) {

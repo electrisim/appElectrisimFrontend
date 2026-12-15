@@ -8,7 +8,7 @@
  * has no rating, colour by Ik" relative to the other unrated branches.
  */
 
-import { buildGraphCellLookupMap, resolveGraphCellForResult } from './attributeUtils.js';
+import { buildGraphCellLookupMap, resolveGraphCellForResult } from './attributeUtils.js?v=c73a52d30d';
 
 const STUDY_FLAG = 'elStudyColour';
 const STUDY_BASE = 'elStudyBaseStroke';

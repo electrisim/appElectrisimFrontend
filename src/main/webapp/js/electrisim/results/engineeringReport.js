@@ -322,7 +322,7 @@
         overlay.querySelector('.erm-cancel').addEventListener('click', cancel);
         overlay.querySelector('.erm-submit').addEventListener('click', submit);
         const dialogPanel = overlay.querySelector(`#${META_DIALOG_ID}`);
-        import('../utils/dialogStyles.js').then(({ attachBackdropCloseHandler }) => {
+        import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
             attachBackdropCloseHandler(overlay, dialogPanel, cancel);
         });
         overlay.addEventListener('keydown', (e) => {

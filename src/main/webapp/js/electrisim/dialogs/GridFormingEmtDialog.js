@@ -1,6 +1,6 @@
 // GridFormingEmtDialog.js - settings of the Grid-Forming STATCOM EMT Test
-import { Dialog } from '../Dialog.js';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js';
+import { Dialog } from '../Dialog.js?v=6156fb94f3';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 
 function cellAttr(cell, name) {
     try {

@@ -1,9 +1,9 @@
 // BessPreliminaryDesignResultsDialog.js
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js';
-import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js';
-import { applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js';
-import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js';
-import { parkPlantResultBoxes } from '../bessPlantBuilder.js';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=c73a52d30d';
+import { applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=a3305ceae8';
+import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=d5198897ac';
+import { parkPlantResultBoxes } from '../bessPlantBuilder.js?v=aea876d97b';
 
 function fmt(v, d = 3) {
     if (v == null || Number.isNaN(Number(v))) return '—';

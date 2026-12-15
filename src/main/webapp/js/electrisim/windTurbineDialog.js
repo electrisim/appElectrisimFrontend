@@ -6,7 +6,7 @@
 import {
     StaticGeneratorDialog,
     defaultStaticGeneratorData
-} from './staticGeneratorDialog.js';
+} from './staticGeneratorDialog.js?v=3479c1ac22';
 import {
     defaultQCap2dState,
     loadQCap2dFromAttrs,
@@ -18,7 +18,7 @@ import {
     insertMatrixRow,
     oneDCurveTo2d,
     QCAP_PLOT_COLORS
-} from './utils/qCapabilityVoltageDependent.js';
+} from './utils/qCapabilityVoltageDependent.js?v=b8ffa5a529';
 
 const WIND_Q_SETPOINT_MODE_OPTIONS = [
     { value: 'manual', label: 'Manual (Power tab)' },

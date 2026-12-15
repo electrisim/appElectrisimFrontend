@@ -1,19 +1,19 @@
 // BessPreliminaryDesignDialog.js - BESS preliminary design wizard
-import { Dialog } from '../Dialog.js';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js';
+import { Dialog } from '../Dialog.js?v=6156fb94f3';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 import {
     SIMULATION_FORM_SCROLL_STYLE,
     SIMULATION_INFO_BANNER_STYLE,
     preventAccidentalFormSubmit,
-} from '../utils/dialogStyles.js';
-import { createDialogBracketGroup } from '../utils/dialogBracketGroup.js';
+} from '../utils/dialogStyles.js?v=4b97fab69e';
+import { createDialogBracketGroup } from '../utils/dialogBracketGroup.js?v=08d9e786dc';
 import {
     buildOrUpdateBessPlant,
     computeSuggestedRatings,
     findBessPlantElements,
     MAX_PCS_UNITS,
     MAX_PCS_PER_TRAFO,
-} from '../bessPlantBuilder.js';
+} from '../bessPlantBuilder.js?v=aea876d97b';
 
 const WIZARD_STORE_KEY = 'electrisim.bessPreliminaryDesign.v1';
 const WIZARD_GRAPH_ATTR = 'bessPrelimWizard';

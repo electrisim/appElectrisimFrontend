@@ -15,9 +15,9 @@ import {
     CABLE_PARAMETERS, CANONICAL_UNIT, buildRows, extractCableParameters, describeConditions,
     buildAiInstructions, AI_RESULT_SCHEMA, parseAiAnswerText, parametersFromAiJson,
     applyCatalogueEntry, pickCatalogueEntry,
-} from '../utils/cableDatasheetParser.js';
-import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js';
-import { escapeHtml } from '../utils/htmlEscape.js';
+} from '../utils/cableDatasheetParser.js?v=81179a97fb';
+import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js?v=f694e12ac8';
+import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 // Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.
@@ -787,7 +787,7 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
             if (state.project.frequencyHz !== 50) row.name += ` (${state.project.frequencyHz} Hz)`;
             try {
                 saveUserLineType(row);
-                import('../lineLibraryDialog.js').then((m) => {
+                import('../lineLibraryDialog.js?v=5adfa03d7e').then((m) => {
                     const lib = m.rowDefsLineLibrary;
                     if (Array.isArray(lib)) {
                         const i = lib.findIndex(r => r.name === row.name);

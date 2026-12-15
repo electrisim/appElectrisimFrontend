@@ -61,7 +61,7 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
 (async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-agent-test-'));
     for (const f of FILES) {
-        const src = fs.readFileSync(path.join(SRC, `${f}.js`), 'utf8').replace(/from '\.\/(\w+)\.js'/g, "from './$1.mjs'");
+        const src = fs.readFileSync(path.join(SRC, `${f}.js`), 'utf8').replace(/from '\.\/(\w+)\.js(?:\?v=[^']*)?'/g, "from './$1.mjs'");
         fs.writeFileSync(path.join(tmp, `${f}.mjs`), src);
     }
     const load = f => import(pathToFileURL(path.join(tmp, `${f}.mjs`)).href);
