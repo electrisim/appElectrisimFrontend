@@ -1,4 +1,4 @@
-import { OPF_COST_CURRENCY_OPTIONS } from './opfCostCurrency.js';
+import { OPF_COST_CURRENCY_OPTIONS } from './opfCostCurrency.js?v=b4085af7a6';
 
 export const BOOLEAN_STRING_VALUES = ['true', 'false'];
 

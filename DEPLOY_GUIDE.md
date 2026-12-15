@@ -27,7 +27,10 @@ Your app now automatically detects whether it's running in **development** or **
 ```bash
 cd C:\Users\DELL\.vscode\appElectrisim\appElectrisim
 npm run minify
+npm run stamp-modules
 ```
+
+`npm run stamp-modules` (scripts/stamp-module-imports.js) puts a version stamp, `?v=<hash>`, on every literal import of a local module: the hash covers that module and everything it imports. A module that changed, or imports one that changed, then gets a new URL, so browsers with the old copy in their 4 h cache, or still loaded in an open page, fetch the new one instead of failing with "does not provide an export named ...". Run it after any change to a module and after `npm run minify`; `npm test` fails when a stamp is out of date.
 
 ### Step 2: Commit & Push Frontend
 

@@ -1,8 +1,8 @@
 // ExportAvailabilityResultsDialog.js - design availability of an offshore wind export system: the TSO matrix
 // (count, FR, MTBF, MTTR, AOD, CDF, EOD, FCU), both criteria of the TSO procedure, the loss after a single
 // outage (section 24 of Dz.U. 2022 poz. 1257) and the expected operational availability Dp (section 21).
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js';
-import { mtbfYears, aodHours, fcuPercent, expectedDp } from '../exportAvailabilityMath.js';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { mtbfYears, aodHours, fcuPercent, expectedDp } from '../exportAvailabilityMath.js?v=ecedfe65c9';
 
 const GREEN = '#198754';
 const RED = '#c92a2a';
@@ -32,8 +32,17 @@ const CHAIN_KIND = {
 const DATA_SET_LABEL = {
     calc: 'As calculated',
     tso: 'TSO reference values',
-    cigre: 'Latest CIGRE surveys'
+    cigre: 'Latest CIGRE surveys',
+    lowest: 'Lowest failure rate of the two sets'
 };
+
+/** Loading limits of the study: lines and transformers have their own (older results have one for both). */
+function loadingText(limits) {
+    const l = limits || {};
+    const lines = l.loading_lines ?? l.loading;
+    const trafos = l.loading_trafos ?? l.loading;
+    return lines === trafos ? `${num(lines, 0)} % loading` : `${num(lines, 0)} % loading of lines and cables, ${num(trafos, 0)} % of transformers,`;
+}
 
 // ------------------------------------------------------------------ formulas of the TSO procedure
 // They live in exportAvailabilityMath.js (shared with the Excel report); exported here as before.
@@ -251,6 +260,7 @@ export class ExportAvailabilityResultsDialog {
             `<div>Criterion 2: with the export cable line counted as available <strong>${num(a.partial, 3)} %</strong>, at least ${num(a.c2, 2)} % ${passBadge(a.ok2)}</div>` +
             `<div style="color:#495057;font-size:12px;margin-top:4px;">The TSO assesses the design positively only if both criteria pass${edited}. ` +
             `Connection capacity ${num(s.connection_mw, 1)} MW (${esc(s.connection_source)}), ${kind}, connection point ${esc(s.poc)} (${esc(s.poc_source)}). ` +
+            (s.export_kv != null ? `The export system runs from ${num(s.export_kv, 0)} kV (${esc(s.export_kv_source || '')}) to the connection point; the TSO's bays there are not counted. ` : '') +
             `Criterion 1 is the 25-year average of the operational minimum: ${s.multi ? '23 years at 99 % and 2 years at 97 %' : '23 years at 98 % and 2 years at 83 %'} (sections 16 and 20).</div>` +
             `</div></div>`;
     }
@@ -272,7 +282,9 @@ export class ExportAvailabilityResultsDialog {
             this._tile('Design availability', `${num(a.avail, 3)} %`, `100 % − ΣFCU (${num(a.total, 4)} %)`, a.ok1 ? GREEN : RED),
             this._tile('With the export cable line available', `${num(a.partial, 3)} %`, `+ FCU of the export cable line ${num(a.cable, 4)} %`, a.ok2 ? GREEN : RED),
             this._tile('Capability, all devices in service', `${num(s.p_intact_mw, 1)} MW`,
-                intactOk ? `the full connection capacity, ${esc(s.q_rule || '')}` : `of ${num(s.p_ref_mw, 1)} MW: ${esc(s.intact_worst || 'limited')}`, intactOk ? GREEN : RED),
+                (intactOk ? `the full connection capacity, ${esc(s.q_rule || '')}` : `of ${num(s.p_ref_mw, 1)} MW: ${esc(s.intact_worst || 'limited')}`) +
+                (s.cdf_basis === 'connection' ? '; CDF against the connection capacity' : (intactOk ? '' : '; CDF against this capability')),
+                intactOk ? GREEN : RED),
             this._tile('Largest loss after one outage', `${num(lc.worst_mw, 1)} MW`, `limit ${num(lc.limit_mw, 1)} MW (section 24)`, lc.pass ? GREEN : RED)
         ];
         if (en && dp != null) {
@@ -312,7 +324,7 @@ export class ExportAvailabilityResultsDialog {
         label.style.color = '#495057';
         const select = document.createElement('select');
         select.style.cssText = 'padding:4px 8px;border:1px solid #ced4da;border-radius:4px;font-size:12px;';
-        ['calc', 'tso', 'cigre'].forEach((k) => {
+        ['calc', 'tso', 'cigre', 'lowest'].forEach((k) => {
             const o = document.createElement('option');
             o.value = k;
             o.textContent = DATA_SET_LABEL[k];
@@ -506,9 +518,12 @@ export class ExportAvailabilityResultsDialog {
         const cases = [...(this.results.cases || [])].sort((x, y) => (y.fcu_percent || 0) - (x.fcu_percent || 0) || (y.cdf || 0) - (x.cdf || 0));
         wrap.appendChild(this._html(this._section('Export with each device out (CDF)',
             `The wind farm at 100 % of the connection capacity; for each outage the largest output the export system carries within ` +
-            `${num(s.limits?.loading, 0)} % loading and ${num(s.limits?.vmin, 2)}–${num(s.limits?.vmax, 2)} p.u., ${esc(s.q_rule || '')}. ` +
-            `CDF = (capability with all devices in service − capability with the device out) / capability with all devices in service ` +
-            `(${num(s.p_intact_mw, 1)} MW). Click a row to show the device on the diagram.`)));
+            `${loadingText(s.limits)} and ${num(s.limits?.vmin, 2)}–${num(s.limits?.vmax, 2)} p.u., ${esc(s.q_rule || '')}. ` +
+            (s.cdf_basis === 'connection'
+                ? `CDF = (connection capacity − capability with the device out) / connection capacity (${num(s.p_cdf_mw ?? s.p_ref_mw, 1)} MW), as the TSO procedure states. `
+                : `CDF = (capability with all devices in service − capability with the device out) / capability with all devices in service ` +
+                  `(${num(s.p_intact_mw, 1)} MW). `) +
+            'Click a row to show the device on the diagram.')));
         const rows = cases.map((c, i) => {
             const st = STATUS[c.status] || { text: c.status, colour: GREY };
             const groups = (c.groups || []).map((g) => `${esc(g.label)}: ${num(g.max_mw, 1)} of ${num(g.connected_mw, 1)} MW` +
@@ -640,7 +655,7 @@ export class ExportAvailabilityResultsDialog {
             status.style.color = '#495057';
         }
         try {
-            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js');
+            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js?v=5375d77282');
             let fileName = '';
             try {
                 fileName = this.ui?.getCurrentFile?.()?.getTitle?.() || '';
@@ -683,6 +698,8 @@ export class ExportAvailabilityResultsDialog {
         row('Connection capacity [MW]', s.connection_mw);
         row('Export cables', s.export_cables);
         row('Failure data', DATA_SET_LABEL[this._dataSetSelect?.value] || s.data_set, this._edited() ? 'edited in the results' : '');
+        row('CDF measured against', s.cdf_basis === 'connection' ? 'the connection capacity' : 'the export capability with all devices in service',
+            s.cdf_basis === 'connection' ? s.p_cdf_mw : s.p_intact_mw);
         row();
         row('Section', 'Device', 'kV', 'Unit', 'Count', 'FR [1/yr]', 'MTBF [yr]', 'MTTR [days]', 'AOD [h/yr]', 'CDF', 'EOD [h/yr]', 'FCU [%]',
             'Export cable line', 'FR source', 'MTTR source', 'Comment');

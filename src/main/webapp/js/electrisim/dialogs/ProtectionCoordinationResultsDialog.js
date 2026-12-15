@@ -1,5 +1,5 @@
 // ProtectionCoordinationResultsDialog.js
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
 //
 // Renders the backend response from /protection_coordination as:
 //   - Summary card

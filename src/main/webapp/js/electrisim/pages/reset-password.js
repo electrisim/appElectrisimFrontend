@@ -1,6 +1,6 @@
 // Script of reset-password.html, moved out of an inline <script> so the web build's Content-Security-Policy
 // (src/main/webapp/_headers) can run without 'unsafe-inline' for scripts. Loaded as a module; imports are relative to this file.
-        import config from '../config/environment.js';
+        import config from '../config/environment.js?v=99cfb3065e';
 
         document.getElementById('resetPasswordForm').addEventListener('submit', async (e) => {
             e.preventDefault();

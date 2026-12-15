@@ -114,7 +114,7 @@ function namedCell(files, name) {
     const writerUrl = copy('utils/xlsxWriter.js');
     const workbookUrl = copy('exportAvailabilityWorkbook.js');
     const dialogUrl = copy('dialogs/ExportAvailabilityResultsDialog.js', (s) => s
-        .replace(/^import .*dialogStyles\.js';\r?$/m, 'const attachBackdropCloseHandler = () => {}; const parkOverlayForCanvas = () => ({});')
+        .replace(/^import .*dialogStyles\.js(?:\?v=[^']*)?';\r?$/m, 'const attachBackdropCloseHandler = () => {}; const parkOverlayForCanvas = () => ({});')
         .replace(/globalThis\.ExportAvailabilityResultsDialog = .*$/m, ''));
     const m = await import(dialogUrl);
     const W = await import(workbookUrl);
@@ -151,7 +151,7 @@ function namedCell(files, name) {
     const app = fs.readFileSync(path.join(webapp, 'js/app.min.js'), 'utf8');
     assert(/this\.put\("offshoreExportAvailability"/.test(app), 'the action offshoreExportAvailability exists');
     assert(/weakGridConnectionTB671 offshoreExportAvailability harmonicAnanalysis/.test(app), 'the menu lists it after Weak Grid Connection');
-    assert(app.includes("import('./electrisim/exportAvailability.js?v=1')"), 'the action loads exportAvailability.js');
+    assert(/import\('\.\/electrisim\/exportAvailability\.js(\?v=[^']*)?'\)/.test(app), 'the action loads exportAvailability.js');
     // index.html preloads app.min.js; the boot loader (CSP build) loads it.
     const index = fs.readFileSync(path.join(webapp, 'index.html'), 'utf8') +
         fs.readFileSync(path.join(webapp, 'js/electrisim/boot/appLoader.js'), 'utf8');
@@ -167,9 +167,18 @@ function namedCell(files, name) {
         assert(!/\bPSE\b/.test(fs.readFileSync(path.join(webapp, f), 'utf8')), `${f} says "TSO"`);
     });
 
+    // 4b. The dialog: the export voltage is found automatically, lines and transformers have their own loading limits,
+    // the TSO's bays are never counted, a third data set and the choice of the CDF reference
+    const dlg = fs.readFileSync(path.join(webapp, 'js/electrisim/dialogs/ExportAvailabilityDialog.js'), 'utf8');
+    assert(/id: 'export_kv'[^}]*value: ''/.test(dlg) && !dlg.includes("'zu_min_kv'"), 'the lowest export voltage is automatic by default');
+    assert(/id: 'max_loading_lines'[^}]*value: '100'/.test(dlg) && /id: 'max_loading_trafos'[^}]*value: '130'/.test(dlg) &&
+        !dlg.includes("'max_loading_percent'"), 'loading limits: 100 % for lines, 130 % for transformers');
+    assert(!dlg.includes('include_poc_bays'), 'no option to count the TSO bays at the connection point');
+    assert(/value: 'lowest'/.test(dlg) && /id: 'cdf_basis'/.test(dlg) && /value: 'connection'/.test(dlg), 'lowest-FR data set and CDF reference');
+
     // 5. Excel workbook of the results window
     const dialogSrc = fs.readFileSync(path.join(webapp, 'js/electrisim/dialogs/ExportAvailabilityResultsDialog.js'), 'utf8');
-    assert(dialogSrc.includes("'Download Excel'") && dialogSrc.includes("import('../exportAvailabilityWorkbook.js')"),
+    assert(dialogSrc.includes("'Download Excel'") && /import\('\.\.\/exportAvailabilityWorkbook\.js(\?v=[^']*)?'\)/.test(dialogSrc),
         'the results window has a Download Excel button that loads the workbook module');
     assert(XW.crc32(Buffer.from('123456789')) === 0xCBF43926, 'CRC-32 of the zip writer');
     assert(XW.colName(1) === 'A' && XW.colName(26) === 'Z' && XW.colName(27) === 'AA' && XW.colName(703) === 'AAA', 'column names');
@@ -259,7 +268,7 @@ function namedCell(files, name) {
     assert(fA['xl/worksheets/sheet7.xml'].includes('Offshore 275kV &lt;3x1600&gt; &amp; "Cu"'), 'names with < > & are escaped');
 
     const nm = (k) => namedCell(fA, k);
-    ['Pconn', 'Pinstalled', 'Pref', 'Pintact', 'ExportCables', 'Life', 'DpBase', 'DpLow', 'LowYears', 'Crit1Limit', 'Crit2Limit',
+    ['Pconn', 'Pinstalled', 'Pref', 'Pintact', 'CDFBasis', 'Pcdf', 'ExportCables', 'Life', 'DpBase', 'DpLow', 'LowYears', 'Crit1Limit', 'Crit2Limit',
         'LossShare', 'IncidentMW', 'Limit24', 'WindMean', 'WeibullK', 'CutIn', 'Rated', 'CutOut', 'FCUtotal', 'FCUcable',
         'Availability', 'Crit1Result', 'PartialAvailability', 'Crit2Result', 'WorstLoss24', 'Section24Result', 'WeibullC',
         'WindStep', 'WSum', 'DpExpected'].forEach((k) => assert(nm(k) && nm(k).value != null, `defined name ${k} with a value`));
@@ -280,8 +289,10 @@ function namedCell(files, name) {
         'AOD formula of the TSO procedure');
     assert(mxCell('J5').formula === "'Outage cases'!$G$5" && mxCell('J7').formula === "'Outage cases'!$G$8", 'CDF linked to its outage case');
     assert(mxCell('J8').formula === null && num(mxCell('J8')) === 0.003, 'a CDF without an outage case is a value');
-    assert(cell(fA, 'Outage cases', 'G5').formula === 'IF(E5>0,MIN(1,MAX(0,1-D5/E5)),1)' && num(cell(fA, 'Outage cases', 'G5')) === 0.5,
+    assert(cell(fA, 'Outage cases', 'G5').formula === 'IF(Pcdf>0,MIN(1,MAX(0,1-D5/Pcdf)),1)' && num(cell(fA, 'Outage cases', 'G5')) === 0.5,
         'CDF = 1 − P with the device out / P with all devices in service');
+    assert(nm('CDFBasis').value === 'capability' && nm('Pcdf').formula === 'IF(CDFBasis="connection capacity",Pref,Pintact)' &&
+        num(nm('Pcdf')) === 800, 'the CDF against the capability with all devices in service');
     assert(cell(fA, 'Outage cases', 'I9').formula === 'IF(H9="yes",F9,0)' && num(cell(fA, 'Outage cases', 'I9')) === 0,
         'the connection point bus is left out of section 24');
     const enXml = fA['xl/worksheets/sheet6.xml'];
@@ -334,6 +345,40 @@ function namedCell(files, name) {
     assert(!sheetNames(fE).includes('Energy Dp') && sheetNames(fE).length === 7 && namedCell(fE, 'DpExpected') === null,
         'no Energy Dp sheet without wind data');
     assert(close(num(namedCell(fE, 'Crit1Limit')), 96.8, 1e-12) && cell(fE, 'Summary', 'G15').value === 'n/a', 'one export cable in the sheets');
+
+    // 5f. the CDF against the connection capacity (TSO procedure): 900 MW, the intact system carries 800 MW
+    const F = study();
+    F.summary.cdf_basis = 'connection';
+    F.summary.p_ref_mw = 900;
+    F.devices[0].cdf = 1 - 400 / 900;
+    F.devices[2].cdf = 1 - 768 / 900;
+    F.devices.push({ key: 'sw_400', section: 'sl', device: 'Switchgear 400 kV', kv: 400, unit: 'pcs', count: 2, fr: 0.0046, mttr: 42.6,
+        cdf: 1 - 800 / 900, export_cable: false, outages: [], comment: 'double busbar' });
+    const builtF = W.buildExportAvailabilityWorkbook(F, { date: day });
+    const fF = unzip(await builtF.workbook.bytes());
+    assert(close(builtF.values.availability, 100 - fcuSum(F.devices), 1e-12), `connection capacity: availability ${builtF.values.availability}`);
+    assert(namedCell(fF, 'CDFBasis').value === 'connection capacity' && num(namedCell(fF, 'Pcdf')) === 900, 'Pcdf is the connection capacity');
+    assert(close(num(cell(fF, 'Outage cases', 'G5')), 1 - 400 / 900, 1e-12) && cell(fF, 'TSO matrix', 'J5').formula === "'Outage cases'!$G$5",
+        'the cable CDF against the connection capacity, still linked to its case');
+    assert(cell(fF, 'TSO matrix', 'J9').formula === 'IF(Pcdf>0,MIN(1,MAX(0,1-Pintact/Pcdf)),0)' && close(num(cell(fF, 'TSO matrix', 'J9')), 1 / 9, 1e-12),
+        'a device without an outage case carries the shortfall of the intact system');
+
+    // 5g. the lowest failure rate of the two sets chosen in the results window: no edits
+    const G = study();
+    Object.values(G.data_sets).forEach((d) => {
+        d.lowest = d.cigre[0] < d.tso[0] ? d.cigre : d.tso;
+    });
+    const rowsG = G.devices.map((d) => {
+        const ds = G.data_sets[d.key];
+        return ds ? { ...d, fr: ds.lowest[0], mttr: ds.lowest[1] } : { ...d };
+    });
+    const builtG = W.buildExportAvailabilityWorkbook(G, { rows: rowsG, dataSet: 'lowest', date: day });
+    const fG = unzip(await builtG.workbook.bytes());
+    assert(builtG.values.edits === 0 && close(builtG.values.availability, 100 - fcuSum(rowsG), 1e-12), 'lowest-FR data set');
+    assert(cell(fG, 'Failure data', 'S4').value === 'Lowest FR: set and source' && num(cell(fG, 'Failure data', 'P7')) === 0.0004,
+        'the Failure data sheet lists the lowest-FR set');
+    assert(/Lowest failure rate/.test(cell(fG, 'Inputs', 'B' + [...Array(80).keys()].find((k) => (cell(fG, 'Inputs', `A${k}`) || {}).value === 'Failure data in the TSO matrix'))?.value || ''),
+        'the Inputs sheet names the lowest-FR set');
 
     fs.rmSync(tmp, { recursive: true, force: true });
     if (failed) {

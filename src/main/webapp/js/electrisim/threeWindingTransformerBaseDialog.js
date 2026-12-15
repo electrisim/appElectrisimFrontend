@@ -1,11 +1,11 @@
-import { devLog } from './utils/devLog.js';
-import { Dialog } from './Dialog.js';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js';
-import { createDialogBracketGroup } from './utils/dialogBracketGroup.js';
-import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js';
-import { LibraryDialogManager } from './LibraryDialogManager.js';
-import { getThreeWindingSideBusNames } from './utils/gridUtils.js';
-import { getTermLabel } from './utils/transformerTerminalLabels.js';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { Dialog } from './Dialog.js?v=6156fb94f3';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=08d9e786dc';
+import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=9365eb67f9';
+import { LibraryDialogManager } from './LibraryDialogManager.js?v=f6d0b5ae29';
+import { getThreeWindingSideBusNames } from './utils/gridUtils.js?v=13f523fa58';
+import { getTermLabel } from './utils/transformerTerminalLabels.js?v=b32081fe3e';
 
 // Default values for three-winding transformer parameters (based on pandapower documentation)
 // vk_*_percent, vkr_*_percent, pfe_kw, i0_percent are in Load Flow tab (necessary for power flow per pandapower trafo3w)
@@ -616,7 +616,7 @@ export class ThreeWindingTransformerDialog extends Dialog {
         datasheetButton.title = 'Read the ratings, voltages, uk per winding pair, losses, vector group and taps from a transformer datasheet PDF, with engineering checks';
         datasheetButton.onclick = (e) => {
             e.preventDefault();
-            import('./dialogs/TransformerDatasheetImportDialog.js')
+            import('./dialogs/TransformerDatasheetImportDialog.js?v=e2465464a1')
                 .then(m => m.openTransformerDatasheetImport({ ui: this.ui, dialog: this, cell: this.cell, windings: 3 }))
                 .catch((err) => {
                     console.error('Transformer datasheet import could not be opened:', err);

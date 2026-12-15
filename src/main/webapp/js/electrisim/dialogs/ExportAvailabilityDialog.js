@@ -1,8 +1,8 @@
 // ExportAvailabilityDialog.js - settings for the availability of an offshore wind export system
 // (Polish regulation Dz.U. 2022 poz. 1257, chapter 3, and the TSO's verification procedure of the design availability)
-import { Dialog } from '../Dialog.js';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js';
-import { listDiagramBusbars } from '../utils/scFaultBuses.js';
+import { Dialog } from '../Dialog.js?v=6156fb94f3';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=a1add54aec';
 
 export class ExportAvailabilityDialog extends Dialog {
     constructor(editorUi) {
@@ -27,12 +27,18 @@ export class ExportAvailabilityDialog extends Dialog {
                 description: 'Empty uses the installed power of the turbines in the diagram. The study runs the wind farm at 100 % of it, as the TSO procedure requires.'
             },
             {
-                id: 'zu_min_kv', label: 'Lowest voltage of the export system [kV]', type: 'number', value: '100', min: '30', step: '10',
-                description: 'The export system runs from the high-voltage side of the offshore substation transformers to the connection point.'
+                id: 'cdf_basis', label: 'Measure the CDF against', type: 'select',
+                description: 'The two are the same when the export system carries the connection capacity with all devices in service. ' +
+                    'When it cannot, the connection capacity also counts that shortfall in every outage.',
+                options: [
+                    { value: 'capability', label: 'The export capability with all devices in service', default: true },
+                    { value: 'connection', label: 'The connection capacity (TSO procedure: the wind farm at 100 % of it)' }
+                ]
             },
             {
-                id: 'include_poc_bays', label: 'Count the connection point substation', type: 'checkbox', value: false,
-                description: 'It belongs to the TSO, so its busbar and bays are not part of the export system unless you tick this.'
+                id: 'export_kv', label: 'Lowest voltage of the export system [kV]', type: 'number', value: '', min: '30', step: '1',
+                description: 'Empty: the high-voltage side of the offshore substation transformers, found from the turbines towards the connection point. ' +
+                    'The export system runs from there to the connection point; the TSO\'s bays and circuit breakers at the connection point are not counted.'
             },
             {
                 id: 'frequency', label: 'Frequency', type: 'radio',
@@ -47,7 +53,8 @@ export class ExportAvailabilityDialog extends Dialog {
                 id: 'data_set', label: 'Data set', type: 'select',
                 options: [
                     { value: 'tso', label: 'TSO reference values (TSO procedure, July 2022)', default: true },
-                    { value: 'cigre', label: 'Latest CIGRE surveys (TB 815 cables, TB 939 transformers and reactors, TB 947 switchgear), TSO values elsewhere' }
+                    { value: 'cigre', label: 'Latest CIGRE surveys (TB 815 cables, TB 939 transformers and reactors, TB 947 switchgear), TSO values elsewhere' },
+                    { value: 'lowest', label: 'Lowest failure rate of the two sets, device by device (with the repair time of the same set)' }
                 ]
             },
             {
@@ -99,8 +106,10 @@ export class ExportAvailabilityDialog extends Dialog {
                 id: 'turbine_q_relief', label: 'Turbine reactive power support', type: 'checkbox', value: true,
                 description: 'With a reactor or STATCOM out, the turbines of that export circuit take the reactive power, within their capability and voltage limits.'
             },
+            { id: 'max_loading_lines', label: 'Maximum loading of lines and cables [%]', type: 'number', value: '100', min: '50', max: '200', step: '5' },
             {
-                id: 'max_loading_percent', label: 'Maximum loading of lines and transformers [%]', type: 'number', value: '100', min: '50', max: '200', step: '5'
+                id: 'max_loading_trafos', label: 'Maximum loading of transformers [%]', type: 'number', value: '130', min: '50', max: '200', step: '5',
+                description: 'The onshore substation transformers, for the duration of an outage.'
             },
             { id: 'v_min_pu', label: 'Lowest bus voltage [p.u.]', type: 'number', value: '0.9', min: '0.5', max: '1', step: '0.01' },
             { id: 'v_max_pu', label: 'Highest bus voltage [p.u.]', type: 'number', value: '1.1', min: '1', max: '1.5', step: '0.01' },
@@ -145,6 +154,8 @@ export class ExportAvailabilityDialog extends Dialog {
             }
             if (callback) callback(values);
         });
+        const kv = this.inputs.get('export_kv');
+        if (kv) kv.placeholder = 'Automatic: the HV side of the offshore substation transformers';
         const mode = this.inputs.get('q_mode');
         if (mode) this.addEventListener(mode, 'change', () => this._showDependentFields());
         const energy = this.inputs.get('energy_estimate');

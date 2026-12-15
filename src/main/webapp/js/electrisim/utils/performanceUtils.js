@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 /**
  * Performance Utilities for Electrisim
  * Provides debounce, throttle, and cleanup mechanisms to prevent freezing

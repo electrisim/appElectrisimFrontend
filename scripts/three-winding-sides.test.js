@@ -16,7 +16,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'elx-3w-'));
 fs.copyFileSync(path.join(utilsDir, 'devLog.js'), path.join(tmp, 'devLog.mjs'));
 fs.writeFileSync(
     path.join(tmp, 'gridUtils.mjs'),
-    fs.readFileSync(path.join(utilsDir, 'gridUtils.js'), 'utf8').replace("'./devLog.js'", "'./devLog.mjs'")
+    fs.readFileSync(path.join(utilsDir, 'gridUtils.js'), 'utf8').replace(/'\.\/devLog\.js(\?v=[^']*)?'/, "'./devLog.mjs'")
 );
 globalThis.window = {};
 

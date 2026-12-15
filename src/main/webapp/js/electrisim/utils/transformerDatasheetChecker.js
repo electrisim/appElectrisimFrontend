@@ -12,8 +12,8 @@
 
 import {
     TRAFO_PARAMETERS, CANONICAL_UNIT, parseVectorGroup, parseTapRange, describeTrafoConditions,
-} from './transformerDatasheetParser.js';
-import { chosen, sig } from './cableDatasheetChecker.js';
+} from './transformerDatasheetParser.js?v=fe210197e5';
+import { chosen, sig } from './cableDatasheetChecker.js?v=f694e12ac8';
 
 /** IEC 60076-5 Table 1: usual minimum short-circuit impedance by rated power (MVA -> %). */
 export const IEC60076_5_MIN_UK = [[0.63, 4.0], [1.25, 5.0], [2.5, 6.0], [6.3, 7.0], [25, 8.0], [40, 10.0], [63, 11.0], [100, 12.5], [Infinity, 12.5]];

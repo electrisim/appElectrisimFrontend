@@ -1,7 +1,7 @@
 // Script of subscription.html, moved out of an inline <script> so the web build's Content-Security-Policy
 // (src/main/webapp/_headers) can run without 'unsafe-inline' for scripts. Loaded as a module; imports are relative to this file.
-        import { authHandler } from '../loginsubscription/auth-handler.js';
-        import { subscriptionHandler } from '../loginsubscription/stripe-subscription.js';
+        import { authHandler } from '../loginsubscription/auth-handler.js?v=81d9557f42';
+        import { subscriptionHandler } from '../loginsubscription/stripe-subscription.js?v=8d1630db29';
         
         // Check if user is logged in
         document.addEventListener('DOMContentLoaded', async function() {

@@ -1,11 +1,11 @@
-import { devLog } from './devLog.js';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 /**
  * Performance Monitoring Dashboard
  * Provides real-time performance monitoring and diagnostics
  */
 
-import { memoryMonitor, profiler, globalEventRegistry, globalTimeoutRegistry } from './performanceUtils.js';
-import { pageVisibilityManager } from './pageVisibilityManager.js';
+import { memoryMonitor, profiler, globalEventRegistry, globalTimeoutRegistry } from './performanceUtils.js?v=a20d63139d';
+import { pageVisibilityManager } from './pageVisibilityManager.js?v=2752a39221';
 
 class PerformanceDashboard {
     constructor() {
