@@ -165,17 +165,20 @@ function _snapshot(dialog) {
  */
 export function rememberStudySettings(dialog, callback) {
     const studyKey = STUDY_KEYS[dialog?.constructor?.name];
-    if (!studyKey || !Array.isArray(dialog.parameters)) return callback;
+    // A dialog with tabs keeps only the open tab in `parameters`: it can list all of them in
+    // rememberedParameters() and give their values in rememberedValues(values).
+    const parameters = typeof dialog?.rememberedParameters === 'function' ? dialog.rememberedParameters() : dialog?.parameters;
+    if (!studyKey || !Array.isArray(parameters)) return callback;
     const graph = _graphOf(dialog);
     if (graph) {
         const saved = _readAll(graph)[studyKey];
-        if (saved && typeof saved === 'object') _applySaved(dialog.parameters, saved);
+        if (saved && typeof saved === 'object') _applySaved(parameters, saved);
     }
     return (values) => {
         if (values && graph) {
             try {
                 const all = _readAll(graph);
-                all[studyKey] = _snapshot(dialog);
+                all[studyKey] = typeof dialog.rememberedValues === 'function' ? dialog.rememberedValues(values) : _snapshot(dialog);
                 _writeAll(graph, all);
             } catch (e) {
                 console.warn(`studySettingsMemory: could not save ${studyKey} settings`, e);

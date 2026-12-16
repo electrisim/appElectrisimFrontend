@@ -1,13 +1,13 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=3479c1ac22';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=a9df4dc0e7';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=2106b8ffc8';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=13872f7743';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=811d2f9bc0';
+} from './windTurbineDialog.js?v=6a65022d2d';
 import {
     defaultQCap2dState,
     serializeQCap2d,

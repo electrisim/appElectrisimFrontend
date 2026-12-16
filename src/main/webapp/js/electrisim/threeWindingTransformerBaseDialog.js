@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=6156fb94f3';
+import { Dialog } from './Dialog.js?v=76828dd4fd';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
 import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=08d9e786dc';
 import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=9365eb67f9';
