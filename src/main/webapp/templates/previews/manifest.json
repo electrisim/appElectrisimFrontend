@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-20T14:03:19.514Z",
+  "generated": "2026-12-15T15:40:00.962Z",
   "width": 640,
   "height": 400,
   "templates": {
@@ -760,6 +760,27 @@
       },
       "image": "distribution/primary_substation_110_20kV.webp"
     },
+    "distribution/protection_coordination_110_20_04kV.drawio": {
+      "bytes": 32086,
+      "pages": 1,
+      "stats": {
+        "buses": 7,
+        "lines": 4,
+        "transformers": 2,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 3,
+        "motors": 0,
+        "storage": 0,
+        "switches": 7,
+        "kv": [
+          110,
+          20,
+          0.4
+        ]
+      },
+      "image": "distribution/protection_coordination_110_20_04kV.webp"
+    },
     "distribution/multivoltage example.drawio": {
       "bytes": 15413,
       "pages": 1,
@@ -1264,6 +1285,26 @@
       },
       "image": "tutorials/arc_flash.webp"
     },
+    "tutorials/data_centre_fault_ride_through.drawio": {
+      "bytes": 16352,
+      "pages": 1,
+      "stats": {
+        "buses": 3,
+        "lines": 2,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 1,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          138,
+          34.5
+        ]
+      },
+      "image": "tutorials/data_centre_fault_ride_through.webp"
+    },
     "tutorials/data_center_interconnection.drawio": {
       "bytes": 1188,
       "pages": 1,
@@ -1333,26 +1374,6 @@
         ]
       },
       "image": "testing_with_other_software/comparing_PowerFactory.webp"
-    },
-    "tutorials/data_centre_fault_ride_through.drawio": {
-      "bytes": 16216,
-      "pages": 1,
-      "stats": {
-        "buses": 3,
-        "lines": 2,
-        "transformers": 1,
-        "generators": 0,
-        "extGrids": 1,
-        "loads": 1,
-        "motors": 0,
-        "storage": 0,
-        "switches": 0,
-        "kv": [
-          138,
-          34.5
-        ]
-      },
-      "image": "tutorials/data_centre_fault_ride_through.webp"
     }
   }
 }
