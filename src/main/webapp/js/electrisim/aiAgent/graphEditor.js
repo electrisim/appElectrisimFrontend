@@ -12,8 +12,8 @@ import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js?v=f18cd4de7c';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=88381201ae';
+} from './elementCatalog.js?v=838f97119e';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=3cd02448d6';
 
 export class AgentToolError extends Error {}
 

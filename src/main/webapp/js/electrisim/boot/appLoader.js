@@ -120,7 +120,7 @@
             { src: 'https://js.stripe.com/v3/' },
             { src: 'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27', type: 'module', async: true },
             { src: 'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=8d1630db29', type: 'module', async: true }
+            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=3e50c9e4e3', type: 'module', async: true }
         ];
 
         // Add auth fallback functions for app.min.js compatibility
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
 								'js/electrisim/templateGallery.js?v=6754e30215',
 								'js/electrisim/navigatorMap.js?v=330b3ba57a',
-								'js/electrisim/lazy-loader.js?v=97e07981a1',
+								'js/electrisim/lazy-loader.js?v=a0664240a7',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=8473986efb',
 								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
@@ -666,7 +666,7 @@
 								'https://js.stripe.com/v3/',
 								'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27',
 								'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42',
-								'js/electrisim/loginsubscription/stripe-subscription.js?v=8d1630db29'
+								'js/electrisim/loginsubscription/stripe-subscription.js?v=3e50c9e4e3'
 							];
 							
 							function loadAuthScripts(index) {

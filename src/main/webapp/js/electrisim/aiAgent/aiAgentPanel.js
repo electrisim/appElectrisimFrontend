@@ -11,9 +11,9 @@ import {
     CLAUDE_MODELS, loadAnthropicSdk, readStoredKey, storeKey, readStoredModel, storeModel,
     describeApiError, estimateCost, createClient,
 } from '../utils/claudeApi.js?v=17424b8267';
-import { AgentSession } from './agentLoop.js?v=bf4f86a254';
-import { DiagramEditor, describeSelection } from './graphEditor.js?v=152e3be77e';
-import { MUTATING_TOOLS } from './agentTools.js?v=88381201ae';
+import { AgentSession } from './agentLoop.js?v=1dd39e55d6';
+import { DiagramEditor, describeSelection } from './graphEditor.js?v=ce15127d11';
+import { MUTATING_TOOLS } from './agentTools.js?v=3cd02448d6';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
     readOpenAiModel, storeOpenAiModel, cleanModelId, currentModelId, listOpenAiModels, pickOpenAiModel,
