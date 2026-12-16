@@ -16,14 +16,14 @@ import { DiagramEditor, describeSelection } from './graphEditor.js?v=ce15127d11'
 import { MUTATING_TOOLS } from './agentTools.js?v=3cd02448d6';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
-    readOpenAiModel, storeOpenAiModel, cleanModelId,
-} from './openaiClient.js?v=6f82e22a41';
+    readOpenAiModel, storeOpenAiModel, cleanModelId, currentModelId, listOpenAiModels, pickOpenAiModel,
+    readProvider, storeProvider,
+} from './openaiClient.js?v=68db1d2a89';
 
 const PANEL_ID = 'electrisim-ai-agent';
 const STYLE_ID = 'electrisim-ai-agent-style';
 const AGENT_MODEL_STORAGE = 'electrisim.aiAgent.model';
 const CONFIRM_DELETE_STORAGE = 'electrisim.aiAgent.confirmDelete';
-const PROVIDER_STORAGE = 'electrisim.aiAgent.provider';
 const PROVIDERS = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI (ChatGPT models)' };
 const PURPLE = '#6f42c1';
 
@@ -244,6 +244,7 @@ class AiAgentPanel {
                     <input type="text" data-k="openaiModel" list="eai-openai-models" autocomplete="off" spellcheck="false">
                     <datalist id="eai-openai-models">${OPENAI_MODELS.map(m => `<option value="${m.id}">${escapeHtml(m.label)}</option>`).join('')}</datalist>
                 </label>
+                <div class="eai-row" data-p="openai" style="align-items:center"><button type="button" class="eai-btn" data-act="loadModels">Load models from my key</button><span class="eai-note" data-k="modelsNote"></span></div>
                 <label class="eai-check"><input type="checkbox" data-k="confirm"> Ask me before the agent deletes anything</label>
                 <div class="eai-note" data-p="anthropic">The agent uses your own Claude API key, like the datasheet import. Your requests and the diagram data the agent reads go from this browser straight to Anthropic and are billed to your Anthropic account.</div>
                 <div class="eai-note" data-p="openai">The agent uses your own OpenAI API key, created at platform.openai.com &gt; API keys. A ChatGPT Plus or Pro subscription does not include API use: the API is billed separately to your OpenAI account. Your requests and the diagram data the agent reads go from this browser straight to OpenAI.</div>
@@ -282,9 +283,7 @@ class AiAgentPanel {
         this.rememberInput.checked = !!(stored || storedOpenAi);
         this.modelSelect.value = readStoredModel(AGENT_MODEL_STORAGE);
         this.openaiModelInput.value = readOpenAiModel();
-        let provider = 'anthropic';
-        try { provider = localStorage.getItem(PROVIDER_STORAGE) === 'openai' ? 'openai' : 'anthropic'; } catch (e) { /* default */ }
-        this.providerSelect.value = provider;
+        this.providerSelect.value = readProvider();
         this.showProvider();
         let confirmDelete = true;
         try { confirmDelete = localStorage.getItem(CONFIRM_DELETE_STORAGE) !== 'false'; } catch (e) { /* default */ }
@@ -299,6 +298,7 @@ class AiAgentPanel {
             if (act === 'close') this.hide();
             else if (act === 'settings') this.toggleSettings();
             else if (act === 'save') this.saveSettings();
+            else if (act === 'loadModels') this.loadOpenAiModels();
             else if (act === 'new') this.newChat();
             else if (act === 'send') (this.abort ? this.stop() : this.send());
         });
@@ -310,7 +310,7 @@ class AiAgentPanel {
         });
         this.modelSelect.addEventListener('change', () => storeModel(this.modelSelect.value, AGENT_MODEL_STORAGE));
         this.providerSelect.addEventListener('change', () => {
-            try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
+            storeProvider(this.provider);
             this.showProvider();
         });
         this.confirmInput.addEventListener('change', () => {
@@ -351,7 +351,35 @@ class AiAgentPanel {
 
     /** The model id for the chosen provider. */
     get model() {
-        return this.provider === 'openai' ? (cleanModelId(this.openaiModelInput.value) || readOpenAiModel()) : this.modelSelect.value;
+        return this.provider === 'openai' ? (currentModelId(this.openaiModelInput.value) || readOpenAiModel()) : this.modelSelect.value;
+    }
+
+    /**
+     * Ask OpenAI which models the key can use, offer them in the model field and move a model the
+     * key cannot use (or a retired one) to one it can. Returns the list (empty if it failed).
+     */
+    async loadOpenAiModels() {
+        const note = this.settingsEl.querySelector('[data-k=modelsNote]');
+        const key = this.openaiKeyInput.value.trim();
+        if (!key) { note.textContent = 'Enter your OpenAI API key first.'; return []; }
+        note.textContent = 'Asking OpenAI…';
+        let ids;
+        try {
+            ids = await listOpenAiModels(key);
+        } catch (e) {
+            note.textContent = describeOpenAiError(e, this.model);
+            return [];
+        }
+        if (!ids.length) { note.textContent = 'OpenAI listed no text models for this key.'; return []; }
+        const labels = new Map(OPENAI_MODELS.map(m => [m.id, m.label]));
+        const dl = this.root.querySelector('#eai-openai-models');
+        dl.innerHTML = ids.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(labels.get(id) || id)}</option>`).join('');
+        const before = this.model;
+        const chosen = pickOpenAiModel(ids, before);
+        this.openaiModelInput.value = chosen;
+        storeOpenAiModel(chosen);
+        note.textContent = `${ids.length} model(s) available to your key${chosen !== before ? `; switched to ${chosen}` : ''}.`;
+        return ids;
     }
 
     /** Show the settings rows of the chosen provider only. */
@@ -370,9 +398,10 @@ class AiAgentPanel {
         storeKey(this.keyInput.value.trim(), this.rememberInput.checked);
         storeOpenAiKey(this.openaiKeyInput.value.trim(), this.rememberInput.checked);
         storeModel(this.modelSelect.value, AGENT_MODEL_STORAGE);
-        if (cleanModelId(this.openaiModelInput.value)) storeOpenAiModel(this.openaiModelInput.value);
-        else this.openaiModelInput.value = readOpenAiModel();
-        try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
+        const typed = currentModelId(this.openaiModelInput.value);
+        this.openaiModelInput.value = typed || readOpenAiModel();
+        storeOpenAiModel(this.openaiModelInput.value);
+        storeProvider(this.provider);
         this.toggleSettings(false);
         this.input.focus();
     }
@@ -541,6 +570,13 @@ class AiAgentPanel {
         } catch (e) {
             const msg = sdk.provider === 'openai' ? describeOpenAiError(e, model) : describeApiError(e, this.Anthropic, model);
             this.add(el('div', { class: 'eai-error', text: msg }));
+            if (sdk.provider === 'openai' && (e?.status === 404 || e?.status === 403)) {
+                // The model is not available to this key: offer one that is.
+                const ids = await this.loadOpenAiModels();
+                if (ids.length && this.model !== model) {
+                    this.add(el('div', { class: 'eai-notice', text: `Your key can use ${ids.slice(0, 6).join(', ')}${ids.length > 6 ? '…' : ''}. The model is now ${this.model} (Settings); send your request again.` }));
+                }
+            }
         } finally {
             this.cancelApproval();
             this.abort = null;

@@ -397,7 +397,9 @@ export class BessPreliminaryDesignDialog extends Dialog {
                 await ensureSubscriptionFunctions();
             }
             if (typeof window.checkSubscriptionStatus === 'function') {
-                return await window.checkSubscriptionStatus();
+                // The study builds the whole plant before it runs, so the free plan's bus
+                // limit on the starting diagram does not apply: it always needs a subscription.
+                return await window.checkSubscriptionStatus({ freeTier: false });
             }
             return false;
         } catch (e) {

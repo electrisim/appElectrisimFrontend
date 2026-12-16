@@ -3,8 +3,35 @@ import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 
 import config from '../config/environment.js?v=99cfb3065e';
 import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { FREE_TIER_MAX_BUSES, checkFreeTier } from './freeTier.js?v=bb11cae530';
 
 const API_BASE_URL = config.apiBaseUrl;
+
+// Why the last check asked for a subscription ({ reason, busCount, maxBuses, at }), so the
+// subscribe window that follows can say it. Cleared once the window has used it.
+let lastBlockedRun = null;
+
+// Free plan (freeTier.js): a network of up to FREE_TIER_MAX_BUSES buses runs without an account
+// or a subscription. True when this run is free; otherwise remembers why it is not.
+// options.freeTier === false: the study builds its own network and always needs a subscription.
+function runIsFree(options) {
+    const decision = checkFreeTier(options);
+    if (decision.free) {
+        devLog(`Free plan: ${decision.busCount} of ${decision.maxBuses} buses, no subscription needed`);
+        lastBlockedRun = null;
+        return true;
+    }
+    lastBlockedRun = { ...decision, at: Date.now() };
+    return false;
+}
+
+// The reason recorded by the check just before the subscribe window opened (within a minute).
+function takeLastBlockedRun() {
+    const run = lastBlockedRun;
+    lastBlockedRun = null;
+    if (!run || Date.now() - run.at > 60000) return null;
+    return run;
+}
 
 // Auto-renewal terms shown directly under the Subscribe buttons: the recurring charge,
 // how to cancel, and what happens on cancellation must be visible before the click
@@ -64,8 +91,9 @@ function handleUnauthenticated() {
     window.location.href = 'login.html';
 }
 
-// Function to check if user has an active subscription
-async function checkSubscriptionStatus() {
+// Function to check if user has an active subscription (or this run is on the free plan)
+async function checkSubscriptionStatus(options) {
+    if (runIsFree(options)) return true;
     try {
         const token = getAuthToken();
         if (!token) {
@@ -290,8 +318,37 @@ async function redirectToCustomerPortal() {
     }
 }
 
-// Function to show subscription modal
-function showSubscriptionModal() {
+// Title and free-plan line of the subscribe window, from why the run was not free.
+// run: { reason, busCount, maxBuses } from the last check, or null when the window was opened
+// without one (for example from a Subscribe link).
+function subscribeWindowText(run) {
+    const max = FREE_TIER_MAX_BUSES;
+    if (run && run.reason === 'network-size') {
+        return {
+            title: `Your network has ${run.busCount} buses`,
+            notice: `The free plan runs every study on networks of up to ${max} buses. ` +
+                'Subscribe to run this one, and networks of any size.'
+        };
+    }
+    if (run && run.reason === 'study') {
+        return {
+            title: 'Unlock Professional Simulations',
+            notice: 'This study builds its own plant network, so it needs a subscription. ' +
+                `Every other study runs free on networks of up to ${max} buses.`
+        };
+    }
+    return {
+        title: 'Unlock Professional Simulations',
+        notice: `Free plan: every study on networks of up to ${max} buses. Subscribe to run larger networks.`
+    };
+}
+
+// Function to show subscription modal.
+// options.run: why the run was not free (see subscribeWindowText); by default the reason
+// recorded by the check that just ran.
+function showSubscriptionModal(options = {}) {
+    const text = subscribeWindowText(options.run || takeLastBlockedRun());
+
     // Create modal overlay
     const overlay = document.createElement('div');
     Object.assign(overlay.style, DIALOG_STYLES.overlay);
@@ -305,8 +362,24 @@ function showSubscriptionModal() {
     Object.assign(header.style, DIALOG_STYLES.header);
     header.style.fontSize = '28px';
     header.style.marginBottom = '10px';
-    header.textContent = 'Unlock Professional Simulations';
-    
+    header.textContent = text.title;
+
+    // What the free plan covers, and why this run needs a subscription
+    const freePlanNotice = document.createElement('p');
+    freePlanNotice.className = 'electrisim-free-plan-notice';
+    Object.assign(freePlanNotice.style, {
+        background: '#ecfdf5',
+        border: '1px solid #a7f3d0',
+        color: '#065f46',
+        borderRadius: '8px',
+        padding: '10px 14px',
+        fontSize: '14px',
+        lineHeight: '1.5',
+        margin: '0 0 14px 0',
+        textAlign: 'center'
+    });
+    freePlanNotice.textContent = text.notice;
+
     // Subheader - open source message
     const subheader = document.createElement('p');
     Object.assign(subheader.style, {
@@ -353,7 +426,7 @@ function showSubscriptionModal() {
     });
     
     const features = [
-        { text: 'Unlimited simulations', icon: '🚀' },
+        { text: `Networks of any size (free plan: up to ${FREE_TIER_MAX_BUSES} buses)`, icon: '🚀' },
         { text: 'Advanced electrical system calculations', icon: '⚡' },
         { text: 'Priority email support', icon: '💬' },
         { text: 'Export professional reports', icon: '📊' },
@@ -488,6 +561,7 @@ function showSubscriptionModal() {
     
     // Assemble modal
     modal.appendChild(header);
+    modal.appendChild(freePlanNotice);
     modal.appendChild(subheader);
     modal.appendChild(message);
     modal.appendChild(priceInfo);
@@ -497,7 +571,7 @@ function showSubscriptionModal() {
     modal.appendChild(academicButton);
     modal.appendChild(createRenewalTerms());
     modal.appendChild(cancelButton);
-    
+
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
 }
@@ -545,7 +619,8 @@ window.addEventListener('message', function(event) {
 });
 
 const SubscriptionManager = {
-    async checkSubscriptionStatus() {
+    async checkSubscriptionStatus(options) {
+        if (runIsFree(options)) return true;
         try {
             const token = getAuthToken();
             
@@ -608,215 +683,9 @@ const SubscriptionManager = {
         }
     },
     
-    showSubscriptionModal() {
-        // Create modal overlay
-        const overlay = document.createElement('div');
-        Object.assign(overlay.style, DIALOG_STYLES.overlay);
-
-        // Create modal content
-        const modal = document.createElement('div');
-        Object.assign(modal.style, DIALOG_STYLES.container);
-
-        // Modal header
-        const header = document.createElement('h2');
-        Object.assign(header.style, DIALOG_STYLES.header);
-        header.style.fontSize = '28px';
-        header.style.marginBottom = '10px';
-        header.textContent = 'Unlock Professional Simulations';
-        
-        // Subheader - open source message
-        const subheader = document.createElement('p');
-        Object.assign(subheader.style, {
-            color: '#666',
-            fontSize: '14px',
-            margin: '0 0 20px 0',
-            fontStyle: 'italic',
-            textAlign: 'center'
-        });
-        subheader.innerHTML = '✨ Support open-source development while powering your projects';
-        
-        // Modal message
-        const message = document.createElement('p');
-        Object.assign(message.style, DIALOG_STYLES.info);
-        message.style.fontSize = '15px';
-        message.style.lineHeight = '1.6';
-        message.textContent = 'Join hundreds of engineers using advanced power system simulations trusted worldwide.';
-        
-        // Price display with value proposition
-        const priceInfo = document.createElement('div');
-        Object.assign(priceInfo.style, {
-            ...DIALOG_STYLES.resultItem,
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            color: 'white',
-            padding: '20px',
-            borderRadius: '10px',
-            textAlign: 'center',
-            margin: '20px 0',
-            boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)'
-        });
-        priceInfo.innerHTML = `
-            <div style="font-size: 32px; font-weight: bold; margin-bottom: 5px;">$10<span style="font-size: 16px; font-weight: normal;">/month</span></div>
-            <div style="font-size: 13px; opacity: 0.9;">Personal plan &middot; cancel anytime</div>
-            <div style="font-size: 13px; opacity: 0.9; margin-top: 6px;">Company: $40 / user / month</div>
-        `;
-        
-        // Features list
-        const featuresList = document.createElement('ul');
-        Object.assign(featuresList.style, {
-            listStyle: 'none',
-            padding: '0',
-            margin: '20px 0',
-            textAlign: 'left'
-        });
-        
-        const features = [
-            { text: 'Unlimited simulations', icon: '🚀' },
-            { text: 'Advanced power flow calculations', icon: '⚡' },
-            { text: 'Priority email support', icon: '💬' },
-            { text: 'Export professional reports', icon: '📊' },
-            { text: 'Access to all grid models', icon: '🔌' },
-            { text: 'Regular feature updates', icon: '🔄' }
-        ];
-        
-        features.forEach(feature => {
-            const li = document.createElement('li');
-            Object.assign(li.style, {
-                marginBottom: '12px',
-                display: 'flex',
-                alignItems: 'center',
-                fontSize: '14px'
-            });
-            li.innerHTML = `
-                <span style="
-                    background: #48d800;
-                    color: white;
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 50%;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    margin-right: 12px;
-                    font-size: 12px;
-                    flex-shrink: 0;
-                ">✓</span>
-                <span style="color: #333;"><strong>${feature.icon}</strong> ${feature.text}</span>
-            `;
-            featuresList.appendChild(li);
-        });
-        
-        // Subscribe button (Personal plan)
-        const subscribeButton = document.createElement('button');
-        Object.assign(subscribeButton.style, DIALOG_STYLES.button);
-        subscribeButton.textContent = 'Subscribe Personal — $10/mo';
-
-        // Company plan button (per-seat, $40/user/month)
-        const companyButton = document.createElement('button');
-        Object.assign(companyButton.style, { ...DIALOG_STYLES.button, marginTop: '10px' });
-        companyButton.textContent = 'Get Company plan — $40/user/mo';
-
-        const academicButton = document.createElement('button');
-        Object.assign(academicButton.style, { ...DIALOG_STYLES.button, marginTop: '10px' });
-        academicButton.textContent = 'Get Academic license — $40/institution/mo';
-        
-        // Cancel button
-        const cancelButton = document.createElement('button');
-        Object.assign(cancelButton.style, {
-            ...DIALOG_STYLES.button,
-            ...DIALOG_STYLES.buttonSecondary,
-            marginTop: '10px'
-        });
-        cancelButton.textContent = 'Cancel';
-        
-        // Add event listeners
-        subscribeButton.addEventListener('click', async () => {
-            try {
-                subscribeButton.disabled = true;
-                subscribeButton.textContent = 'Processing...';
-                await redirectToStripeCheckout('personal');
-            } catch (error) {
-                console.error('Subscription error:', error);
-                const errorMsg = document.createElement('div');
-                Object.assign(errorMsg.style, DIALOG_STYLES.error);
-                errorMsg.textContent = 'An error occurred. Please try again.';
-                modal.appendChild(errorMsg);
-            } finally {
-                subscribeButton.disabled = false;
-                subscribeButton.textContent = 'Subscribe Personal — $10/mo';
-            }
-        });
-
-        companyButton.addEventListener('click', async () => {
-            try {
-                companyButton.disabled = true;
-                companyButton.textContent = 'Processing...';
-                await redirectToStripeCheckout('company');
-            } catch (error) {
-                console.error('Company subscription error:', error);
-                const errorMsg = document.createElement('div');
-                Object.assign(errorMsg.style, DIALOG_STYLES.error);
-                errorMsg.textContent = 'An error occurred. Please try again.';
-                modal.appendChild(errorMsg);
-            } finally {
-                companyButton.disabled = false;
-                companyButton.textContent = 'Get Company plan — $40/user/mo';
-            }
-        });
-
-        academicButton.addEventListener('click', async () => {
-            try {
-                academicButton.disabled = true;
-                academicButton.textContent = 'Processing...';
-                await redirectToStripeCheckout('academic');
-            } catch (error) {
-                console.error('Academic subscription error:', error);
-                const errorMsg = document.createElement('div');
-                Object.assign(errorMsg.style, DIALOG_STYLES.error);
-                errorMsg.textContent = 'An error occurred. Please try again.';
-                modal.appendChild(errorMsg);
-            } finally {
-                academicButton.disabled = false;
-                academicButton.textContent = 'Get Academic license — $40/institution/mo';
-            }
-        });
-        
-        cancelButton.addEventListener('click', () => {
-            document.body.removeChild(overlay);
-        });
-        
-        // Add hover effects
-        [subscribeButton, cancelButton].forEach(button => {
-            button.addEventListener('mouseover', () => {
-                if (button === subscribeButton) {
-                    Object.assign(button.style, DIALOG_STYLES.buttonHover);
-                } else {
-                    button.style.backgroundColor = '#f8f9fa';
-                }
-            });
-            
-            button.addEventListener('mouseout', () => {
-                if (button === subscribeButton) {
-                    button.style.backgroundColor = DIALOG_STYLES.button.backgroundColor;
-                } else {
-                    button.style.backgroundColor = DIALOG_STYLES.buttonSecondary.backgroundColor;
-                }
-            });
-        });
-        
-        // Assemble modal
-        modal.appendChild(header);
-        modal.appendChild(subheader);
-        modal.appendChild(message);
-        modal.appendChild(priceInfo);
-        modal.appendChild(featuresList);
-        modal.appendChild(subscribeButton);
-        modal.appendChild(companyButton);
-        modal.appendChild(academicButton);
-        modal.appendChild(createRenewalTerms());
-        modal.appendChild(cancelButton);
-        
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
+    // The same window as showSubscriptionModal(), which says what the free plan covers.
+    showSubscriptionModal(options) {
+        return showSubscriptionModal(options);
     }
     // ... other functions ...
 };
@@ -832,13 +701,14 @@ window.subscriptionHandler = {
     redirectToCustomerPortal
 };
 
-// Make function globally available
-window.checkSubscriptionStatus = async function() {
+// Make function globally available. Every study dialog calls this before it runs.
+window.checkSubscriptionStatus = async function(options) {
+    if (runIsFree(options)) return true;
     try {
         const token = getAuthToken();
-        
+
         if (!token) {
-            console.error('No authentication token found');
+            devLog('No authentication token found');
             return false;
         }
         

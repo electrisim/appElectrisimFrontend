@@ -1,5 +1,5 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
-import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=d782871953';
+import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=404fbbdbfb';
 import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=e1cecf1eda';
 import { prepareNetworkData } from './utils/networkDataPreparation.js?v=4b43dc3512';
 import { findBessPlantElements } from './bessPlantBuilder.js?v=aea876d97b';
