@@ -616,7 +616,7 @@ export class ThreeWindingTransformerDialog extends Dialog {
         datasheetButton.title = 'Read the ratings, voltages, uk per winding pair, losses, vector group and taps from a transformer datasheet PDF, with engineering checks';
         datasheetButton.onclick = (e) => {
             e.preventDefault();
-            import('./dialogs/TransformerDatasheetImportDialog.js?v=e2465464a1')
+            import('./dialogs/TransformerDatasheetImportDialog.js?v=f699425203')
                 .then(m => m.openTransformerDatasheetImport({ ui: this.ui, dialog: this, cell: this.cell, windings: 3 }))
                 .catch((err) => {
                     console.error('Transformer datasheet import could not be opened:', err);

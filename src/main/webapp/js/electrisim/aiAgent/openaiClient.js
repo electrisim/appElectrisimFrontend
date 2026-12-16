@@ -2,24 +2,47 @@
 //
 // The agent loop (agentLoop.js) talks to an Anthropic-style client: messages.stream(body) yields
 // content_block_* events and finalMessage() returns { content, stop_reason, usage }. This module
-// gives the same interface on top of OpenAI's Chat Completions API, so the loop, the tools, the
-// input checks and the approval for deletions are shared by both providers.
+// gives the same interface on top of OpenAI's Responses API (the GPT-6 models need it for tool
+// calls), so the loop, the tools, the input checks and the approval for deletions are shared by
+// both providers.
+//
+// Requests are stateless (store: false): every call sends the whole conversation. OpenAI's own
+// output items (with encrypted reasoning) are kept in the history in an "openai_output" block and
+// sent back unchanged, as OpenAI asks for tool-calling reasoning models.
 //
 // The key stays in the user's browser; requests go straight from the browser to api.openai.com
 // (fixed here, never taken from settings or the page) and are billed to the user's OpenAI account.
 // A ChatGPT Plus / Pro subscription does not include API use: the key comes from
 // platform.openai.com with its own billing.
 
-export const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+export const OPENAI_BASE_URL = 'https://api.openai.com/v1';
+export const OPENAI_API_URL = `${OPENAI_BASE_URL}/responses`;
+export const OPENAI_MODELS_URL = `${OPENAI_BASE_URL}/models`;
 export const OPENAI_KEY_STORAGE = 'electrisim.aiAgent.openaiKey';
 export const OPENAI_MODEL_STORAGE = 'electrisim.aiAgent.openaiModel';
 
 /** Suggestions only: the model field accepts any model id the user's key can use. */
 export const OPENAI_MODELS = [
-    { id: 'gpt-5', label: 'GPT-5' },
-    { id: 'gpt-5-mini', label: 'GPT-5 mini (faster, cheaper)' },
+    { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol (recommended)' },
+    { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra (most capable)' },
+    { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra (faster)' },
+    { id: 'gpt-6-luna', label: 'GPT-6 Luna (cheapest)' },
 ];
 export const DEFAULT_OPENAI_MODEL = OPENAI_MODELS[0].id;
+
+/** Models OpenAI has shut down -> OpenAI's named replacement (a stored choice is moved on). */
+export const RETIRED_OPENAI_MODELS = {
+    'gpt-5': 'gpt-6.2-sol',
+    'gpt-5-2025-08-07': 'gpt-6.2-sol',
+    'gpt-5-mini': 'gpt-6.1-terra',
+    'gpt-5-mini-2025-08-07': 'gpt-6.1-terra',
+    'gpt-5-nano': 'gpt-6-luna',
+    'gpt-5-pro': 'gpt-6.3-astra',
+    'o3': 'gpt-6.2-sol',
+    'o3-pro': 'gpt-6.3-astra',
+    'o4-mini': 'gpt-6.1-terra',
+    'gpt-4.1-nano': 'gpt-6-luna',
+};
 
 /** An HTTP error from the OpenAI API (status, OpenAI error code). */
 export class OpenAIApiError extends Error {
@@ -42,69 +65,71 @@ function resultText(content) {
 }
 
 /**
- * Anthropic-style history -> OpenAI chat messages. Thinking blocks are dropped (they belong to
- * Claude); tool_use -> tool_calls, tool_result -> role "tool" right after the assistant turn.
+ * Anthropic-style history -> Responses API input items. An assistant turn that came from OpenAI
+ * is sent back as OpenAI's own output items; otherwise text -> assistant message, tool_use ->
+ * function_call. Claude's thinking blocks are dropped. tool_result -> function_call_output.
  */
-export function toOpenAiMessages(system, messages) {
+export function toResponsesInput(system, messages) {
     const out = [];
-    if (system) out.push({ role: 'system', content: String(system) });
+    if (system) out.push({ role: 'developer', content: String(system) });
     for (const m of messages || []) {
         const blocks = blocksOf(m.content);
         if (m.role === 'assistant') {
+            const native = blocks.find(b => b?.type === 'openai_output' && Array.isArray(b.items));
+            if (native) {
+                out.push(...native.items);
+                continue;
+            }
             const text = blocks.filter(b => b?.type === 'text').map(b => b.text).join('\n');
-            const calls = blocks.filter(b => b?.type === 'tool_use').map(b => ({
-                id: b.id,
-                type: 'function',
-                function: { name: b.name, arguments: JSON.stringify(b.input ?? {}) },
-            }));
-            const msg = { role: 'assistant', content: text || null };
-            if (calls.length) msg.tool_calls = calls;
-            if (msg.content || calls.length) out.push(msg);
+            if (text) out.push({ role: 'assistant', content: text });
+            for (const b of blocks.filter(x => x?.type === 'tool_use')) {
+                out.push({ type: 'function_call', call_id: b.id, name: b.name, arguments: JSON.stringify(b.input ?? {}) });
+            }
         } else {
-            // Tool results first: OpenAI wants them directly after the assistant's tool_calls.
             for (const b of blocks.filter(x => x?.type === 'tool_result')) {
-                out.push({ role: 'tool', tool_call_id: b.tool_use_id, content: resultText(b.content) });
+                out.push({ type: 'function_call_output', call_id: b.tool_use_id, output: resultText(b.content) });
             }
             const text = blocks.filter(b => b?.type === 'text').map(b => b.text).join('\n\n');
-            if (text) out.push({ role: 'user', content: text });
+            if (text) out.push({ role: 'user', content: [{ type: 'input_text', text }] });
         }
     }
     return out;
 }
 
-/** Anthropic tool definitions -> OpenAI function tools. */
-export function toOpenAiTools(tools) {
+/** Anthropic tool definitions -> Responses API function tools. */
+export function toResponsesTools(tools) {
     return (tools || []).map(t => ({
         type: 'function',
-        function: { name: t.name, description: t.description || '', parameters: t.input_schema || { type: 'object', properties: {} } },
+        name: t.name,
+        description: t.description || '',
+        parameters: t.input_schema || { type: 'object', properties: {} },
+        strict: false,
     }));
 }
 
-/** The Chat Completions request for an Anthropic-style body (Claude-only fields are left out). */
-export function toOpenAiRequest(body) {
+/** The Responses API request for an Anthropic-style body (Claude-only fields are left out). */
+export function toResponsesRequest(body) {
     const req = {
         model: body.model,
-        messages: toOpenAiMessages(body.system, body.messages),
-        stream: true,
-        stream_options: { include_usage: true },
+        input: toResponsesInput(body.system, body.messages),
+        store: false,
+        include: ['reasoning.encrypted_content'],
     };
-    const tools = toOpenAiTools(body.tools);
+    const tools = toResponsesTools(body.tools);
     if (tools.length) {
         req.tools = tools;
         req.tool_choice = 'auto';
     }
-    if (body.max_tokens) req.max_completion_tokens = body.max_tokens;
+    if (body.max_tokens) req.max_output_tokens = body.max_tokens;
     return req;
 }
 
-const STOP_REASONS = { stop: 'end_turn', tool_calls: 'tool_use', function_call: 'tool_use', length: 'max_tokens', content_filter: 'refusal' };
-
 function usageOf(u) {
     if (!u) return { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
-    const cached = Number(u.prompt_tokens_details?.cached_tokens) || 0;
+    const cached = Number(u.input_tokens_details?.cached_tokens) || 0;
     return {
-        input_tokens: Math.max(0, (Number(u.prompt_tokens) || 0) - cached),
-        output_tokens: Number(u.completion_tokens) || 0,
+        input_tokens: Math.max(0, (Number(u.input_tokens) || 0) - cached),
+        output_tokens: Number(u.output_tokens) || 0,
         cache_read_input_tokens: cached,
         cache_creation_input_tokens: 0,
     };
@@ -121,38 +146,50 @@ async function errorFromResponse(res) {
     return new OpenAIApiError(res.status, message, code);
 }
 
-/** Server-sent events of a fetch Response -> parsed JSON chunks. */
-async function* sseChunks(res, signal) {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buf = '';
-    try {
-        for (;;) {
-            if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
-            const { value, done } = await reader.read();
-            if (done) break;
-            buf += decoder.decode(value, { stream: true });
-            let nl;
-            while ((nl = buf.indexOf('\n')) >= 0) {
-                const line = buf.slice(0, nl).trim();
-                buf = buf.slice(nl + 1);
-                if (!line.startsWith('data:')) continue;
-                const data = line.slice(5).trim();
-                if (data === '[DONE]') return;
-                let chunk;
-                try { chunk = JSON.parse(data); } catch (e) { continue; }
-                if (chunk?.error) throw new OpenAIApiError(500, chunk.error.message || 'Stream error', chunk.error.code || null);
-                yield chunk;
-            }
-        }
-    } finally {
-        try { reader.releaseLock(); } catch (e) { /* already released */ }
+/** A Responses API answer -> the Anthropic-style final message the agent loop expects. */
+export function fromResponsesOutput(json, model) {
+    if (json?.status === 'failed') {
+        throw new OpenAIApiError(500, json?.error?.message || 'The OpenAI request failed.', json?.error?.code || null);
     }
+    const items = Array.isArray(json?.output) ? json.output : [];
+    const content = [];
+    let refusal = '';
+    let calls = 0;
+    for (const it of items) {
+        if (it?.type === 'message') {
+            const text = (it.content || []).filter(c => c?.type === 'output_text').map(c => c.text || '').join('');
+            refusal += (it.content || []).filter(c => c?.type === 'refusal').map(c => c.refusal || '').join('');
+            if (text) content.push({ type: 'text', text });
+        } else if (it?.type === 'function_call') {
+            calls++;
+            let input = {};
+            const args = String(it.arguments || '').trim();
+            if (args) {
+                try { input = JSON.parse(args); } catch (e) {
+                    if (json?.status !== 'incomplete') throw new Error(`The arguments of tool call ${it.name} were not valid JSON.`);
+                }
+            }
+            content.push({ type: 'tool_use', id: it.call_id || it.id, name: it.name, input });
+        }
+    }
+    let stop = 'end_turn';
+    if (json?.status === 'incomplete') {
+        stop = json?.incomplete_details?.reason === 'content_filter' ? 'refusal' : 'max_tokens';
+    } else if (refusal && !calls) {
+        stop = 'refusal';
+        if (!content.length) content.push({ type: 'text', text: refusal });
+    } else if (calls) {
+        stop = 'tool_use';
+    }
+    // OpenAI's own items go back unchanged on the next call (reasoning stays with its tool calls).
+    content.push({ type: 'openai_output', items });
+    return { role: 'assistant', model: json?.model || model, content, stop_reason: stop, usage: usageOf(json?.usage) };
 }
 
 /**
- * One streamed model call with the same shape as the Anthropic SDK's MessageStream:
- * iterate for content_block_* events, then finalMessage().
+ * One model call with the same shape as the Anthropic SDK's MessageStream: iterate for
+ * content_block_* events, then finalMessage(). The request itself is not streamed; the events
+ * are produced from the answer.
  */
 function openAiStream(apiKey, body, { signal } = {}, fetchImpl) {
     let final = null;
@@ -163,7 +200,7 @@ function openAiStream(apiKey, body, { signal } = {}, fetchImpl) {
             res = await fetchImpl(OPENAI_API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-                body: JSON.stringify(toOpenAiRequest(body)),
+                body: JSON.stringify(toResponsesRequest(body)),
                 signal,
             });
         } catch (e) {
@@ -171,61 +208,20 @@ function openAiStream(apiKey, body, { signal } = {}, fetchImpl) {
             throw new OpenAIApiError(0, 'Could not reach the OpenAI API. Check the internet connection.');
         }
         if (!res.ok) throw await errorFromResponse(res);
-
-        let text = '';
-        let textOpen = false;
-        let refusal = '';
-        const calls = []; // { id, name, args, index }
-        let finish = null;
-        let usage = null;
-        for await (const chunk of sseChunks(res, signal)) {
-            if (chunk.usage) usage = chunk.usage;
-            const choice = chunk.choices?.[0];
-            if (!choice) continue;
-            const d = choice.delta || {};
-            if (typeof d.content === 'string' && d.content) {
-                if (!textOpen) { textOpen = true; yield { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }; }
-                text += d.content;
-                yield { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: d.content } };
+        const json = await res.json();
+        final = fromResponsesOutput(json, body.model);
+        let i = 0;
+        for (const b of final.content) {
+            if (b.type === 'text') {
+                yield { type: 'content_block_start', index: i, content_block: { type: 'text', text: '' } };
+                yield { type: 'content_block_delta', index: i, delta: { type: 'text_delta', text: b.text } };
+                yield { type: 'content_block_stop', index: i };
+            } else if (b.type === 'tool_use') {
+                yield { type: 'content_block_start', index: i, content_block: { type: 'tool_use', id: b.id, name: b.name, input: {} } };
+                yield { type: 'content_block_stop', index: i };
             }
-            if (typeof d.refusal === 'string') refusal += d.refusal;
-            for (const tc of d.tool_calls || []) {
-                const i = Number(tc.index) || 0;
-                if (!calls[i]) {
-                    calls[i] = { id: tc.id || `call_${i}`, name: tc.function?.name || '', args: '' };
-                    yield { type: 'content_block_start', index: i + 1, content_block: { type: 'tool_use', id: calls[i].id, name: calls[i].name, input: {} } };
-                } else if (tc.function?.name) {
-                    calls[i].name += tc.function.name;
-                }
-                if (tc.id) calls[i].id = tc.id;
-                if (tc.function?.arguments) calls[i].args += tc.function.arguments;
-            }
-            if (choice.finish_reason) finish = choice.finish_reason;
+            i++;
         }
-        if (textOpen) yield { type: 'content_block_stop', index: 0 };
-        const content = [];
-        if (text) content.push({ type: 'text', text });
-        for (let i = 0; i < calls.length; i++) {
-            const c = calls[i];
-            if (!c) continue;
-            yield { type: 'content_block_stop', index: i + 1 };
-            let input = {};
-            if (c.args.trim()) {
-                try {
-                    input = JSON.parse(c.args);
-                } catch (e) {
-                    if (finish === 'length') { input = {}; } else throw new Error(`The arguments of tool call ${c.name} were not valid JSON.`);
-                }
-            }
-            content.push({ type: 'tool_use', id: c.id, name: c.name, input });
-        }
-        let stop = STOP_REASONS[finish] || 'end_turn';
-        if (refusal && !calls.length) {
-            stop = 'refusal';
-            if (!text) content.push({ type: 'text', text: refusal });
-        }
-        if (stop === 'end_turn' && content.some(b => b.type === 'tool_use')) stop = 'tool_use';
-        final = { role: 'assistant', model: body.model, content, stop_reason: stop, usage: usageOf(usage) };
     };
     let iterated = false;
     return {
@@ -253,22 +249,55 @@ export function createOpenAiClient(apiKey, { fetchImpl } = {}) {
     return { messages: api, beta: { messages: api }, provider: 'openai' };
 }
 
-/** A readable message for an OpenAI error. */
+/** Ids that are not text/chat models (embeddings, speech, images, moderation...). */
+const NOT_CHAT = /(embed|whisper|tts|dall-e|image|audio|realtime|transcribe|moderation|search|davinci|babbage|computer-use|sora)/i;
+
+/**
+ * The text models the key can use (GET /v1/models), newest first; retired ones and models with a
+ * shutdown date in the past are left out.
+ */
+export async function listOpenAiModels(apiKey, { fetchImpl, now = Date.now() } = {}) {
+    const f = fetchImpl || ((...a) => fetch(...a));
+    let res;
+    try {
+        res = await f(OPENAI_MODELS_URL, { headers: { Authorization: `Bearer ${apiKey}` } });
+    } catch (e) {
+        throw new OpenAIApiError(0, 'Could not reach the OpenAI API. Check the internet connection.');
+    }
+    if (!res.ok) throw await errorFromResponse(res);
+    const j = await res.json();
+    return (Array.isArray(j?.data) ? j.data : [])
+        .filter(m => typeof m?.id === 'string' && /^(gpt|o\d|chatgpt)/i.test(m.id) && !NOT_CHAT.test(m.id))
+        .filter(m => !RETIRED_OPENAI_MODELS[m.id])
+        .filter(m => !m.shutdown_date || Date.parse(m.shutdown_date) > now)
+        .sort((a, b) => (Number(b.created) || 0) - (Number(a.created) || 0))
+        .map(m => m.id);
+}
+
+/** The model to use from a list the key can use: the current one, else our suggestions, else the newest. */
+export function pickOpenAiModel(available, current = '') {
+    if (!available?.length) return current || DEFAULT_OPENAI_MODEL;
+    if (current && available.includes(current)) return current;
+    return OPENAI_MODELS.map(m => m.id).find(id => available.includes(id)) || available[0];
+}
+
+/** A readable message for an OpenAI error (OpenAI's own text included where it helps). */
 export function describeOpenAiError(e, model) {
     if (!e) return 'Unknown error.';
     if (e.name === 'AbortError') return 'Stopped.';
     if (e instanceof OpenAIApiError || e?.name === 'OpenAIApiError') {
+        const own = e.message && !/^HTTP \d+$/.test(e.message) ? ` OpenAI says: "${String(e.message).slice(0, 300)}"` : '';
         if (e.status === 0) return e.message;
         if (e.status === 401) return 'The OpenAI API key was not accepted (401). Check the key at platform.openai.com.';
-        if (e.status === 403) return `The key has no access to ${model} (403).`;
-        if (e.status === 404) return `Model "${model}" was not found or your key cannot use it (404). Check the model name in Settings.`;
+        if (e.status === 403) return `The key has no access to ${model} (403).${own}`;
+        if (e.status === 404) return `Model "${model}" is not available to your key (404).${own} Choose another model in Settings.`;
         if (e.status === 429) {
             return e.code === 'insufficient_quota'
                 ? 'Your OpenAI account has no API credit (429). Add billing at platform.openai.com; a ChatGPT Plus subscription does not include API use.'
                 : 'Rate limit reached (429). Wait a moment and try again.';
         }
         if (e.status === 400) return `Request rejected (400): ${e.message}`;
-        if (e.status >= 500) return 'OpenAI is having problems right now. Try again in a minute.';
+        if (e.status >= 500) return `OpenAI is having problems right now. Try again in a minute.${own}`;
         return `OpenAI API error ${e.status}: ${e.message}`;
     }
     return e.message || String(e);
@@ -293,7 +322,13 @@ export function cleanModelId(id) {
     return /^[A-Za-z0-9._:-]{1,80}$/.test(s) ? s : '';
 }
 
-export function readOpenAiModel() { return cleanModelId(read(OPENAI_MODEL_STORAGE)) || DEFAULT_OPENAI_MODEL; }
+/** A retired model id is moved on to OpenAI's replacement. */
+export function currentModelId(id) {
+    const m = cleanModelId(id);
+    return RETIRED_OPENAI_MODELS[m] || m;
+}
+
+export function readOpenAiModel() { return currentModelId(read(OPENAI_MODEL_STORAGE)) || DEFAULT_OPENAI_MODEL; }
 
 export function storeOpenAiModel(model) {
     const m = cleanModelId(model);
@@ -313,27 +348,29 @@ export function storeProvider(provider) {
 
 /**
  * Datasheet imports: send a PDF (base64) to an OpenAI model with the user's own key and return
- * the answer text, asked for as JSON of the given schema. One request, no streaming.
+ * the answer text, asked for as JSON of the given schema. One Responses API request, no tools.
  */
 export async function askOpenAiForJsonText({ apiKey, model, pdfBase64, filename = 'datasheet.pdf', system, schema, userText, cutOffHint = '', fetchImpl }) {
     if (!apiKey) throw new Error('Enter your OpenAI API key.');
     if (!pdfBase64) throw new Error('Load a datasheet PDF first.');
     const f = fetchImpl || ((...a) => fetch(...a));
+    const useModel = currentModelId(model) || DEFAULT_OPENAI_MODEL;
     const body = {
-        model,
-        max_completion_tokens: 16000,
-        messages: [
-            { role: 'system', content: String(system || '') },
+        model: useModel,
+        store: false,
+        max_output_tokens: 16000,
+        input: [
+            { role: 'developer', content: String(system || '') },
             {
                 role: 'user',
                 content: [
-                    { type: 'file', file: { filename: String(filename).replace(/[^\w.\- ]/g, '_').slice(0, 100) || 'datasheet.pdf', file_data: `data:application/pdf;base64,${pdfBase64}` } },
-                    { type: 'text', text: String(userText || '') },
+                    { type: 'input_file', filename: String(filename).replace(/[^\w.\- ]/g, '_').slice(0, 100) || 'datasheet.pdf', file_data: `data:application/pdf;base64,${pdfBase64}` },
+                    { type: 'input_text', text: String(userText || '') },
                 ],
             },
         ],
     };
-    if (schema) body.response_format = { type: 'json_schema', json_schema: { name: 'datasheet_values', schema, strict: false } };
+    if (schema) body.text = { format: { type: 'json_schema', name: 'datasheet_values', schema, strict: false } };
     let res;
     try {
         res = await f(OPENAI_API_URL, {
@@ -344,14 +381,16 @@ export async function askOpenAiForJsonText({ apiKey, model, pdfBase64, filename 
     } catch (e) {
         throw new Error('Could not reach the OpenAI API. Check the internet connection.');
     }
-    if (!res.ok) throw new Error(describeOpenAiError(await errorFromResponse(res), model));
+    if (!res.ok) throw new Error(describeOpenAiError(await errorFromResponse(res), useModel));
     const j = await res.json();
-    const choice = j?.choices?.[0];
-    const msg = choice?.message || {};
-    if (msg.refusal) throw new Error('The model declined to read this document.');
-    if (choice?.finish_reason === 'content_filter') throw new Error('The model declined to read this document.');
-    if (choice?.finish_reason === 'length') throw new Error(`The answer was cut off (too many parameters). ${cutOffHint}`.trim());
-    const text = typeof msg.content === 'string' ? msg.content : '';
+    if (j?.status === 'failed') throw new Error(`The OpenAI request failed: ${j?.error?.message || 'unknown error'}`);
+    if (j?.status === 'incomplete') {
+        if (j?.incomplete_details?.reason === 'content_filter') throw new Error('The model declined to read this document.');
+        throw new Error(`The answer was cut off (too many parameters). ${cutOffHint}`.trim());
+    }
+    const parts = (Array.isArray(j?.output) ? j.output : []).filter(it => it?.type === 'message').flatMap(it => it.content || []);
+    if (parts.some(c => c?.type === 'refusal')) throw new Error('The model declined to read this document.');
+    const text = parts.filter(c => c?.type === 'output_text').map(c => c.text || '').join('');
     if (!text.trim()) throw new Error('The model returned an empty answer.');
     return text;
 }

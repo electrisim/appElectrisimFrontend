@@ -21,7 +21,7 @@ import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 import {
     OPENAI_MODELS, askOpenAiForJsonText, readOpenAiKey, storeOpenAiKey, readOpenAiModel, storeOpenAiModel,
     cleanModelId, readProvider, storeProvider,
-} from '../aiAgent/openaiClient.js?v=1de8a0f0bf';
+} from '../aiAgent/openaiClient.js?v=68db1d2a89';
 
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 // Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.

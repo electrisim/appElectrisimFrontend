@@ -20,7 +20,7 @@ import { evaluateTransformer, formatTrafoReport, defaultSelection } from '../uti
 import { chosen, sig } from '../utils/cableDatasheetChecker.js?v=f694e12ac8';
 import {
     readPdfText, loadPdfJs, ensureDatasheetStyle, askAiForJson, aiOptionAHtml, setupAiOptionA,
-} from './CableDatasheetImportDialog.js?v=c1ee8e7c05';
+} from './CableDatasheetImportDialog.js?v=702ea43d8b';
 import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 import { getTransformerSideBusVoltagesKv } from '../utils/gridUtils.js?v=13f523fa58';
 
