@@ -17,13 +17,13 @@ import { MUTATING_TOOLS } from './agentTools.js?v=88381201ae';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
     readOpenAiModel, storeOpenAiModel, cleanModelId, currentModelId, listOpenAiModels, pickOpenAiModel,
-} from './openaiClient.js?v=d1a5d20bfa';
+    readProvider, storeProvider,
+} from './openaiClient.js?v=68db1d2a89';
 
 const PANEL_ID = 'electrisim-ai-agent';
 const STYLE_ID = 'electrisim-ai-agent-style';
 const AGENT_MODEL_STORAGE = 'electrisim.aiAgent.model';
 const CONFIRM_DELETE_STORAGE = 'electrisim.aiAgent.confirmDelete';
-const PROVIDER_STORAGE = 'electrisim.aiAgent.provider';
 const PROVIDERS = { anthropic: 'Anthropic (Claude)', openai: 'OpenAI (ChatGPT models)' };
 const PURPLE = '#6f42c1';
 
@@ -283,9 +283,7 @@ class AiAgentPanel {
         this.rememberInput.checked = !!(stored || storedOpenAi);
         this.modelSelect.value = readStoredModel(AGENT_MODEL_STORAGE);
         this.openaiModelInput.value = readOpenAiModel();
-        let provider = 'anthropic';
-        try { provider = localStorage.getItem(PROVIDER_STORAGE) === 'openai' ? 'openai' : 'anthropic'; } catch (e) { /* default */ }
-        this.providerSelect.value = provider;
+        this.providerSelect.value = readProvider();
         this.showProvider();
         let confirmDelete = true;
         try { confirmDelete = localStorage.getItem(CONFIRM_DELETE_STORAGE) !== 'false'; } catch (e) { /* default */ }
@@ -312,7 +310,7 @@ class AiAgentPanel {
         });
         this.modelSelect.addEventListener('change', () => storeModel(this.modelSelect.value, AGENT_MODEL_STORAGE));
         this.providerSelect.addEventListener('change', () => {
-            try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
+            storeProvider(this.provider);
             this.showProvider();
         });
         this.confirmInput.addEventListener('change', () => {
@@ -403,7 +401,7 @@ class AiAgentPanel {
         const typed = currentModelId(this.openaiModelInput.value);
         this.openaiModelInput.value = typed || readOpenAiModel();
         storeOpenAiModel(this.openaiModelInput.value);
-        try { localStorage.setItem(PROVIDER_STORAGE, this.provider); } catch (e) { /* ignore */ }
+        storeProvider(this.provider);
         this.toggleSettings(false);
         this.input.focus();
     }

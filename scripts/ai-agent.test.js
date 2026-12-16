@@ -457,6 +457,24 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
         check(ids, ['gpt-6.2-astra', 'gpt-5.4-mini', 'gpt-6-luna'], 'openai: model list without retired, shut-down and non-text models, newest first');
         check([fetches[0].url, fetches[0].init.headers.Authorization], ['https://api.openai.com/v1/models', 'Bearer sk-test'], 'openai: model list from api.openai.com with the key');
         check([O.pickOpenAiModel(ids, 'gpt-5.4-mini'), O.pickOpenAiModel(ids, 'gpt-5'), O.pickOpenAiModel(['gpt-x', 'gpt-6.1-terra'], '')], ['gpt-5.4-mini', 'gpt-6-luna', 'gpt-6.1-terra'], 'openai: keep a usable model, else a suggestion, else the newest');
+
+        // datasheet imports: one PDF request (Responses API) with JSON output
+        const sent = [];
+        const pdfFetch = reply => async (url, init) => { sent.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization }); return reply; };
+        const okReply = json({ status: 'completed', output: [{ type: 'reasoning', id: 'rs' }, { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '{"cable":{"name":"N2XSY"},"parameters":[],"notes":[]}' }] }] });
+        const txt = await O.askOpenAiForJsonText({ apiKey: 'sk-test', model: 'gpt-5', pdfBase64: 'JVBERi0=', filename: 'sheet <1>.pdf', system: 'SYS', schema: { type: 'object' }, userText: 'Read it', fetchImpl: pdfFetch(okReply) });
+        check(JSON.parse(txt).cable.name, 'N2XSY', 'openai pdf: answer text returned');
+        const b = sent[0].body;
+        check([sent[0].url, sent[0].auth, b.model, b.store, b.input[0]], ['https://api.openai.com/v1/responses', 'Bearer sk-test', 'gpt-6.2-sol', false, { role: 'developer', content: 'SYS' }], 'openai pdf: Responses API, key, retired model moved on');
+        check(b.input[1].content, [{ type: 'input_file', filename: 'sheet _1_.pdf', file_data: 'data:application/pdf;base64,JVBERi0=' }, { type: 'input_text', text: 'Read it' }], 'openai pdf: PDF as an input_file part, safe filename');
+        check([b.text.format.type, b.text.format.name, b.text.format.strict, b.max_output_tokens], ['json_schema', 'datasheet_values', false, 16000], 'openai pdf: JSON schema output');
+        const pdfErr = async (reply) => { try { await O.askOpenAiForJsonText({ apiKey: 'k', model: 'gpt-6.2-sol', pdfBase64: 'x', fetchImpl: pdfFetch(reply) }); return ''; } catch (e) { return e.message; } };
+        ok(/cut off/.test(await pdfErr(json({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [] }))), 'openai pdf: cut off');
+        ok(/declined/.test(await pdfErr(json({ status: 'incomplete', incomplete_details: { reason: 'content_filter' }, output: [] }))), 'openai pdf: content filter');
+        ok(/declined/.test(await pdfErr(json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'no' }] }] }))), 'openai pdf: refusal');
+        ok(/ChatGPT Plus/.test(await pdfErr(json({ error: { message: 'quota', code: 'insufficient_quota' } }, 429))), 'openai pdf: no credit explained');
+        ok(/does not exist/.test(await pdfErr(json({ error: { message: 'The model `x` does not exist' } }, 404))), 'openai pdf: OpenAI\'s 404 text shown');
+        ok(/Enter your OpenAI API key/.test(await (async () => { try { await O.askOpenAiForJsonText({ apiKey: '', pdfBase64: 'x' }); } catch (e) { return e.message; } })()), 'openai pdf: key required');
     }
 
     // the panel offers both providers and never sends the OpenAI key anywhere but OpenAI
@@ -464,6 +482,11 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
         const panel = fs.readFileSync(path.join(SRC, 'aiAgentPanel.js'), 'utf8');
         ok(/data-k="provider"/.test(panel) && /data-k="openaiKey"/.test(panel), 'panel: provider choice and OpenAI key field');
         ok(/ChatGPT Plus or Pro subscription does not include API use/.test(panel), 'panel: explains that ChatGPT Plus is not an API key');
+        const cableDlg = fs.readFileSync(path.join(SRC, '..', 'dialogs', 'CableDatasheetImportDialog.js'), 'utf8');
+        const trafoDlg = fs.readFileSync(path.join(SRC, '..', 'dialogs', 'TransformerDatasheetImportDialog.js'), 'utf8');
+        ok(/data-r="aiProvider"/.test(cableDlg) && /data-r="openaiKey"/.test(cableDlg), 'datasheet: provider choice and OpenAI key field');
+        ok(/\$\{aiOptionAHtml\(\)\}/.test(cableDlg) && /\$\{aiOptionAHtml\(\)\}/.test(trafoDlg), 'datasheet: both dialogs use the shared Option A');
+        ok(/askAiForJson\(/.test(trafoDlg) && !/askClaudeForJson\(/.test(trafoDlg), 'datasheet: transformer import goes through the provider choice');
         const oc = fs.readFileSync(path.join(SRC, 'openaiClient.js'), 'utf8');
         check((oc.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u, i, a) => a.indexOf(u) === i), ['https://api.openai.com'], 'openaiClient: the only host is api.openai.com');
     }

@@ -334,3 +334,63 @@ export function storeOpenAiModel(model) {
     const m = cleanModelId(model);
     try { if (m) localStorage.setItem(OPENAI_MODEL_STORAGE, m); } catch (e) { /* private mode */ }
 }
+
+/** The provider the user chose last (AI Agent and datasheet imports): 'anthropic' or 'openai'. */
+export const PROVIDER_STORAGE = 'electrisim.aiAgent.provider';
+
+export function readProvider() {
+    return read(PROVIDER_STORAGE) === 'openai' ? 'openai' : 'anthropic';
+}
+
+export function storeProvider(provider) {
+    try { localStorage.setItem(PROVIDER_STORAGE, provider === 'openai' ? 'openai' : 'anthropic'); } catch (e) { /* private mode */ }
+}
+
+/**
+ * Datasheet imports: send a PDF (base64) to an OpenAI model with the user's own key and return
+ * the answer text, asked for as JSON of the given schema. One Responses API request, no tools.
+ */
+export async function askOpenAiForJsonText({ apiKey, model, pdfBase64, filename = 'datasheet.pdf', system, schema, userText, cutOffHint = '', fetchImpl }) {
+    if (!apiKey) throw new Error('Enter your OpenAI API key.');
+    if (!pdfBase64) throw new Error('Load a datasheet PDF first.');
+    const f = fetchImpl || ((...a) => fetch(...a));
+    const useModel = currentModelId(model) || DEFAULT_OPENAI_MODEL;
+    const body = {
+        model: useModel,
+        store: false,
+        max_output_tokens: 16000,
+        input: [
+            { role: 'developer', content: String(system || '') },
+            {
+                role: 'user',
+                content: [
+                    { type: 'input_file', filename: String(filename).replace(/[^\w.\- ]/g, '_').slice(0, 100) || 'datasheet.pdf', file_data: `data:application/pdf;base64,${pdfBase64}` },
+                    { type: 'input_text', text: String(userText || '') },
+                ],
+            },
+        ],
+    };
+    if (schema) body.text = { format: { type: 'json_schema', name: 'datasheet_values', schema, strict: false } };
+    let res;
+    try {
+        res = await f(OPENAI_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+            body: JSON.stringify(body),
+        });
+    } catch (e) {
+        throw new Error('Could not reach the OpenAI API. Check the internet connection.');
+    }
+    if (!res.ok) throw new Error(describeOpenAiError(await errorFromResponse(res), useModel));
+    const j = await res.json();
+    if (j?.status === 'failed') throw new Error(`The OpenAI request failed: ${j?.error?.message || 'unknown error'}`);
+    if (j?.status === 'incomplete') {
+        if (j?.incomplete_details?.reason === 'content_filter') throw new Error('The model declined to read this document.');
+        throw new Error(`The answer was cut off (too many parameters). ${cutOffHint}`.trim());
+    }
+    const parts = (Array.isArray(j?.output) ? j.output : []).filter(it => it?.type === 'message').flatMap(it => it.content || []);
+    if (parts.some(c => c?.type === 'refusal')) throw new Error('The model declined to read this document.');
+    const text = parts.filter(c => c?.type === 'output_text').map(c => c.text || '').join('');
+    if (!text.trim()) throw new Error('The model returned an empty answer.');
+    return text;
+}
