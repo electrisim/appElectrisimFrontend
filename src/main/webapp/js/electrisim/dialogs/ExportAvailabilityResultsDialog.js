@@ -655,7 +655,7 @@ export class ExportAvailabilityResultsDialog {
             status.style.color = '#495057';
         }
         try {
-            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js?v=28cf088d25');
+            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js?v=5375d77282');
             let fileName = '';
             try {
                 fileName = this.ui?.getCurrentFile?.()?.getTitle?.() || '';

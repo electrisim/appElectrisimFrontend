@@ -352,24 +352,23 @@ export class SwitchDialog extends Dialog {
                 ]
             },
             { id: 'tms', label: 'TMS', symbol: 'tms', unit: 's', description: 'Time multiplier setting (IDMT / IDTOC).', type: 'number', value: String(this.data.tms), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
-            { id: 't_grade', label: 'Time grading', symbol: 't_grade', unit: 's', description: 'Grading delay between successive relays (IDMT / IDTOC).', type: 'number', value: String(this.data.t_grade), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
-            { id: 't_gg', label: 'Instantaneous trip time', symbol: 't_gg', unit: 's', description: 'Instantaneous trip time t>> (DTOC / IDTOC).', type: 'number', value: String(this.data.t_gg), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
-            { id: 't_g', label: 'Primary trip time', symbol: 't_g', unit: 's', description: 'Primary backup trip time t> (DTOC / IDTOC).', type: 'number', value: String(this.data.t_g), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
-            { id: 't_diff', label: 'Grading margin', symbol: 't_diff', unit: 's', description: 'Time grading delay difference used for the miscoordination check.', type: 'number', value: String(this.data.t_diff), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
+            { id: 't_grade', label: 'Time grading', symbol: 't_grade', unit: 's', description: 'Time added to the inverse curve (IDMT / IDTOC), usually 0. The grading margin between relays is set in the Protection Coordination study.', type: 'number', value: String(this.data.t_grade), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
+            { id: 't_gg', label: 'Instantaneous trip time', symbol: 't_gg', unit: 's', description: 'Trip time of the instantaneous stage I>> (DTOC / IDTOC).', type: 'number', value: String(this.data.t_gg), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
+            { id: 't_g', label: 'Primary trip time', symbol: 't_g', unit: 's', description: 'Trip time of the definite-time stage I> (DTOC / IDTOC). Automatic grading in the Protection Coordination study can lengthen it.', type: 'number', value: String(this.data.t_g), step: '0.01', min: '0', showWhen: { protection_type: ['ocr'] } },
             {
-                id: 'pickup_mode', label: 'Pickup current mode', description: 'Auto: pandapower derives pickup from line ratings. Manual: enter explicit pickup currents.',
+                id: 'pickup_mode', label: 'Pickup current mode', description: 'Auto: from the rated current In of the protected line or transformer side: I_s = 1.2 In, I> = In x overload factor x CT factor, I>> covers 95 % of a line or stays above the through-fault and inrush current of a transformer (off for an incomer). Manual: enter the pickup currents.',
                 type: 'select', value: this.data.pickup_mode, showWhen: { protection_type: ['ocr'] },
                 options: [
-                    { value: 'auto', label: 'Auto (from line ratings)' },
+                    { value: 'auto', label: 'Auto (from the rated current of the line or transformer)' },
                     { value: 'manual', label: 'Manual' }
                 ]
             },
             { id: 'I_s_a', label: 'Pickup current I_s', symbol: 'I_s', unit: 'A', description: 'Manual IDMT / IDTOC pickup current.', type: 'number', value: String(this.data.I_s_a), step: '1', min: '0', showWhen: { protection_type: ['ocr'], pickup_mode: ['manual'] } },
-            { id: 'I_g_a', label: 'Pickup current I>', symbol: 'I_g', unit: 'A', description: 'Manual DTOC / IDTOC primary pickup current.', type: 'number', value: String(this.data.I_g_a), step: '1', min: '0', showWhen: { protection_type: ['ocr'], pickup_mode: ['manual'] } },
-            { id: 'I_gg_a', label: 'Pickup current I>>', symbol: 'I_gg', unit: 'A', description: 'Manual DTOC / IDTOC instantaneous pickup current.', type: 'number', value: String(this.data.I_gg_a), step: '1', min: '0', showWhen: { protection_type: ['ocr'], pickup_mode: ['manual'] } },
-            { id: 'overload_factor', label: 'Overload factor', description: 'Allowable line overload used to derive auto pickup currents.', type: 'number', value: String(this.data.overload_factor), step: '0.05', min: '1', showWhen: { protection_type: ['ocr'] } },
+            { id: 'I_g_a', label: 'Pickup current I>', symbol: 'I_g', unit: 'A', description: 'Manual DTOC / IDTOC definite-time pickup current; 0 switches the stage off.', type: 'number', value: String(this.data.I_g_a), step: '1', min: '0', showWhen: { protection_type: ['ocr'], pickup_mode: ['manual'] } },
+            { id: 'I_gg_a', label: 'Pickup current I>>', symbol: 'I_gg', unit: 'A', description: 'Manual DTOC / IDTOC instantaneous pickup current; 0 switches the stage off.', type: 'number', value: String(this.data.I_gg_a), step: '1', min: '0', showWhen: { protection_type: ['ocr'], pickup_mode: ['manual'] } },
+            { id: 'overload_factor', label: 'Overload factor', description: 'Allowed overload of the protected element, used for the automatic pickup I>.', type: 'number', value: String(this.data.overload_factor), step: '0.05', min: '1', showWhen: { protection_type: ['ocr'] } },
             { id: 'ct_current_factor', label: 'CT current factor', description: 'CT multiplication factor for auto pickup currents.', type: 'number', value: String(this.data.ct_current_factor), step: '0.05', min: '1', showWhen: { protection_type: ['ocr'] } },
-            { id: 'safety_factor', label: 'Safety factor', description: 'Safety limit applied to the instantaneous pickup current.', type: 'number', value: String(this.data.safety_factor), step: '0.05', min: '1', showWhen: { protection_type: ['ocr'] } },
+            { id: 'safety_factor', label: 'Safety factor', description: 'Multiplier on the fault current used for the automatic I>> pickup.', type: 'number', value: String(this.data.safety_factor), step: '0.05', min: '1', showWhen: { protection_type: ['ocr'] } },
 
             // ---- Fuse fields (visible when protection_type == 'fuse') ----
             {
@@ -678,7 +677,7 @@ export class SwitchDialog extends Dialog {
             const parameterRow = document.createElement('div');
             Object.assign(parameterRow.style, {
                 display: 'grid',
-                gridTemplateColumns: isNameField ? 'minmax(0, 1fr) minmax(300px, 1.2fr)' : '1fr 200px',
+                gridTemplateColumns: isNameField ? 'minmax(0, 1fr) minmax(300px, 1.2fr)' : (param.id === 'protection_type' ? 'minmax(0, 1fr) auto' : '1fr 200px'),
                 gap: '20px',
                 alignItems: 'start',
                 padding: '16px',
@@ -733,8 +732,9 @@ export class SwitchDialog extends Dialog {
                 alignItems: 'center',
                 justifyContent: 'flex-end',
                 minHeight: '60px',
-                width: isNameField ? '100%' : '200px',
-                ...(isNameField ? { minWidth: '0' } : {})
+                width: isNameField ? '100%' : (param.id === 'protection_type' ? 'auto' : '200px'),
+                ...(isNameField ? { minWidth: '0' } : {}),
+                ...(param.id === 'protection_type' ? { minWidth: '200px', flex: 'none' } : {})
             });
             
             let input;
@@ -774,6 +774,11 @@ export class SwitchDialog extends Dialog {
                 if (param.id === 'fuse_type') {
                     input.style.width = '100%';
                     input.style.maxWidth = '280px';
+                }
+                if (param.id === 'protection_type') {
+                    // 180 px cut "Overcurrent Relay (OCR)" and "Earth-fault OCR (50N/51N)" off
+                    input.style.width = 'auto';
+                    input.style.minWidth = '180px';
                 }
                 input.addEventListener('change', () => {
                     if (typeof this._refreshProtectionVisibility === 'function') {

@@ -13,8 +13,8 @@ import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 //     pandapower_electrisim.protection_coordination().
 //  5. The response is shown via ProtectionCoordinationResultsDialog.
 
-import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js?v=30e3913e63';
-import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js?v=4bd02bf114';
+import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js?v=ed7019e388';
+import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js?v=81d5665d88';
 import ENV from './config/environment.js?v=99cfb3065e';
 import {
     startSimulationProgress,
@@ -160,11 +160,83 @@ function _appendAttachSummariesSection(lines, dataJson) {
     }
 }
 
+function _appendCoordinationSection(lines, dataJson) {
+    const c = dataJson.coordination;
+    if (!c) return;
+    const v = c.verdict || {};
+    const verdictText = { pass: 'COORDINATED', warnings: 'COORDINATED, WITH WARNINGS', fail: 'NOT COORDINATED' }[v.status] || 'NOT CHECKED';
+    lines.push('--- VERDICT ---');
+    lines.push(`  ${verdictText}`);
+    lines.push(`  Faults cleared: ${v.n_cleared ?? '-'} of ${v.n_faults ?? '-'}; grading pairs with margin: ${v.n_pairs_ok ?? '-'} of ${v.n_pairs ?? '-'}; errors: ${v.n_errors ?? 0}; warnings: ${v.n_warnings ?? 0}`);
+    lines.push(`  Margin between relays: ${c.margin_s ?? '-'} s; margin over a fuse: ${c.margin_fuse_s ?? '-'} s; transformer inrush: ${c.inrush_multiple ?? '-'} x In for 0.1 s`);
+    lines.push('');
+
+    const findings = [];
+    (c.pairs || []).filter(p => p.status === 'fail').forEach(p => {
+        const at = p.at_downstream_current_a != null ? ` at ${_fmtProtVal(p.at_downstream_current_a, 0)} A through ${p.downstream}` : '';
+        findings.push(`ERROR    ${p.downstream} -> ${p.upstream}: margin ${_fmtProtVal(p.min_margin_s)} s${at} (needed ${p.required_margin_s} s)${p.suggestion ? '. Suggested: ' + p.suggestion : ''}`);
+    });
+    (dataJson.scenarios || []).forEach(sc => {
+        (sc.assessment?.issues || []).forEach(i => {
+            if (i.severity === 'error' || i.severity === 'warning') findings.push(`${i.severity.toUpperCase().padEnd(8)} ${i.message}`);
+        });
+    });
+    (c.device_checks || []).forEach(i => {
+        if (i.severity === 'error' || i.severity === 'warning') findings.push(`${i.severity.toUpperCase().padEnd(8)} ${i.message}`);
+    });
+    lines.push('--- FINDINGS ---');
+    if (findings.length) {
+        [...new Set(findings)].forEach(f => lines.push(`  ${f}`));
+    } else {
+        lines.push('  No errors or warnings.');
+    }
+    if ((c.setting_notes || []).length) {
+        lines.push('  Settings chosen by the study:');
+        c.setting_notes.forEach(n => lines.push(`    ${n}`));
+    }
+    lines.push('');
+
+    const scen = (dataJson.scenarios || []).filter(sc => sc.assessment);
+    if (scen.length) {
+        lines.push('--- FAULTS: WHO CLEARS THEM ---');
+        scen.forEach(sc => {
+            const a = sc.assessment;
+            const margin = a.t_backup_s != null && a.t_clear_s != null ? _fmtProtVal(a.t_backup_s - a.t_clear_s) : '-';
+            lines.push(`  ${a.fault}: ${a.status}; cleared by ${a.cleared_by || '-'} in ${_fmtProtVal(a.t_clear_s)} s; backup ${a.backup || '-'} in ${_fmtProtVal(a.t_backup_s)} s; margin ${margin} s`);
+        });
+        lines.push('');
+    }
+
+    if ((c.pairs || []).length) {
+        lines.push('--- GRADING PAIRS (worst point over the shared fault-current range) ---');
+        c.pairs.forEach(p => {
+            const margin = p.rule === 'fuse_ratio' ? `ratio ${_fmtProtVal(p.ratio, 2)} : 1` : `margin ${_fmtProtVal(p.min_margin_s)} s`;
+            const at = p.at_downstream_current_a != null ? ` at ${_fmtProtVal(p.at_downstream_current_a, 0)} A (t below ${_fmtProtVal(p.t_downstream_s)} s, t above ${_fmtProtVal(p.t_upstream_s)} s)` : '';
+            lines.push(`  ${p.downstream} -> ${p.upstream}: ${p.status}; ${margin}${at}${p.suggestion ? '; suggested: ' + p.suggestion : ''}`);
+        });
+        lines.push('');
+    }
+
+    const equipment = dataJson.equipment || [];
+    if (equipment.length) {
+        lines.push('--- EQUIPMENT DATA ---');
+        equipment.forEach(e => {
+            if (e.kind === 'cable') {
+                lines.push(`  Cable ${e.name} (${e.vn_kv} kV, ${e.insulation}): I_th,1s = ${_fmtProtVal(e.i_th_1s_a, 0)} A (IEC 60949)`);
+            } else {
+                const inrush = e.inrush ? `; inrush ${_fmtProtVal(e.inrush.i_a, 0)} A for ${e.inrush.t_s} s` : '';
+                lines.push(`  Transformer ${e.name} (${e.vn_kv} kV side): In = ${_fmtProtVal(e.in_a, 1)} A, Isc = ${_fmtProtVal(e.isc_a, 0)} A for ${e.withstand_s} s (IEC 60076-5)${inrush}`);
+            }
+        });
+        lines.push('');
+    }
+}
+
 function downloadProtectionResultsText(dataJson) {
     try {
         const lines = [];
         lines.push('========================================');
-        lines.push('   Pandapower Protection Coordination Results');
+        lines.push('   Electrisim Protection Coordination Results');
         lines.push('========================================');
         lines.push(`Generated: ${new Date().toISOString()}`);
         lines.push('');
@@ -189,6 +261,7 @@ function downloadProtectionResultsText(dataJson) {
             lines.push('');
         }
 
+        _appendCoordinationSection(lines, dataJson);
         _appendDeviceSettingsSection(lines, dataJson);
         _appendAttachSummariesSection(lines, dataJson);
 
@@ -308,6 +381,10 @@ async function buildPayloadFromGraph(graph, dialogValues) {
         grading_mode: dialogValues.grading_mode || 'auto',
         curve_type: dialogValues.curve_type || 'standard_inverse',
         t_diff: parseFloat(dialogValues.t_diff) || 0.3,
+        // Margin of a relay over a fuse (no breaker opening time below it) and the
+        // transformer inrush multiple checked against instantaneous stages.
+        t_diff_fuse: isFinite(parseFloat(dialogValues.t_diff_fuse)) ? parseFloat(dialogValues.t_diff_fuse) : 0.2,
+        inrush_multiple: parseFloat(dialogValues.inrush_multiple) || 12,
         t_g: parseFloat(dialogValues.t_g) || 0.5,
         t_gg: parseFloat(dialogValues.t_gg) || 0.07,
         tms: parseFloat(dialogValues.tms) || 1.0,

@@ -154,7 +154,7 @@
             { src: 'js/app.min.js?v=export-avail1' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
-            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=db3a7de63a', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=b97546e865', type: 'module', async: true },
             { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=0b24a29456', type: 'module', async: true },
             { src: 'js/electrisim/utils/cellUtils.js?v=e1ada76491', type: 'module', async: true },
             { src: 'js/electrisim/ensureSubscriptionFunctions.js?v=7aba60afee', type: 'module', async: true },
@@ -215,7 +215,7 @@
             { src: 'js/electrisim/shortCircuit.js?v=3356b4f651', type: 'module', async: true },
             { src: 'js/electrisim/contingencyAnalysis.js?v=c18e204bd4', type: 'module', async: true },
             { src: 'js/electrisim/dataCenterSiteScreening.js?v=9b263be5d2', type: 'module', async: true },
-            { src: 'js/electrisim/protectionCoordination.js?v=9138d15d34', type: 'module', async: true },
+            { src: 'js/electrisim/protectionCoordination.js?v=d991a94788', type: 'module', async: true },
             { src: 'js/electrisim/dgInterconnection.js?v=0c3cea02d8', type: 'module', async: true }
         ];
 
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
 								'js/electrisim/templateGallery.js?v=6754e30215',
 								'js/electrisim/navigatorMap.js?v=330b3ba57a',
-								'js/electrisim/lazy-loader.js?v=ea4ba97b77',
+								'js/electrisim/lazy-loader.js?v=393d4f7683',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=8473986efb',
 								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
@@ -575,7 +575,7 @@
 								'js/electrisim/utils/performanceMonitor.js?v=d25c00b5e4',
 								'js/electrisim/utils/autoInitOptimizers.js?v=648561288e',
 								// Then load other utilities and dialogs
-								'js/electrisim/dialogs/EditDataDialog.js?v=db3a7de63a',
+								'js/electrisim/dialogs/EditDataDialog.js?v=b97546e865',
                                 'js/electrisim/results/resultBoxes.js?v=e248e6b78f',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=01cd66b48d',
                                 'js/electrisim/results/loadFlowAnimation.js?v=344c08e031',
@@ -591,7 +591,7 @@
 								'js/electrisim/utils/cellUtils.js?v=e1ada76491',
 								'js/electrisim/utils/networkPreparation.js?v=2eee45f63b',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=7aba60afee',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=bbdd103684',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=2355cf34a6',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=46e3840c52',
 								'js/electrisim/dialogs/RPCDialog.js?v=2ebae45062',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=36b534b082',

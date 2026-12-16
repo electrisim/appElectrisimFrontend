@@ -18,15 +18,16 @@ export class ProtectionCoordinationDialog extends Dialog {
             {
                 id: 'fault_location_mode', label: 'Fault location', type: 'radio',
                 options: [
-                    { value: 'line', label: 'Along a line (fraction 0–1)', default: true },
-                    { value: 'bus', label: 'At selected busbar (3-phase / 2-phase / 1-phase SC at bus)' }
+                    { value: 'line', label: 'Along the lines (fraction 0–1)', default: true },
+                    { value: 'bus', label: 'At busbars (one busbar or all of them)' }
                 ]
             },
             {
                 id: 'fault_bus_id',
                 label: 'Fault busbar',
                 type: 'select',
-                options: [{ value: '', label: 'Select a busbar…' }],
+                value: 'all',
+                options: [{ value: 'all', label: 'All busbars (one fault on each)' }],
                 showWhen: 'bus'
             },
             {
@@ -70,8 +71,8 @@ export class ProtectionCoordinationDialog extends Dialog {
             {
                 id: 'grading_mode', label: 'Time grading', type: 'radio',
                 options: [
-                    { value: 'auto', label: 'Automatic (pandapower topological grading)', default: true },
-                    { value: 'manual', label: 'Manual (per-switch values from the Switch dialog)' }
+                    { value: 'auto', label: 'Automatic: Electrisim sets the times bottom-up, from the fuses to the incomer (also raises automatic I> pickups where needed)', default: true },
+                    { value: 'manual', label: 'Manual: check the times entered in the Switch dialogs' }
                 ]
             },
             {
@@ -83,7 +84,9 @@ export class ProtectionCoordinationDialog extends Dialog {
                     { value: 'long_inverse', label: 'Long inverse' }
                 ]
             },
-            { id: 't_diff', label: 'Grading margin (s) - used for the miscoordination check', type: 'number', value: '0.3' },
+            { id: 't_diff', label: 'Grading margin between relays (s): breaker opening + relay overshoot + safety', type: 'number', value: '0.3' },
+            { id: 't_diff_fuse', label: 'Grading margin of a relay over a fuse (s): no breaker opening time below it', type: 'number', value: '0.2' },
+            { id: 'inrush_multiple', label: 'Transformer inrush current (multiple of In for 0.1 s)', type: 'number', value: '12' },
             { id: 't_g',  label: 'Default primary trip time t> (s)', type: 'number', value: '0.5' },
             { id: 't_gg', label: 'Default instantaneous trip time t>> (s)', type: 'number', value: '0.07' },
             { id: 'tms', label: 'Default time multiplier setting (TMS, s)', type: 'number', value: '1.0' },
@@ -96,8 +99,8 @@ export class ProtectionCoordinationDialog extends Dialog {
         // Tab 3 - Output / display options.
         this.outputParameters = [
             { id: 'show_curves', label: 'Show time-current grading curves (Chart.js)', type: 'checkbox', value: true },
-            { id: 'show_table', label: 'Show tripping table', type: 'checkbox', value: true },
-            { id: 'show_miscoordination', label: 'Show miscoordination warnings', type: 'checkbox', value: true },
+            { id: 'show_table', label: 'Show tripping tables', type: 'checkbox', value: true },
+            { id: 'show_miscoordination', label: 'Show findings and grading pairs', type: 'checkbox', value: true },
             { id: 'export_results', label: 'Export results (download .txt file)', type: 'checkbox', value: false }
         ];
 
@@ -106,11 +109,12 @@ export class ProtectionCoordinationDialog extends Dialog {
     }
 
     getDescription() {
-        return '<strong>Configure the Protection Coordination study</strong><br>' +
-            'Set the per-switch protection device on each switch (Switch dialog &rarr; Protection tab) - OCR, earth-fault, directional, fuse, differential, or distance protection. ' +
-            'Choose a <strong>line fault</strong> (a fault bus is placed on the line at the given fraction of its length) or a <strong>busbar fault</strong> (short-circuit calculated directly at the selected bus). ' +
-            'Fuse melting times appear in the tripping table when fuses are assigned. ' +
-            'See the <a href="https://pandapower.readthedocs.io/en/latest/protection.html" target="_blank" rel="noopener noreferrer">pandapower protection docs</a>.';
+        return '<strong>Protection Coordination study</strong><br>' +
+            'Put a protection device on each switch (Switch dialog &rarr; Protection tab): overcurrent relay (DTOC, IDMT, IDTOC), fuse, earth-fault, directional, differential or distance protection. ' +
+            'Electrisim calculates the IEC 60909 fault currents and the tripping time of every device, then checks that each fault is cleared by the device nearest to it, ' +
+            'that every relay keeps the grading margin over the device below it across the whole fault-current range they share, ' +
+            'that cables and transformers withstand the fault until it is cleared, and that transformer inrush does not trip. ' +
+            'The result is a verdict, suggested settings and time-current curves at one reference voltage.';
     }
 
     populateBusbars() {
@@ -135,7 +139,7 @@ export class ProtectionCoordinationDialog extends Dialog {
         const busParam = this.faultParameters.find(p => p.id === 'fault_bus_id');
         if (busParam) {
             busParam.options = busbars.length
-                ? busbars
+                ? [{ value: 'all', label: 'All busbars (one fault on each)' }, ...busbars]
                 : [{ value: '', label: 'No busbar found on diagram' }];
         }
     }
