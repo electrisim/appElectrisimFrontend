@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Copy LinkedIn newsletter: Electrisim verification templates (8 benchmarks)</title>
+  <title>Copy LinkedIn newsletter: Electrisim verification templates (11 benchmarks)</title>
   <style>
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #eef0f3; color: #191919; }
     .bar { background: #0b1f4a; color: #fff; padding: 18px 24px; }
@@ -85,39 +85,40 @@
   <div class="wrap">
     <div class="title-hint">
       <span>LinkedIn title field</span>
-      <strong id="titleText">Don't trust your power system software. Check it. 8 benchmarks you can rerun in one click</strong>
+      <strong id="titleText">Don't trust your power system software. Check it. 11 benchmarks you can rerun in one click</strong>
     </div>
 
     <div class="cover-hint">
       <span>Cover image (upload as the article cover)</span>
-      <img src="verification_templates_screens/00_cover.png" alt="Cover: 8 benchmarks, Electrisim matches all 8" style="width:100%;display:block;border-radius:4px;margin-bottom:8px;">
+      <img src="verification_templates_screens/00_cover.png" alt="Cover: 11 benchmarks, Electrisim matches all 11" style="width:100%;display:block;border-radius:4px;margin-bottom:8px;">
       <div>File: <code>verification_templates_screens/00_cover.png</code> (1920 × 1080).</div>
     </div>
 
-    <p class="note">The article has 9 screenshots in <code>verification_templates_screens/</code>. <strong>Copy article</strong> puts a line such as <em>[Image 2: 02_wscc9_network_results.png]</em> where each one goes: in LinkedIn, put the cursor on that line, add the image (or use the <strong>Copy image</strong> button under it and paste), and delete the line. Every number comes from Electrisim runs of the eight templates: load flow (60 Hz for the IEEE and WSCC systems, 50 Hz for CIGRE), IEC 60909 short circuit (maximum, c = 1.1), OpenDSS harmonic analysis and protection coordination. Publish once the templates are live on app.electrisim.com. Best time to post: Tuesday to Thursday, 8–10 a.m. in your audience's time zone; answer every comment in the first hour.</p>
+    <p class="note">The article has 12 screenshots in <code>verification_templates_screens/</code>. <strong>Copy article</strong> puts a line such as <em>[Image 2: 02_wscc9_network_results.png]</em> where each one goes: in LinkedIn, put the cursor on that line, add the image (or use the <strong>Copy image</strong> button under it and paste), and delete the line. Every number comes from Electrisim runs of the eleven templates: load flow (60 Hz for the IEEE and WSCC systems, 50 Hz for CIGRE and TB 671), IEC 60909 short circuit (maximum, c = 1.1), OpenDSS harmonic analysis, protection coordination and the Weak Grid Connection (CIGRE TB 671) study. Publish once the templates are live on app.electrisim.com. Best time to post: Tuesday to Thursday, 8–10 a.m. in your audience's time zone; answer every comment in the first hour.</p>
 
     <article id="article">
-      <p class="lead">Every power system tool says its results are right. Very few let you check. Now you can: eight benchmarks, one click each.</p>
+      <p class="lead">Every power system tool says its results are right. Very few let you check. Now you can: eleven benchmarks, one click each.</p>
 
       <p>An engineer who signs a grid connection study is signing for the software too. So the first question about any new tool, especially one that runs in a browser, should be: <strong>does it give the same answer as the references everyone already trusts?</strong></p>
 
-      <p>We stopped answering that with "trust us". Electrisim now ships eight <strong>verification templates</strong>: benchmark networks with published or independently calculated results, built in Electrisim, with the reference numbers printed next to ours. You open one, press Simulate, and compare.</p>
+      <p>We stopped answering that with "trust us". Electrisim now ships eleven <strong>verification templates</strong>: benchmark networks with published or independently calculated results, built in Electrisim, with the reference numbers printed next to ours. You open one, press Simulate, and compare.</p>
 
-      <h2>Eight benchmarks, four kinds of study</h2>
+      <h2>Eleven benchmarks, five kinds of study</h2>
       <ul>
         <li><strong>Load flow, WSCC 9-bus</strong>: Anderson &amp; Fouad, <em>Power System Control and Stability</em> (Fig. 2.18).</li>
         <li><strong>Load flow, IEEE 14-bus</strong>: the solution stored in the IEEE Common Data Format file.</li>
         <li><strong>Load flow, IEEE 39-bus (New England)</strong>: the MATPOWER case39 solution.</li>
         <li><strong>Load flow, IEEE 118-bus</strong>: MATPOWER/PYPOWER and the original IEEE CDF solution.</li>
-        <li><strong>Load flow, CIGRE European MV benchmark</strong>: the reference power flow of CIGRE Technical Brochure 575.</li>
+        <li><strong>Load flow, CIGRE European HV, MV and LV benchmarks</strong>: the three reference power flows of CIGRE Technical Brochure 575, from 380 kV down to 0.4 kV.</li>
         <li><strong>Short circuit, IEC TR 60909-4</strong>: the 380/110/30/10 kV example network of the standard itself.</li>
         <li><strong>Harmonics</strong>: a capacitor bank resonating with a 6-pulse drive, against the closed-form solution.</li>
         <li><strong>Protection</strong>: three IDMT overcurrent relays, against a hand calculation of IEC 60909 fault currents and IEC 60255 trip times.</li>
+        <li><strong>Weak grid connection</strong>: the voltage sensitivity example of CIGRE Technical Brochure 671 (wind farms on weak AC networks), SCR 3.</li>
       </ul>
       <p>Find them under <strong>File → New → Validation</strong>, next to our earlier comparison with PowerFactory.</p>
       <figure data-n="1" data-file="01_gallery.png">
-        <img src="verification_templates_screens/01_gallery.png" alt="Electrisim File New dialog, Validation category with nine templates: WSCC 9-bus, IEEE 14-bus, IEC TR 60909-4, IEEE 39-bus, IEEE 118-bus, CIGRE MV, capacitor bank resonance, IDMT relays and the PowerFactory comparison">
-        <figcaption>File → New → Validation: eight verification templates, each with the network, the study settings and the reference values.</figcaption>
+        <img src="verification_templates_screens/01_gallery.png" alt="Electrisim File New dialog, Validation category with twelve templates: WSCC 9-bus, IEEE 14-bus, IEC TR 60909-4, IEEE 39-bus, IEEE 118-bus, CIGRE HV, MV and LV, capacitor bank resonance, IDMT relays, weak grid connection and the PowerFactory comparison">
+        <figcaption>File → New → Validation: eleven verification templates, each with the network, the study settings and the reference values.</figcaption>
       </figure>
 
       <h2>WSCC 9-bus: identical, bus by bus</h2>
@@ -145,7 +146,7 @@
       <p>And a trap in the data: in pandapower's version of case118, two branches that carry line charging between different voltage levels come in as transformers with a <em>negative</em> magnetising current. That cost 0.014 pu at three buses until we modelled them as the π circuit MATPOWER uses. If you have imported case118 into any tool, check buses 68, 81 and 86.</p>
       <figure data-n="5" data-file="06_ieee118_results.png">
         <img src="verification_templates_screens/06_ieee118_results.png" alt="Summary table of the IEEE 118-bus verification: Electrisim against PYPOWER and against the printed IEEE CDF solution">
-        <figcaption>IEEE 118-bus: identical to PYPOWER; 111 of 118 buses within 0.001 pu of the printed IEEE solution.</figcaption>
+        <figcaption>IEEE 118-bus: identical to PYPOWER; 111 of 118 buses within 0.001 pu of the printed 1960s solution.</figcaption>
       </figure>
 
       <h2>CIGRE MV benchmark: the conventions matter</h2>
@@ -156,10 +157,24 @@
         <figcaption>CIGRE MV: Electrisim next to TB 575 Table 9.6. max |ΔV| = 0.032 %.</figcaption>
       </figure>
 
+      <h2>CIGRE HV and LV: the whole voltage range, and a typo in the benchmark</h2>
+      <p>TB 575 also defines a European HV transmission grid (380/220 kV) and an LV distribution grid (20/0.4 kV), each with a reference power flow. Both are now templates.</p>
+      <p><strong>HV:</strong> all 12 bus voltages and angles equal Table 9.2 at the precision it is printed with (3 decimals for |V|, 1 for θ), and the generator reactive powers agree within 0.5 Mvar on 1000 MVA units.</p>
+      <figure data-n="7" data-file="10_cigre_hv_results.png">
+        <img src="verification_templates_screens/10_cigre_hv_results.png" alt="CIGRE European HV benchmark network in Electrisim with a table of all 12 bus voltages and angles and four generator outputs next to CIGRE TB 575 Table 9.2">
+        <figcaption>CIGRE HV: Electrisim next to TB 575 Table 9.2. 12 of 12 buses equal at the printed precision.</figcaption>
+      </figure>
+      <p><strong>LV:</strong> the brochure's reference is a four-wire, unbalanced calculation; the template is balanced and compares with the mean of the three phases. All 40 LV buses agree within 0.14 %, the angles within 0.02°, the three transformer currents within 0.04 %. As with the MV grid, the match needs constant-impedance loads: with constant-power loads the feeder ends come out 1.6 % lower.</p>
+      <p>And then the surprise. Two buses, C17 and C18, were 0.4 % off in opposite directions. Not the solver: the brochure's result table names the branches C16-C17 and C15-C18, while its line table connects C15-C17 and C16-C18. The two result labels are swapped. Compare C17 with the value printed for C18 and both match to 0.01 %. Even a benchmark needs checking.</p>
+      <figure data-n="8" data-file="11_cigre_lv_results.png">
+        <img src="verification_templates_screens/11_cigre_lv_results.png" alt="Table of all 40 CIGRE European LV benchmark bus voltages and angles, three transformer currents and the MV feeder current, Electrisim next to CIGRE TB 575 Table 9.9">
+        <figcaption>CIGRE LV: Electrisim next to TB 575 Table 9.9. max |ΔV| = 0.14 %, max |Δθ| = 0.02°.</figcaption>
+      </figure>
+
       <h2>IEC TR 60909-4: 16 currents, 0.000 % deviation</h2>
       <p>The hardest test of a short-circuit program. The example exercises almost every correction factor in IEC 60909-0: two power station units (one with an on-load tap changer, K<sub>S</sub>, one without, K<sub>SO</sub>), K<sub>T</sub> on four three-winding network transformers, a stand-alone generator (K<sub>G</sub>), asynchronous motors and parallel lines.</p>
       <p>Electrisim reproduces the initial symmetrical short-circuit current I"k and the peak current ip at all eight fault locations, F1 to F8: 16 values, the largest deviation below 0.0003 %.</p>
-      <figure data-n="7" data-file="04_iec60909_4_results.png">
+      <figure data-n="9" data-file="04_iec60909_4_results.png">
         <img src="verification_templates_screens/04_iec60909_4_results.png" alt="Table comparing IEC TR 60909-4 initial and peak short-circuit currents at faults F1 to F8 with Electrisim">
         <figcaption>IEC TR 60909-4: I"k and ip at F1–F8, Electrisim against the standard.</figcaption>
       </figure>
@@ -168,7 +183,7 @@
       <p>There is no open, published harmonic benchmark with results you can download. But a capacitor bank next to a drive can be solved exactly with a pocket calculator, and that is what the template does.</p>
       <p>A 4 MW 6-pulse drive and a 3 Mvar capacitor bank sit on a 20 kV busbar fed through a 25 MVA transformer. The bank tunes the network to a parallel resonance at h = √(S<sub>sc</sub>/Q<sub>C</sub>) = 8.46. The 7th harmonic is amplified 3.2 times and reaches 6.24 % of the fundamental; the voltage THD is 7.63 %, above the IEEE 519 limits.</p>
       <p>Electrisim gives the same four harmonic voltages, the same THD, the same transformer harmonic currents and the same frequency scan, with a largest deviation of 0.004 %. Every step of the hand calculation is on the template's About page.</p>
-      <figure data-n="8" data-file="08_harmonic_resonance_results.png">
+      <figure data-n="10" data-file="08_harmonic_resonance_results.png">
         <img src="verification_templates_screens/08_harmonic_resonance_results.png" alt="Electrisim Harmonic Analysis Results dialog: THD 7.63 percent at the 20 kV bus, 7th harmonic 6.24 percent above the IEEE 519 limit, parallel resonance near h 8.4">
         <figcaption>Harmonic analysis: THD 7.63 % and the 7th harmonic above the IEEE 519 limit, exactly as the closed-form solution predicts.</figcaption>
       </figure>
@@ -176,13 +191,22 @@
       <h2>Protection: six trip times, to the fourth decimal</h2>
       <p>A protection study chains two calculations: the fault current at each busbar and the operating time of each relay at that current. The template has a 110/20 kV radial feeder with three IEC standard inverse relays (I<sub>s</sub> 200, 300 and 700 A; TMS 0.1, 0.2 and 0.3).</p>
       <p>Hand calculation: I"k = 6.0737, 4.8778 and 3.6542 kA at the three busbars (IEC 60909, with the transformer correction K<sub>T</sub>), then t = TMS · 0.14 / ((I/I<sub>s</sub>)<sup>0.02</sup> − 1). Electrisim gives the same three currents and the same six trip times, from 0.2340 s to 1.2499 s, to the fourth decimal. The grading margins of 0.31 s and 0.70 s come out exactly as calculated.</p>
-      <figure data-n="9" data-file="09_protection_idmt_results.png">
+      <figure data-n="11" data-file="09_protection_idmt_results.png">
         <img src="verification_templates_screens/09_protection_idmt_results.png" alt="Radial 110/20 kV feeder in Electrisim with a table comparing hand-calculated and Electrisim fault currents and relay trip times">
         <figcaption>IDMT relays: fault currents and trip times next to the hand calculation. Every Δt is zero.</figcaption>
       </figure>
 
+      <h2>Weak grid connection: the TB 671 example, digit for digit</h2>
+      <p>CIGRE Technical Brochure 671 (connection of wind farms to weak AC networks) works through one example in Appendix B: a 100 MW plant at a connection point with a minimum short-circuit power of 300 MVA (SCR 3) and X/R 5, at pf 0.95. Exporting reactive power at full output lifts the voltage to 1.113 pu; importing pulls it down to 0.881 pu.</p>
+      <p>The template checks it twice. A load flow solves all four operating points of the table at once (four copies of the circuit) and lands on the exact solution: 1.1129, 0.8815, 1.0676 and 0.9645 pu. The <strong>Weak Grid Connection</strong> study finds S"k = 300 MVA, SCR 3.00 and X/R 5.0 from the network by itself, then gives λ, μ, the linear and quadratic estimates and the collapse power at unity pf, 1.866 pu, all as in the brochure. The last digit of 0.881 and 0.964 is the brochure rounding λ and μ first.</p>
+      <p>One lesson on the way: the first study run saw X/R 3.2, not 5. IEC 60909 computes minimum fault levels with conductors at their end-of-fault temperature, 160 °C for a cable, which raises R by 56 %. Right for a real cable, wrong for a grid equivalent. The template gives the equivalent an end temperature of 20 °C; for your own studies, check which one your grid impedance is.</p>
+      <figure data-n="12" data-file="12_weak_grid_tb671_results.png">
+        <img src="verification_templates_screens/12_weak_grid_tb671_results.png" alt="Table comparing connection point voltages, lambda, mu, short-circuit ratio, X/R and collapse power of the CIGRE TB 671 Appendix B example with Electrisim load flow and Weak Grid Connection study results">
+        <figcaption>Weak grid, TB 671 Table B.1: load-flow voltages within 0.0005 pu (the brochure's rounding); λ, μ, SCR, X/R and P max equal.</figcaption>
+      </figure>
+
       <h2>What the benchmarks caught</h2>
-      <p>Here is the part most vendors leave out. Our first runs were <strong>not</strong> all perfect. The first IEC run was 0.2 to 0.6 % off at some faults, and the first CIGRE run had every 20 kV angle 30° off. Small enough to pass a casual check, and exactly why benchmarks matter. Tracing them found four real issues, now fixed for every user:</p>
+      <p>Here is the part most vendors leave out. Our first runs were <strong>not</strong> all perfect. The first IEC run was 0.2 to 0.6 % off at some faults, and the first CIGRE run had every 20 kV angle 30° off. Small enough to pass a casual check, and exactly why benchmarks matter. Tracing them found four real issues, now fixed for every user, and one in a benchmark itself (the swapped C17/C18 labels above):</p>
       <ul>
         <li>Imported three-winding transformers lost their tap settings and could be connected with HV and LV swapped.</li>
         <li>A generator's unit transformer could only be given as a number, not by its name, so the power station correction was easy to miss.</li>
@@ -195,13 +219,13 @@
       <ol>
         <li>Open <a href="https://app.electrisim.com/?utm_source=linkedin&amp;utm_medium=newsletter&amp;utm_campaign=verification-templates&amp;utm_content=check_yourself">app.electrisim.com</a>, click <strong>Create New Diagram</strong> and choose <strong>Validation</strong>.</li>
         <li>Open a template. Its <strong>About this verification</strong> page names the source, the settings and, for the harmonic and protection cases, every step of the hand calculation.</li>
-        <li>Run the study named there from <strong>Simulate</strong>: Load Flow, Short Circuit, Harmonic Analysis or Protection Coordination. The study settings are saved in the file.</li>
+        <li>Run the study named there from <strong>Simulate</strong>: Load Flow, Short Circuit, Harmonic Analysis, Protection Coordination or Weak Grid Connection. The study settings are saved in the file.</li>
         <li>Compare the results with the table. Then change a load, a capacitor or a relay setting and see where your intuition was wrong.</li>
       </ol>
-      <p>The WSCC 9-bus, harmonic and protection templates run on the free plan. The other networks are above its 10-bus limit. The pandapower scripts of all eight networks are in the template folder, so you can run the same checks outside Electrisim.</p>
+      <p>The WSCC 9-bus, harmonic, protection and weak grid templates run on the free plan. The other networks are above its 10-bus limit. The pandapower scripts of all eleven networks are in the template folder, so you can run the same checks outside Electrisim.</p>
 
       <h2>Your turn</h2>
-      <p>You asked for IEEE 39, IEEE 118, CIGRE, harmonics and protection. They are all here. What should we verify next: the IEEE 300-bus system, the unbalanced IEEE 13-node feeder, a transient stability case, or the worked example from your own textbook? Tell me in the comments, and send me a case where you think Electrisim will fail.</p>
+      <p>You asked for IEEE 39, IEEE 118, CIGRE, harmonics and protection. They are all here, plus every CIGRE TB 575 voltage level and the TB 671 weak grid example. What should we verify next: the IEEE 300-bus system, the unbalanced IEEE 13-node feeder, a transient stability case, or the worked example from your own textbook? Tell me in the comments, and send me a case where you think Electrisim will fail.</p>
 
       <p>
         <a href="https://app.electrisim.com/?utm_source=linkedin&amp;utm_medium=newsletter&amp;utm_campaign=verification-templates&amp;utm_content=try_editor">Open Electrisim</a>
@@ -220,26 +244,28 @@
 
 Small enough to miss. Big enough to matter. That's why benchmarks exist.
 
-So we built eight of them into Electrisim as one-click templates:
+So we built eleven of them into Electrisim as one-click templates:
 
 ✅ WSCC 9-bus (Anderson &amp; Fouad): identical
 ✅ IEEE 14-bus (IEEE CDF): within 0.001 pu
 ✅ IEEE 39-bus New England (MATPOWER): within 0.00000005 pu
-✅ IEEE 118-bus (PYPOWER): identical to 13 decimals
+✅ IEEE 118-bus (PYPOWER): identical to 14 decimals
+✅ CIGRE HV benchmark (TB 575): 12 of 12 buses equal
 ✅ CIGRE MV benchmark (TB 575): within 0.032 %
+✅ CIGRE LV benchmark (TB 575): within 0.14 %
 ✅ IEC TR 60909-4 short circuit: 0.000 %
 ✅ Harmonic resonance (closed form): THD 7.63 % = 7.63 %
 ✅ IDMT relays (IEC 60909 + IEC 60255): 6 of 6 trip times
+✅ Weak grid, SCR 3 (CIGRE TB 671): 1.113 pu = 1.113 pu
 
-Getting there found four real bugs. All fixed.
+Getting there found four real bugs in our software, all fixed, and one in a CIGRE benchmark table: two bus labels swapped.
 
 Don't trust your power system software. Check it.
 File → New → Validation → Simulate.
 
 What should we verify next? 👇
 
-#PowerSystems #ElectricalEngineering #LoadFlow #ShortCircuit #Harmonics #ProtectionCoordination #CIGRE #IEEE</textarea>
-
+#PowerSystems #ElectricalEngineering #LoadFlow #ShortCircuit #Harmonics #ProtectionCoordination #CIGRE #IEEE #WeakGrid #RenewableEnergy</textarea>
   <script>
     var statusEl = document.getElementById('copyStatus');
     var announcePlain = document.getElementById('announcePlain').value;
