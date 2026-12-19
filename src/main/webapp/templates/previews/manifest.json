@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-15T15:40:00.962Z",
+  "generated": "2026-12-19T11:36:10.862Z",
   "width": 640,
   "height": 400,
   "templates": {
@@ -1374,6 +1374,72 @@
         ]
       },
       "image": "testing_with_other_software/comparing_PowerFactory.webp"
+    },
+    "testing_with_other_software/verification_wscc9_anderson_fouad.drawio": {
+      "bytes": 69634,
+      "pages": 2,
+      "stats": {
+        "buses": 9,
+        "lines": 6,
+        "transformers": 3,
+        "generators": 2,
+        "extGrids": 1,
+        "loads": 3,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          230,
+          18,
+          16.5,
+          13.8
+        ]
+      },
+      "image": "testing_with_other_software/verification_wscc9_anderson_fouad.webp"
+    },
+    "testing_with_other_software/verification_ieee14_cdf.drawio": {
+      "bytes": 132746,
+      "pages": 2,
+      "stats": {
+        "buses": 14,
+        "lines": 15,
+        "transformers": 5,
+        "generators": 4,
+        "extGrids": 1,
+        "loads": 11,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          132,
+          33,
+          11
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee14_cdf.webp"
+    },
+    "testing_with_other_software/verification_iec60909_4_short_circuit.drawio": {
+      "bytes": 104501,
+      "pages": 2,
+      "stats": {
+        "buses": 13,
+        "lines": 7,
+        "transformers": 6,
+        "generators": 3,
+        "extGrids": 2,
+        "loads": 0,
+        "motors": 3,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          380,
+          110,
+          30,
+          20,
+          10
+        ]
+      },
+      "image": "testing_with_other_software/verification_iec60909_4_short_circuit.webp"
     }
   }
 }

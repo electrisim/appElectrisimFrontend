@@ -164,7 +164,9 @@
 
     function diagramModel(diagram) {
         var inner = diagram.getElementsByTagName('mxGraphModel')[0];
-        if (inner) return inner;
+        // Uncompressed pages share one document; give each its own so cell ids
+        // ("0", "1") of other pages do not clash when the codec decodes it.
+        if (inner) return mxUtils.parseXml(mxUtils.getXml(inner)).documentElement;
         var txt = mxUtils.trim(mxUtils.getTextContent(diagram));
         if (!txt) return null;
         try {

@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js?v=ed0c28fbe4';
+import { devLog } from './devLog.js?v=d72973e05e';
 /**
  * Shared network data preparation utility
  * Extracts network components from the graph model for backend processing
@@ -23,17 +23,17 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=b35c1a07e3';
-import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=6a65022d2d';
-import { resolveStorageFixedPf } from '../storageDialog.js?v=3b00b78302';
-import { resolveStorageQSetpoint } from './storageQCapability.js?v=13872f7743';
+} from '../loadFlow.js?v=2a343a04a7';
+import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=3438d5b7a5';
+import { resolveStorageFixedPf } from '../storageDialog.js?v=c65a596777';
+import { resolveStorageQSetpoint } from './storageQCapability.js?v=58f0dcf829';
 import {
     collectWindTurbineControllers,
     collectWindTurbineControllersForPayload,
     applyWindTurbineControllerPrefs
-} from './windTurbineControllerApply.js?v=4f2ef74ef0';
-import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=135862edeb';
-import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=9c40c81363';
+} from './windTurbineControllerApply.js?v=db29ec0e00';
+import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=7d88c08193';
+import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=621bd34936';
 
 /**
  * Check if the model has load and/or generation elements (for Economic Analysis profile options).
@@ -910,6 +910,10 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         si0_hv_partial: { name: 'si0_hv_partial', optional: true },
                         rn_ohm: { name: 'rn_ohm', optional: true },
                         xn_ohm: { name: 'xn_ohm', optional: true },
+                        // IEC 60909 power station unit factor: K_S with an on-load tap changer,
+                        // K_SO with the off-load tap range p_T
+                        oltc: { name: 'oltc', optional: true },
+                        pt_percent: { name: 'pt_percent', optional: true },
                         parallel: { name: 'parallel', optional: true },
                         shift_degree: { name: 'shift_degree', optional: true },
                         tap_side: { name: 'tap_side', optional: true },

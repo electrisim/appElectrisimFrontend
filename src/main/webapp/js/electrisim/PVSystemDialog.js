@@ -1,10 +1,10 @@
-import { Dialog } from './Dialog.js?v=76828dd4fd';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import { Dialog } from './Dialog.js?v=1c87154add';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import {
     mountHarmonicSpectrumTriState,
     syncHarmonicSpectrumTriStateFromDialogData,
     valuesFromHarmonicSpectrumTriState
-} from './utils/loadHarmonicSpectrumTriStateUi.js?v=ddb5c56731';
+} from './utils/loadHarmonicSpectrumTriStateUi.js?v=42f48fb46e';
 
 // Default values for PVSystem parameters (based on OpenDSS documentation)
 export const defaultPVSystemData = {

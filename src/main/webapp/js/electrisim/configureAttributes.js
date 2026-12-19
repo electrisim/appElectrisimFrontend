@@ -1,18 +1,18 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=2106b8ffc8';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=13872f7743';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=aba9f2a96b';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=58f0dcf829';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=6a65022d2d';
+} from './windTurbineDialog.js?v=3438d5b7a5';
 import {
     defaultQCap2dState,
     serializeQCap2d,
     flattenQCap2dToPqPoints
-} from './utils/qCapabilityVoltageDependent.js?v=b8ffa5a529';
+} from './utils/qCapabilityVoltageDependent.js?v=012c8ab2db';
 
 /**
  * Value from an import row, or the fallback when the row had none. Import rows reach
@@ -516,16 +516,19 @@ export function configureThreeWindingTransformerAttributes(grafka, vertex, optio
 
     //OPTIONAL
     g.setAttribute("Optional_parameters", "");
-    g.setAttribute("shift_mv_degree", "0");
-    g.setAttribute("shift_lv_degree", "0");
-    g.setAttribute("tap_step_percent", "0");
-    g.setAttribute("tap_side", "hv");
-    g.setAttribute("tap_neutral", "0");
-    g.setAttribute("tap_min", "0");
-    g.setAttribute("tap_max", "0");
-    g.setAttribute("tap_pos", "0");
-    g.setAttribute("tap_at_star_point", true);
-    g.setAttribute("tap_changer_type", "Ratio"); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
+    // Imported transformers (pandapower / OpenDSS) bring their own shift and tap data;
+    // a transformer drawn from the palette gets the defaults.
+    const opt3 = (v, d) => (v != null && v !== '' && v !== 'null' && v !== 'undefined' && v !== 'None' && v !== 'NaN') ? String(v) : d;
+    g.setAttribute("shift_mv_degree", opt3(options.shift_mv_degree, "0"));
+    g.setAttribute("shift_lv_degree", opt3(options.shift_lv_degree, "0"));
+    g.setAttribute("tap_step_percent", opt3(options.tap_step_percent, "0"));
+    g.setAttribute("tap_side", opt3(options.tap_side, "hv"));
+    g.setAttribute("tap_neutral", opt3(options.tap_neutral, "0"));
+    g.setAttribute("tap_min", opt3(options.tap_min, "0"));
+    g.setAttribute("tap_max", opt3(options.tap_max, "0"));
+    g.setAttribute("tap_pos", opt3(options.tap_pos, "0"));
+    g.setAttribute("tap_at_star_point", opt3(options.tap_at_star_point, "true"));
+    g.setAttribute("tap_changer_type", opt3(options.tap_changer_type, "Ratio")); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
     // g.setAttribute("in_service", true); //in_service nie działa
 
     // Economic parameters

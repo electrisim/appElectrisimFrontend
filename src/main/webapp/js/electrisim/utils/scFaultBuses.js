@@ -2,8 +2,8 @@
  * Short-circuit fault-location helpers: All busbars vs User Selection.
  */
 
-import { parseCellStyle } from '../loadFlow.js?v=b35c1a07e3';
-import { formatResultNameHeader } from './attributeUtils.js?v=c73a52d30d';
+import { parseCellStyle } from '../loadFlow.js?v=2a343a04a7';
+import { formatResultNameHeader } from './attributeUtils.js?v=7e12db0907';
 
 export function isElectricalBusCell(cell) {
     if (!cell) return false;

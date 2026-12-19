@@ -3,7 +3,7 @@
  * Uses Leaflet; raster tiles from Esri (no API key; Carto now watermarks tiles without one)
  */
 
-import { haversineDistanceKm, polylineLengthKm, generateMapId, placeTurbinesInPolygon, computeOffshoreCableRouting } from './mapUtils.js?v=c993c1fba4';
+import { haversineDistanceKm, polylineLengthKm, generateMapId, placeTurbinesInPolygon, computeOffshoreCableRouting } from './mapUtils.js?v=67f26bdeaf';
 
 const MIN_SUBSTATION_DISTANCE_KM = 0.3;
 

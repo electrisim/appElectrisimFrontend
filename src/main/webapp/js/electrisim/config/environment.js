@@ -1,4 +1,4 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // Resend: verified sending domain noreply.electrisim.com (DNS send.noreply / resend._domainkey.noreply).
 // The auth API must use this exact "from" in development and production (not onboarding@resend.dev).
 const MAIL_FROM_TRANSACTIONAL = 'ElectriSim <noreply@noreply.electrisim.com>';

@@ -2,7 +2,7 @@
  * Wind Turbine Controller (steady-state) — Pref from wind speed + power curve for snapshot load flow.
  * Chain: Wind Speed Input → Lookup (Power Curve) → Pref / P
  */
-import { Dialog } from '../Dialog.js?v=76828dd4fd';
+import { Dialog } from '../Dialog.js?v=1c87154add';
 import {
     defaultWindPowerCurveJson,
     defaultWindPowerCurvePoints,
@@ -10,7 +10,7 @@ import {
     computeWindTurbinePMw,
     WIND_CURVE_APPROX_OPTIONS,
     WIND_POWER_CURVE_TEMPLATES
-} from '../windTurbineDialog.js?v=6a65022d2d';
+} from '../windTurbineDialog.js?v=3438d5b7a5';
 
 const BLOCKS = [
     { id: 'wind_input', title: 'Wind Speed\nInput', color: '#e3f2fd', border: '#1565c0' },
