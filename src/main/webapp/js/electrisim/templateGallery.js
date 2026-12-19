@@ -69,7 +69,7 @@
         cigre: { label: 'CIGRE benchmarks', short: 'CIGRE', blurb: 'CIGRE high-, medium- and low-voltage benchmark networks.' },
         low_voltage: { label: 'Low voltage', blurb: 'Low-voltage feeders and village grids from published benchmarks.' },
         tutorials: { label: 'Tutorials', blurb: 'Small networks prepared for one study each.' },
-        testing_with_other_software: { label: 'Validation', blurb: 'Test cases that compare Electrisim with other power system software.' }
+        testing_with_other_software: { label: 'Validation', blurb: 'Test cases that compare Electrisim with other power system software and with published reference results.' }
     };
 
     function categoryLabel(key) {
