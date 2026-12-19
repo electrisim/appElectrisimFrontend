@@ -1440,6 +1440,106 @@
         ]
       },
       "image": "testing_with_other_software/verification_iec60909_4_short_circuit.webp"
+    },
+    "testing_with_other_software/verification_ieee39_new_england.drawio": {
+      "bytes": 301299,
+      "pages": 2,
+      "stats": {
+        "buses": 39,
+        "lines": 35,
+        "transformers": 11,
+        "generators": 9,
+        "extGrids": 1,
+        "loads": 21,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          345
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee39_new_england.webp"
+    },
+    "testing_with_other_software/verification_ieee118.drawio": {
+      "bytes": 1084887,
+      "pages": 2,
+      "stats": {
+        "buses": 118,
+        "lines": 173,
+        "transformers": 13,
+        "generators": 53,
+        "extGrids": 1,
+        "loads": 99,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          345,
+          161,
+          138
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee118.webp"
+    },
+    "testing_with_other_software/verification_cigre_mv_tb575.drawio": {
+      "bytes": 151374,
+      "pages": 2,
+      "stats": {
+        "buses": 15,
+        "lines": 15,
+        "transformers": 2,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 18,
+        "motors": 0,
+        "storage": 0,
+        "switches": 6,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_mv_tb575.webp"
+    },
+    "testing_with_other_software/verification_harmonic_resonance.drawio": {
+      "bytes": 30259,
+      "pages": 2,
+      "stats": {
+        "buses": 2,
+        "lines": 0,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 1,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_harmonic_resonance.webp"
+    },
+    "testing_with_other_software/verification_protection_idmt.drawio": {
+      "bytes": 38753,
+      "pages": 2,
+      "stats": {
+        "buses": 4,
+        "lines": 2,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 2,
+        "motors": 0,
+        "storage": 0,
+        "switches": 3,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_protection_idmt.webp"
     }
   }
 }
