@@ -92,11 +92,47 @@ async function runCableAmpacityStudy(ui, values) {
     }
 }
 
+/**
+ * The layered model of a TB 880 example or of the datasheet form, without rating it, for the construction editor.
+ * source: 'tb880:<case id>' or 'builder' (with the values of the datasheet form).
+ */
+export async function loadCableModel(source, formValues) {
+    const params = { typ: 'CableAmpacityIEC60287', mode: 'model', user_email: getUserEmail() };
+    if (String(source).startsWith('tb880:')) {
+        params.case_id = String(source).slice(6);
+    } else if (source === 'builder') {
+        params.cable_inputs = buildCableAmpacityParams({ ...(formValues || {}), mode: 'builder' }).cable_inputs;
+    } else {
+        throw new Error(`Unknown cable '${source}'`);
+    }
+    const response = await fetch(ENV.backendUrl + '/', {
+        mode: 'cors',
+        method: 'post',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cable_ampacity_params: params })
+    });
+    const text = await response.text();
+    let data = null;
+    try {
+        data = JSON.parse(text);
+    } catch (e) { /* not JSON */ }
+    if (!data) throw new Error(text || response.statusText);
+    if (data.error) throw new Error(data.error);
+    return data.study;
+}
+
+function openDialog(ui, study) {
+    new CableAmpacityDialog(ui, { study, loadModel: loadCableModel }).show((values) => runCableAmpacityStudy(ui, values));
+}
+
 function cableAmpacityIEC60287(a, b, c) {
     const graph = b;
     if (graph && (!graph.isEnabled() || graph.isCellLocked(graph.getDefaultParent()))) return;
-    new CableAmpacityDialog(a).show((values) => runCableAmpacityStudy(a, values));
+    openDialog(a, null);
 }
+
+/** Open the study in the construction editor with this model (the "Edit construction" button of the results). */
+globalThis.openCableAmpacityEditor = (ui, study) => openDialog(ui || window.App?.main?.editor?.editorUi, study);
 
 globalThis.cableAmpacityIEC60287 = cableAmpacityIEC60287;
 export { cableAmpacityIEC60287 };

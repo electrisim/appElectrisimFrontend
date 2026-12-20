@@ -1,6 +1,7 @@
 // CableAmpacityDialog.js - settings of the cable current rating after IEC 60287 (verified with CIGRE TB 880)
 import { Dialog } from '../Dialog.js?v=76828dd4fd';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { CableConstructionEditor } from '../cableConstructionEditor.js';
 
 /** The worked examples of CIGRE TB 880 (2022) that the backend rates and compares with the brochure. */
 export const TB880_CASES = [
@@ -58,10 +59,15 @@ const EXAMPLE_STUDY = {
 const BUILDER_ONLY = 'builder';
 
 export class CableAmpacityDialog extends Dialog {
-    constructor(editorUi) {
+    /**
+     * @param {object} editorUi
+     * @param {object} [options] { study: open the construction editor with this model, loadModel(source, formValues) }
+     */
+    constructor(editorUi, options = {}) {
         super('Cable Current Rating (IEC 60287)', 'Calculate');
+        this.options = options || {};
         this.useStudyModalShell = true;
-        this.studyModalBoxWidth = 820;
+        this.studyModalBoxWidth = 900;
         this.ui = editorUi || window.App?.main?.editor?.editorUi;
         this.graph = this.ui?.editor?.graph;
 
@@ -74,7 +80,7 @@ export class CableAmpacityDialog extends Dialog {
                     { value: 'builder', label: 'Single-core cable circuit from its datasheet dimensions', default: true },
                     { value: 'tb880_case', label: 'A CIGRE TB 880 worked example' },
                     { value: 'tb880_verification', label: 'Verify Electrisim against all CIGRE TB 880 worked examples' },
-                    { value: 'rate', label: 'Layered cable model in JSON (any construction: 3-core, armour, pipe-type, HVDC)' }
+                    { value: 'rate', label: 'Edit the cable construction layer by layer (any cable: 3-core, armour, pipe-type, HVDC)' }
                 ]
             },
             {
@@ -82,10 +88,11 @@ export class CableAmpacityDialog extends Dialog {
                 options: TB880_CASES.map(([id, title], i) => ({ value: id, label: title, default: i === 3 }))
             },
             {
-                id: 'study_json', label: 'Cable model and installation (JSON)', type: 'custom', remember: true, show: 'rate',
+                id: 'study_json', label: 'Cable construction and installation', type: 'custom', remember: true, show: 'rate',
                 value: JSON.stringify(EXAMPLE_STUDY, null, 2),
-                description: 'The cable as an ordered list of thermal and metallic layers, with its installation. The results of every run ' +
-                    'offer "Copy model (JSON)", so a TB 880 example or a cable from the datasheet form can be copied here and changed.'
+                description: 'Change any value, add, remove or reorder layers and change their type; the drawing follows. ' +
+                    '"Start from" loads a TB 880 example or the cable of the datasheet form, and every result offers "Edit construction". ' +
+                    'The JSON view shows the whole model.'
             },
 
             { type: 'section', label: 'System', show: b },
@@ -248,23 +255,27 @@ export class CableAmpacityDialog extends Dialog {
 
     createCustomParameter(param) {
         if (param.id !== 'study_json') return null;
-        const area = document.createElement('textarea');
-        area.id = param.id;
-        area.value = param.value || '';
-        area.spellcheck = false;
-        area.rows = 18;
-        Object.assign(area.style, {
-            width: '100%',
-            boxSizing: 'border-box',
-            fontFamily: 'Consolas, Menlo, monospace',
-            fontSize: '12px',
-            padding: '8px',
-            border: '1px solid #ced4da',
-            borderRadius: '4px',
-            resize: 'vertical'
+        let study = EXAMPLE_STUDY;
+        let unreadable = false;
+        try {
+            study = JSON.parse(param.value || '');
+        } catch (e) {
+            unreadable = true; // a remembered model that is not valid JSON: the editor opens it in its JSON view
+        }
+        const sources = [['default', 'Default: 132 kV 630 mm² Cu XLPE (TB 880 case 0)'], ['builder', 'The datasheet form (single-core circuit)']]
+            .concat(TB880_CASES.map(([id, title]) => [`tb880:${id}`, title]));
+        const editor = new CableConstructionEditor(study, {
+            sources,
+            loadModel: async (source) => {
+                if (source === 'default') return EXAMPLE_STUDY;
+                if (typeof this.options.loadModel !== 'function') throw new Error('not available');
+                return this.options.loadModel(source, this.getFormValues());
+            }
         });
-        this.inputs.set(param.id, area);
-        return area;
+        if (unreadable) editor.setJson(param.value);
+        this.editor = editor;
+        this.inputs.set(param.id, editor.element);
+        return editor.element;
     }
 
     show(callback) {
@@ -292,6 +303,12 @@ export class CableAmpacityDialog extends Dialog {
         });
         const touching = this.inputs.get('touching');
         if (touching) this.addEventListener(touching, 'change', () => this._refresh());
+        if (this.options.study && this.editor) {
+            // opened from a result: straight into the construction editor with that cable
+            const mode = this.inputs.get('mode');
+            if (mode) mode.value = 'rate';
+            this.editor.setJson(this.options.study);
+        }
         this._refresh();
     }
 

@@ -96,6 +96,15 @@ export class CableAmpacityResultsDialog {
 
         const footer = document.createElement('div');
         footer.style.cssText = 'padding:12px 24px;border-top:1px solid #e9ecef;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;background:#fafbfc;';
+        if (this.study && typeof globalThis.openCableAmpacityEditor === 'function') {
+            const editBtn = this._button('Edit construction', '#0d6efd');
+            editBtn.title = 'Change the cable, its layers or its installation and rate it again';
+            editBtn.onclick = () => {
+                closeAll();
+                globalThis.openCableAmpacityEditor(this.ui, this.study);
+            };
+            footer.appendChild(editBtn);
+        }
         if (this.study) {
             const copyBtn = this._button('Copy model (JSON)', '#6c757d');
             copyBtn.onclick = () => this._copyStudy(copyBtn);

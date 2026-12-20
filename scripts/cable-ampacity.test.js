@@ -41,8 +41,69 @@ const builderKeys = ['voltage_kv', 'frequency_hz', 'theta_max', 'conductor_mater
     'transposed', 'include_eddy'];
 builderKeys.forEach((k) => assert(dialog.includes(`id: '${k}'`), `the dialog has the field ${k}`));
 
-if (failed) {
-    console.error(`${failed} check(s) failed`);
-    process.exit(1);
+// the construction editor: the dialog uses it, every result can reopen it, and its diameters follow the backend
+const editorSrc = fs.readFileSync(path.join(js, 'electrisim/cableConstructionEditor.js'), 'utf8');
+assert(/import \{ CableConstructionEditor \} from '\.\.\/cableConstructionEditor\.js/.test(dialog), 'the dialog uses the construction editor');
+const runner = fs.readFileSync(path.join(js, 'electrisim/cableAmpacity.js'), 'utf8');
+assert(/export async function loadCableModel/.test(runner) && /mode: 'model'/.test(runner), 'the runner loads models from the backend');
+assert(/globalThis\.openCableAmpacityEditor =/.test(runner), 'the runner opens the editor with a model');
+const results = fs.readFileSync(path.join(js, 'electrisim/dialogs/CableAmpacityResultsDialog.js'), 'utf8');
+assert(/'Edit construction'/.test(results), 'the results offer "Edit construction"');
+// layer types of the backend (cable_ampacity_iec60287._parse_layers / _parse_metal)
+['thermal', 'sheath', 'tube', 'tube_sheath', 'foil', 'corrugated_sheath', 'wire_screen', 'helical', 'armour_wires', 'armour',
+    'armour_tape', 'pipe', 'core_assembly', 'sl_filler', 'belted_insulation', 'pipe_space'].forEach((t) => {
+    assert(new RegExp(`(^|\\n)\\s*${t}: \\{|LAYER_TYPES\\.${t} =`).test(editorSrc), `the editor knows the layer type ${t}`);
+});
+
+async function editorChecks() {
+    const os = require('os');
+    const tmp = path.join(os.tmpdir(), `cable-editor-${process.pid}.mjs`);
+    fs.writeFileSync(tmp, editorSrc);
+    try {
+        const ed = await import(require('url').pathToFileURL(tmp).href);
+        const study = {
+            cable: {
+                cores: 1,
+                conductor: { material: 'copper', R0: 28.3e-6, d_mm: 30.3 },
+                layers: [
+                    { name: 'conductor screen', d_out: 33.3, rho: 2.5 },
+                    { name: 'XLPE insulation', d_out: 64.3, rho: 3.5, insulation: true },
+                    { name: 'insulation screen', d_out: 66.9, rho: 2.5 },
+                    { type: 'sheath', name: 'Al sheath', material: 'aluminium', t: 0.8, d_out: 68.5 },
+                    { name: 'PE oversheath', d_out: 75.5, rho: 3.5 }
+                ]
+            },
+            installation: { type: 'buried' },
+            theta_ambient: 15
+        };
+        let ch = ed.layerChain(study);
+        assert(Math.abs(ch.De - 75.5) < 1e-9 && ch.warnings.length === 0, `TB 880 case 0 cable: De 75.5 mm, no warnings (${ch.De}, ${ch.warnings})`);
+        const swapped = JSON.parse(JSON.stringify(study));
+        [swapped.cable.layers[3], swapped.cable.layers[4]] = [swapped.cable.layers[4], swapped.cable.layers[3]];
+        ch = ed.layerChain(swapped);
+        assert(ch.warnings.some((w) => /smaller than the layer below/.test(w)), 'layers in the wrong order are flagged');
+        const n = ed.normaliseStudy(study);
+        assert(n.installation.theta_ambient === 15 && n.theta_ambient === undefined && study.theta_ambient === 15,
+            'the ambient temperature moves under the installation, on a copy');
+        assert(/<svg[\s\S]*<circle/.test(ed.crossSectionSvg(study)), 'the cross-section is drawn');
+        const wires = ed.LAYER_TYPES.wire_screen.make(60);
+        const ch2 = ed.layerChain({ cable: { conductor: { d_mm: 60, R0: 1e-5 }, layers: [{ d_out: 60, rho: 3.5, insulation: true }, wires] } });
+        assert(Math.abs(ch2.De - (60 + 2 * wires.d_wire)) < 1e-9, 'a wire screen without d_out adds two wire diameters');
+    } finally {
+        fs.unlinkSync(tmp);
+    }
 }
-console.log('cable-ampacity: all checks passed');
+
+editorChecks().then(finish, (e) => {
+    failed++;
+    console.error('FAIL: editor checks threw', e);
+    finish();
+});
+
+function finish() {
+    if (failed) {
+        console.error(`${failed} check(s) failed`);
+        process.exit(1);
+    }
+    console.log('cable-ampacity: all checks passed');
+}
