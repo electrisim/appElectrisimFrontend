@@ -509,6 +509,7 @@ export class CableConstructionEditor {
         const root = this.element;
         root.innerHTML = '';
         root.appendChild(this._toolbar());
+        if (this._libOpen && this.opts.library) root.appendChild(this._libraryPanel());
         if (this.view === 'json') {
             const area = document.createElement('textarea');
             area.spellcheck = false;
@@ -564,6 +565,20 @@ export class CableConstructionEditor {
         };
         bar.appendChild(tab('form', 'Form'));
         bar.appendChild(tab('json', 'JSON'));
+        const lib = this.opts.library;
+        if (lib) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cable-library-toggle';
+            b.textContent = `Cable library (${lib.listCables().length})`;
+            b.title = 'Save this cable, or load one you saved';
+            b.style.cssText = CSS.btn + (this._libOpen ? 'background:#e7f1ff;border-color:#86b7fe;font-weight:600;' : '');
+            b.addEventListener('click', () => {
+                this._libOpen = !this._libOpen;
+                this._keepJsonAndRender();
+            });
+            bar.appendChild(b);
+        }
         const sources = this.opts.sources || [];
         if (sources.length && this.opts.loadModel) {
             const sp = document.createElement('span');
@@ -572,7 +587,14 @@ export class CableConstructionEditor {
             const sel = document.createElement('select');
             sel.style.cssText = CSS.input + 'width:auto;max-width:330px;';
             sources.forEach(([v, l]) => sel.add(new Option(l, v)));
-            if (this._source) sel.value = this._source;
+            const saved = lib ? lib.listCables() : [];
+            if (saved.length) {
+                const g = document.createElement('optgroup');
+                g.label = 'My cable library';
+                saved.forEach((e) => g.appendChild(new Option(e.name, `lib:${e.name}`)));
+                sel.appendChild(g);
+            }
+            if (this._source && [...sel.options].some((o) => o.value === this._source)) sel.value = this._source;
             sel.addEventListener('change', () => { this._source = sel.value; });
             const load = document.createElement('button');
             load.type = 'button';
@@ -582,7 +604,9 @@ export class CableConstructionEditor {
                 load.disabled = true;
                 load.textContent = 'Loading…';
                 try {
-                    const st = await this.opts.loadModel(sel.value);
+                    const st = sel.value.startsWith('lib:')
+                        ? lib.getCable(sel.value.slice(4))?.study
+                        : await this.opts.loadModel(sel.value);
                     if (st) {
                         this.study = normaliseStudy(st);
                         this.view = 'form';
@@ -599,6 +623,174 @@ export class CableConstructionEditor {
             bar.appendChild(load);
         }
         return bar;
+    }
+
+    /** The model as it stands, also while the JSON view is open (throws when that text is not valid JSON). */
+    _currentStudy() {
+        if (this.view === 'json' && this._jsonArea) return normaliseStudy(JSON.parse(this._jsonArea.value));
+        return this.study;
+    }
+
+    _keepJsonAndRender() {
+        if (this.view === 'json' && this._jsonArea) this._pendingText = this._jsonArea.value;
+        this._render();
+    }
+
+    _libraryPanel() {
+        const lib = this.opts.library;
+        const panel = document.createElement('div');
+        panel.className = 'cable-library-panel';
+        panel.style.cssText = CSS.card + 'margin-bottom:10px;background:#f8f9fa;';
+        const say = (text, colour = '#198754') => {
+            this._libMsg = { text, colour };
+            this._keepJsonAndRender();
+        };
+
+        const saveRow = document.createElement('div');
+        saveRow.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
+        const lab = document.createElement('span');
+        lab.textContent = 'Save this cable as';
+        const name = document.createElement('input');
+        name.type = 'text';
+        name.className = 'cable-library-name';
+        name.style.cssText = CSS.input + 'flex:1;min-width:180px;';
+        name.value = this._libName ?? (this.study.cable?.name || '');
+        name.addEventListener('input', () => { this._libName = name.value; });
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = 'Save to library';
+        save.style.cssText = CSS.btn + 'background:#198754;border-color:#198754;color:#fff;';
+        save.addEventListener('click', () => {
+            try {
+                const study = this._currentStudy();
+                let r = lib.saveCable(name.value, study);
+                if (r.exists) {
+                    if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) return;
+                    r = lib.saveCable(name.value, study, undefined, { overwrite: true });
+                }
+                this._libName = r.entry.name;
+                say(`${r.replaced ? 'Replaced' : 'Saved'} "${r.entry.name}".`);
+            } catch (e) {
+                say(e.message || String(e), '#c92a2a');
+            }
+        });
+        saveRow.appendChild(lab);
+        saveRow.appendChild(name);
+        saveRow.appendChild(save);
+        panel.appendChild(saveRow);
+
+        const list = lib.listCables();
+        const box = document.createElement('div');
+        box.style.cssText = 'margin-top:8px;max-height:220px;overflow-y:auto;';
+        if (!list.length) {
+            box.innerHTML = '<div style="color:#6c757d;">No cables saved yet. Saved cables stay in this browser; export them to use them elsewhere.</div>';
+        }
+        list.forEach((e) => {
+            const row = document.createElement('div');
+            row.className = 'cable-library-entry';
+            row.style.cssText = 'display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid #e9ecef;';
+            const txt = document.createElement('div');
+            txt.style.cssText = 'flex:1;min-width:0;';
+            const when = e.saved ? new Date(e.saved).toLocaleDateString() : '';
+            const De = layerChain(e.study).De;
+            txt.innerHTML = `<div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.name)}</div>` +
+                `<div style="color:#6c757d;font-size:11px;">${esc(lib.cableSummary(e.study))}${De ? ` · Ø ${round(De)} mm` : ''}${when ? ` · saved ${esc(when)}` : ''}</div>`;
+            const mk = (text, title, fn, extra = '') => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = text;
+                b.title = title;
+                b.style.cssText = CSS.btn + extra;
+                b.addEventListener('click', fn);
+                return b;
+            };
+            row.appendChild(txt);
+            row.appendChild(mk('Load', 'Load the cable with its installation', () => {
+                this.study = normaliseStudy(e.study);
+                this.view = 'form';
+                say(`Loaded "${e.name}" with its installation.`);
+            }));
+            row.appendChild(mk('Cable only', 'Load the cable and keep the installation you have now', () => {
+                let cur;
+                try {
+                    cur = this._currentStudy();
+                } catch (err) {
+                    say('The JSON view is not valid JSON: fix it or switch to the form first.', '#c92a2a');
+                    return;
+                }
+                const next = JSON.parse(JSON.stringify(e.study));
+                next.installation = cur.installation;
+                if (cur.options) next.options = cur.options;
+                this.study = normaliseStudy(next);
+                this.view = 'form';
+                say(`Loaded the cable "${e.name}"; the installation is unchanged.`);
+            }));
+            row.appendChild(mk('✕', 'Delete from the library', () => {
+                if (!confirm(`Delete "${e.name}" from the cable library?`)) return;
+                lib.deleteCable(e.name);
+                say(`Deleted "${e.name}".`);
+            }, 'color:#c92a2a;'));
+            box.appendChild(row);
+        });
+        panel.appendChild(box);
+
+        const foot = document.createElement('div');
+        foot.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;';
+        const exp = document.createElement('button');
+        exp.type = 'button';
+        exp.textContent = 'Export library…';
+        exp.disabled = !list.length;
+        exp.style.cssText = CSS.btn;
+        exp.addEventListener('click', () => {
+            const blob = new Blob([lib.exportLibrary()], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'electrisim-cable-library.json';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+        });
+        const file = document.createElement('input');
+        file.type = 'file';
+        file.accept = '.json,application/json';
+        file.style.display = 'none';
+        file.addEventListener('change', async () => {
+            const f = file.files && file.files[0];
+            if (!f) return;
+            try {
+                const text = await f.text();
+                let r = lib.importLibrary(text);
+                if (r.skipped && confirm(`${r.skipped} cable(s) in the file have names already in the library. Replace them?`)) {
+                    lib.importLibrary(text, undefined, { replace: true }); // the new ones were added by the first pass
+                    r = { ...r, replaced: r.skipped, skipped: 0 };
+                }
+                const parts = [`${r.added} added`];
+                if (r.replaced) parts.push(`${r.replaced} replaced`);
+                if (r.skipped) parts.push(`${r.skipped} kept as they were`);
+                if (r.invalid) parts.push(`${r.invalid} not readable`);
+                say(`Imported ${f.name}: ${parts.join(', ')}.`);
+            } catch (e) {
+                say(e.message || String(e), '#c92a2a');
+            }
+        });
+        const imp = document.createElement('button');
+        imp.type = 'button';
+        imp.textContent = 'Import…';
+        imp.style.cssText = CSS.btn;
+        imp.addEventListener('click', () => file.click());
+        foot.appendChild(exp);
+        foot.appendChild(imp);
+        foot.appendChild(file);
+        if (this._libMsg) {
+            const m = document.createElement('span');
+            m.className = 'cable-library-message';
+            m.style.cssText = `color:${this._libMsg.colour};margin-left:6px;`;
+            m.textContent = this._libMsg.text;
+            foot.appendChild(m);
+            this._libMsg = null;
+        }
+        panel.appendChild(foot);
+        return panel;
     }
 
     _switch(view) {

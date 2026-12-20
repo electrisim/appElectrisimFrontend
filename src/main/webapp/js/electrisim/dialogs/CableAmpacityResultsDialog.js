@@ -1,5 +1,6 @@
 // CableAmpacityResultsDialog.js - cable current rating after IEC 60287 and its check against CIGRE TB 880
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { saveCable } from '../cableLibrary.js';
 
 const GREEN = '#198754';
 const RED = '#c92a2a';
@@ -106,6 +107,10 @@ export class CableAmpacityResultsDialog {
             footer.appendChild(editBtn);
         }
         if (this.study) {
+            const saveBtn = this._button('Save to library', '#198754');
+            saveBtn.title = 'Keep this cable and its installation in your cable library';
+            saveBtn.onclick = () => this._saveToLibrary(saveBtn);
+            footer.appendChild(saveBtn);
             const copyBtn = this._button('Copy model (JSON)', '#6c757d');
             copyBtn.onclick = () => this._copyStudy(copyBtn);
             footer.appendChild(copyBtn);
@@ -121,6 +126,22 @@ export class CableAmpacityResultsDialog {
         overlay.appendChild(box);
         attachBackdropCloseHandler(overlay, box, closeAll);
         document.body.appendChild(overlay);
+    }
+
+    _saveToLibrary(btn) {
+        const name = prompt('Save the cable in your library as', this.study?.cable?.name || 'My cable');
+        if (name === null) return;
+        try {
+            let r = saveCable(name, this.study);
+            if (r.exists) {
+                if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) return;
+                r = saveCable(name, this.study, undefined, { overwrite: true });
+            }
+            btn.textContent = 'Saved ✓';
+            btn.disabled = true;
+        } catch (e) {
+            alert(e.message || String(e));
+        }
     }
 
     // ------------------------------------------------------------------ building blocks

@@ -2,6 +2,7 @@
 import { Dialog } from '../Dialog.js?v=76828dd4fd';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 import { CableConstructionEditor } from '../cableConstructionEditor.js';
+import * as cableLibrary from '../cableLibrary.js';
 
 /** The worked examples of CIGRE TB 880 (2022) that the backend rates and compares with the brochure. */
 export const TB880_CASES = [
@@ -91,7 +92,8 @@ export class CableAmpacityDialog extends Dialog {
                 id: 'study_json', label: 'Cable construction and installation', type: 'custom', remember: true, show: 'rate',
                 value: JSON.stringify(EXAMPLE_STUDY, null, 2),
                 description: 'Change any value, add, remove or reorder layers and change their type; the drawing follows. ' +
-                    '"Start from" loads a TB 880 example or the cable of the datasheet form, and every result offers "Edit construction". ' +
+                    '"Start from" loads a TB 880 example, the cable of the datasheet form or a cable of your library, and every result offers "Edit construction". ' +
+                    '"Cable library" saves the cable in this browser and exports or imports it as a file. ' +
                     'The JSON view shows the whole model.'
             },
 
@@ -266,6 +268,7 @@ export class CableAmpacityDialog extends Dialog {
             .concat(TB880_CASES.map(([id, title]) => [`tb880:${id}`, title]));
         const editor = new CableConstructionEditor(study, {
             sources,
+            library: cableLibrary,
             loadModel: async (source) => {
                 if (source === 'default') return EXAMPLE_STUDY;
                 if (typeof this.options.loadModel !== 'function') throw new Error('not available');

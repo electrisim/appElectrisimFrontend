@@ -94,7 +94,63 @@ async function editorChecks() {
     }
 }
 
-editorChecks().then(finish, (e) => {
+async function libraryChecks() {
+    const os = require('os');
+    const tmp = path.join(os.tmpdir(), `cable-library-${process.pid}.mjs`);
+    fs.writeFileSync(tmp, fs.readFileSync(path.join(js, 'electrisim/cableLibrary.js'), 'utf8'));
+    try {
+        const lib = await import(require('url').pathToFileURL(tmp).href);
+        const mem = new Map();
+        const store = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+        const model = (name, layers = 2) => ({
+            voltage_kv: 132,
+            cable: { name, conductor: { d_mm: 30, R0: 2.8e-5 }, layers: Array.from({ length: layers }, (_, i) => ({ d_out: 32 + i, rho: 3.5 })) },
+            installation: { type: 'buried' }
+        });
+        assert(lib.listCables(store).length === 0, 'library: empty at first');
+        let r = lib.saveCable('My 132 kV', model('a'), store);
+        assert(r.saved && !r.replaced, 'library: a cable is saved');
+        r = lib.saveCable('my 132 KV ', model('b', 3), store);
+        assert(r.exists && lib.getCable('My 132 kV', store).study.cable.layers.length === 2, 'library: a taken name (case ignored) is not overwritten unasked');
+        r = lib.saveCable('my 132 KV', model('b', 3), store, { overwrite: true });
+        assert(r.replaced && lib.listCables(store).length === 1 && lib.getCable('My 132 kV', store).study.cable.layers.length === 3,
+            'library: replaced when asked');
+        lib.saveCable('A cable', model('c'), store);
+        assert(lib.listCables(store).map((e) => e.name).join('|') === 'A cable|my 132 KV', 'library: sorted by name');
+        const saved = model('d');
+        lib.saveCable('copy check', saved, store);
+        saved.cable.layers.push({ d_out: 99, rho: 1 });
+        assert(lib.getCable('copy check', store).study.cable.layers.length === 2, 'library: keeps a copy, not the edited object');
+        let threw = false;
+        try { lib.saveCable('  ', model('e'), store); } catch (e) { threw = true; }
+        assert(threw, 'library: a name is required');
+        threw = false;
+        try { lib.saveCable('empty', { cable: { layers: [] } }, store); } catch (e) { threw = true; }
+        assert(threw, 'library: an empty construction is refused');
+        const exported = lib.exportLibrary(store);
+        assert(lib.deleteCable('A CABLE', store) && !lib.getCable('A cable', store), 'library: delete (case ignored)');
+        r = lib.importLibrary(exported, store);
+        assert(r.added === 1 && r.skipped === 2 && lib.listCables(store).length === 3, `library: import adds the missing, skips the taken (${JSON.stringify(r)})`);
+        r = lib.importLibrary(exported, store, { replace: true });
+        assert(r.replaced === 3 && r.added === 0, 'library: import replaces when asked');
+        r = lib.importLibrary(JSON.stringify(model('single model')), store);
+        assert(r.added === 1 && lib.getCable('single model', store), 'library: a copied model imports under its cable name');
+        threw = false;
+        try { lib.importLibrary('{"x":1}', store); } catch (e) { threw = true; }
+        assert(threw, 'library: a file without cables is refused');
+        mem.set(lib.CABLE_LIBRARY_STORAGE, '{broken');
+        assert(lib.listCables(store).length === 0, 'library: unreadable storage reads as empty');
+        assert(/132 kV · 3 × 630 mm² Al · 1 layers · in ducts/.test(lib.cableSummary({ voltage_kv: 132, cable: { cores: 3, conductor: { area_mm2: 630, material: 'aluminium' }, layers: [{}] }, installation: { type: 'ducts' } })),
+            'library: summary line');
+    } finally {
+        fs.unlinkSync(tmp);
+    }
+}
+
+assert(/import \* as cableLibrary from '\.\.\/cableLibrary\.js/.test(dialog) && /library: cableLibrary/.test(dialog), 'the dialog gives the editor the cable library');
+assert(/'Save to library'/.test(results), 'the results can save the cable to the library');
+
+editorChecks().then(libraryChecks).then(finish, (e) => {
     failed++;
     console.error('FAIL: editor checks threw', e);
     finish();
