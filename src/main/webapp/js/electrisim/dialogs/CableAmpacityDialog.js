@@ -162,6 +162,7 @@ export class CableAmpacityDialog extends Dialog {
                 options: [
                     { value: 'buried', label: 'Direct in the ground', default: true },
                     { value: 'ducts', label: 'In ducts in the ground (one cable per duct)' },
+                    { value: 'hdd', label: 'Landfall: HDD bores (one cable per bore, deep, metres apart)' },
                     { value: 'air', label: 'In free air' }
                 ]
             },
@@ -177,8 +178,13 @@ export class CableAmpacityDialog extends Dialog {
             { id: 'spacing_mm', label: 'Axial spacing between cables (or ducts) [mm]', type: 'number', value: '250', min: '1', step: '10', show: b },
             {
                 id: 'circuits', label: 'Parallel circuits', type: 'select', show: b,
-                description: 'Identical circuits laid side by side at the same depth, sharing the load equally. They heat each other through the soil.',
+                description: 'Identical circuits laid side by side at the same depth, sharing the load equally. Buried, in ducts or in HDD bores they heat each other through the soil; in air the group factor you enter applies.',
                 options: [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: n === 1 ? 'One circuit' : `${n} circuits in parallel`, default: n === 1 }))
+            },
+            {
+                id: 'group_factor', label: 'Group reduction factor of the arrangement in air', type: 'number', value: '', min: '0.3', max: '1', step: '0.01', show: b,
+                description: 'From IEC 60287-2-2 or the tables of IEC 60364-5-52 for your arrangement (trays, ladders, spacing, number of circuits). ' +
+                    'It multiplies the rating of one circuit alone; Electrisim does not calculate it.'
             },
             {
                 id: 'circuit_spacing_mm', label: 'Distance between the axes of neighbouring circuits [mm]', type: 'number', value: '1000', min: '50', step: '50', show: b,
@@ -201,6 +207,17 @@ export class CableAmpacityDialog extends Dialog {
             },
             { id: 'duct_inner_mm', label: 'Duct inner diameter [mm]', type: 'number', value: '119.4', min: '10', step: '1', show: b },
             { id: 'duct_outer_mm', label: 'Duct outer diameter [mm]', type: 'number', value: '140', min: '10', step: '1', show: b },
+            {
+                id: 'duct_filling', label: 'Inside the duct', type: 'select', show: b,
+                options: [
+                    { value: 'air', label: 'Air (IEC 60287-2-1 constants U, V, Y)', default: true },
+                    { value: 'filled', label: 'Filled: bentonite, grout or water' }
+                ]
+            },
+            {
+                id: 'rho_fill', label: 'Thermal resistivity of the filling [K·m/W]', type: 'number', value: '1.6', min: '0.2', step: '0.1', show: b,
+                description: 'Water by conduction only is about 1.6 K·m/W. Ask the drilling contractor for bentonite or thermal grout.'
+            },
             { id: 'solar', label: 'Exposed to the sun (1000 W/m², absorption 0.4)', type: 'checkbox', value: false, show: b },
             {
                 id: 'bonding', label: 'Bonding of the metallic screens', type: 'select', show: b,
@@ -267,12 +284,33 @@ export class CableAmpacityDialog extends Dialog {
         });
         const form = this.container?.querySelector('form');
         this._groups = form ? Array.from(form.children) : [];
-        ['mode', 'screen_type', 'installation_type', 'formation', 'bonding', 'circuits'].forEach((id) => {
+        const instSel = this.inputs.get('installation_type');
+        if (instSel) this.addEventListener(instSel, 'change', () => this._landfallDefaults());
+        ['mode', 'screen_type', 'installation_type', 'formation', 'bonding', 'circuits', 'duct_filling'].forEach((id) => {
             const el = this.inputs.get(id);
             if (el) this.addEventListener(el, 'change', () => this._refresh());
         });
         const touching = this.inputs.get('touching');
         if (touching) this.addEventListener(touching, 'change', () => this._refresh());
+        this._refresh();
+    }
+
+    /** Typical landfall values when HDD is chosen, for the fields still at the defaults of a shallow trench. */
+    _landfallDefaults() {
+        if (this.inputs.get('installation_type')?.value !== 'hdd') return;
+        const set = (id, from, to) => {
+            const el = this.inputs.get(id);
+            if (el && (el.value === from || el.value === '')) el.value = to;
+        };
+        set('depth_mm', '1000', '10000');
+        set('spacing_mm', '250', '5000');
+        set('circuit_spacing_mm', '1000', '20000');
+        set('duct_inner_mm', '119.4', '163.6');
+        set('duct_outer_mm', '140', '200');
+        set('duct_filling', 'air', 'filled');
+        set('bonding', 'both_ends', 'single_point');
+        const formation = this.inputs.get('formation');
+        if (formation?.value === 'trefoil') formation.value = 'flat';
         this._refresh();
     }
 
@@ -284,6 +322,8 @@ export class CableAmpacityDialog extends Dialog {
         const inst = val('installation_type');
         const formation = val('formation');
         const touching = !!this.inputs.get('touching')?.checked;
+        const hdd = inst === 'hdd';
+        const ducts = inst === 'ducts' || hdd;
         const wires = screen === 'copper_wires' || screen === 'copper_wires_al_foil';
         const rules = {
             t_sheath_mm: screen === 'aluminium_sheath' || screen === 'lead_sheath',
@@ -291,15 +331,17 @@ export class CableAmpacityDialog extends Dialog {
             d_wire_mm: wires,
             wire_lay_length_mm: wires,
             t_foil_mm: screen === 'copper_wires_al_foil',
-            touching: formation !== 'single',
-            spacing_mm: formation !== 'single' && !touching,
+            touching: formation !== 'single' && !hdd,
+            spacing_mm: formation !== 'single' && (!touching || hdd),
             depth_mm: inst !== 'air',
             rho_soil: inst !== 'air',
-            duct_material: inst === 'ducts',
-            duct_inner_mm: inst === 'ducts',
-            duct_outer_mm: inst === 'ducts',
+            duct_material: ducts,
+            duct_inner_mm: ducts,
+            duct_outer_mm: ducts,
+            duct_filling: ducts,
+            rho_fill: ducts && val('duct_filling') === 'filled',
             solar: inst === 'air',
-            circuits: inst !== 'air',
+            group_factor: inst === 'air' && Number(val('circuits') || 1) > 1,
             circuit_spacing_mm: inst !== 'air' && Number(val('circuits') || 1) > 1,
             bonding: formation !== 'single',
             transposed: formation === 'flat' && val('bonding') === 'cross_bonded'

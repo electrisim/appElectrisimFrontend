@@ -159,7 +159,9 @@ export class CableAmpacityResultsDialog {
                 `Rounded (TB 880 GP2): ${num(r.current_rounded_A, 0)} A` + (r.circuits > 1 ? '' : this._capacityText(r.capacity_MVA, r.capacity_MW)), '#0b5ed7') +
             (r.circuits > 1
                 ? this._tile('Parallel circuits', `${num(r.current_per_phase_total_A, 0)} A`,
-                    `${r.circuits} × ${num(r.current_A, 1)} A per phase${this._capacityText(r.capacity_MVA, r.capacity_MW)}; axes ${num(r.circuit_spacing_mm, 0)} mm apart`, '#0b5ed7')
+                    `${r.circuits} × ${num(r.current_A, 1)} A per phase${this._capacityText(r.capacity_MVA, r.capacity_MW)}; ` +
+                    (r.group_factor ? `group factor ${num(r.group_factor, 2)} (entered) on ${num(r.current_single_circuit_A, 1)} A of one circuit alone`
+                        : `axes ${num(r.circuit_spacing_mm, 0)} mm apart`), '#0b5ed7')
                 : '') +
             this._tile('Limited by', esc(r.limited_by || ''), `Hottest: ${esc(r.hottest_cable || '')}`) +
             this._tile('Conductor temperature', `${num(hot.theta_conductor, 1)} °C`, `Maximum ${num(r.theta_max, 0)} °C, ambient ${num(r.theta_ambient, 0)} °C`) +
@@ -170,7 +172,9 @@ export class CableAmpacityResultsDialog {
         const drawings = this._crossSectionSvg() + this._layoutSvg();
         if (drawings) html += `<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:8px 0;">${drawings}</div>`;
 
-        html += this._section('Cables', 'Every cable of the circuit at the rated current. T4 is the effective external thermal resistance (temperature rise of the surface over all losses of the cable), mutual heating included.');
+        html += this._section('Cables', r.group_factor
+            ? `One circuit alone at its own rating (${num(r.current_single_circuit_A, 1)} A). The group reduction factor you entered (${num(r.group_factor, 2)}) gives the rating of each circuit of the group; the temperatures below are those of the circuit alone.`
+            : 'Every cable at the rated current. T4 is the effective external thermal resistance (temperature rise of the surface over all losses of the cable), mutual heating included.');
         html += this._table(
             ['Cable', 'θ conductor [°C]', 'θ surface [°C]', 'R ac [µΩ/m]', 'ys', 'yp', 'Wc [W/m]', 'Wd [W/m]', 'λ1', 'λ2', 'T1', 'T2', 'T3', 'T4 eff.', 'Δθ insulation [K]'],
             cables.map((c) => '<tr>' + [
@@ -251,29 +255,37 @@ export class CableAmpacityResultsDialog {
         const De = Number(this.result.De_mm) / 1000 || 0.05;
         const xs = cables.map((c) => c.x_m);
         const ys = cables.map((c) => c.y_m);
-        const pad = Math.max(De * 1.5, 0.05);
-        const x0 = Math.min(...xs) - pad;
-        const x1 = Math.max(...xs) + pad;
-        const y0 = Math.min(...ys) - pad;
-        const y1 = Math.max(...ys) + pad;
-        const W = 300;
-        const k = W / Math.max(x1 - x0, y1 - y0);
-        const H = Math.max(70, (y1 - y0) * k);
-        const X = (x) => (x - x0) * k;
-        const Y = (y) => (y1 - y) * k;
-        let svg = `<svg width="${W}" height="${H.toFixed(0)}" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="Cable positions">`;
+        // extents of the cables themselves (centres ± De/2), so touching cables are not clipped
+        const xspan = Math.max(...xs) - Math.min(...xs) + De;
+        const yspan = Math.max(...ys) - Math.min(...ys) + De;
+        // one scale for both axes, so a trench keeps its shape and a landfall (bores metres apart) its width
+        const W = 380;
+        const side = 30;
+        const top = 10;
+        const bottom = 22;
+        const k = Math.min((W - 2 * side) / xspan, 110 / yspan);
+        const H = Math.max(70, yspan * k + top + bottom);
+        const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+        const ymax = Math.max(...ys);
+        const X = (x) => W / 2 + (x - cx) * k;
+        const Y = (y) => top + (H - top - bottom - yspan * k) / 2 + (ymax + De / 2 - y) * k;
+        const rr = Math.max(3, De * k / 2);
+        let minPx = Infinity;
+        cables.forEach((p, i) => cables.slice(i + 1).forEach((q) => {
+            minPx = Math.min(minPx, Math.hypot(X(p.x_m) - X(q.x_m), Y(p.y_m) - Y(q.y_m)));
+        }));
+        const labels = minPx > 2 * rr + 40;
         const hot = this.result.hottest_cable;
-        let gap = Infinity;
-        cables.forEach((a, i) => cables.slice(i + 1).forEach((b) => { gap = Math.min(gap, Math.hypot(a.x_m - b.x_m, a.y_m - b.y_m)); }));
-        const labels = gap > 2.5 * De;
+        let svg = `<svg width="${W}" height="${H.toFixed(0)}" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="Cable positions">`;
         cables.forEach((c) => {
-            const rr = Math.max(3, De * k / 2);
             svg += `<circle cx="${X(c.x_m).toFixed(1)}" cy="${Y(c.y_m).toFixed(1)}" r="${rr.toFixed(1)}" fill="${c.label === hot ? '#e8590c' : '#495057'}"><title>${esc(c.label)}: ${num(c.theta_conductor, 1)} °C</title></circle>`;
             if (labels) svg += `<text x="${X(c.x_m).toFixed(1)}" y="${(Y(c.y_m) + rr + 12).toFixed(1)}" font-size="10" text-anchor="middle" fill="#495057">${num(c.theta_conductor, 1)} °C</text>`;
         });
         svg += '</svg>';
         const depth = -Math.max(...ys);
-        return `<div style="text-align:center;font-size:11px;color:#6c757d;">${svg}<div>${esc(this.result.cables.length)} cables, ${labels ? 'conductor temperatures' : 'hottest in orange'}${depth > 0 ? `, ${num(depth, 2)} m deep (shallowest)` : ''}</div></div>`;
+        const width = Math.max(...xs) - Math.min(...xs);
+        return `<div style="text-align:center;font-size:11px;color:#6c757d;">${svg}<div>${esc(cables.length)} cables over ${num(width, width < 2 ? 2 : 1)} m, ` +
+            `${labels ? 'conductor temperatures' : 'hottest in orange'}${depth > 0 ? `, ${num(depth, 2)} m deep (shallowest)` : ''}</div></div>`;
     }
 
     // ------------------------------------------------------------------ all TB 880 examples
