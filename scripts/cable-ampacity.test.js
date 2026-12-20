@@ -37,7 +37,7 @@ const builderKeys = ['voltage_kv', 'frequency_hz', 'theta_max', 'conductor_mater
     'r20_ohm_per_km', 'conductor_construction', 'insulation', 't_conductor_screen_mm', 't_insulation_mm',
     't_insulation_screen_mm', 't_bedding_mm', 'screen_type', 't_sheath_mm', 'n_wires', 'd_wire_mm', 'wire_lay_length_mm',
     't_foil_mm', 'oversheath_material', 't_oversheath_mm', 'installation_type', 'formation', 'touching', 'spacing_mm',
-    'depth_mm', 'rho_soil', 'theta_ambient', 'duct_material', 'duct_inner_mm', 'duct_outer_mm', 'solar', 'bonding',
+    'circuits', 'circuit_spacing_mm', 'depth_mm', 'rho_soil', 'theta_ambient', 'duct_material', 'duct_inner_mm', 'duct_outer_mm', 'solar', 'bonding',
     'transposed', 'include_eddy'];
 builderKeys.forEach((k) => assert(dialog.includes(`id: '${k}'`), `the dialog has the field ${k}`));
 

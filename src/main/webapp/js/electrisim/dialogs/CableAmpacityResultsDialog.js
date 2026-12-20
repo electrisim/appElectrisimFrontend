@@ -155,7 +155,12 @@ export class CableAmpacityResultsDialog {
         if (v) html += this._caseCheckHtml(v);
 
         html += '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
-            this._tile('Continuous rating', `${num(r.current_A, 1)} A`, `Rounded (TB 880 GP2): ${num(r.current_rounded_A, 0)} A`, '#0b5ed7') +
+            this._tile(r.circuits > 1 ? 'Rating of each circuit' : 'Continuous rating', `${num(r.current_A, 1)} A`,
+                `Rounded (TB 880 GP2): ${num(r.current_rounded_A, 0)} A` + (r.circuits > 1 ? '' : this._capacityText(r.capacity_MVA, r.capacity_MW)), '#0b5ed7') +
+            (r.circuits > 1
+                ? this._tile('Parallel circuits', `${num(r.current_per_phase_total_A, 0)} A`,
+                    `${r.circuits} × ${num(r.current_A, 1)} A per phase${this._capacityText(r.capacity_MVA, r.capacity_MW)}; axes ${num(r.circuit_spacing_mm, 0)} mm apart`, '#0b5ed7')
+                : '') +
             this._tile('Limited by', esc(r.limited_by || ''), `Hottest: ${esc(r.hottest_cable || '')}`) +
             this._tile('Conductor temperature', `${num(hot.theta_conductor, 1)} °C`, `Maximum ${num(r.theta_max, 0)} °C, ambient ${num(r.theta_ambient, 0)} °C`) +
             this._tile('Losses of the hottest cable', `${num(hot.W_total_cable, 1)} W/m`, `Conductor ${num(hot.Wc, 1)}, dielectric ${num(hot.Wd, 2)}, screen ${num(hot.W_sheath, 1)}, armour ${num(hot.W_armour, 1)}`) +
@@ -190,6 +195,12 @@ export class CableAmpacityResultsDialog {
         notes.push('Standards: IEC 60287-1-1:2006+A1:2014, IEC 60287-2-1:2015 and the guidance points (GP) of CIGRE TB 880 (2022). Continuous (100 % load factor) rating unless the model gives a load factor.');
         html += `<div style="font-size:12px;color:#6c757d;line-height:1.55;margin-top:10px;">${notes.map((n) => `<div>• ${esc(n)}</div>`).join('')}</div>`;
         return html;
+    }
+
+    _capacityText(mva, mw) {
+        if (Number.isFinite(Number(mva))) return ` · ${num(mva, 1)} MVA`;
+        if (Number.isFinite(Number(mw))) return ` · ${num(mw, 1)} MW`;
+        return '';
     }
 
     _caseCheckHtml(v) {
@@ -247,7 +258,7 @@ export class CableAmpacityResultsDialog {
         const y1 = Math.max(...ys) + pad;
         const W = 300;
         const k = W / Math.max(x1 - x0, y1 - y0);
-        const H = Math.max(120, (y1 - y0) * k);
+        const H = Math.max(70, (y1 - y0) * k);
         const X = (x) => (x - x0) * k;
         const Y = (y) => (y1 - y) * k;
         let svg = `<svg width="${W}" height="${H.toFixed(0)}" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="Cable positions">`;
@@ -333,11 +344,12 @@ export class CableAmpacityResultsDialog {
             const r = this.result;
             lines.push('Cable current rating (IEC 60287)');
             lines.push(['Rating [A]', r.current_A, 'Rounded [A]', r.current_rounded_A, 'Limited by', r.limited_by, 'Hottest cable', r.hottest_cable].map(q).join(','));
+            lines.push(['Parallel circuits', r.circuits || 1, 'Distance between circuits [mm]', r.circuit_spacing_mm, 'Current per phase [A]', r.current_per_phase_total_A, 'Capacity [MVA]', r.capacity_MVA].map(q).join(','));
             const vv = this.raw.verification;
             if (vv) lines.push(['TB 880 case', vv.id, 'Brochure [A]', vv.current_brochure_A, 'Deviation [A]', vv.deviation_A].map(q).join(','));
             lines.push('');
-            lines.push(['Cable', 'x [m]', 'y [m]', 'theta conductor [degC]', 'theta surface [degC]', 'R ac [ohm/m]', 'ys', 'yp', 'Wc [W/m]', 'Wd [W/m]', 'lambda1', 'lambda2', 'T1', 'T2', 'T3', 'T4 effective', 'delta theta insulation [K]'].join(','));
-            (r.cables || []).forEach((c) => lines.push([c.label, c.x_m, c.y_m, c.theta_conductor, c.theta_surface, c.R_ac, c.ys, c.yp, c.Wc, c.Wd, c.lambda1, c.lambda2, c.T1, c.T2, c.T3, c.T4_effective, c.delta_theta_insulation].map(q).join(',')));
+            lines.push(['Cable', 'Circuit', 'x [m]', 'y [m]', 'theta conductor [degC]', 'theta surface [degC]', 'R ac [ohm/m]', 'ys', 'yp', 'Wc [W/m]', 'Wd [W/m]', 'lambda1', 'lambda2', 'T1', 'T2', 'T3', 'T4 effective', 'delta theta insulation [K]'].join(','));
+            (r.cables || []).forEach((c) => lines.push([c.label, c.circuit, c.x_m, c.y_m, c.theta_conductor, c.theta_surface, c.R_ac, c.ys, c.yp, c.Wc, c.Wd, c.lambda1, c.lambda2, c.T1, c.T2, c.T3, c.T4_effective, c.delta_theta_insulation].map(q).join(',')));
             const hot = (r.cables || []).find((c) => c.label === r.hottest_cable);
             if (hot) {
                 lines.push('');

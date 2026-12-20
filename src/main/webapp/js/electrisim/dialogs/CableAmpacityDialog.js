@@ -175,6 +175,15 @@ export class CableAmpacityDialog extends Dialog {
             },
             { id: 'touching', label: 'Cables (or ducts) touching', type: 'checkbox', value: true, show: b },
             { id: 'spacing_mm', label: 'Axial spacing between cables (or ducts) [mm]', type: 'number', value: '250', min: '1', step: '10', show: b },
+            {
+                id: 'circuits', label: 'Parallel circuits', type: 'select', show: b,
+                description: 'Identical circuits laid side by side at the same depth, sharing the load equally. They heat each other through the soil.',
+                options: [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: n === 1 ? 'One circuit' : `${n} circuits in parallel`, default: n === 1 }))
+            },
+            {
+                id: 'circuit_spacing_mm', label: 'Distance between the axes of neighbouring circuits [mm]', type: 'number', value: '1000', min: '50', step: '50', show: b,
+                description: 'At least the width of one circuit (touching circuits). The middle circuit is the hottest and sets the rating.'
+            },
             { id: 'depth_mm', label: 'Depth to the axis of the circuit [mm]', type: 'number', value: '1000', min: '100', step: '50', show: b },
             { id: 'rho_soil', label: 'Soil thermal resistivity [K·m/W]', type: 'number', value: '1.0', min: '0.3', step: '0.1', show: b },
             {
@@ -258,7 +267,7 @@ export class CableAmpacityDialog extends Dialog {
         });
         const form = this.container?.querySelector('form');
         this._groups = form ? Array.from(form.children) : [];
-        ['mode', 'screen_type', 'installation_type', 'formation', 'bonding'].forEach((id) => {
+        ['mode', 'screen_type', 'installation_type', 'formation', 'bonding', 'circuits'].forEach((id) => {
             const el = this.inputs.get(id);
             if (el) this.addEventListener(el, 'change', () => this._refresh());
         });
@@ -290,6 +299,8 @@ export class CableAmpacityDialog extends Dialog {
             duct_inner_mm: inst === 'ducts',
             duct_outer_mm: inst === 'ducts',
             solar: inst === 'air',
+            circuits: inst !== 'air',
+            circuit_spacing_mm: inst !== 'air' && Number(val('circuits') || 1) > 1,
             bonding: formation !== 'single',
             transposed: formation === 'flat' && val('bonding') === 'cross_bonded'
         };
