@@ -138,6 +138,69 @@ async function libraryChecks() {
         threw = false;
         try { lib.importLibrary('{"x":1}', store); } catch (e) { threw = true; }
         assert(threw, 'library: a file without cables is refused');
+        // the asynchronous interface over the browser storage
+        const browser = lib.browserLibrary(store);
+        assert(browser.where === 'browser' && (await browser.list()).length === lib.listCables(store).length, 'library: browser library lists the same');
+
+        // the account library talks to /api/cable-library with the login token
+        const calls = [];
+        const server = new Map();
+        const fakeFetch = async (url, init) => {
+            calls.push({ url, init });
+            const auth = init.headers.Authorization;
+            const reply = (status, body) => ({ status, ok: status < 400, json: async () => body });
+            if (auth !== 'Bearer T0K') return reply(401, { error: 'Invalid token' });
+            const u = new URL(url);
+            const name = decodeURIComponent(u.pathname.split('/cable-library')[1].slice(1));
+            const body = init.body ? JSON.parse(init.body) : null;
+            if (init.method === 'GET') return reply(200, { cables: [...server.values()] });
+            if (init.method === 'PUT') {
+                const had = server.get(name.toLowerCase());
+                if (had && !body.overwrite) return reply(409, { exists: true, entry: had });
+                const entry = { name, saved: '2026-12-20T00:00:00.000Z', study: body.study };
+                server.set(name.toLowerCase(), entry);
+                return reply(had ? 200 : 201, { saved: true, replaced: !!had, entry });
+            }
+            if (init.method === 'DELETE') return server.delete(name.toLowerCase()) ? reply(200, { deleted: true }) : reply(404, { error: 'No cable of that name in your library.' });
+            if (init.method === 'POST' && name === 'import') {
+                const out = { added: [], replaced: [], skipped: [], invalid: 0 };
+                body.cables.forEach((c) => {
+                    const k = c.name.trim().toLowerCase();
+                    if (server.has(k) && !body.replace) out.skipped.push(c.name.trim());
+                    else { (server.has(k) ? out.replaced : out.added).push(c.name.trim()); server.set(k, { name: c.name.trim(), saved: c.saved, study: c.study }); }
+                });
+                return reply(200, out);
+            }
+            return reply(404, {});
+        };
+        let token = 'T0K';
+        const acct = lib.accountLibrary({ apiBaseUrl: 'https://api.example.test/api/', getToken: () => token, fetchFn: fakeFetch });
+        r = await acct.save('Cable / A', model('x'));
+        assert(r.saved && calls[0].url === 'https://api.example.test/api/cable-library/Cable%20%2F%20A' && calls[0].init.method === 'PUT',
+            `account: save goes to PUT /cable-library/<name> (${calls[0].url})`);
+        r = await acct.save('cable / a', model('y', 3));
+        assert(r.exists && r.entry.study.cable.layers.length === 2, 'account: a taken name answers exists');
+        r = await acct.save('cable / a', model('y', 3), { overwrite: true });
+        assert(r.replaced, 'account: overwrite');
+        assert((await acct.list()).length === 1, 'account: list');
+        r = await acct.importCables(lib.exportLibrary(store));
+        assert(r.added === lib.listCables(store).length && Array.isArray(r.addedNames), `account: import a browser export (${JSON.stringify(r)})`);
+        assert(JSON.parse(await acct.exportText()).cables.length === r.added + 1, 'account: export');
+        assert(await acct.remove('Cable / A') && !(await acct.remove('Cable / A')), 'account: delete, then not found');
+        token = 'expired';
+        let msg = '';
+        try { await acct.list(); } catch (e) { msg = e.message; }
+        assert(/log in again/.test(msg), 'account: an expired login says so');
+        token = null;
+        msg = '';
+        try { await acct.list(); } catch (e) { msg = e.message; }
+        assert(/Log in/.test(msg), 'account: no login, no call');
+        const down = lib.accountLibrary({ apiBaseUrl: 'https://x', getToken: () => 'T0K', fetchFn: async () => { throw new TypeError('Failed to fetch'); } });
+        msg = '';
+        try { await down.list(); } catch (e) { msg = e.message; }
+        assert(/cannot be reached/.test(msg), 'account: an unreachable API says so');
+        assert(lib.currentCableLibrary().where === 'browser', 'library: without a configured API the browser library is used');
+
         mem.set(lib.CABLE_LIBRARY_STORAGE, '{broken');
         assert(lib.listCables(store).length === 0, 'library: unreadable storage reads as empty');
         assert(/132 kV · 3 × 630 mm² Al · 1 layers · in ducts/.test(lib.cableSummary({ voltage_kv: 132, cable: { cores: 3, conductor: { area_mm2: 630, material: 'aluminium' }, layers: [{}] }, installation: { type: 'ducts' } })),
@@ -147,7 +210,9 @@ async function libraryChecks() {
     }
 }
 
-assert(/import \* as cableLibrary from '\.\.\/cableLibrary\.js/.test(dialog) && /library: cableLibrary/.test(dialog), 'the dialog gives the editor the cable library');
+assert(/import \* as cableLibrary from '\.\.\/cableLibrary\.js/.test(dialog) && /current: cableLibrary\.currentCableLibrary/.test(dialog), 'the dialog gives the editor the cable library');
+assert(/configureCableLibrary\(\{ apiBaseUrl: ENV\.apiBaseUrl \}\)/.test(runner), 'the library is kept on the account API');
+assert(/currentCableLibrary\(\)/.test(results), 'the results save to the current library (account or browser)');
 assert(/'Save to library'/.test(results), 'the results can save the cable to the library');
 
 editorChecks().then(libraryChecks).then(finish, (e) => {

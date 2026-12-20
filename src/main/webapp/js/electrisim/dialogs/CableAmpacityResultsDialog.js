@@ -1,6 +1,6 @@
 // CableAmpacityResultsDialog.js - cable current rating after IEC 60287 and its check against CIGRE TB 880
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { saveCable } from '../cableLibrary.js';
+import { currentCableLibrary } from '../cableLibrary.js';
 
 const GREEN = '#198754';
 const RED = '#c92a2a';
@@ -128,18 +128,29 @@ export class CableAmpacityResultsDialog {
         document.body.appendChild(overlay);
     }
 
-    _saveToLibrary(btn) {
-        const name = prompt('Save the cable in your library as', this.study?.cable?.name || 'My cable');
+    async _saveToLibrary(btn) {
+        const lib = currentCableLibrary();
+        const where = lib.where === 'account' ? 'your account' : 'this browser (log in to keep it in your account)';
+        const name = prompt(`Save the cable in the cable library of ${where} as`, this.study?.cable?.name || 'My cable');
         if (name === null) return;
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
         try {
-            let r = saveCable(name, this.study);
+            let r = await lib.save(name, this.study);
             if (r.exists) {
-                if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) return;
-                r = saveCable(name, this.study, undefined, { overwrite: true });
+                if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) {
+                    btn.disabled = false;
+                    btn.textContent = label;
+                    return;
+                }
+                r = await lib.save(name, this.study, { overwrite: true });
             }
             btn.textContent = 'Saved ✓';
-            btn.disabled = true;
+            btn.title = `Saved as "${r.entry.name}" in ${lib.where === 'account' ? 'your account' : 'this browser'}`;
         } catch (e) {
+            btn.disabled = false;
+            btn.textContent = label;
             alert(e.message || String(e));
         }
     }

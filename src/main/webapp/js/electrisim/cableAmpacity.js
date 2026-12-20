@@ -2,12 +2,16 @@
 import { CableAmpacityDialog } from './dialogs/CableAmpacityDialog.js';
 import { CableAmpacityResultsDialog } from './dialogs/CableAmpacityResultsDialog.js';
 import ENV from './config/environment.js?v=99cfb3065e';
+import { configureCableLibrary } from './cableLibrary.js';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
 } from './utils/simulationProgressOverlay.js?v=faa02ecbaa';
+
+// the cable library is kept in the user's account on the account API
+configureCableLibrary({ apiBaseUrl: ENV.apiBaseUrl });
 
 function getUserEmail() {
     try {

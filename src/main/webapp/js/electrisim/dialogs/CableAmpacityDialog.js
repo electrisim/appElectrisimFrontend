@@ -93,7 +93,7 @@ export class CableAmpacityDialog extends Dialog {
                 value: JSON.stringify(EXAMPLE_STUDY, null, 2),
                 description: 'Change any value, add, remove or reorder layers and change their type; the drawing follows. ' +
                     '"Start from" loads a TB 880 example, the cable of the datasheet form or a cable of your library, and every result offers "Edit construction". ' +
-                    '"Cable library" saves the cable in this browser and exports or imports it as a file. ' +
+                    '"Cable library" saves the cable in your account (in this browser when you are not logged in) and exports or imports it as a file. ' +
                     'The JSON view shows the whole model.'
             },
 
@@ -268,7 +268,12 @@ export class CableAmpacityDialog extends Dialog {
             .concat(TB880_CASES.map(([id, title]) => [`tb880:${id}`, title]));
         const editor = new CableConstructionEditor(study, {
             sources,
-            library: cableLibrary,
+            library: {
+                current: cableLibrary.currentCableLibrary,
+                browser: () => cableLibrary.browserLibrary(),
+                summary: cableLibrary.cableSummary,
+                parse: cableLibrary.parseLibraryFile
+            },
             loadModel: async (source) => {
                 if (source === 'default') return EXAMPLE_STUDY;
                 if (typeof this.options.loadModel !== 'function') throw new Error('not available');

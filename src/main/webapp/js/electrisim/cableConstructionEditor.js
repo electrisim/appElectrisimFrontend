@@ -487,6 +487,7 @@ export class CableConstructionEditor {
             }
         });
         this._render();
+        if (opts.library) this._loadLibrary();
     }
 
     getJson() {
@@ -570,13 +571,15 @@ export class CableConstructionEditor {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'cable-library-toggle';
-            b.textContent = `Cable library (${lib.listCables().length})`;
+            b.textContent = this._toggleText();
             b.title = 'Save this cable, or load one you saved';
             b.style.cssText = CSS.btn + (this._libOpen ? 'background:#e7f1ff;border-color:#86b7fe;font-weight:600;' : '');
             b.addEventListener('click', () => {
                 this._libOpen = !this._libOpen;
                 this._keepJsonAndRender();
+                if (this._libOpen) this._loadLibrary();
             });
+            this._libToggleEl = b;
             bar.appendChild(b);
         }
         const sources = this.opts.sources || [];
@@ -587,13 +590,8 @@ export class CableConstructionEditor {
             const sel = document.createElement('select');
             sel.style.cssText = CSS.input + 'width:auto;max-width:330px;';
             sources.forEach(([v, l]) => sel.add(new Option(l, v)));
-            const saved = lib ? lib.listCables() : [];
-            if (saved.length) {
-                const g = document.createElement('optgroup');
-                g.label = 'My cable library';
-                saved.forEach((e) => g.appendChild(new Option(e.name, `lib:${e.name}`)));
-                sel.appendChild(g);
-            }
+            this._startSelEl = sel;
+            this._fillLibraryOptions(sel);
             if (this._source && [...sel.options].some((o) => o.value === this._source)) sel.value = this._source;
             sel.addEventListener('change', () => { this._source = sel.value; });
             const load = document.createElement('button');
@@ -605,7 +603,7 @@ export class CableConstructionEditor {
                 load.textContent = 'Loading…';
                 try {
                     const st = sel.value.startsWith('lib:')
-                        ? lib.getCable(sel.value.slice(4))?.study
+                        ? (this._libList || []).find((e) => e.name === sel.value.slice(4))?.study
                         : await this.opts.loadModel(sel.value);
                     if (st) {
                         this.study = normaliseStudy(st);
@@ -636,15 +634,119 @@ export class CableConstructionEditor {
         this._render();
     }
 
+    _toggleText() {
+        const n = this._libList ? String(this._libList.length) : '…';
+        return `Cable library (${n})`;
+    }
+
+    _fillLibraryOptions(sel) {
+        sel.querySelectorAll('optgroup.cable-library-options').forEach((g) => g.remove());
+        if (!this._libList || !this._libList.length) return;
+        const g = document.createElement('optgroup');
+        g.className = 'cable-library-options';
+        g.label = this._libWhere === 'account' ? 'My cable library (account)' : 'My cable library (this browser)';
+        this._libList.forEach((e) => g.appendChild(new Option(e.name, `lib:${e.name}`)));
+        sel.appendChild(g);
+        if (this._source && [...sel.options].some((o) => o.value === this._source)) sel.value = this._source;
+    }
+
+    /** Read the library (account or browser) and show it; also how many cables are left in the browser. */
+    async _loadLibrary() {
+        if (!this.opts.library) return;
+        const lib = this.opts.library.current();
+        this._libWhere = lib.where;
+        this._libUser = lib.user || null;
+        try {
+            this._libList = await lib.list();
+            this._libError = null;
+        } catch (e) {
+            this._libList = [];
+            this._libError = e.message || String(e);
+        }
+        this._browserLeft = 0;
+        if (lib.where === 'account') {
+            try {
+                this._browserLeft = (await this.opts.library.browser().list()).length;
+            } catch (e) { /* no browser storage */ }
+        }
+        this._libraryChanged();
+    }
+
+    /** Refresh the parts that show the library, without rebuilding the form (keeps the focus where it is). */
+    _libraryChanged() {
+        if (this._libToggleEl) this._libToggleEl.textContent = this._toggleText();
+        if (this._startSelEl) this._fillLibraryOptions(this._startSelEl);
+        if (this._libPanelEl && this._libPanelEl.isConnected) this._libPanelEl.replaceWith(this._libraryPanel());
+    }
+
     _libraryPanel() {
-        const lib = this.opts.library;
+        const L = this.opts.library;
         const panel = document.createElement('div');
         panel.className = 'cable-library-panel';
         panel.style.cssText = CSS.card + 'margin-bottom:10px;background:#f8f9fa;';
+        this._libPanelEl = panel;
+        const RED = '#c92a2a';
         const say = (text, colour = '#198754') => {
             this._libMsg = { text, colour };
-            this._keepJsonAndRender();
+            this._libraryChanged();
         };
+        const busy = (btn, text) => {
+            btn.disabled = true;
+            btn.textContent = text;
+        };
+
+        const where = document.createElement('div');
+        where.className = 'cable-library-where';
+        where.style.cssText = 'color:#495057;margin-bottom:6px;';
+        if (this._libWhere === 'account') {
+            const email = this._libUser && this._libUser.email ? ` (${this._libUser.email})` : '';
+            where.textContent = `Saved in your Electrisim account${email}: your cables are there wherever you log in.`;
+        } else if (this._libWhere === 'browser') {
+            where.textContent = 'Saved in this browser only. Log in to keep your cables in your Electrisim account.';
+        }
+        panel.appendChild(where);
+
+        if (this._libWhere === 'account' && this._browserLeft > 0) {
+            const mig = document.createElement('div');
+            mig.className = 'cable-library-migrate';
+            mig.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;padding:6px 8px;background:#e7f1ff;border-radius:4px;';
+            const t = document.createElement('span');
+            t.textContent = `${this._browserLeft} cable(s) are saved in this browser only.`;
+            const move = document.createElement('button');
+            move.type = 'button';
+            move.textContent = 'Move them to my account';
+            move.style.cssText = CSS.btn;
+            move.addEventListener('click', async () => {
+                busy(move, 'Moving…');
+                try {
+                    const local = L.browser();
+                    const acct = L.current();
+                    const entries = await local.list();
+                    const r = await acct.importCables(entries);
+                    const moved = [...(r.addedNames || [])];
+                    const key = (n) => String(n).trim().toLowerCase();
+                    if (r.skipped && !r.full) {
+                        const names = r.skippedNames.join('", "');
+                        if (confirm(`Your account already has cables named "${names}". Replace them with the ones of this browser?`)) {
+                            const again = await acct.importCables(entries.filter((e) => r.skippedNames.some((n) => key(n) === key(e.name))), { replace: true });
+                            moved.push(...(again.replacedNames || []));
+                        }
+                    }
+                    for (const n of moved) await local.remove(n);
+                    const left = entries.length - moved.length;
+                    this._libMsg = {
+                        text: `Moved ${moved.length} cable(s) to your account.${left ? ` ${left} kept in this browser.` : ''}${r.full ? ' Your account library is full.' : ''}`,
+                        colour: '#198754'
+                    };
+                    await this._loadLibrary();
+                } catch (e) {
+                    say(e.message || String(e), RED);
+                }
+            });
+            mig.appendChild(t);
+            mig.appendChild(move);
+            panel.appendChild(mig);
+        }
 
         const saveRow = document.createElement('div');
         saveRow.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
@@ -660,18 +762,33 @@ export class CableConstructionEditor {
         save.type = 'button';
         save.textContent = 'Save to library';
         save.style.cssText = CSS.btn + 'background:#198754;border-color:#198754;color:#fff;';
-        save.addEventListener('click', () => {
+        save.addEventListener('click', async () => {
+            let study;
             try {
-                const study = this._currentStudy();
-                let r = lib.saveCable(name.value, study);
+                study = this._currentStudy();
+            } catch (e) {
+                say('The JSON view is not valid JSON: fix it or switch to the form first.', RED);
+                return;
+            }
+            const lib = L.current();
+            busy(save, 'Saving…');
+            try {
+                let r = await lib.save(name.value, study);
                 if (r.exists) {
-                    if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) return;
-                    r = lib.saveCable(name.value, study, undefined, { overwrite: true });
+                    if (!confirm(`A cable named "${r.entry.name}" is already in the library. Replace it?`)) {
+                        this._libraryChanged();
+                        return;
+                    }
+                    r = await lib.save(name.value, study, { overwrite: true });
                 }
                 this._libName = r.entry.name;
-                say(`${r.replaced ? 'Replaced' : 'Saved'} "${r.entry.name}".`);
+                this._libMsg = {
+                    text: `${r.replaced ? 'Replaced' : 'Saved'} "${r.entry.name}" ${lib.where === 'account' ? 'in your account' : 'in this browser'}.`,
+                    colour: '#198754'
+                };
+                await this._loadLibrary();
             } catch (e) {
-                say(e.message || String(e), '#c92a2a');
+                say(e.message || String(e), RED);
             }
         });
         saveRow.appendChild(lab);
@@ -679,13 +796,26 @@ export class CableConstructionEditor {
         saveRow.appendChild(save);
         panel.appendChild(saveRow);
 
-        const list = lib.listCables();
         const box = document.createElement('div');
         box.style.cssText = 'margin-top:8px;max-height:220px;overflow-y:auto;';
-        if (!list.length) {
-            box.innerHTML = '<div style="color:#6c757d;">No cables saved yet. Saved cables stay in this browser; export them to use them elsewhere.</div>';
+        const list = this._libList;
+        if (this._libError) {
+            const err = document.createElement('div');
+            err.style.cssText = `color:${RED};display:flex;gap:6px;align-items:center;`;
+            err.textContent = this._libError;
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.textContent = 'Try again';
+            retry.style.cssText = CSS.btn;
+            retry.addEventListener('click', () => { busy(retry, 'Loading…'); this._loadLibrary(); });
+            err.appendChild(retry);
+            box.appendChild(err);
+        } else if (!list) {
+            box.innerHTML = '<div style="color:#6c757d;">Loading your cables…</div>';
+        } else if (!list.length) {
+            box.innerHTML = '<div style="color:#6c757d;">No cables saved yet.</div>';
         }
-        list.forEach((e) => {
+        (list || []).forEach((e) => {
             const row = document.createElement('div');
             row.className = 'cable-library-entry';
             row.style.cssText = 'display:flex;gap:6px;align-items:center;padding:4px 0;border-top:1px solid #e9ecef;';
@@ -694,28 +824,29 @@ export class CableConstructionEditor {
             const when = e.saved ? new Date(e.saved).toLocaleDateString() : '';
             const De = layerChain(e.study).De;
             txt.innerHTML = `<div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(e.name)}</div>` +
-                `<div style="color:#6c757d;font-size:11px;">${esc(lib.cableSummary(e.study))}${De ? ` · Ø ${round(De)} mm` : ''}${when ? ` · saved ${esc(when)}` : ''}</div>`;
+                `<div style="color:#6c757d;font-size:11px;">${esc(L.summary(e.study))}${De ? ` · Ø ${round(De)} mm` : ''}${when ? ` · saved ${esc(when)}` : ''}</div>`;
             const mk = (text, title, fn, extra = '') => {
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.textContent = text;
                 b.title = title;
                 b.style.cssText = CSS.btn + extra;
-                b.addEventListener('click', fn);
+                b.addEventListener('click', () => fn(b));
                 return b;
             };
             row.appendChild(txt);
             row.appendChild(mk('Load', 'Load the cable with its installation', () => {
                 this.study = normaliseStudy(e.study);
                 this.view = 'form';
-                say(`Loaded "${e.name}" with its installation.`);
+                this._libMsg = { text: `Loaded "${e.name}" with its installation.`, colour: '#198754' };
+                this._render();
             }));
             row.appendChild(mk('Cable only', 'Load the cable and keep the installation you have now', () => {
                 let cur;
                 try {
                     cur = this._currentStudy();
                 } catch (err) {
-                    say('The JSON view is not valid JSON: fix it or switch to the form first.', '#c92a2a');
+                    say('The JSON view is not valid JSON: fix it or switch to the form first.', RED);
                     return;
                 }
                 const next = JSON.parse(JSON.stringify(e.study));
@@ -723,12 +854,19 @@ export class CableConstructionEditor {
                 if (cur.options) next.options = cur.options;
                 this.study = normaliseStudy(next);
                 this.view = 'form';
-                say(`Loaded the cable "${e.name}"; the installation is unchanged.`);
+                this._libMsg = { text: `Loaded the cable "${e.name}"; the installation is unchanged.`, colour: '#198754' };
+                this._render();
             }));
-            row.appendChild(mk('✕', 'Delete from the library', () => {
+            row.appendChild(mk('✕', 'Delete from the library', async (b) => {
                 if (!confirm(`Delete "${e.name}" from the cable library?`)) return;
-                lib.deleteCable(e.name);
-                say(`Deleted "${e.name}".`);
+                busy(b, '…');
+                try {
+                    await L.current().remove(e.name);
+                    this._libMsg = { text: `Deleted "${e.name}".`, colour: '#198754' };
+                    await this._loadLibrary();
+                } catch (err) {
+                    say(err.message || String(err), RED);
+                }
             }, 'color:#c92a2a;'));
             box.appendChild(row);
         });
@@ -739,16 +877,20 @@ export class CableConstructionEditor {
         const exp = document.createElement('button');
         exp.type = 'button';
         exp.textContent = 'Export library…';
-        exp.disabled = !list.length;
+        exp.disabled = !(list && list.length);
         exp.style.cssText = CSS.btn;
-        exp.addEventListener('click', () => {
-            const blob = new Blob([lib.exportLibrary()], { type: 'application/json' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'electrisim-cable-library.json';
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+        exp.addEventListener('click', async () => {
+            try {
+                const blob = new Blob([await L.current().exportText()], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'electrisim-cable-library.json';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+            } catch (e) {
+                say(e.message || String(e), RED);
+            }
         });
         const file = document.createElement('input');
         file.type = 'file';
@@ -758,19 +900,23 @@ export class CableConstructionEditor {
             const f = file.files && file.files[0];
             if (!f) return;
             try {
+                const lib = L.current();
                 const text = await f.text();
-                let r = lib.importLibrary(text);
-                if (r.skipped && confirm(`${r.skipped} cable(s) in the file have names already in the library. Replace them?`)) {
-                    lib.importLibrary(text, undefined, { replace: true }); // the new ones were added by the first pass
+                let r = await lib.importCables(text);
+                if (r.skipped && !r.full && confirm(`${r.skipped} cable(s) in the file have names already in the library. Replace them?`)) {
+                    const key = (n) => String(n).trim().toLowerCase();
+                    const again = L.parse(text).filter((e) => e && r.skippedNames.some((n) => key(n) === key(e.name || '')));
+                    await lib.importCables(again, { replace: true });
                     r = { ...r, replaced: r.skipped, skipped: 0 };
                 }
                 const parts = [`${r.added} added`];
                 if (r.replaced) parts.push(`${r.replaced} replaced`);
                 if (r.skipped) parts.push(`${r.skipped} kept as they were`);
                 if (r.invalid) parts.push(`${r.invalid} not readable`);
-                say(`Imported ${f.name}: ${parts.join(', ')}.`);
+                this._libMsg = { text: `Imported ${f.name}: ${parts.join(', ')}.${r.full ? ' The library is full.' : ''}`, colour: '#198754' };
+                await this._loadLibrary();
             } catch (e) {
-                say(e.message || String(e), '#c92a2a');
+                say(e.message || String(e), RED);
             }
         });
         const imp = document.createElement('button');
@@ -787,7 +933,6 @@ export class CableConstructionEditor {
             m.style.cssText = `color:${this._libMsg.colour};margin-left:6px;`;
             m.textContent = this._libMsg.text;
             foot.appendChild(m);
-            this._libMsg = null;
         }
         panel.appendChild(foot);
         return panel;

@@ -1,8 +1,12 @@
 // cableLibrary.js - the user's library of cable constructions for the IEC 60287 rating
 //
 // Each entry is a whole model of the rating (system values, cable layer by layer, installation, options) under a
-// name, kept in this browser like the user's line and transformer types (localStorage). The library can be exported
-// to a JSON file and imported on another computer or by a colleague.
+// name. A logged-in user keeps it in their Electrisim account (the account API, /api/cable-library); without a login
+// it is kept in this browser (localStorage), like the user's line and transformer types. Cables saved in the browser
+// can be moved to the account. The library can be exported to a JSON file and imported elsewhere.
+//
+// The synchronous functions below work on the browser storage; browserLibrary() and accountLibrary() give the same
+// asynchronous interface for both places, and currentCableLibrary() picks the one that applies.
 
 export const CABLE_LIBRARY_STORAGE = 'electrisim.userCableConstructions';
 export const CABLE_LIBRARY_FORMAT = 'electrisim-cable-library';
@@ -80,26 +84,32 @@ export function exportLibrary(storage) {
 }
 
 /**
- * Add the cables of an exported library (or of a list of entries, or one model with a cable name) to the library.
- * Cables whose name is taken are replaced with { replace: true }, otherwise skipped.
+ * The cables of an exported library, of a list of entries, or of one model (named after its cable).
+ * Throws when the text is not JSON or holds no cables.
  */
-export function importLibrary(text, storage, { replace = false, now = new Date() } = {}) {
+export function parseLibraryFile(text, now = new Date()) {
     let data;
     try {
         data = typeof text === 'string' ? JSON.parse(text) : text;
     } catch (e) {
         throw new Error(`The file is not valid JSON (${e.message}).`);
     }
-    let entries;
-    if (data && data.format === CABLE_LIBRARY_FORMAT && Array.isArray(data.cables)) entries = data.cables;
-    else if (Array.isArray(data)) entries = data;
-    else if (data && data.cable && Array.isArray(data.cable.layers)) {
-        entries = [{ name: data.cable.name || 'Imported cable', saved: now.toISOString(), study: data }];
-    } else {
-        throw new Error('The file holds no cables: export a cable library from Electrisim, or copy a model as JSON.');
+    if (data && data.format === CABLE_LIBRARY_FORMAT && Array.isArray(data.cables)) return data.cables;
+    if (Array.isArray(data)) return data;
+    if (data && data.cable && Array.isArray(data.cable.layers)) {
+        return [{ name: data.cable.name || 'Imported cable', saved: now.toISOString(), study: data }];
     }
+    throw new Error('The file holds no cables: export a cable library from Electrisim, or copy a model as JSON.');
+}
+
+/**
+ * Add the cables of an exported library (or of a list of entries, or one model with a cable name) to the library.
+ * Cables whose name is taken are replaced with { replace: true }, otherwise skipped.
+ */
+export function importLibrary(text, storage, { replace = false, now = new Date() } = {}) {
+    const entries = parseLibraryFile(text, now);
     const all = readAll(storage);
-    const out = { added: 0, replaced: 0, skipped: 0, invalid: 0 };
+    const out = { added: 0, replaced: 0, skipped: 0, invalid: 0, skippedNames: [] };
     entries.forEach((e) => {
         if (!isEntry(e)) {
             out.invalid++;
@@ -115,6 +125,7 @@ export function importLibrary(text, storage, { replace = false, now = new Date()
             out.replaced++;
         } else {
             out.skipped++;
+            out.skippedNames.push(entry.name);
         }
     });
     if (out.added || out.replaced) writeAll(all, storage);
@@ -138,4 +149,110 @@ export function cableSummary(study) {
     return parts.join(' · ');
 }
 
-globalThis.ElectrisimCableLibrary = { listCables, getCable, saveCable, deleteCable, exportLibrary, importLibrary, cableSummary };
+// ------------------------------------------------------------------------------------------- where the library is
+const exportText = (cables) => JSON.stringify({ format: CABLE_LIBRARY_FORMAT, version: 1, cables }, null, 2);
+
+/** The library in this browser, with the asynchronous interface of the account library. */
+export function browserLibrary(storage) {
+    return {
+        where: 'browser',
+        list: async () => listCables(storage),
+        save: async (name, study, { overwrite = false } = {}) => saveCable(name, study, storage, { overwrite }),
+        remove: async (name) => deleteCable(name, storage),
+        importCables: async (textOrEntries, { replace = false } = {}) => importLibrary(textOrEntries, storage, { replace }),
+        exportText: async () => exportLibrary(storage)
+    };
+}
+
+/**
+ * The library of the user's account on the account API (apiBaseUrl, e.g. https://api.electrisim.com/api).
+ * getToken() gives the login token; every call needs it.
+ */
+export function accountLibrary({ apiBaseUrl, getToken, fetchFn = (...a) => globalThis.fetch(...a), user = null }) {
+    const base = `${String(apiBaseUrl).replace(/\/+$/, '')}/cable-library`;
+    async function call(method, path, body) {
+        const token = getToken();
+        if (!token) throw new Error('Log in to use the cable library of your account.');
+        let r;
+        try {
+            r = await fetchFn(base + path, {
+                method,
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: body === undefined ? undefined : JSON.stringify(body)
+            });
+        } catch (e) {
+            throw new Error('The cable library of your account cannot be reached. Check the connection and try again.');
+        }
+        let data = null;
+        try {
+            data = await r.json();
+        } catch (e) { /* no JSON body */ }
+        if (r.status === 401) throw new Error('Your login has expired: log in again to reach the cable library of your account.');
+        if (r.status === 409) return { status: 409, data };
+        if (!r.ok) throw new Error((data && data.error) || `The cable library of your account answered with an error (${r.status}).`);
+        return { status: r.status, data };
+    }
+    const list = async () => ((await call('GET', '')).data.cables || []).filter(isEntry);
+    return {
+        where: 'account',
+        user,
+        list,
+        async save(name, study, { overwrite = false } = {}) {
+            const n = String(name || '').trim();
+            if (!n) throw new Error('Give the cable a name.');
+            const r = await call('PUT', `/${encodeURIComponent(n)}`, { study, overwrite });
+            if (r.status === 409) return { exists: true, entry: r.data.entry };
+            return r.data;
+        },
+        async remove(name) {
+            try {
+                return !!(await call('DELETE', `/${encodeURIComponent(String(name).trim())}`)).data.deleted;
+            } catch (e) {
+                if (/No cable of that name/.test(e.message)) return false;
+                throw e;
+            }
+        },
+        async importCables(textOrEntries, { replace = false } = {}) {
+            const entries = parseLibraryFile(textOrEntries);
+            const d = (await call('POST', '/import', { cables: entries, replace })).data;
+            return {
+                added: d.added.length, replaced: d.replaced.length, skipped: d.skipped.length, invalid: d.invalid,
+                skippedNames: d.skipped, addedNames: d.added, replacedNames: d.replaced, full: !!d.full
+            };
+        },
+        exportText: async () => exportText(await list())
+    };
+}
+
+let accountApiBaseUrl = null;
+
+/** Where the account API is (set once by the study module from the environment). */
+export function configureCableLibrary({ apiBaseUrl } = {}) {
+    accountApiBaseUrl = apiBaseUrl || null;
+}
+
+const loginToken = () => {
+    try {
+        return globalThis.localStorage?.getItem('token') || null;
+    } catch (e) {
+        return null;
+    }
+};
+
+const loginUser = () => {
+    try {
+        return JSON.parse(globalThis.localStorage?.getItem('user') || 'null');
+    } catch (e) {
+        return null;
+    }
+};
+
+/** The account library when the user is logged in and the account API is known, otherwise the browser library. */
+export function currentCableLibrary() {
+    if (accountApiBaseUrl && loginToken()) {
+        return accountLibrary({ apiBaseUrl: accountApiBaseUrl, getToken: loginToken, user: loginUser() });
+    }
+    return browserLibrary();
+}
+
+globalThis.ElectrisimCableLibrary = { listCables, getCable, saveCable, deleteCable, exportLibrary, importLibrary, cableSummary, currentCableLibrary };
