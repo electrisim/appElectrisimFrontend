@@ -965,6 +965,10 @@ export function configureTransformer1phAttributes(grafka, vertex, options = {}) 
     g.setAttribute("phase", String(options.phase ?? 1));
     g.setAttribute("conn", (options.conn || "wye").toLowerCase());
     g.setAttribute("tap_pos", String(options.tap_pos ?? 0));
+    // Center-tapped (split-phase 120/240 V) secondary; vn_lv_kv is then the full winding.
+    g.setAttribute("center_tap", String(options.center_tap === true));
+    g.setAttribute("vk_half_percent", String(options.vk_half_percent ?? 0));
+    g.setAttribute("vkr_half_percent", String(options.vkr_half_percent ?? 0));
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
     grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
@@ -978,6 +982,10 @@ export function configureLine1phAttributes(grafka, edge, options = {}) {
     g.setAttribute("r_ohm_per_km", String(options.r_ohm_per_km ?? 0.122));
     g.setAttribute("x_ohm_per_km", String(options.x_ohm_per_km ?? 0.112));
     g.setAttribute("c_nf_per_km", String(options.c_nf_per_km ?? 0));
+    // Mutual leg impedance, used when the line is part of a split-phase (center-tap) secondary.
+    g.setAttribute("rm_ohm_per_km", String(options.rm_ohm_per_km ?? 0));
+    g.setAttribute("xm_ohm_per_km", String(options.xm_ohm_per_km ?? 0));
+    g.setAttribute("max_i_ka", String(options.max_i_ka ?? 0));
     g.setAttribute("phase", String(options.phase ?? 1));
     g.setAttribute("conn", (options.conn || "wye").toLowerCase());
     g.setAttribute("in_service", String(options.in_service !== false));

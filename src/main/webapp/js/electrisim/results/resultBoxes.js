@@ -605,7 +605,8 @@ function compactDiagramResult(text) {
     var load = find(/[Ll]oading(?:\[%\])?:\s*([-\d.]+)/);
     var bits = [];
     if (pu) bits.push(compactNum(pu, 3) + ' pu');
-    if (kv) bits.push(compactNum(kv, 1) + ' kV');
+    // Below 1 kV (120/240 V services, 400 V feeders) one decimal would show 0.2 kV.
+    if (kv) bits.push(compactNum(kv, Math.abs(Number(kv)) < 1 ? 3 : 1) + ' kV');
     if (phv || plv) bits.push('HV ' + compactNum(phv || '0', 1) + ' / LV ' + compactNum(plv || '0', 1));
     else if (p) bits.push('P ' + compactNum(p, 1));
     if (q) bits.push('Q ' + compactNum(q, 1));

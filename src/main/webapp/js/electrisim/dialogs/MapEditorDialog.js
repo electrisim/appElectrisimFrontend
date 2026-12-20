@@ -6,7 +6,7 @@ import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 
 import { Dialog } from '../Dialog.js?v=1c87154add';
 import { MapEditor, NODE_TYPES } from '../map/MapEditor.js?v=df7bbf4dd2';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=cd6c3a5f44';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=bff7c0ff83';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
 
 export class MapEditorDialog extends Dialog {

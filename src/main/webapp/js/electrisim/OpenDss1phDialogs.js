@@ -448,6 +448,9 @@ export const defaultLine1phData = {
     r_ohm_per_km: 0.122,
     x_ohm_per_km: 0.112,
     c_nf_per_km: 0,
+    rm_ohm_per_km: 0,
+    xm_ohm_per_km: 0,
+    max_i_ka: 0,
     phase: 1,
     conn: 'wye',
     in_service: true
@@ -461,6 +464,9 @@ export class Line1phDialog extends OpenDss1phDialogBase {
             { id: 'r_ohm_per_km', label: 'Resistance', symbol: 'r_ohm_per_km', unit: 'ohm/km', description: 'Series resistance per km', type: 'number', value: '0.122', step: '0.0001' },
             { id: 'x_ohm_per_km', label: 'Reactance', symbol: 'x_ohm_per_km', unit: 'ohm/km', description: 'Series reactance per km', type: 'number', value: '0.112', step: '0.0001' },
             { id: 'c_nf_per_km', label: 'Capacitance', symbol: 'c_nf_per_km', unit: 'nF/km', description: 'Shunt capacitance per km (0 if ignored)', type: 'number', value: '0', step: '0.1' },
+            { id: 'rm_ohm_per_km', label: 'Mutual Resistance', symbol: 'rm_ohm_per_km', unit: 'ohm/km', description: 'Split-phase (120/240 V) lines only: mutual resistance between the two legs. A line fed from a center-tapped transformer becomes a two-leg line automatically; phase and connection are then ignored.', type: 'number', value: '0', step: '0.0001' },
+            { id: 'xm_ohm_per_km', label: 'Mutual Reactance', symbol: 'xm_ohm_per_km', unit: 'ohm/km', description: 'Split-phase lines only: mutual reactance between the two legs (triplex cable, neutral Kron-reduced)', type: 'number', value: '0', step: '0.0001' },
+            { id: 'max_i_ka', label: 'Rated Current', symbol: 'max_i_ka', unit: 'kA', description: 'Thermal rating for the loading result (0 = no loading)', type: 'number', value: '0', step: '0.001', min: '0' },
             ...phaseConnFields(defaultLine1phData),
             { id: 'in_service', label: 'In Service', symbol: 'in_service', description: 'Whether the line is included in the simulation', type: 'checkbox', value: true }
         ]);
@@ -479,6 +485,9 @@ export const defaultTransformer1phData = {
     phase: 1,
     conn: 'wye',
     tap_pos: 0,
+    center_tap: false,
+    vk_half_percent: 0,
+    vkr_half_percent: 0,
     in_service: true
 };
 
@@ -493,10 +502,13 @@ export class Transformer1phDialog extends OpenDss1phDialogBase {
             { id: 'vn_lv_kv', label: 'LV Rated Voltage', symbol: 'vn_lv_kv', unit: 'kV', description: 'Low-voltage winding rated voltage', type: 'number', value: '0.12', step: '0.001' },
             ...phaseConnFields(defaultTransformer1phData),
             { id: 'tap_pos', label: 'Tap Position', symbol: 'tap_pos', description: 'Tap changer position', type: 'number', value: '0', step: '1' },
+            { id: 'center_tap', label: 'Center-tapped Secondary', symbol: 'center_tap', description: 'Split-phase 120/240 V service: the LV winding has a grounded center tap (neutral). LV Rated Voltage is the full winding (e.g. 0.24 kV); the LV bus has two legs. On that bus, Load/Generator 1ph wye on phase 1 or 2 connect one leg to neutral (120 V) and delta connects leg to leg (240 V).', type: 'checkbox', value: false },
+            { id: 'vk_half_percent', label: 'Half-winding vk', symbol: 'vk_half_percent', unit: '%', description: 'Center tap only: short-circuit voltage of one 120 V half winding on the rated kVA base (0 = ANSI typical, R x1.5 and X x1.2 of the full winding)', type: 'number', value: '0', step: '0.01', min: '0' },
+            { id: 'vkr_half_percent', label: 'Half-winding vkr', symbol: 'vkr_half_percent', unit: '%', description: 'Center tap only: resistive part of the half-winding short-circuit voltage (0 = 1.5 x vkr)', type: 'number', value: '0', step: '0.01', min: '0' },
             { id: 'in_service', label: 'In Service', symbol: 'in_service', description: 'Whether the transformer is included in the simulation', type: 'checkbox', value: true }
         ]);
         this.ui = editorUi || window.App?.main?.editor?.editorUi;
-        this._description = '<strong>Configure Transformer 1ph Parameters</strong><br>OpenDSS 2-winding single-phase transformer (<code>phases=1 Windings=2</code>). See the <a href="https://electrisim.com/documentation.html#transformer-1ph" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
+        this._description = '<strong>Configure Transformer 1ph Parameters</strong><br>OpenDSS single-phase transformer (<code>phases=1 Windings=2</code>). Tick <em>Center-tapped Secondary</em> for a 120/240 V split-phase distribution transformer (<code>Windings=3</code>, two 120 V halves with a grounded center tap). See the <a href="https://electrisim.com/documentation.html#transformer-1ph" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
     }
 }
 
