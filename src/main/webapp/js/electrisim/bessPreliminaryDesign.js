@@ -39,19 +39,60 @@ function getUserEmail() {
     }
 }
 
+const STORAGE_STYLE_RE = /(^|;)shapeELXXX=Storage(;|$)/;
+
+function cellName(cell) {
+    return cell?.value?.getAttribute?.('name') || '';
+}
+
+/**
+ * Every in-service PCS / Storage on the diagram, including units added or
+ * copied by hand after Generate SLD (those carry no plant role tag).
+ */
+function sldStorageNames(graph) {
+    const model = graph.getModel();
+    const cells = model.getDescendants?.(model.getRoot?.()) || [];
+    const names = [];
+    const seen = new Map();
+    cells.forEach((cell) => {
+        if (!model.isVertex?.(cell) || !STORAGE_STYLE_RE.test(cell.getStyle?.() || '')) return;
+        if (String(cell.value?.getAttribute?.('in_service') ?? 'true').toLowerCase() === 'false') return;
+        const name = cellName(cell);
+        if (!name) return;
+        seen.set(name, (seen.get(name) || 0) + 1);
+        if (seen.get(name) === 1) names.push(name);
+    });
+    const dup = [...seen].filter(([, n]) => n > 1).map(([name]) => name);
+    if (dup.length) {
+        throw new Error(
+            `Several PCS / Storage elements share the name ${dup.map((d) => `"${d}"`).join(', ')}. `
+            + 'Give each unit a unique name so the study can report it separately.');
+    }
+    return names;
+}
+
 function buildStudyPayload(graph, wizardParams) {
     const plant = findBessPlantElements(graph);
+    const asDrawn = wizardParams.useSldAsDrawn === true;
     const pocCell = plant.pocBus || plant.mvBus;
-    const pocName = pocCell?.value?.getAttribute?.('name') || wizardParams.pocBusName || 'POC_HV';
-    const extName = plant.extGrid?.value?.getAttribute?.('name') || wizardParams.extGridName || 'Grid';
-    const storageNames = plant.storages.map((c) => c.value?.getAttribute?.('name')).filter(Boolean);
+    const pocName = cellName(pocCell) || wizardParams.pocBusName || 'POC_HV';
+    const extName = cellName(plant.extGrid) || wizardParams.extGridName || 'Grid';
+    const storageNames = asDrawn
+        ? sldStorageNames(graph)
+        : plant.storages.map(cellName).filter(Boolean);
+    if (asDrawn && !pocCell) {
+        throw new Error('No BESS plant POC bus found. Use "Generate / Update SLD" once, then edit the diagram.');
+    }
+    if (!storageNames.length) {
+        throw new Error('No in-service PCS / Storage elements found on the SLD.');
+    }
 
     const studyParams = {
         typ: 'BessPreliminaryPandaPower',
         pocBusName: pocName,
         extGridName: extName,
         storageNames,
-        hvTrafoName: wizardParams.hvTrafoName || 'POC_Transformer',
+        hvTrafoName: (asDrawn && cellName(plant.hvTrafo)) || wizardParams.hvTrafoName || 'POC_Transformer',
         pocP_MW: wizardParams.pocP_MW,
         pocQ_Mvar: wizardParams.pocQ_Mvar,
         powerFactor: wizardParams.powerFactor,
@@ -76,6 +117,8 @@ function buildStudyPayload(graph, wizardParams) {
         tapQCapability: true,
         storageSnMva: wizardParams.storageSnMva,
         useQCurve: wizardParams.useQCurve === true,
+        // Ratings per PCS from the diagram, not the wizard table (mixed OEM fleets).
+        useSldRatings: asDrawn,
     };
 
     const networkData = prepareNetworkData(graph, studyParams, { removeResultCells: false });
@@ -209,7 +252,20 @@ function bessPreliminaryDesign(a, b, c) {
             } catch (paintErr) {
                 console.warn('BESS preliminary SLD paint failed', paintErr);
             }
-            const resultsDlg = new BessPreliminaryDesignResultsDialog(editorUi, dataJson, graph, values);
+            // With the SLD as drawn the table ratings were not used: show the
+            // effective average-unit ratings the backend derived from the diagram.
+            const used = (dataJson?.bess_preliminary_results || dataJson)?.params || {};
+            const shownValues = used.useSldRatings
+                ? {
+                    ...values,
+                    numUnits: (used.storageNames || []).length || values.numUnits,
+                    storageSnMva: used.storageSnMva,
+                    pMaxDischarge_MW: used.pMaxDischarge_MW,
+                    pMaxCharge_MW: used.pMaxCharge_MW,
+                    batteryPmax_MW: used.batteryPmax_MW,
+                }
+                : values;
+            const resultsDlg = new BessPreliminaryDesignResultsDialog(editorUi, dataJson, graph, shownValues);
             resultsDlg.show();
         } catch (err) {
             const settled = await settleSimulationProgress(overlay, err, simProgress.abortController);

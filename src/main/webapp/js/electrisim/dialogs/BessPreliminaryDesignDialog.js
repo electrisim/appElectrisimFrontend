@@ -117,7 +117,8 @@ export class BessPreliminaryDesignDialog extends Dialog {
     getDescription() {
         return '<strong>BESS Preliminary Design</strong><br>' +
             'Set the agreed POC active power and the grid-code power factor (typically 0.95). ' +
-            'Q at the POC is computed from P and PF. Generate the plant SLD, then run load-flow corner cases and a P/Q envelope against that requirement.';
+            'Q at the POC is computed from P and PF. Generate the plant SLD, then run load-flow corner cases and a P/Q envelope against that requirement. ' +
+            'To study a hand-edited SLD (e.g. mixed PCS products), use <em>Run Study on SLD as drawn</em>: the diagram is not regenerated and each PCS keeps its own rating.';
     }
 
     _field(id, label, value, type = 'number', step = 'any', extra = {}) {
@@ -654,6 +655,11 @@ export class BessPreliminaryDesignDialog extends Dialog {
         const autoBtn = this.createButton('Reset ratings to auto-size', '#f59e0b', '#d97706');
         const genBtn = this.createButton('Generate / Update SLD', '#10b981', '#059669');
         const runBtn = this.createButton('Run Study', '#007bff', '#0056b3');
+        const runDrawnBtn = this.createButton('Run Study on SLD as drawn', '#6366f1', '#4f46e5');
+        runBtn.title = 'Applies this table to the SLD (Generate / Update SLD), then runs the study.';
+        runDrawnBtn.title = 'Keeps your manual SLD edits: runs on the diagram exactly as drawn, with each '
+            + 'PCS rating (sn_mva, min/max P) taken from its own element. POC requirement, voltages '
+            + 'and options still come from this table.';
 
         cancelBtn.onclick = (e) => { e.preventDefault(); this.closeDialog(); };
 
@@ -704,13 +710,20 @@ export class BessPreliminaryDesignDialog extends Dialog {
             }
         };
 
-        runBtn.onclick = async (e) => {
+        // asDrawn: leave the diagram untouched so manual edits (mixed PCS
+        // products, extra or removed units, changed cables) are what is studied.
+        const runStudy = async (e, btn, asDrawn) => {
             e.preventDefault();
             e.stopPropagation();
-            if (runBtn.disabled) return;
-            const originalLabel = runBtn.textContent;
-            runBtn.disabled = true;
-            runBtn.textContent = 'Starting…';
+            if (btn.disabled) return;
+            const plant = asDrawn ? findBessPlantElements(this.graph) : null;
+            if (asDrawn && !plant.pocBus && !plant.mvBus) {
+                alert('No BESS plant on the diagram yet. Use "Generate / Update SLD" first, edit the SLD, then run the study on it.');
+                return;
+            }
+            const originalLabel = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Starting…';
             try {
                 const hasSub = await this.checkSubscriptionStatus();
                 if (!hasSub) {
@@ -726,8 +739,8 @@ export class BessPreliminaryDesignDialog extends Dialog {
                 const onRun = this.callback;
                 const params = preparePlantParams();
                 saveWizardDraft(this.graph, draftValues(params));
-                buildOrUpdateBessPlant(this.graph, params);
-                const values = { ...draftValues(params), action: 'run' };
+                if (!asDrawn) buildOrUpdateBessPlant(this.graph, params);
+                const values = { ...draftValues(params), action: 'run', useSldAsDrawn: asDrawn };
                 this.closeDialog();
                 if (typeof onRun === 'function') {
                     onRun(values);
@@ -737,16 +750,19 @@ export class BessPreliminaryDesignDialog extends Dialog {
             } catch (err) {
                 alert('Error: ' + (err?.message || err));
             } finally {
-                if (runBtn.isConnected) {
-                    runBtn.disabled = false;
-                    runBtn.textContent = originalLabel;
+                if (btn.isConnected) {
+                    btn.disabled = false;
+                    btn.textContent = originalLabel;
                 }
             }
         };
+        runBtn.onclick = (e) => runStudy(e, runBtn, false);
+        runDrawnBtn.onclick = (e) => runStudy(e, runDrawnBtn, true);
 
         btnRow.appendChild(cancelBtn);
         btnRow.appendChild(autoBtn);
         btnRow.appendChild(genBtn);
+        btnRow.appendChild(runDrawnBtn);
         btnRow.appendChild(runBtn);
         container.appendChild(btnRow);
 
