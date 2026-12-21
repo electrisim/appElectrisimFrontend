@@ -361,6 +361,7 @@
             'gridFormingStatcom',
             'gridFormingEmt',
             'weakGridConnection',
+            'cableAmpacity',
             'harmonicAssessment',
             'exportAvailability',
             'timeSeriesSimulation'

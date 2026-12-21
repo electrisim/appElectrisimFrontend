@@ -24,6 +24,7 @@ const STUDY_KEYS = {
     GridFormingStatcomDialog: 'gridFormingStatcom',
     GridFormingEmtDialog: 'gridFormingEmt',
     WeakGridConnectionDialog: 'weakGridConnection',
+    CableAmpacityDialog: 'cableAmpacity',
     HarmonicAssessmentDialog: 'harmonicAssessment',
     ExportAvailabilityDialog: 'exportAvailability',
     ArcFlashDialog: 'arcFlash',
