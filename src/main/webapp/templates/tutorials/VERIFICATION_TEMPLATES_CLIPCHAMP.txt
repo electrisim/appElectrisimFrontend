@@ -1,0 +1,37 @@
+CLIPCHAMP TEXT TO SPEECH
+Fourteen verification templates, Electrisim tutorial
+Paste this whole file into Clipchamp text to speech. Spoken words only. No abbreviations.
+
+Every power system tool says its results are right. Very few let you check. In this tutorial, I will show you fourteen verification templates in Electrisim. Each one rebuilds a published benchmark, runs it in your browser, and prints the reference result right next to ours. If something disagrees, you will see it.
+
+Here is the plan. First, where to find the templates, and a live run of the W S C C nine bus system. Then the I triple E fourteen, thirty-nine and one hundred eighteen bus systems. Then the Cigré benchmark grids, including the North American feeders with single-phase and split-phase sections. Then short circuit, harmonics, protection and a weak grid. And finally, the bugs these benchmarks caught in our own code.
+
+Open app dot electrisim dot com and click Create New Diagram. In the template gallery, choose the Validation category. You get the fourteen benchmarks, next to our earlier comparison with PowerFactory. Each card shows the size of the network and its voltage levels. Let us start with a classic: the W S C C nine bus system from Anderson and Fouad. Select it, and click Create.
+
+The diagram opens with the comparison panel already on the page. Click Simulate, then Load Flow. The settings are stored in the file: sixty hertz, Newton Raphson. Click Calculate. A moment later, every bus shows its voltage and angle, and the network health dashboard sums up the run.
+
+And the result is identical to the book, at its printed precision. All nine bus voltages and angles match. The slack generator gives seventy-one point six megawatts and twenty-seven megavars, and the other two machines six point seven and minus ten point nine megavars. Not close. Identical.
+
+The I triple E fourteen bus system agrees within one thousandth of a per unit and two hundredths of a degree, which is the rounding of the published file itself. For the thirty-nine bus New England system, we compared against MATPOWER. The largest voltage difference is five times ten to the minus eight per unit, and the slack machine delivers six hundred seventy-seven point nine megawatts and two hundred twenty-one point six megavars in both tools.
+
+The one hundred eighteen bus system adds scale: fifty-four generators and one hundred eighty-six branches. Electrisim and PYPOWER land on the same solution. The original I triple E file from the nineteen sixties is a different story: its printed solution is up to seventeen thousandths of a per unit away from its own data, at bus thirty. The template shows both comparisons, side by side.
+
+Next, the Cigré benchmark grids from Technical Brochure five seven five. The European medium voltage network matches the brochure within zero point zero three two percent, and one hundredth of a degree. The catch: the reference uses constant impedance loads. With constant power loads, the voltages come out about one percent lower. That is the model, not the solver.
+
+The high voltage grid reproduces Table nine point two at its printed precision. In the low voltage grid, all forty buses agree within zero point one four percent. Two buses, C seventeen and C eighteen, were first zero point four percent off. Not the solver: the brochure swaps their two labels. Even a benchmark needs checking.
+
+Half of the brochure is North American, and it is the harder half: sixty hertz, and unbalanced feeders. These run on Electrisim's open D S S engine, phase by phase. The medium voltage feeder has sixty-six single-phase line sections and one hundred thirteen single-phase loads. All forty-five line to line voltages agree within zero point zero six percent, the laterals within zero point zero eight percent, and every angle within three hundredths of a degree.
+
+The low voltage feeder serves homes at one hundred twenty and two hundred forty volts, through the new center-tapped transformer. Open it, choose Simulate, Load Flow, and switch to the open D S S tab. Pick sixty hertz and the admittance load model, as in the brochure, and calculate. Each result box lists both legs of the service: U one N, U two N, and the voltage between them. All fourteen voltages agree within zero point zero three three percent, and all fourteen currents within zero point one percent.
+
+For short circuit, the hardest test is the example network of the standard itself: I E C technical report sixty nine oh nine, part four. It uses almost every correction factor in the standard. Sixteen published currents at eight fault locations, and the largest deviation is below three ten-thousandths of a percent.
+
+There is no open harmonic benchmark with downloadable results. So physics is the benchmark. A capacitor bank next to a six-pulse drive resonates at order eight point four six. The seventh harmonic reaches six point two four percent, and the T H D seven point six three percent, all within zero point zero zero four percent of the hand calculation.
+
+The protection case chains two calculations: the fault current at each busbar, and the trip time of each relay. Three I D M T relays, six trip times from zero point two three four zero to one point two four nine nine seconds, equal to the fourth decimal.
+
+And the weak grid example of Cigré Technical Brochure six seven one: short circuit ratio three, X over R five. The load flow lands on all four voltages of the table, and the study finds the same short circuit ratio, the same sensitivities, and the same collapse power, one point eight six six per unit.
+
+Now the part most vendors leave out. Our first runs were not all perfect. Tracing the differences found six real issues. Imported three-winding transformers lost their taps. A unit transformer could only be given as a number, not by name. The transformer correction factor was applied twice, and so was the vector group phase shift on import. The open D S S engine built D Y N eleven transformers sixty degrees off, and single-phase transformers ignored the resistive part of their impedance. All six are fixed, for every user. A verification is not a marketing badge. It is a test that can fail.
+
+Try it yourself. Open app dot electrisim dot com, click Create New Diagram, then Validation. The W S C C, harmonic, protection and weak grid templates run on the free plan. Change a load, run it again, and see where your intuition was wrong. The full write-up is in the LinkedIn newsletter, linked below. And tell me in the comments which benchmark you want next. Thanks for watching.
