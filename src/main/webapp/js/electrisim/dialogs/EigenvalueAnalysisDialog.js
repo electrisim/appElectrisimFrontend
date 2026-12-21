@@ -1,5 +1,5 @@
 // EigenvalueAnalysisDialog.js - ANDES small-signal stability parameters
-import { Dialog } from '../Dialog.js?v=76828dd4fd';
+import { Dialog } from '../Dialog.js?v=1c87154add';
 
 export class EigenvalueAnalysisDialog extends Dialog {
     constructor(editorUi) {

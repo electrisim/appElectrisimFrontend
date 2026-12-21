@@ -125,6 +125,8 @@ export function applyElectrisimImportSidecar(graph, modelData) {
             setAttr(cell, 'vkr0_percent', tr.vkr0_percent);
             setAttr(cell, 'rn_ohm', tr.rn_ohm);
             setAttr(cell, 'xn_ohm', tr.xn_ohm);
+            if (tr.oltc != null) setAttr(cell, 'oltc', tr.oltc ? 'true' : 'false');
+            setAttr(cell, 'pt_percent', tr.pt_percent);
         }
         for (let ui = 0; ui < keys.length; ui++) {
             if (ufn[keys[ui]]) {

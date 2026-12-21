@@ -1,18 +1,18 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=2106b8ffc8';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=13872f7743';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=aba9f2a96b';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=58f0dcf829';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=6a65022d2d';
+} from './windTurbineDialog.js?v=3438d5b7a5';
 import {
     defaultQCap2dState,
     serializeQCap2d,
     flattenQCap2dToPqPoints
-} from './utils/qCapabilityVoltageDependent.js?v=b8ffa5a529';
+} from './utils/qCapabilityVoltageDependent.js?v=012c8ab2db';
 
 /**
  * Value from an import row, or the fallback when the row had none. Import rows reach
@@ -516,16 +516,19 @@ export function configureThreeWindingTransformerAttributes(grafka, vertex, optio
 
     //OPTIONAL
     g.setAttribute("Optional_parameters", "");
-    g.setAttribute("shift_mv_degree", "0");
-    g.setAttribute("shift_lv_degree", "0");
-    g.setAttribute("tap_step_percent", "0");
-    g.setAttribute("tap_side", "hv");
-    g.setAttribute("tap_neutral", "0");
-    g.setAttribute("tap_min", "0");
-    g.setAttribute("tap_max", "0");
-    g.setAttribute("tap_pos", "0");
-    g.setAttribute("tap_at_star_point", true);
-    g.setAttribute("tap_changer_type", "Ratio"); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
+    // Imported transformers (pandapower / OpenDSS) bring their own shift and tap data;
+    // a transformer drawn from the palette gets the defaults.
+    const opt3 = (v, d) => (v != null && v !== '' && v !== 'null' && v !== 'undefined' && v !== 'None' && v !== 'NaN') ? String(v) : d;
+    g.setAttribute("shift_mv_degree", opt3(options.shift_mv_degree, "0"));
+    g.setAttribute("shift_lv_degree", opt3(options.shift_lv_degree, "0"));
+    g.setAttribute("tap_step_percent", opt3(options.tap_step_percent, "0"));
+    g.setAttribute("tap_side", opt3(options.tap_side, "hv"));
+    g.setAttribute("tap_neutral", opt3(options.tap_neutral, "0"));
+    g.setAttribute("tap_min", opt3(options.tap_min, "0"));
+    g.setAttribute("tap_max", opt3(options.tap_max, "0"));
+    g.setAttribute("tap_pos", opt3(options.tap_pos, "0"));
+    g.setAttribute("tap_at_star_point", opt3(options.tap_at_star_point, "true"));
+    g.setAttribute("tap_changer_type", opt3(options.tap_changer_type, "Ratio")); // pandapower 3.0+: "Ratio", "Symmetrical", or "Ideal"
     // g.setAttribute("in_service", true); //in_service nie działa
 
     // Economic parameters
@@ -962,6 +965,10 @@ export function configureTransformer1phAttributes(grafka, vertex, options = {}) 
     g.setAttribute("phase", String(options.phase ?? 1));
     g.setAttribute("conn", (options.conn || "wye").toLowerCase());
     g.setAttribute("tap_pos", String(options.tap_pos ?? 0));
+    // Center-tapped (split-phase 120/240 V) secondary; vn_lv_kv is then the full winding.
+    g.setAttribute("center_tap", String(options.center_tap === true));
+    g.setAttribute("vk_half_percent", String(options.vk_half_percent ?? 0));
+    g.setAttribute("vkr_half_percent", String(options.vkr_half_percent ?? 0));
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
     grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
@@ -975,6 +982,10 @@ export function configureLine1phAttributes(grafka, edge, options = {}) {
     g.setAttribute("r_ohm_per_km", String(options.r_ohm_per_km ?? 0.122));
     g.setAttribute("x_ohm_per_km", String(options.x_ohm_per_km ?? 0.112));
     g.setAttribute("c_nf_per_km", String(options.c_nf_per_km ?? 0));
+    // Mutual leg impedance, used when the line is part of a split-phase (center-tap) secondary.
+    g.setAttribute("rm_ohm_per_km", String(options.rm_ohm_per_km ?? 0));
+    g.setAttribute("xm_ohm_per_km", String(options.xm_ohm_per_km ?? 0));
+    g.setAttribute("max_i_ka", String(options.max_i_ka ?? 0));
     g.setAttribute("phase", String(options.phase ?? 1));
     g.setAttribute("conn", (options.conn || "wye").toLowerCase());
     g.setAttribute("in_service", String(options.in_service !== false));

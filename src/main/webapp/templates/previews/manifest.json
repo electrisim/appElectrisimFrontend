@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-15T15:40:00.962Z",
+  "generated": "2026-12-19T11:36:10.862Z",
   "width": 640,
   "height": 400,
   "templates": {
@@ -1374,6 +1374,294 @@
         ]
       },
       "image": "testing_with_other_software/comparing_PowerFactory.webp"
+    },
+    "testing_with_other_software/verification_wscc9_anderson_fouad.drawio": {
+      "bytes": 69634,
+      "pages": 2,
+      "stats": {
+        "buses": 9,
+        "lines": 6,
+        "transformers": 3,
+        "generators": 2,
+        "extGrids": 1,
+        "loads": 3,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          230,
+          18,
+          16.5,
+          13.8
+        ]
+      },
+      "image": "testing_with_other_software/verification_wscc9_anderson_fouad.webp"
+    },
+    "testing_with_other_software/verification_ieee14_cdf.drawio": {
+      "bytes": 132746,
+      "pages": 2,
+      "stats": {
+        "buses": 14,
+        "lines": 15,
+        "transformers": 5,
+        "generators": 4,
+        "extGrids": 1,
+        "loads": 11,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          132,
+          33,
+          11
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee14_cdf.webp"
+    },
+    "testing_with_other_software/verification_iec60909_4_short_circuit.drawio": {
+      "bytes": 104502,
+      "pages": 2,
+      "stats": {
+        "buses": 13,
+        "lines": 7,
+        "transformers": 6,
+        "generators": 3,
+        "extGrids": 2,
+        "loads": 0,
+        "motors": 3,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          380,
+          110,
+          30,
+          20,
+          10
+        ]
+      },
+      "image": "testing_with_other_software/verification_iec60909_4_short_circuit.webp"
+    },
+    "testing_with_other_software/verification_ieee39_new_england.drawio": {
+      "bytes": 301299,
+      "pages": 2,
+      "stats": {
+        "buses": 39,
+        "lines": 35,
+        "transformers": 11,
+        "generators": 9,
+        "extGrids": 1,
+        "loads": 21,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          345
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee39_new_england.webp"
+    },
+    "testing_with_other_software/verification_ieee118.drawio": {
+      "bytes": 1084887,
+      "pages": 2,
+      "stats": {
+        "buses": 118,
+        "lines": 173,
+        "transformers": 13,
+        "generators": 53,
+        "extGrids": 1,
+        "loads": 99,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          345,
+          161,
+          138
+        ]
+      },
+      "image": "testing_with_other_software/verification_ieee118.webp"
+    },
+    "testing_with_other_software/verification_cigre_mv_tb575.drawio": {
+      "bytes": 151374,
+      "pages": 2,
+      "stats": {
+        "buses": 15,
+        "lines": 15,
+        "transformers": 2,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 18,
+        "motors": 0,
+        "storage": 0,
+        "switches": 6,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_mv_tb575.webp"
+    },
+    "testing_with_other_software/verification_harmonic_resonance.drawio": {
+      "bytes": 30259,
+      "pages": 2,
+      "stats": {
+        "buses": 2,
+        "lines": 0,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 1,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_harmonic_resonance.webp"
+    },
+    "testing_with_other_software/verification_protection_idmt.drawio": {
+      "bytes": 38753,
+      "pages": 2,
+      "stats": {
+        "buses": 4,
+        "lines": 2,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 2,
+        "motors": 0,
+        "storage": 0,
+        "switches": 3,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_protection_idmt.webp"
+    },
+    "testing_with_other_software/verification_cigre_hv_tb575.drawio": {
+      "bytes": 105138,
+      "pages": 2,
+      "stats": {
+        "buses": 12,
+        "lines": 8,
+        "transformers": 6,
+        "generators": 3,
+        "extGrids": 1,
+        "loads": 5,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          380,
+          220,
+          22
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_hv_tb575.webp"
+    },
+    "testing_with_other_software/verification_cigre_lv_tb575.drawio": {
+      "bytes": 241050,
+      "pages": 2,
+      "stats": {
+        "buses": 41,
+        "lines": 37,
+        "transformers": 3,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 15,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          20,
+          0.4
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_lv_tb575.webp"
+    },
+    "testing_with_other_software/verification_weak_grid_tb671.drawio": {
+      "bytes": 49177,
+      "pages": 2,
+      "stats": {
+        "buses": 5,
+        "lines": 4,
+        "transformers": 0,
+        "generators": 4,
+        "extGrids": 1,
+        "loads": 0,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110
+        ]
+      },
+      "image": "testing_with_other_software/verification_weak_grid_tb671.webp"
+    },
+    "testing_with_other_software/verification_cigre_na_hv_tb575.drawio": {
+      "bytes": 105260,
+      "pages": 2,
+      "stats": {
+        "buses": 12,
+        "lines": 8,
+        "transformers": 6,
+        "generators": 3,
+        "extGrids": 1,
+        "loads": 5,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          345,
+          230,
+          22
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_na_hv_tb575.webp"
+    },
+    "testing_with_other_software/verification_cigre_na_mv_tb575.drawio": {
+      "bytes": 534001,
+      "pages": 2,
+      "stats": {
+        "buses": 81,
+        "lines": 12,
+        "transformers": 2,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 0,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          115,
+          12.5,
+          7.2
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_na_mv_tb575.webp"
+    },
+    "testing_with_other_software/verification_cigre_na_lv_tb575.drawio": {
+      "bytes": 100823,
+      "pages": 2,
+      "stats": {
+        "buses": 15,
+        "lines": 0,
+        "transformers": 0,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 0,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          12.5,
+          0.24
+        ]
+      },
+      "image": "testing_with_other_software/verification_cigre_na_lv_tb575.webp"
     }
   }
 }

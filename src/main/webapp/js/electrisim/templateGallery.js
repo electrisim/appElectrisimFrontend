@@ -69,7 +69,7 @@
         cigre: { label: 'CIGRE benchmarks', short: 'CIGRE', blurb: 'CIGRE high-, medium- and low-voltage benchmark networks.' },
         low_voltage: { label: 'Low voltage', blurb: 'Low-voltage feeders and village grids from published benchmarks.' },
         tutorials: { label: 'Tutorials', blurb: 'Small networks prepared for one study each.' },
-        testing_with_other_software: { label: 'Validation', blurb: 'Test cases that compare Electrisim with other power system software.' }
+        testing_with_other_software: { label: 'Validation', blurb: 'Test cases that compare Electrisim with other power system software and with published reference results.' }
     };
 
     function categoryLabel(key) {
@@ -164,7 +164,9 @@
 
     function diagramModel(diagram) {
         var inner = diagram.getElementsByTagName('mxGraphModel')[0];
-        if (inner) return inner;
+        // Uncompressed pages share one document; give each its own so cell ids
+        // ("0", "1") of other pages do not clash when the codec decodes it.
+        if (inner) return mxUtils.parseXml(mxUtils.getXml(inner)).documentElement;
         var txt = mxUtils.trim(mxUtils.getTextContent(diagram));
         if (!txt) return null;
         try {

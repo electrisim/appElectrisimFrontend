@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>Verification templates: 14 benchmarks — Electrisim</title>
+  <link href="fonts/inter.css" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #163a7a;
+      --navy-deep: #0f2d62;
+      --royal: #1d4ed8;
+      --royal-soft: #2563eb;
+      --text: #111827;
+      --muted: #4b5563;
+      --slate: #64748b;
+      --white: #ffffff;
+      --bg-top: #f8fbff;
+      --bg-bot: #d9e6f5;
+      --badge-blue: #dbeafe;
+      --badge-blue-text: #1e40af;
+      --badge-green: #d1fae5;
+      --badge-green-text: #047857;
+      --badge-yellow: #fef3c7;
+      --badge-yellow-text: #92400e;
+      --badge-teal: #ccfbf1;
+      --badge-teal-text: #0f766e;
+      --slide-w: 1920px;
+      --slide-h: 1080px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f172a;
+      font-family: "Inter", "Segoe UI", sans-serif;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top) 0%, #eef4fb 55%, var(--bg-bot) 100%);
+      page-break-after: always;
+    }
+    .header-pill {
+      position: absolute;
+      top: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: var(--white);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      padding: 14px 36px;
+      border-radius: 999px;
+      z-index: 4;
+    }
+    .footer-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+    .footer-bar span {
+      color: var(--white);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+    .content {
+      position: absolute;
+      inset: 110px 72px 90px;
+      z-index: 2;
+    }
+    .kicker {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      line-height: 1.08;
+      color: var(--text);
+      max-width: 1680px;
+    }
+    .headline {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      line-height: 1.08;
+      color: var(--royal);
+      margin: 8px 0 10px;
+      max-width: 1680px;
+    }
+    .tech-line {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--slate);
+      letter-spacing: 0.2px;
+      margin-bottom: 18px;
+    }
+    .badges { display: flex; gap: 14px; flex-wrap: wrap; }
+    .badge {
+      font-size: 18px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 12px;
+    }
+    .badge.blue { background: var(--badge-blue); color: var(--badge-blue-text); }
+    .badge.green { background: var(--badge-green); color: var(--badge-green-text); }
+    .badge.yellow { background: var(--badge-yellow); color: var(--badge-yellow-text); }
+    .badge.teal { background: var(--badge-teal); color: var(--badge-teal-text); }
+    .panel {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(22, 58, 122, 0.12);
+      border-radius: 20px;
+      padding: 18px 22px 12px;
+      box-shadow: 0 12px 32px rgba(22, 58, 122, 0.08);
+    }
+    .panel-caption {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--royal);
+      margin-bottom: 6px;
+    }
+    .section-kicker {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--royal);
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -1.2px;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+    h2 .hi { color: var(--royal); }
+    .lede {
+      font-size: 24px;
+      color: var(--muted);
+      line-height: 1.45;
+      max-width: 1500px;
+      margin-bottom: 28px;
+    }
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+    .agenda-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 28px 18px 24px;
+      text-align: center;
+      border: 1px solid rgba(22, 58, 122, 0.12);
+      box-shadow: 0 10px 24px rgba(22, 58, 122, 0.06);
+      min-height: 280px;
+    }
+    .agenda-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--royal);
+      margin-bottom: 12px;
+    }
+    .agenda-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .agenda-desc {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .facts.four {
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+    }
+    .fact-card {
+      background: var(--white);
+      border-radius: 18px;
+      padding: 28px 32px;
+      border: 1px solid rgba(22, 58, 122, 0.12);
+      box-shadow: 0 10px 24px rgba(22, 58, 122, 0.06);
+    }
+    .facts.four .fact-card { padding: 22px 20px; }
+    .fact-card h3 {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--royal);
+      margin-bottom: 14px;
+    }
+    .facts.four .fact-card h3 { font-size: 20px; }
+    .fact-card ul { list-style: none; }
+    .fact-card li {
+      font-size: 22px;
+      line-height: 1.55;
+      padding-left: 22px;
+      position: relative;
+      margin-bottom: 6px;
+    }
+    .facts.four .fact-card li { font-size: 18px; }
+    .fact-card li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--royal);
+    }
+    .divider-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+      align-items: center;
+      height: 100%;
+    }
+    .stat-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 28px; }
+    .stat {
+      background: var(--white);
+      border: 1px solid rgba(22, 58, 122, 0.12);
+      border-radius: 14px;
+      padding: 16px 20px;
+      min-width: 200px;
+    }
+    .stat .val {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--royal);
+      line-height: 1.1;
+    }
+    .stat .lbl {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .outro-center {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .path-box {
+      margin-top: 20px;
+      background: var(--white);
+      border: 2px solid rgba(29, 78, 216, 0.25);
+      border-radius: 16px;
+      padding: 18px 36px;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .check-list { list-style: none; }
+    .check-list li {
+      font-size: 22px;
+      line-height: 1.5;
+      padding: 10px 0 10px 36px;
+      position: relative;
+      border-bottom: 1px solid rgba(22, 58, 122, 0.08);
+    }
+    .check-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 18px;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--royal);
+    }
+
+    .slide-title {
+      background: linear-gradient(165deg, #fafcff 0%, #eef4fc 42%, #d4e3f4 100%);
+    }
+    .slide-title .orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .slide-title .orb-1 {
+      width: 480px; height: 480px; top: -140px; right: -80px;
+      background: radial-gradient(circle, rgba(29, 78, 216, 0.14) 0%, transparent 70%);
+    }
+    .slide-title .orb-2 {
+      width: 360px; height: 360px; bottom: 60px; left: -100px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
+    }
+    .slide-title .grid-fade {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(22, 58, 122, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22, 58, 122, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .slide-title .logo-corner {
+      position: absolute;
+      top: 34px;
+      right: 56px;
+      height: 64px;
+      z-index: 5;
+    }
+    .slide-title .title-hero {
+      position: absolute;
+      inset: 118px 72px 92px;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .slide-title .title-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .slide-title .study-kicker {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: var(--royal);
+      margin-bottom: 12px;
+    }
+    .slide-title .compliance-line {
+      font-size: 78px;
+      font-weight: 800;
+      letter-spacing: -2.4px;
+      line-height: 0.95;
+      color: var(--royal);
+      margin-bottom: 14px;
+    }
+    .slide-title .topic-line {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .slide-title .farm-line {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .slide-title .oss-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--royal);
+      margin-bottom: 22px;
+    }
+    .slide-title .oss-pill {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #047857;
+      background: #d1fae5;
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      padding: 8px 16px;
+      border-radius: 999px;
+    }
+    .slide-title .tech-line {
+      font-size: 22px;
+      margin-bottom: 22px;
+      max-width: 920px;
+    }
+    .slide-title .badges {
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    .slide-title .badge {
+      font-size: 18px;
+      padding: 12px 18px;
+      border-radius: 14px;
+    }
+    .slide-title .title-accent {
+      width: 120px;
+      height: 5px;
+      background: linear-gradient(90deg, var(--royal), #10b981);
+      border-radius: 3px;
+      margin: 0 0 28px;
+    }
+    .slide-title .title-chart {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(22, 58, 122, 0.12);
+      border-radius: 20px;
+      padding: 22px 24px 16px;
+      box-shadow: 0 12px 32px rgba(22, 58, 122, 0.08);
+    }
+    .slide-title .chart-legend {
+      display: flex;
+      gap: 22px;
+      margin-top: 8px;
+      padding-left: 8px;
+    }
+    .slide-title .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .slide-title .legend-swatch {
+      width: 22px;
+      height: 6px;
+      border-radius: 3px;
+    }
+    .slide-title .legend-swatch.red { background: #dc3545; }
+    .slide-title .legend-swatch.blue { background: #0d6efd; }
+
+    .dc-chart-note { font-size: 15px; color: var(--muted); margin-top: 6px; }
+    .legend-swatch.green { background: #16a34a; }
+  </style>
+  <style>
+    .slide-title .compliance-line { font-size: 72px; }
+    .slide-title .badges { flex-wrap: wrap; max-width: 960px; }
+    .slide-title .title-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .slide-title .mini-caption { font-size: 15px; font-weight: 800; color: var(--navy); margin: 2px 0 2px 6px; }
+    .agenda-card .agenda-tag {
+      display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 800; letter-spacing: 1px;
+      text-transform: uppercase; padding: 6px 12px; border-radius: 999px;
+    }
+    .agenda-card { min-height: 300px; }
+    .agenda-tag.blue { background: var(--badge-blue); color: var(--badge-blue-text); }
+    .agenda-tag.green { background: var(--badge-green); color: var(--badge-green-text); }
+    .agenda-tag.yellow { background: var(--badge-yellow); color: var(--badge-yellow-text); }
+    .agenda-tag.teal { background: var(--badge-teal); color: var(--badge-teal-text); }
+    .agenda-strip { margin-top: 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .strip-item {
+      background: rgba(255,255,255,0.85); border: 1px solid rgba(22,58,122,0.12); border-radius: 16px;
+      padding: 18px 22px; box-shadow: 0 10px 24px rgba(22,58,122,0.05);
+    }
+    .strip-item .k { font-size: 14px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--royal); margin-bottom: 6px; }
+    .strip-item .v { font-size: 24px; font-weight: 800; color: var(--text); }
+    .strip-item .s { font-size: 17px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+  </style>
+
+  <style>
+    .slide-title .compliance-line { font-size: 70px; }
+    .agenda-strip .v { font-size: 22px; }
+    .outro-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 34px; width: 1500px; }
+    .outro-stats .stat { text-align: left; }
+    .outro-center h2 { font-size: 60px; }
+    .outro-center .lede { margin: 0 auto 8px; text-align: center; }
+    .url-line { margin-top: 30px; font-size: 34px; font-weight: 800; color: var(--royal); letter-spacing: -0.5px; }
+  </style>
+  <style>
+    .card-layout { position: absolute; inset: 112px 64px 96px; display: grid; grid-template-columns: 1.22fr 0.78fr; gap: 44px; align-items: center; z-index: 2; }
+    .shot-panel { background: #fff; border: 1px solid rgba(22,58,122,.14); border-radius: 20px; box-shadow: 0 16px 40px rgba(22,58,122,.12); padding: 14px; height: 860px; display: flex; gap: 14px; align-items: center; justify-content: center; overflow: hidden; }
+    .shot-panel img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; display: block; }
+    .shot-panel.two img { max-width: calc(50% - 7px); }
+    .shot-panel .crop { width: 100%; overflow: hidden; }
+    .shot-panel .crop img { max-width: none; max-height: none; border-radius: 0; }
+    .card-text h2 { font-size: 50px; }
+    .card-text .lede { font-size: 23px; margin-bottom: 22px; }
+    .card-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card-stats .stat { min-width: 0; }
+    .card-stats .stat .val { font-size: 34px; }
+    .card-stats .stat .lbl { font-size: 16px; }
+    .card-stats .stat.wide { grid-column: span 2; }
+    .src-line { margin-top: 22px; font-size: 17px; font-weight: 700; color: var(--slate); letter-spacing: .2px; }
+    .verdict { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 18px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #047857; background: #d1fae5; border: 1px solid rgba(5,150,105,.35); padding: 8px 16px; border-radius: 999px; }
+    .bug-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 8px; }
+    .bug { background: #fff; border: 1px solid rgba(22,58,122,.12); border-radius: 18px; padding: 24px 24px 20px; box-shadow: 0 10px 24px rgba(22,58,122,.06); min-height: 210px; }
+    .bug .n { font-size: 15px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--royal); margin-bottom: 8px; }
+    .bug .t { font-size: 25px; font-weight: 800; line-height: 1.2; margin-bottom: 10px; }
+    .bug .d { font-size: 18px; color: var(--muted); line-height: 1.4; }
+    .bug .fixed { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #047857; background: #d1fae5; padding: 5px 11px; border-radius: 999px; }
+    .quote { margin-top: 30px; font-size: 34px; font-weight: 800; color: var(--navy); letter-spacing: -.5px; }
+    .quote .hi { color: var(--royal); }
+    .title-shot { background: #fff; border: 1px solid rgba(22,58,122,.12); border-radius: 20px; padding: 12px; box-shadow: 0 12px 32px rgba(22,58,122,.1); }
+    .title-shot img { width: 100%; display: block; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide slide-title">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grid-fade"></div>
+    <img class="logo-corner" src="https://electrisim.com/assets/img/logo_Electrisim_removebg-preview.png" alt="Electrisim" />
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="title-hero">
+      <div class="title-stack">
+        <div class="title-accent"></div>
+        <div class="study-kicker">Load flow · short circuit · harmonics · protection · weak grid</div>
+        <div class="compliance-line">Don’t trust it. Check it.</div>
+        <div class="topic-line">14 verification templates you can rerun in one click</div>
+        <div class="farm-line">Published benchmarks next to Electrisim, on the same page</div>
+        <div class="oss-line"><span class="oss-pill">Open source</span> in Electrisim software</div>
+        <div class="tech-line">Create New Diagram → Validation</div>
+        <div class="badges">
+          <span class="badge blue">WSCC 9 · IEEE 14 / 39 / 118</span>
+          <span class="badge green">CIGRE TB 575 · TB 671</span>
+          <span class="badge yellow">IEC TR 60909-4</span>
+          <span class="badge teal">OpenDSS · 60 Hz split-phase</span>
+        </div>
+      </div>
+      <div class="title-shot"><img src="verification_templates_screens/02_wscc9_network_results.png" alt="" /></div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 2: AGENDA -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="content">
+      <div class="section-kicker">Fourteen benchmarks, five kinds of study</div>
+      <h2>What we will check <span class="hi">in Electrisim</span></h2>
+      <p class="lede">Each template rebuilds a network with published or independently calculated results. Open it, press Simulate, and compare with the reference values printed on the same page.</p>
+      <div class="agenda-grid">
+        <div class="agenda-card">
+          <div class="agenda-num">01</div>
+          <div class="agenda-title">Find</div>
+          <div class="agenda-desc">Create New Diagram → Validation</div>
+          <span class="agenda-tag green">Gallery</span>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-num">02</div>
+          <div class="agenda-title">Run</div>
+          <div class="agenda-desc">WSCC 9-bus live: Simulate → Load Flow</div>
+          <span class="agenda-tag blue">Live demo</span>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-num">03</div>
+          <div class="agenda-title">Transmission</div>
+          <div class="agenda-desc">IEEE 14, 39 and 118-bus vs published and MATPOWER</div>
+          <span class="agenda-tag yellow">Load flow</span>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-num">04</div>
+          <div class="agenda-title">CIGRE</div>
+          <div class="agenda-desc">TB 575 HV, MV, LV and the North American 60 Hz grids</div>
+          <span class="agenda-tag yellow">Load flow</span>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-num">05</div>
+          <div class="agenda-title">Faults &amp; quality</div>
+          <div class="agenda-desc">IEC TR 60909-4 · harmonic resonance · IDMT relays · TB 671 weak grid</div>
+          <span class="agenda-tag teal">Studies</span>
+        </div>
+        <div class="agenda-card">
+          <div class="agenda-num">06</div>
+          <div class="agenda-title">Caught</div>
+          <div class="agenda-desc">Six real bugs the benchmarks found, now fixed</div>
+          <span class="agenda-tag teal">Lessons</span>
+        </div>
+      </div>
+      <div class="agenda-strip">
+        <div class="strip-item"><div class="k">Load flow</div><div class="v">11 networks</div><div class="s">From 9 buses to 118, 380 kV down to 120/240 V</div></div>
+        <div class="strip-item"><div class="k">Engines</div><div class="v">pandapower + OpenDSS</div><div class="s">OpenDSS for the unbalanced North American feeders</div></div>
+        <div class="strip-item"><div class="k">References</div><div class="v">Books, IEEE, CIGRE, IEC</div><div class="s">Plus MATPOWER/PYPOWER and hand calculations</div></div>
+        <div class="strip-item"><div class="k">Where</div><div class="v">In your browser</div><div class="s">Every template has an “About this verification” page</div></div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 3: WSCC 9-BUS -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><div class="crop" style="aspect-ratio:755/685;width:min(100%,915px)"><img src="verification_templates_screens/02_wscc9_network_results.png" alt="" style="width:317.881%;margin-left:-215.232%;margin-top:-14.570%" /></div></div>
+      <div class="card-text">
+        <div class="section-kicker">Load flow · Anderson &amp; Fouad</div>
+        <div class="verdict">✔ Identical</div>
+        <h2>WSCC 9-bus: <span class="hi">identical</span></h2>
+        <p class="lede">All nine bus voltages and angles equal the book at its printed precision. Every Δ is zero.</p>
+        <div class="card-stats"><div class="stat"><div class="val">0.000 pu</div><div class="lbl">max |ΔV|</div></div><div class="stat"><div class="val">0.0°</div><div class="lbl">max |Δθ|</div></div><div class="stat"><div class="val">71.6 MW</div><div class="lbl">slack P, with 27.0 Mvar</div></div><div class="stat"><div class="val">6.7 / −10.9</div><div class="lbl">Mvar, generators 2 and 3</div></div></div>
+        <div class="src-line">Reference: Anderson &amp; Fouad, Power System Control and Stability, Fig. 2.18</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 4: IEEE 14 / 39 -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel two"><img src="verification_templates_screens/03_ieee14_results.png" alt="" /><img src="verification_templates_screens/05_ieee39_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Load flow · IEEE CDF and MATPOWER</div>
+        <div class="verdict">✔ Match</div>
+        <h2>IEEE 14 and 39-bus: <span class="hi">to the last digit</span></h2>
+        <p class="lede">IEEE 14 agrees within the rounding of the published file. IEEE 39 New England matches the MATPOWER solution on all 39 buses and 10 generators.</p>
+        <div class="card-stats"><div class="stat"><div class="val">0.001 pu</div><div class="lbl">IEEE 14 max |ΔV| (0.02°)</div></div><div class="stat"><div class="val">5×10⁻⁸ pu</div><div class="lbl">IEEE 39 max |ΔV|</div></div><div class="stat"><div class="val">677.9 MW</div><div class="lbl">IEEE 39 slack P, both tools</div></div><div class="stat"><div class="val">221.6 Mvar</div><div class="lbl">IEEE 39 slack Q, both tools</div></div></div>
+        <div class="src-line">References: IEEE Common Data Format solution · MATPOWER case39</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 5: IEEE 118 -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/06_ieee118_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Load flow · MATPOWER/PYPOWER and IEEE CDF</div>
+        <div class="verdict">✔ Match</div>
+        <h2>IEEE 118-bus: <span class="hi">the same solution</span></h2>
+        <p class="lede">Identical to PYPOWER. The printed 1960s solution is up to 0.017 pu away from an exact solution of its own data, so the template shows both comparisons.</p>
+        <div class="card-stats"><div class="stat"><div class="val">118</div><div class="lbl">buses, 54 generators</div></div><div class="stat"><div class="val">186</div><div class="lbl">branches, 3 voltage levels</div></div><div class="stat"><div class="val">2×10⁻¹⁴ pu</div><div class="lbl">max |ΔV| vs PYPOWER</div></div><div class="stat"><div class="val">0.017 pu</div><div class="lbl">printed file vs its data (bus 30)</div></div></div>
+        <div class="src-line">References: MATPOWER/PYPOWER case118 · original IEEE CDF file</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 6: CIGRE MV -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/07_cigre_mv_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Load flow · CIGRE TB 575</div>
+        <div class="verdict">✔ Match</div>
+        <h2>CIGRE MV: <span class="hi">conventions matter</span></h2>
+        <p class="lede">All 15 bus voltages match the brochure’s reference power flow. The match needs constant-impedance loads: with constant-power loads voltages drop by about 1 %.</p>
+        <div class="card-stats"><div class="stat"><div class="val">0.032 %</div><div class="lbl">max |ΔV|, 15 buses</div></div><div class="stat"><div class="val">0.01°</div><div class="lbl">max |Δθ|</div></div><div class="stat"><div class="val">0.006 %</div><div class="lbl">transformer currents</div></div><div class="stat"><div class="val">≈ 1 %</div><div class="lbl">lower with constant-power loads</div></div></div>
+        <div class="src-line">Reference: CIGRE TB 575, European MV benchmark, Table 9.6</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 7: CIGRE HV / LV -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel two"><img src="verification_templates_screens/10_cigre_hv_results.png" alt="" /><img src="verification_templates_screens/11_cigre_lv_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Load flow · CIGRE TB 575</div>
+        <div class="verdict">✔ Match</div>
+        <h2>CIGRE HV and LV: <span class="hi">and a typo</span></h2>
+        <p class="lede">HV equals Table 9.2 at its printed precision. In LV, C17 and C18 were 0.4 % off in opposite directions: the brochure swaps their two result labels.</p>
+        <div class="card-stats"><div class="stat"><div class="val">12 / 12</div><div class="lbl">HV buses equal (Table 9.2)</div></div><div class="stat"><div class="val">0.14 %</div><div class="lbl">LV max |ΔV|, 40 buses</div></div><div class="stat wide"><div class="val">0.4 % → 0.01 %</div><div class="lbl">C17 and C18, once the labels are swapped</div></div></div>
+        <div class="src-line">Reference: CIGRE TB 575, European HV and LV benchmarks, Tables 9.2 and 9.9</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 8: CIGRE NA MV -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/13_cigre_na_mv_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Unbalanced load flow · OpenDSS · 60 Hz</div>
+        <div class="verdict">✔ Match</div>
+        <h2>North American MV: <span class="hi">phase by phase</span></h2>
+        <p class="lede">115/12.47 kV feeder with single-phase laterals on all three phases, solved on Electrisim’s OpenDSS engine.</p>
+        <div class="card-stats"><div class="stat"><div class="val">66 + 113</div><div class="lbl">single-phase sections + loads</div></div><div class="stat"><div class="val">0.06 %</div><div class="lbl">45 line-to-line voltages</div></div><div class="stat"><div class="val">0.08 %</div><div class="lbl">single-phase laterals</div></div><div class="stat"><div class="val">0.03°</div><div class="lbl">every angle</div></div></div>
+        <div class="src-line">Reference: CIGRE TB 575, North American MV benchmark, Tables 9.3 and 9.4</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 9: IEC TR 60909-4 -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/04_iec60909_4_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Short circuit · IEC 60909</div>
+        <div class="verdict">✔ Match</div>
+        <h2>IEC TR 60909-4: <span class="hi">0.000 %</span></h2>
+        <p class="lede">The example network of the standard itself: power station units with K<sub>S</sub> and K<sub>SO</sub>, K<sub>T</sub> on three-winding transformers, motors and parallel lines.</p>
+        <div class="card-stats"><div class="stat"><div class="val">16</div><div class="lbl">I″k and i<sub>p</sub> values, F1–F8</div></div><div class="stat"><div class="val">&lt; 0.0003 %</div><div class="lbl">largest deviation</div></div><div class="stat wide"><div class="val">380 → 10 kV</div><div class="lbl">four voltage levels</div></div></div>
+        <div class="src-line">Reference: IEC TR 60909-4, example network</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 10: HARMONICS -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/08_harmonic_resonance_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Harmonics · closed-form solution</div>
+        <div class="verdict">✔ Match</div>
+        <h2>Capacitor resonance: <span class="hi">physics is the benchmark</span></h2>
+        <p class="lede">A 4 MW 6-pulse drive and a 3 Mvar capacitor bank on a 20 kV busbar, against a hand calculation shown step by step on the About page.</p>
+        <div class="card-stats"><div class="stat"><div class="val">h = 8.46</div><div class="lbl">parallel resonance</div></div><div class="stat"><div class="val">6.24 %</div><div class="lbl">7th harmonic voltage</div></div><div class="stat"><div class="val">7.63 %</div><div class="lbl">voltage THD</div></div><div class="stat"><div class="val">0.004 %</div><div class="lbl">largest deviation</div></div></div>
+        <div class="src-line">Reference: closed-form solution, h = √(S<sub>sc</sub> / Q<sub>C</sub>)</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 11: PROTECTION -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/09_protection_idmt_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Protection coordination · IEC 60255</div>
+        <div class="verdict">✔ Match</div>
+        <h2>IDMT relays: <span class="hi">to the fourth decimal</span></h2>
+        <p class="lede">Three IEC standard inverse relays on a 110/20 kV radial feeder. Fault currents to IEC 60909, then trip times and grading margins.</p>
+        <div class="card-stats"><div class="stat"><div class="val">6.0737 kA</div><div class="lbl">I″k busbar 1 (4.8778, 3.6542)</div></div><div class="stat"><div class="val">0.2340 s</div><div class="lbl">fastest trip time</div></div><div class="stat"><div class="val">1.2499 s</div><div class="lbl">slowest trip time</div></div><div class="stat"><div class="val">0.31 / 0.70 s</div><div class="lbl">grading margins</div></div></div>
+        <div class="src-line">Reference: hand calculation, IEC 60909 and IEC 60255</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 12: WEAK GRID -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="card-layout">
+      <div class="shot-panel"><img src="verification_templates_screens/12_weak_grid_tb671_results.png" alt="" /></div>
+      <div class="card-text">
+        <div class="section-kicker">Weak Grid Connection · CIGRE TB 671</div>
+        <div class="verdict">✔ Match</div>
+        <h2>Weak grid: <span class="hi">digit for digit</span></h2>
+        <p class="lede">A 100 MW plant at a 300 MVA connection point. Four operating points by load flow, then SCR, X/R, sensitivities and the collapse power by the study.</p>
+        <div class="card-stats"><div class="stat"><div class="val">SCR 3</div><div class="lbl">X/R 5, found from the network</div></div><div class="stat"><div class="val">1.1129 pu</div><div class="lbl">exporting Q (0.8815 importing)</div></div><div class="stat wide"><div class="val">1.866 pu</div><div class="lbl">collapse power at unity power factor</div></div></div>
+        <div class="src-line">Reference: CIGRE TB 671, Appendix B, Table B.1</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 13: WHAT THE BENCHMARKS CAUGHT -->
+  <section class="slide">
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="content">
+      <div class="section-kicker">The part most vendors leave out</div>
+      <h2>What the benchmarks <span class="hi">caught</span></h2>
+      <p class="lede">The first IEC run was 0.2 to 0.6 % off at some faults, and the first CIGRE run had every 20 kV angle 30° off. Tracing them found six real issues, now fixed for every user, and two errors in the benchmarks themselves.</p>
+      <div class="bug-grid"><div class="bug"><div class="n">Import</div><div class="t">Three-winding taps lost</div><div class="d">Imported three-winding transformers lost their tap settings and could be connected HV/LV swapped.</div><span class="fixed">Fixed</span></div><div class="bug"><div class="n">Short circuit</div><div class="t">Unit transformer by number only</div><div class="d">A generator’s unit transformer could only be given as a number, not by its name.</div><span class="fixed">Fixed</span></div><div class="bug"><div class="n">Short circuit</div><div class="t">K<sub>T</sub> applied twice</div><div class="d">The unit transformer of a power station also received the network transformer factor.</div><span class="fixed">Fixed</span></div><div class="bug"><div class="n">Import</div><div class="t">Phase shift counted twice</div><div class="d">Importing a pandapower network counted the vector-group phase shift twice.</div><span class="fixed">Fixed</span></div><div class="bug"><div class="n">OpenDSS</div><div class="t">Dyn11 built as Dyn1</div><div class="d">Low-voltage angles came out 60° off. The North American MV feeder caught it.</div><span class="fixed">Fixed</span></div><div class="bug"><div class="n">OpenDSS</div><div class="t">1-phase transformer X = u<sub>k</sub></div><div class="d">The single-phase transformer ignored the resistive part of its impedance.</div><span class="fixed">Fixed</span></div></div>
+      <div class="quote">Not a marketing badge. <span class="hi">A test that can fail.</span></div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+
+  <!-- SLIDE 14: OUTRO -->
+  <section class="slide slide-title">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grid-fade"></div>
+    <img class="logo-corner" src="https://electrisim.com/assets/img/logo_Electrisim_removebg-preview.png" alt="Electrisim" />
+    <div class="header-pill">Tutorial • Verification templates</div>
+    <div class="content">
+      <div class="outro-center">
+        <div class="section-kicker">Try it yourself</div>
+        <h2>Check it <span class="hi">in your browser</span></h2>
+        <p class="lede">Open a template, run the study named on its About page and compare with the table. Then change a load, a capacitor or a relay setting and see where your intuition was wrong.</p>
+        <div class="path-box">app.electrisim.com → Create New Diagram → Validation → Simulate</div>
+        <div class="outro-stats">
+          <div class="stat"><div class="val">14</div><div class="lbl">Benchmarks, one click each</div></div>
+          <div class="stat"><div class="val">5</div><div class="lbl">Kinds of study</div></div>
+          <div class="stat"><div class="val">6</div><div class="lbl">Bugs caught and fixed</div></div>
+          <div class="stat"><div class="val">4</div><div class="lbl">Run on the free plan</div></div>
+        </div>
+        <div class="url-line">app.electrisim.com</div>
+      </div>
+    </div>
+    <div class="footer-bar"><span>Electrisim • electrisim.com</span></div>
+  </section>
+</body>
+</html>

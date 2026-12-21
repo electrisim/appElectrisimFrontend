@@ -1,10 +1,10 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import {
     GridCodePqResultsDialog,
     _aggregateContribution, _chartOperatingQ, _contributionLabel, _operatingWords, _pccQDirection, _fmt,
     PQ_Q_TYPE_ORDER, PQ_Q_TYPE_COLOR, PQ_Q_TYPE_PALETTE
-} from './GridCodePqResultsDialog.js?v=9509ad910f';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+} from './GridCodePqResultsDialog.js?v=1f5a08fb8c';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
 
 devLog('GridCodeVqResultsDialog.js LOADED');
 
