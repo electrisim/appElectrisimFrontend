@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=4246cf948d',
 								'js/electrisim/navigatorMap.js?v=874634d507',
-								'js/electrisim/lazy-loader.js?v=3230007c64',
+								'js/electrisim/lazy-loader.js?v=4eab2f89b7',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',

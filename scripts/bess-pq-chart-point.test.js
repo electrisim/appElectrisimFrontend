@@ -1,5 +1,5 @@
 /**
- * BESS preliminary design, P/Q chart: a clicked chart point also updates the battery and
+ * BESS preliminary design, P/Q chart: a clicked chart point also updates the battery and Q shifted between PCS is listed.
  * DC bus boxes, and a fleet that cannot deliver Pn is not reported as compliant.
  * Run: node scripts/bess-pq-chart-point.test.js
  */
@@ -22,7 +22,7 @@ function assert(cond, msg) {
 
 (async () => {
     const { batteryRowsForLoadflow } = await mod('utils/bessPreliminarySldResults.js');
-    const { assessUqAtRatedP, assessPqEnvelopeCoverage, fleetReachesPn } =
+    const { assessUqAtRatedP, assessPqEnvelopeCoverage, fleetReachesPn, qRedispatchText } =
         await mod('dialogs/BessPreliminaryDesignResultsDialog.js');
 
     // 1. Battery rows follow the PCS they are paired with, not their position.
@@ -73,6 +73,14 @@ function assert(cond, msg) {
         assert(assessPqEnvelopeCoverage(env, wizard, {}).compliant === true, 'P/Q envelope passes at Pn');
         assert(assessUqAtRatedP(env, wizard, {}).compliant === true, 'U-Q passes at Pn');
     }
+
+    // 3. Q shifted between PCS is reported, and so is a shift the voltage limits do not allow.
+    assert(qRedispatchText({ name: 'A' }) === '', 'no note without a shift');
+    assert(qRedispatchText({ name: 'A', q_redispatch: {
+        applied: true, moved_mvar: 1.249, to_units: ['PCS_13'], overload_cleared: true, blocked_by: null,
+    } }) === 'A: 1.25 Mvar moved to PCS_13 to relieve overloaded string transformers or cables.', 'the shift is described');
+    assert(/outside the plant voltage limits/.test(qRedispatchText({
+        name: 'A', q_redispatch: { applied: false, blocked_by: 'voltage' } })), 'a refused shift gives the reason');
 
     if (failed) {
         console.error(`${failed} BESS P/Q chart check(s) failed`);
