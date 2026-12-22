@@ -12,7 +12,7 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=520bed893f';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=45b2f93b1b';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=7f2c6b3ec0';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=cdaaa4d967';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=b23f5eebed';
@@ -23,7 +23,7 @@ import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=9
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=b90ed6363f';
 import { CHART_CSS } from '../owfDesign/designCharts.js?v=327ee8420b';
 import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=67b8abfd9d';
-import { drawDesign } from '../owfDesign/designToModel.js?v=a1b3053b56';
+import { drawDesign } from '../owfDesign/designToModel.js?v=349fbc5dd7';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

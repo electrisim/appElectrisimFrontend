@@ -1,8 +1,8 @@
 // gridFormingStatcom.js - Grid-Forming STATCOM Sizing (converter rating and supercapacitor bank) runner
-import { GridFormingStatcomDialog } from './dialogs/GridFormingStatcomDialog.js?v=bef9987ba8';
+import { GridFormingStatcomDialog } from './dialogs/GridFormingStatcomDialog.js?v=a2382d8735';
 import { GridFormingStatcomResultsDialog } from './dialogs/GridFormingStatcomResultsDialog.js?v=0382cec984';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=0ca4e1d245';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=086bfc94c3';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -104,7 +104,7 @@ async function runGridFormingStatcomStudy(graph, values, editorUi) {
         new GridFormingStatcomResultsDialog(dataJson, {
             // the sized STATCOM and bank, tested in the time domain
             onEmtTest: async () => {
-                const mod = await import('./gridFormingEmt.js?v=6ea94d6a00');
+                const mod = await import('./gridFormingEmt.js?v=f9ae57b9a2');
                 const sized = dataJson.requirement_set;
                 const preset = {
                     // the EMT test knows the two TSO sets; any other set runs on the remembered sizing settings

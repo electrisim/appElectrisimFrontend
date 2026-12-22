@@ -3,7 +3,7 @@
  * Tabs: Machines | General | Distribution (formatting aligned with transformerBaseDialog).
  */
 import { Dialog } from '../Dialog.js?v=c71ae0180e';
-import { listMachineCandidates } from '../utils/machineQCapabilityPreview.js?v=5d3f9caa10';
+import { listMachineCandidates } from '../utils/machineQCapabilityPreview.js?v=86fc3cd707';
 
 export const PARK_CONTROL_MODES = [
     'Voltage Control',

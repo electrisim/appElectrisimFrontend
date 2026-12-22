@@ -2,18 +2,18 @@ import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 // dialogInitializer.js - Ensures proper dialog initialization
 import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=b32081fe3e';
 import '../utils/inServiceCellStyle.js?v=4704527156';
-import { EditDataDialog } from './EditDataDialog.js?v=866bd3b6e6';
-import { LoadFlowDialog } from './LoadFlowDialog.js?v=4cce7c1cb0';
+import { EditDataDialog } from './EditDataDialog.js?v=7c95857482';
+import { LoadFlowDialog } from './LoadFlowDialog.js?v=9ef57d2ea4';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=054337cf7b';
-import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=819bc03adc';
+import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=a7ee35ac59';
 import { RegControlDialog } from './RegControlDialog.js?v=43272cbaaa';
 import { CapControlDialog } from './CapControlDialog.js?v=f10b65502f';
 import { StorageControllerDialog } from './StorageControllerDialog.js?v=7720d5f8b2';
-import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=f79ec84ee0';
+import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=ebfdc038d5';
 import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=6b5ffbe76f';
-import { ParkControllerDialog } from './ParkControllerDialog.js?v=def3792c34';
-import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=55e0b19550';
-import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=ea1f19f0fc';
+import { ParkControllerDialog } from './ParkControllerDialog.js?v=19d30b68ca';
+import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=6026c9ec12';
+import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=1bc44938c6';
 import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=c71ae0180e';
 
 // Make dialogs available globally for legacy code compatibility
