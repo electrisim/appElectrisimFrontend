@@ -1,5 +1,5 @@
 // CableAmpacityDialog.js - settings of the cable current rating after IEC 60287 (verified with CIGRE TB 880)
-import { Dialog } from '../Dialog.js?v=cec67044bb';
+import { Dialog } from '../Dialog.js?v=43ade65d81';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { CableConstructionEditor } from '../cableConstructionEditor.js?v=beb6cb0ecf';
 import * as cableLibrary from '../cableLibrary.js?v=4d76f68cd0';

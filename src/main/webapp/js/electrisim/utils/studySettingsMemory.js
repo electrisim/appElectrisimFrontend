@@ -173,7 +173,12 @@ export function rememberStudySettings(dialog, callback) {
     const graph = _graphOf(dialog);
     if (graph) {
         const saved = _readAll(graph)[studyKey];
-        if (saved && typeof saved === 'object') _applySaved(parameters, saved);
+        if (saved && typeof saved === 'object') {
+            // A dialog whose tabs share field ids (Load Flow: Pandapower and OpenDSS both have
+            // frequency, algorithm, tolerance) restores its own tabs with applyRememberedSettings.
+            if (typeof dialog.applyRememberedSettings === 'function') dialog.applyRememberedSettings(saved, _applySaved);
+            else _applySaved(parameters, saved);
+        }
     }
     return (values) => {
         if (values && graph) {

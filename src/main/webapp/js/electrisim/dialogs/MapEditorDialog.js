@@ -4,9 +4,9 @@ import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
  * Generates electrical model with real cable lengths from geographic coordinates
  */
 
-import { Dialog } from '../Dialog.js?v=cec67044bb';
+import { Dialog } from '../Dialog.js?v=43ade65d81';
 import { MapEditor, NODE_TYPES } from '../map/MapEditor.js?v=df7bbf4dd2';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=4aa1a4cdf7';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=2f2dc21821';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
 
 export class MapEditorDialog extends Dialog {

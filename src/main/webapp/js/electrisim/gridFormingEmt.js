@@ -1,9 +1,9 @@
 // gridFormingEmt.js - Grid-Forming STATCOM EMT Test runner (the sized STATCOM and bank in the time domain)
-import { GridFormingEmtDialog } from './dialogs/GridFormingEmtDialog.js?v=963e4da617';
+import { GridFormingEmtDialog } from './dialogs/GridFormingEmtDialog.js?v=7a34fbb8a8';
 import { GridFormingEmtResultsDialog } from './dialogs/GridFormingEmtResultsDialog.js?v=b15b3c07ed';
-import { GridFormingStatcomDialog, GRID_FORMING_REQUIREMENT_SETS } from './dialogs/GridFormingStatcomDialog.js?v=22d33119ea';
+import { GridFormingStatcomDialog, GRID_FORMING_REQUIREMENT_SETS } from './dialogs/GridFormingStatcomDialog.js?v=9cafd30fa5';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=1b6d541803';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=fa0ac730a5';
 import {
     startSimulationProgress,
     settleSimulationProgress,

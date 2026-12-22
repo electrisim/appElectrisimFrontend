@@ -1,6 +1,6 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // Dialog.js - Base class for all dialogs
-import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=18fc4187b5';
+import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=fc10012c99';
 import {
     DIALOG_STYLES,
     attachBackdropCloseHandler,
