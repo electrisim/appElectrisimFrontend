@@ -1,6 +1,6 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // editorExtensions.js - Extends EditorUi with modern dialog implementations
-import { LoadFlowDialog } from './dialogs/LoadFlowDialog.js?v=ab367b5336';
+import { LoadFlowDialog } from './dialogs/LoadFlowDialog.js?v=308eb64759';
 
 // Wait for EditorUi to be ready
 function waitForEditor(callback) {

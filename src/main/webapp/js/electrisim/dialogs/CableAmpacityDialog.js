@@ -1,8 +1,8 @@
 // CableAmpacityDialog.js - settings of the cable current rating after IEC 60287 (verified with CIGRE TB 880)
-import { Dialog } from '../Dialog.js?v=76828dd4fd';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { CableConstructionEditor } from '../cableConstructionEditor.js';
-import * as cableLibrary from '../cableLibrary.js';
+import { Dialog } from '../Dialog.js?v=cec67044bb';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { CableConstructionEditor } from '../cableConstructionEditor.js?v=beb6cb0ecf';
+import * as cableLibrary from '../cableLibrary.js?v=4d76f68cd0';
 
 /** The worked examples of CIGRE TB 880 (2022) that the backend rates and compares with the brochure. */
 export const TB880_CASES = [
