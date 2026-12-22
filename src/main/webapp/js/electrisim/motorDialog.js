@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=43ade65d81';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { Dialog } from './Dialog.js?v=c71ae0180e';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
 
 // Default values for motor parameters (based on pandapower documentation)
 export const defaultMotorData = {

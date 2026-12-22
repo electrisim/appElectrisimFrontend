@@ -118,9 +118,9 @@
         // Define auth and subscription scripts (ES modules)
         const authScripts = [
             { src: 'https://js.stripe.com/v3/' },
-            { src: 'js/electrisim/loginsubscription/stripe.js?v=87b9a28054', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=714b537f0f', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=a49ae73241', type: 'module', async: true }
+            { src: 'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27', type: 'module', async: true },
+            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42', type: 'module', async: true },
+            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8', type: 'module', async: true }
         ];
 
         // Add auth fallback functions for app.min.js compatibility
@@ -150,73 +150,73 @@
 
         // Define application scripts (ES modules)
         const appScripts = [
-            { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=e6ed9e9f14' },
+            { src: 'js/electrisim/auth-globals.js?v=4c15c9ad41' },
+            { src: 'js/app.min.js?v=e1dbe333a2' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
-            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=2c18337e9c', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=8b0cb5fe44', type: 'module', async: true },
-            { src: 'js/electrisim/utils/cellUtils.js?v=d7433109b7', type: 'module', async: true },
-            { src: 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/LoadFlowDialog.js?v=02bd8b61ea', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/BessSizingDialog.js?v=094e36a959', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/RPCDialog.js?v=0684ace628', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/RPCResultsDialog.js?v=12b7d35635', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=61562ab81d', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/ContingencyDialog.js?v=ce7e4c9808', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/ShortCircuitDialog.js?v=b7ea551563', type: 'module', async: true },
-            { src: 'js/electrisim/lineBaseDialog.js?v=087451435c', type: 'module', async: true },
-            { src: 'js/electrisim/LibraryDialogManager.js?v=29ecab4294', type: 'module', async: true },
-            { src: 'js/electrisim/lineLibraryDialog.js?v=d739e1cd00', type: 'module', async: true },
-            { src: 'js/electrisim/externalGridDialog.js?v=44f3cf166c', type: 'module', async: true },
-            { src: 'js/electrisim/generatorDialog.js?v=703baf46cc', type: 'module', async: true },
-            { src: 'js/electrisim/staticGeneratorDialog.js?v=06ac7c23bc', type: 'module', async: true },
-            { src: 'js/electrisim/windTurbineDialog.js?v=43ad5726b1', type: 'module', async: true },
-            { src: 'js/electrisim/asymmetricStaticGeneratorDialog.js?v=27d0948192', type: 'module', async: true },
-            { src: 'js/electrisim/busDialog.js?v=610e39a07a', type: 'module', async: true },
-            { src: 'js/electrisim/transformerBaseDialog.js?v=9010b485ca', type: 'module', async: true },
-            { src: 'js/electrisim/transformerLibraryDialog.js?v=0177a198d9', type: 'module', async: true },
-            { src: 'js/electrisim/threeWindingTransformerBaseDialog.js?v=74368823b9', type: 'module', async: true },
-            { src: 'js/electrisim/threeWindingTransformerLibraryDialog.js?v=d0283606d3', type: 'module', async: true },
-            { src: 'js/electrisim/shuntReactorDialog.js?v=4b9b9b8ac9', type: 'module', async: true },
-            { src: 'js/electrisim/capacitorDialog.js?v=3f0fadc60f', type: 'module', async: true },
-            { src: 'js/electrisim/loadDialog.js?v=2d7f3c66de', type: 'module', async: true },
-            { src: 'js/electrisim/asymmetricLoadDialog.js?v=35965aebdc', type: 'module', async: true },
-            { src: 'js/electrisim/shortCircuit.js?v=54f4289142', type: 'module', async: true },
-            { src: 'js/electrisim/arcFlash.js?v=d03b0e3ac1', type: 'module', async: true },
-            { src: 'js/electrisim/motorStarting.js?v=1534d03897', type: 'module', async: true },
-            { src: 'js/electrisim/transientStability.js?v=ffd6577e5c', type: 'module', async: true },
-            { src: 'js/electrisim/eigenvalueAnalysis.js?v=b09beeb144', type: 'module', async: true },
-            { src: 'js/electrisim/impedanceDialog.js?v=5792511a69', type: 'module', async: true },
-            { src: 'js/electrisim/wardDialog.js?v=ee654c845b', type: 'module', async: true },
-            { src: 'js/electrisim/extendedWardDialog.js?v=37ce8d3e31', type: 'module', async: true },
-            { src: 'js/electrisim/motorDialog.js?v=94a5da2671', type: 'module', async: true },
-            { src: 'js/electrisim/storageDialog.js?v=a8731764e8', type: 'module', async: true },
-            { src: 'js/electrisim/OpenDss1phDialogs.js?v=ef6280633c', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/RegControlDialog.js?v=72e55c5a3e', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/CapControlDialog.js?v=a20699ebc0', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/StorageControllerDialog.js?v=109f7eff0f', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/WindTurbineControllerDialog.js?v=bcd2dc0cb1', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/WindTurbineDynamicControllerDialog.js?v=d1da418526', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/ParkControllerDialog.js?v=6dcc55ea43', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=07dbe5c70e', type: 'module', async: true },
-            { src: 'js/electrisim/SSCDialog.js?v=e2d93526aa', type: 'module', async: true },
-            { src: 'js/electrisim/SVCDialog.js?v=dcdae1e225', type: 'module', async: true },
-            { src: 'js/electrisim/TCSCDialog.js?v=aac4e2a098', type: 'module', async: true },
-            { src: 'js/electrisim/dcLineDialog.js?v=bdde1b0d8f', type: 'module', async: true },
-            { src: 'js/electrisim/configureAttributes.js?v=6931fa9ab6', type: 'module', async: true },
-            { src: 'js/electrisim/supportingFunctions.js?v=efb7a5bc70', type: 'module', async: true },
-            { src: 'js/electrisim/loadFlow.js?v=c557c8ba6b', type: 'module', async: true },
-            { src: 'js/electrisim/loadflowOpenDss.js?v=0e623ef911', type: 'module', async: true },
-            { src: 'js/electrisim/bessSizing.js?v=4ddb6699a1', type: 'module', async: true },
-            { src: 'js/electrisim/gridCodePqAnalysis.js?v=ee6535ad61', type: 'module', async: true },
-            { src: 'js/electrisim/gridCodeVqAnalysis.js?v=260893fcab', type: 'module', async: true },
-            { src: 'js/electrisim/optimalPowerFlow.js?v=d9d557cf8d', type: 'module', async: true },
-            { src: 'js/electrisim/shortCircuit.js?v=54f4289142', type: 'module', async: true },
-            { src: 'js/electrisim/contingencyAnalysis.js?v=ee9ddb8310', type: 'module', async: true },
-            { src: 'js/electrisim/dataCenterSiteScreening.js?v=26e2735077', type: 'module', async: true },
-            { src: 'js/electrisim/protectionCoordination.js?v=ad181dfddc', type: 'module', async: true },
-            { src: 'js/electrisim/dgInterconnection.js?v=6d1eca2428', type: 'module', async: true }
+            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=7c95857482', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=a7ee35ac59', type: 'module', async: true },
+            { src: 'js/electrisim/utils/cellUtils.js?v=e1ada76491', type: 'module', async: true },
+            { src: 'js/electrisim/ensureSubscriptionFunctions.js?v=7aba60afee', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/LoadFlowDialog.js?v=9ef57d2ea4', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/BessSizingDialog.js?v=f8b22ab42c', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/RPCDialog.js?v=b23f5eebed', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/RPCResultsDialog.js?v=c6ac30957d', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=16bf1a9a6c', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/ContingencyDialog.js?v=4b21336065', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/ShortCircuitDialog.js?v=d620305f58', type: 'module', async: true },
+            { src: 'js/electrisim/lineBaseDialog.js?v=01b79c9fe9', type: 'module', async: true },
+            { src: 'js/electrisim/LibraryDialogManager.js?v=f6d0b5ae29', type: 'module', async: true },
+            { src: 'js/electrisim/lineLibraryDialog.js?v=5adfa03d7e', type: 'module', async: true },
+            { src: 'js/electrisim/externalGridDialog.js?v=7f10e662be', type: 'module', async: true },
+            { src: 'js/electrisim/generatorDialog.js?v=0321072885', type: 'module', async: true },
+            { src: 'js/electrisim/staticGeneratorDialog.js?v=509fa14ad8', type: 'module', async: true },
+            { src: 'js/electrisim/windTurbineDialog.js?v=218046d221', type: 'module', async: true },
+            { src: 'js/electrisim/asymmetricStaticGeneratorDialog.js?v=3939b3b0f9', type: 'module', async: true },
+            { src: 'js/electrisim/busDialog.js?v=b3ddc141d7', type: 'module', async: true },
+            { src: 'js/electrisim/transformerBaseDialog.js?v=84e63399ac', type: 'module', async: true },
+            { src: 'js/electrisim/transformerLibraryDialog.js?v=f47aaf90ee', type: 'module', async: true },
+            { src: 'js/electrisim/threeWindingTransformerBaseDialog.js?v=cca6b2d393', type: 'module', async: true },
+            { src: 'js/electrisim/threeWindingTransformerLibraryDialog.js?v=9365eb67f9', type: 'module', async: true },
+            { src: 'js/electrisim/shuntReactorDialog.js?v=48e868d9b1', type: 'module', async: true },
+            { src: 'js/electrisim/capacitorDialog.js?v=9d19b0fed9', type: 'module', async: true },
+            { src: 'js/electrisim/loadDialog.js?v=c275068267', type: 'module', async: true },
+            { src: 'js/electrisim/asymmetricLoadDialog.js?v=58a5de1bab', type: 'module', async: true },
+            { src: 'js/electrisim/shortCircuit.js?v=4b6a0fbd27', type: 'module', async: true },
+            { src: 'js/electrisim/arcFlash.js?v=3c56aed227', type: 'module', async: true },
+            { src: 'js/electrisim/motorStarting.js?v=890c73db92', type: 'module', async: true },
+            { src: 'js/electrisim/transientStability.js?v=198db6454a', type: 'module', async: true },
+            { src: 'js/electrisim/eigenvalueAnalysis.js?v=8b198355a7', type: 'module', async: true },
+            { src: 'js/electrisim/impedanceDialog.js?v=da52c06c85', type: 'module', async: true },
+            { src: 'js/electrisim/wardDialog.js?v=f96693c364', type: 'module', async: true },
+            { src: 'js/electrisim/extendedWardDialog.js?v=bdf6daf59f', type: 'module', async: true },
+            { src: 'js/electrisim/motorDialog.js?v=1f057adac6', type: 'module', async: true },
+            { src: 'js/electrisim/storageDialog.js?v=7348b211f8', type: 'module', async: true },
+            { src: 'js/electrisim/OpenDss1phDialogs.js?v=6de96fbdb8', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/RegControlDialog.js?v=43272cbaaa', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/CapControlDialog.js?v=f10b65502f', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/StorageControllerDialog.js?v=7720d5f8b2', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/WindTurbineControllerDialog.js?v=ebfdc038d5', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/WindTurbineDynamicControllerDialog.js?v=6b5ffbe76f', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/ParkControllerDialog.js?v=19d30b68ca', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=6026c9ec12', type: 'module', async: true },
+            { src: 'js/electrisim/SSCDialog.js?v=5567b30ce3', type: 'module', async: true },
+            { src: 'js/electrisim/SVCDialog.js?v=943aecff85', type: 'module', async: true },
+            { src: 'js/electrisim/TCSCDialog.js?v=33d5ccdc6a', type: 'module', async: true },
+            { src: 'js/electrisim/dcLineDialog.js?v=ea541b3ebb', type: 'module', async: true },
+            { src: 'js/electrisim/configureAttributes.js?v=c46dd5e04e', type: 'module', async: true },
+            { src: 'js/electrisim/supportingFunctions.js?v=caedffe7a3', type: 'module', async: true },
+            { src: 'js/electrisim/loadFlow.js?v=faf082ec6c', type: 'module', async: true },
+            { src: 'js/electrisim/loadflowOpenDss.js?v=cb5d53ad9e', type: 'module', async: true },
+            { src: 'js/electrisim/bessSizing.js?v=624372d509', type: 'module', async: true },
+            { src: 'js/electrisim/gridCodePqAnalysis.js?v=39cf43ccd6', type: 'module', async: true },
+            { src: 'js/electrisim/gridCodeVqAnalysis.js?v=4c7db35980', type: 'module', async: true },
+            { src: 'js/electrisim/optimalPowerFlow.js?v=d123af8730', type: 'module', async: true },
+            { src: 'js/electrisim/shortCircuit.js?v=4b6a0fbd27', type: 'module', async: true },
+            { src: 'js/electrisim/contingencyAnalysis.js?v=839fd99a00', type: 'module', async: true },
+            { src: 'js/electrisim/dataCenterSiteScreening.js?v=343d1b35bc', type: 'module', async: true },
+            { src: 'js/electrisim/protectionCoordination.js?v=12e668a5c8', type: 'module', async: true },
+            { src: 'js/electrisim/dgInterconnection.js?v=1fb9d94d56', type: 'module', async: true }
         ];
 
         function checkAllLoaded() {
@@ -241,7 +241,7 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=94c9c50e9c')
+                            import('../connectionLock.js?v=b124a1fd18')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                         });
@@ -450,7 +450,7 @@
 					mxscript('https://unpkg.com/ag-grid-community@31.3.2/dist/ag-grid-community.min.js', function()
 					{
                         // Load auth-globals.js BEFORE app.min.js
-                    mxscript('js/electrisim/auth-globals.js?v=e62233e486', function()
+                    mxscript('js/electrisim/auth-globals.js?v=4c15c9ad41', function()
                     {
 						// PERFORMANCE: Patches temporarily disabled due to rendering issues
 						// TODO: Need safer, more conservative performance optimizations
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=e6ed9e9f14';
+							appScript.src = 'js/app.min.js?v=e1dbe333a2';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -473,7 +473,7 @@
 							function appendDrawioGlobalsBridge() {
 							// Bridge mx* from classic global scope to window for ES modules (transformer terminal labels, etc.)
 							var bridgeScript = document.createElement('script');
-							bridgeScript.src = 'js/electrisim/utils/drawioGlobalsBridge.js?v=27aa0a13a0';
+							bridgeScript.src = 'js/electrisim/utils/drawioGlobalsBridge.js?v=2254e6279a';
 							bridgeScript.async = false;
 							bridgeScript.onload = function () {
 								startElectrisimModules();
@@ -485,13 +485,13 @@
 							document.head.appendChild(bridgeScript);
 							}
 							var emptyImageFix = document.createElement('script');
-							emptyImageFix.src = 'js/electrisim/utils/mxSvgCanvasEmptyImageFix.js?v=a29952b6ef';
+							emptyImageFix.src = 'js/electrisim/utils/mxSvgCanvasEmptyImageFix.js?v=cd7cc7b3b2';
 							emptyImageFix.async = false;
 							// Shape packages as <script> elements instead of eval() (Content-Security-Policy without
 							// 'unsafe-eval', see stencilScriptLoader.js); the electrical shapes load before the first diagram.
 							function loadShapePackages() {
 								var stencilLoader = document.createElement('script');
-								stencilLoader.src = 'js/electrisim/utils/stencilScriptLoader.js?v=7c990cf23e';
+								stencilLoader.src = 'js/electrisim/utils/stencilScriptLoader.js?v=e53ce70c30';
 								stencilLoader.async = false;
 								stencilLoader.onload = function () {
 									if (typeof window.electrisimLoadShapePackage === 'function') {
@@ -561,100 +561,100 @@
                             // Load published .js paths only; keep readable source in git and use git checkout to undo local minify if needed.
                             var electrisimScripts = [
 								// Load SAFE performance optimizer FIRST
-								'js/electrisim/safe-performance-optimizer.js?v=fe0bcd0e49',
-								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
-								'js/electrisim/templateGallery.js?v=4246cf948d',
-								'js/electrisim/navigatorMap.js?v=874634d507',
-								'js/electrisim/lazy-loader.js?v=f197805d94',
+								'js/electrisim/safe-performance-optimizer.js?v=f01df738e9',
+								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
+								'js/electrisim/templateGallery.js?v=4910d93b47',
+								'js/electrisim/navigatorMap.js?v=ea51474174',
+								'js/electrisim/lazy-loader.js?v=21901b9af5',
 								// Then load performance utilities
-								'js/electrisim/utils/domCache.js?v=4f00b64461',
-								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
-								'js/electrisim/utils/performanceTracker.js?v=a0878deb89',
-								'js/electrisim/utils/performanceUtils.js?v=bb1336c2fa',
-								'js/electrisim/utils/pageVisibilityManager.js?v=dcde982567',
-								'js/electrisim/utils/performanceMonitor.js?v=e40e4d3839',
-								'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
+								'js/electrisim/utils/domCache.js?v=8473986efb',
+								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
+								'js/electrisim/utils/performanceTracker.js?v=ecdf26b277',
+								'js/electrisim/utils/performanceUtils.js?v=a20d63139d',
+								'js/electrisim/utils/pageVisibilityManager.js?v=2752a39221',
+								'js/electrisim/utils/performanceMonitor.js?v=d25c00b5e4',
+								'js/electrisim/utils/autoInitOptimizers.js?v=648561288e',
 								// Then load other utilities and dialogs
-								'js/electrisim/dialogs/EditDataDialog.js?v=2c18337e9c',
-                                'js/electrisim/results/resultBoxes.js?v=bc3187b4b0',
-                                'js/electrisim/results/flowDirectionVisualization.js?v=efb56818d2',
-                                'js/electrisim/results/loadFlowAnimation.js?v=a12cd03db2',
-                                'js/electrisim/results/loadFlowColouring.js?v=8007ab2e0b',
-                                'js/electrisim/results/timeSeriesPlayback.js?v=278177d205',
-                                'js/electrisim/results/faultCurrentWaveform.js?v=defa0dd2cf',
-                                'js/electrisim/results/networkHealthDashboard.js?v=e9a0e5c274',
-                                'js/electrisim/utils/snapshotStore.js?v=3451b31487',
-                                'js/electrisim/results/scenarioCompare.js?v=108c2e0314',
-                                'js/electrisim/results/lineCurrentCharacteristic.js?v=82b572f191',
-                                'js/electrisim/results/engineeringReport.js?v=6cc45a7df6',
-                                'js/electrisim/dialogs/ComponentsDataDialog.js?v=8b0cb5fe44',
-								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
-								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
-                                'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=d333c052ae',
-								'js/electrisim/dialogs/BessSizingDialog.js?v=094e36a959',
-								'js/electrisim/dialogs/RPCDialog.js?v=0684ace628',
-								'js/electrisim/dialogs/RPCResultsDialog.js?v=12b7d35635',
-								'js/electrisim/dialogs/GridCodePqDialog.js?v=553ef6d3f8',
-								'js/electrisim/dialogs/GridCodePqResultsDialog.js?v=c049db8c00',
-								'js/electrisim/dialogs/GridCodeVqDialog.js?v=1196c2bb4d',
-								'js/electrisim/dialogs/GridCodeVqResultsDialog.js?v=a45e2c4cb0',
-								'js/electrisim/dialogs/DiagnosticReportDialog.js?v=ece7351adc',
-								'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=61562ab81d',
-								'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=bd746dff3f',
-								'js/electrisim/dialogs/TimeSeriesSimulationDialog.js?v=97142e27f4',
-								'js/electrisim/dialogs/TimeSeriesSimulationResultsDialog.js?v=ff457f8f02',
-								'js/electrisim/dialogs/TransientStabilityDialog.js?v=bbd4352d4b',
-								'js/electrisim/dialogs/TransientStabilityResultsDialog.js?v=7b77c951d6',
-								'js/electrisim/dialogs/EigenvalueAnalysisDialog.js?v=4d33a99a90',
-								'js/electrisim/dialogs/EigenvalueResultsDialog.js?v=55e03d6b65',
-								'js/electrisim/dialogs/ContingencyDialog.js?v=ce7e4c9808',
-								'js/electrisim/dialogs/ShortCircuitDialog.js?v=b7ea551563',
-								'js/electrisim/lineBaseDialog.js?v=087451435c',
-								'js/electrisim/LibraryDialogManager.js?v=29ecab4294',
-								'js/electrisim/lineLibraryDialog.js?v=d739e1cd00',
-								'js/electrisim/externalGridDialog.js?v=44f3cf166c',
-								'js/electrisim/generatorDialog.js?v=703baf46cc',
-								'js/electrisim/staticGeneratorDialog.js?v=06ac7c23bc',
-								'js/electrisim/windTurbineDialog.js?v=43ad5726b1',
-								'js/electrisim/asymmetricStaticGeneratorDialog.js?v=27d0948192',
-								'js/electrisim/busDialog.js?v=610e39a07a',
-								'js/electrisim/transformerBaseDialog.js?v=9010b485ca',
-								'js/electrisim/transformerLibraryDialog.js?v=0177a198d9',
-								'js/electrisim/threeWindingTransformerBaseDialog.js?v=74368823b9',
-								'js/electrisim/threeWindingTransformerLibraryDialog.js?v=d0283606d3',
-								'js/electrisim/shuntReactorDialog.js?v=4b9b9b8ac9',
-								'js/electrisim/capacitorDialog.js?v=3f0fadc60f',
-								'js/electrisim/loadDialog.js?v=2d7f3c66de',
-								'js/electrisim/asymmetricLoadDialog.js?v=35965aebdc',
-								'js/electrisim/shortCircuit.js?v=54f4289142',
-								'js/electrisim/impedanceDialog.js?v=5792511a69',
-								'js/electrisim/wardDialog.js?v=ee654c845b',
-								'js/electrisim/extendedWardDialog.js?v=37ce8d3e31',
-								'js/electrisim/motorDialog.js?v=94a5da2671',
-								'js/electrisim/storageDialog.js?v=a8731764e8',
-								'js/electrisim/OpenDss1phDialogs.js?v=ef6280633c',
-								'js/electrisim/dialogs/RegControlDialog.js?v=72e55c5a3e',
-								'js/electrisim/dialogs/CapControlDialog.js?v=a20699ebc0',
-								'js/electrisim/dialogs/StorageControllerDialog.js?v=109f7eff0f',
-								'js/electrisim/dialogs/WindTurbineControllerDialog.js?v=bcd2dc0cb1',
-								'js/electrisim/dialogs/WindTurbineDynamicControllerDialog.js?v=d1da418526',
-								'js/electrisim/dialogs/ParkControllerDialog.js?v=6dcc55ea43',
-								'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=07dbe5c70e',
-								'js/electrisim/SSCDialog.js?v=e2d93526aa',
-								'js/electrisim/SVCDialog.js?v=dcdae1e225',
-								'js/electrisim/TCSCDialog.js?v=aac4e2a098',
-								'js/electrisim/dcLineDialog.js?v=bdde1b0d8f',
-								'js/electrisim/configureAttributes.js?v=6931fa9ab6',
+								'js/electrisim/dialogs/EditDataDialog.js?v=7c95857482',
+                                'js/electrisim/results/resultBoxes.js?v=591444132c',
+                                'js/electrisim/results/flowDirectionVisualization.js?v=01cd66b48d',
+                                'js/electrisim/results/loadFlowAnimation.js?v=344c08e031',
+                                'js/electrisim/results/loadFlowColouring.js?v=e80345933c',
+                                'js/electrisim/results/timeSeriesPlayback.js?v=0d4e6b7cdb',
+                                'js/electrisim/results/faultCurrentWaveform.js?v=4889b10f85',
+                                'js/electrisim/results/networkHealthDashboard.js?v=f25a1e1bf6',
+                                'js/electrisim/utils/snapshotStore.js?v=f799ae0621',
+                                'js/electrisim/results/scenarioCompare.js?v=27f519ffcf',
+                                'js/electrisim/results/lineCurrentCharacteristic.js?v=7cb65af46a',
+                                'js/electrisim/results/engineeringReport.js?v=7f52d05769',
+                                'js/electrisim/dialogs/ComponentsDataDialog.js?v=a7ee35ac59',
+								'js/electrisim/utils/cellUtils.js?v=e1ada76491',
+								'js/electrisim/utils/networkPreparation.js?v=2eee45f63b',
+                                'js/electrisim/ensureSubscriptionFunctions.js?v=7aba60afee',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=e07150dde3',
+								'js/electrisim/dialogs/BessSizingDialog.js?v=f8b22ab42c',
+								'js/electrisim/dialogs/RPCDialog.js?v=b23f5eebed',
+								'js/electrisim/dialogs/RPCResultsDialog.js?v=c6ac30957d',
+								'js/electrisim/dialogs/GridCodePqDialog.js?v=cc32c9141e',
+								'js/electrisim/dialogs/GridCodePqResultsDialog.js?v=a73575527d',
+								'js/electrisim/dialogs/GridCodeVqDialog.js?v=4cd9a141d3',
+								'js/electrisim/dialogs/GridCodeVqResultsDialog.js?v=4422e4dc04',
+								'js/electrisim/dialogs/DiagnosticReportDialog.js?v=ae9e5b4ce9',
+								'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=16bf1a9a6c',
+								'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=0e745636f6',
+								'js/electrisim/dialogs/TimeSeriesSimulationDialog.js?v=1dafc419cb',
+								'js/electrisim/dialogs/TimeSeriesSimulationResultsDialog.js?v=3077ed7f8e',
+								'js/electrisim/dialogs/TransientStabilityDialog.js?v=25d20a633b',
+								'js/electrisim/dialogs/TransientStabilityResultsDialog.js?v=d23b4b19f3',
+								'js/electrisim/dialogs/EigenvalueAnalysisDialog.js?v=a602101e7d',
+								'js/electrisim/dialogs/EigenvalueResultsDialog.js?v=e5256a3d88',
+								'js/electrisim/dialogs/ContingencyDialog.js?v=4b21336065',
+								'js/electrisim/dialogs/ShortCircuitDialog.js?v=d620305f58',
+								'js/electrisim/lineBaseDialog.js?v=01b79c9fe9',
+								'js/electrisim/LibraryDialogManager.js?v=f6d0b5ae29',
+								'js/electrisim/lineLibraryDialog.js?v=5adfa03d7e',
+								'js/electrisim/externalGridDialog.js?v=7f10e662be',
+								'js/electrisim/generatorDialog.js?v=0321072885',
+								'js/electrisim/staticGeneratorDialog.js?v=509fa14ad8',
+								'js/electrisim/windTurbineDialog.js?v=218046d221',
+								'js/electrisim/asymmetricStaticGeneratorDialog.js?v=3939b3b0f9',
+								'js/electrisim/busDialog.js?v=b3ddc141d7',
+								'js/electrisim/transformerBaseDialog.js?v=84e63399ac',
+								'js/electrisim/transformerLibraryDialog.js?v=f47aaf90ee',
+								'js/electrisim/threeWindingTransformerBaseDialog.js?v=cca6b2d393',
+								'js/electrisim/threeWindingTransformerLibraryDialog.js?v=9365eb67f9',
+								'js/electrisim/shuntReactorDialog.js?v=48e868d9b1',
+								'js/electrisim/capacitorDialog.js?v=9d19b0fed9',
+								'js/electrisim/loadDialog.js?v=c275068267',
+								'js/electrisim/asymmetricLoadDialog.js?v=58a5de1bab',
+								'js/electrisim/shortCircuit.js?v=4b6a0fbd27',
+								'js/electrisim/impedanceDialog.js?v=da52c06c85',
+								'js/electrisim/wardDialog.js?v=f96693c364',
+								'js/electrisim/extendedWardDialog.js?v=bdf6daf59f',
+								'js/electrisim/motorDialog.js?v=1f057adac6',
+								'js/electrisim/storageDialog.js?v=7348b211f8',
+								'js/electrisim/OpenDss1phDialogs.js?v=6de96fbdb8',
+								'js/electrisim/dialogs/RegControlDialog.js?v=43272cbaaa',
+								'js/electrisim/dialogs/CapControlDialog.js?v=f10b65502f',
+								'js/electrisim/dialogs/StorageControllerDialog.js?v=7720d5f8b2',
+								'js/electrisim/dialogs/WindTurbineControllerDialog.js?v=ebfdc038d5',
+								'js/electrisim/dialogs/WindTurbineDynamicControllerDialog.js?v=6b5ffbe76f',
+								'js/electrisim/dialogs/ParkControllerDialog.js?v=19d30b68ca',
+								'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=6026c9ec12',
+								'js/electrisim/SSCDialog.js?v=5567b30ce3',
+								'js/electrisim/SVCDialog.js?v=943aecff85',
+								'js/electrisim/TCSCDialog.js?v=33d5ccdc6a',
+								'js/electrisim/dcLineDialog.js?v=ea541b3ebb',
+								'js/electrisim/configureAttributes.js?v=c46dd5e04e',
 								// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-								'js/electrisim/map/mapInitializer.js?v=2fe99e677a',
-								'js/electrisim/supportingFunctions.js?v=efb7a5bc70',
-								'js/electrisim/loadFlow.js?v=c557c8ba6b',
-								'js/electrisim/loadflowOpenDss.js?v=0e623ef911',
-								'js/electrisim/optimalPowerFlow.js?v=d9d557cf8d',
-								'js/electrisim/timeSeriesSimulation.js?v=4ed8efe5cd',
-								'js/electrisim/contingencyAnalysis.js?v=ee9ddb8310',
-								'js/electrisim/dataCenterSiteScreening.js?v=26e2735077'
+								'js/electrisim/map/mapInitializer.js?v=6c788d9f18',
+								'js/electrisim/supportingFunctions.js?v=caedffe7a3',
+								'js/electrisim/loadFlow.js?v=faf082ec6c',
+								'js/electrisim/loadflowOpenDss.js?v=cb5d53ad9e',
+								'js/electrisim/optimalPowerFlow.js?v=d123af8730',
+								'js/electrisim/timeSeriesSimulation.js?v=0dc50ab8a9',
+								'js/electrisim/contingencyAnalysis.js?v=839fd99a00',
+								'js/electrisim/dataCenterSiteScreening.js?v=343d1b35bc'
                                 // Loaded on demand by their menu actions in app.min.js, which
                                 // fall back to import() when the global is not defined yet:
                                 // arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -664,9 +664,9 @@
 							// Auth scripts (Stripe, etc.) - deferred until after Electrisim scripts for faster initial load
 							var authScripts = [
 								'https://js.stripe.com/v3/',
-								'js/electrisim/loginsubscription/stripe.js?v=87b9a28054',
-								'js/electrisim/loginsubscription/auth-handler.js?v=714b537f0f',
-								'js/electrisim/loginsubscription/stripe-subscription.js?v=a49ae73241'
+								'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27',
+								'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42',
+								'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8'
 							];
 							
 							function loadAuthScripts(index) {

@@ -1,7 +1,7 @@
 /**
  * Apply pandapower load-flow JSON to diagram result boxes (shared by RPC PQ point clicks).
  */
-import { buildGraphCellLookupMap, resolveGraphCellForResult, formatResultNameHeader } from './attributeUtils.js?v=7e12db0907';
+import { buildGraphCellLookupMap, resolveGraphCellForResult, formatResultNameHeader } from './attributeUtils.js?v=c73a52d30d';
 
 const COLOR_STATES = { DANGER: 'red', WARNING: 'orange', GOOD: 'green' };
 const LARGE_LOAD_FLOW_BUS_COUNT = 200;

@@ -1,13 +1,13 @@
 /**
  * Operating P and Qmin/Qmax preview for park controller / plant control UIs.
  */
-import { interpQCapabilityAtP } from '../staticGeneratorDialog.js?v=06ac7c23bc';
+import { interpQCapabilityAtP } from '../staticGeneratorDialog.js?v=509fa14ad8';
 import {
     computeWindTurbinePMw,
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS
-} from '../windTurbineDialog.js?v=43ad5726b1';
-import { loadQCap2dFromAttrs, interpQCap2dMvar } from './qCapabilityVoltageDependent.js?v=012c8ab2db';
+} from '../windTurbineDialog.js?v=218046d221';
+import { loadQCap2dFromAttrs, interpQCap2dMvar } from './qCapabilityVoltageDependent.js?v=b8ffa5a529';
 
 const WIND_ATTR_KEYS = [
     'name',

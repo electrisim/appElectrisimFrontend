@@ -12,7 +12,7 @@
 //
 // Pure functions only (no DOM), so scripts/cable-datasheet.test.js runs them in Node.
 
-import { CABLE_PARAMETERS, describeConditions } from './cableDatasheetParser.js?v=7b2e684583';
+import { CABLE_PARAMETERS, describeConditions } from './cableDatasheetParser.js?v=81179a97fb';
 
 /** IEC 60228 class 2 (stranded) maximum DC resistance at 20 °C, Ω/km, plain conductors. */
 export const IEC60228_CLASS2_MAX_R20 = {

@@ -3,27 +3,27 @@
  * the turbines to the grid (owf_design_electrisim.py) and checks it against the grid code; the result is shown next to
  * the map, drawn as a network diagram and written as an Excel report.
  */
-import ENV from '../config/environment.js?v=d8318d17a9';
-import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=717c9916e2';
-import { cableStyle } from '../map/arrayCables.js?v=7768f04b10';
-import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e206492a5f';
-import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=b3c99a192b';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=8cb752b186';
-import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=4ee9d05ca6';
+import ENV from '../config/environment.js?v=99cfb3065e';
+import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=972af835ca';
+import { cableStyle } from '../map/arrayCables.js?v=f816c635ca';
+import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=7cb8671de2';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=520bed893f';
+import { XLSX_MIME } from '../utils/xlsxWriter.js?v=45b2f93b1b';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=cdaaa4d967';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
-} from './RPCDialog.js?v=0684ace628';
+} from './RPCDialog.js?v=b23f5eebed';
 import {
     CUSTOM, STEPS, buildRequest, busCount, checkInputs, defaultSettings, designSignature, exampleSite, inputRows, mergeSettings, resultOverlay, siteSummary
-} from '../owfDesign/designModel.js?v=aaf294e127';
-import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=d77b1740e8';
-import { CHART_CSS } from '../owfDesign/designCharts.js?v=eede460e9c';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=158e962055';
-import { drawDesign } from '../owfDesign/designToModel.js?v=733e75caa6';
+} from '../owfDesign/designModel.js?v=64d83db997';
+import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=9db545b842';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=b90ed6363f';
+import { CHART_CSS } from '../owfDesign/designCharts.js?v=327ee8420b';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=67b8abfd9d';
+import { drawDesign } from '../owfDesign/designToModel.js?v=349fbc5dd7';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

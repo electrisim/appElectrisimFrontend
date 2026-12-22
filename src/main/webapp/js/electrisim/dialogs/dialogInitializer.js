@@ -1,20 +1,20 @@
-import { devLog } from '../utils/devLog.js?v=d72973e05e';
+import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 // dialogInitializer.js - Ensures proper dialog initialization
-import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=d56dd34130';
-import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=2c18337e9c';
-import { LoadFlowDialog } from './LoadFlowDialog.js?v=02bd8b61ea';
-import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=d3ea0da615';
-import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=8b0cb5fe44';
-import { RegControlDialog } from './RegControlDialog.js?v=72e55c5a3e';
-import { CapControlDialog } from './CapControlDialog.js?v=a20699ebc0';
-import { StorageControllerDialog } from './StorageControllerDialog.js?v=109f7eff0f';
-import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=bcd2dc0cb1';
-import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=d1da418526';
-import { ParkControllerDialog } from './ParkControllerDialog.js?v=6dcc55ea43';
-import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=07dbe5c70e';
-import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=55f8abedb6';
-import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=43ade65d81';
+import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=b32081fe3e';
+import '../utils/inServiceCellStyle.js?v=4704527156';
+import { EditDataDialog } from './EditDataDialog.js?v=7c95857482';
+import { LoadFlowDialog } from './LoadFlowDialog.js?v=9ef57d2ea4';
+import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=054337cf7b';
+import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=a7ee35ac59';
+import { RegControlDialog } from './RegControlDialog.js?v=43272cbaaa';
+import { CapControlDialog } from './CapControlDialog.js?v=f10b65502f';
+import { StorageControllerDialog } from './StorageControllerDialog.js?v=7720d5f8b2';
+import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=ebfdc038d5';
+import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=6b5ffbe76f';
+import { ParkControllerDialog } from './ParkControllerDialog.js?v=19d30b68ca';
+import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=6026c9ec12';
+import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=1bc44938c6';
+import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=c71ae0180e';
 
 // Make dialogs available globally for legacy code compatibility
 window.EditDataDialog = EditDataDialog;

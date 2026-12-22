@@ -1,5 +1,5 @@
 /** Charts of the Offshore Wind Farm Design results: SVG and HTML, with tooltips. Text always goes in as text. */
-import { el } from '../map/mapDom.js?v=f81fa3089c';
+import { el } from '../map/mapDom.js?v=7fcf2447d5';
 
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600'];
 const INK = '#191919';

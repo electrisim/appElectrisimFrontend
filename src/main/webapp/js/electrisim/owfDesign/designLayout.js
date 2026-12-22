@@ -4,7 +4,7 @@
  * follow the offshore substations, one row per export circuit, the onshore substation and the grid.
  * No DOM or mxGraph access; checked by scripts/owf-design.test.js.
  */
-import { layoutFarm } from '../map/farmLayout.js?v=7d09e2e87d';
+import { layoutFarm } from '../map/farmLayout.js?v=dfa2c377e5';
 
 export const BUS_W = 260;
 export const BUS_H = 12;

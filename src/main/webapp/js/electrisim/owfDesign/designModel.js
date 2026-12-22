@@ -2,7 +2,7 @@
  * Offshore Wind Farm Design: input data, defaults, checks before a run and the request to the server.
  * No DOM access; checked by scripts/owf-design.test.js.
  */
-import { distanceKm, placeTurbinesInPolygon, polylineLengthKm } from '../map/mapUtils.js?v=e206492a5f';
+import { distanceKm, placeTurbinesInPolygon, polylineLengthKm } from '../map/mapUtils.js?v=7cb8671de2';
 
 export const TURBINE = 'offshore_wind_turbine';
 export const SUBSTATION = 'offshore_substation';

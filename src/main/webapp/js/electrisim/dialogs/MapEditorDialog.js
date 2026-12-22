@@ -4,14 +4,14 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=717c9916e2';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=3f32bafcf4';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=a854eb7887';
-import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
-import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
-import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
-import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=b3c99a192b';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=972af835ca';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=4985177115';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=9e161e3b8b';
+import { modelWarnings } from '../map/farmLayout.js?v=dfa2c377e5';
+import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions

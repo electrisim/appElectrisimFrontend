@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // Dialog.js - Base class for all dialogs
-import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=fc10012c99';
+import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=529108cd8a';
 import {
     DIALOG_STYLES,
     attachBackdropCloseHandler,
@@ -14,13 +14,13 @@ import {
     SIMULATION_INFO_BANNER_STYLE,
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
-} from './utils/dialogStyles.js?v=32279381c1';
-import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
+} from './utils/dialogStyles.js?v=4b97fab69e';
+import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=7aba60afee';
 
 // Try to import performance utils, but don't fail if not available
 let EventListenerRegistry;
 try {
-    const perfUtils = await import('./utils/performanceUtils.js?v=bb1336c2fa');
+    const perfUtils = await import('./utils/performanceUtils.js?v=a20d63139d');
     EventListenerRegistry = perfUtils.globalEventRegistry;
 } catch (e) {
     console.warn('Performance utils not available, using basic event handling');

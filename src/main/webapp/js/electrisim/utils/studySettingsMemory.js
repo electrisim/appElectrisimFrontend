@@ -20,6 +20,7 @@ const STUDY_KEYS = {
     BessSizingDialog: 'bessSizing',
     BessPreliminaryDesignDialog: 'bessPreliminaryDesign',
     DataCenterSiteScreeningDialog: 'dataCenterSiteScreening',
+    DataCenterLoadLossDialog: 'dataCenterLoadLoss',
     VoltageStabilityDialog: 'voltageStability',
     GridFormingStatcomDialog: 'gridFormingStatcom',
     GridFormingEmtDialog: 'gridFormingEmt',

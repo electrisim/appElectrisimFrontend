@@ -2,15 +2,15 @@
  * Side panel of the Map Editor: array cable layout with OptiWindNet (DTU Wind).
  * Settings, run with the best layout so far shown on the map, and results.
  */
-import ENV from '../config/environment.js?v=d8318d17a9';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=8cb752b186';
+import ENV from '../config/environment.js?v=99cfb3065e';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=520bed893f';
 import {
     TURBINE, SUBSTATION, DEFAULT_SETTINGS, TIME_LIMITS, buildArrayCableRequest, cableCapacityMw, cableRow, cablesFromResult,
     cableScheduleCsv, cableStyle, defaultCables, hasDefaultCables, isDefaultSet, layoutSignature, libraryCableNames,
     usedCables, voltageMismatch
-} from './arrayCables.js?v=7768f04b10';
-import { el, downloadText, numberField, selectField, checkField } from './mapDom.js?v=f81fa3089c';
+} from './arrayCables.js?v=f816c635ca';
+import { el, downloadText, numberField, selectField, checkField } from './mapDom.js?v=7fcf2447d5';
 
 const SETTINGS_KEY = 'electrisim-map-array-settings';
 
