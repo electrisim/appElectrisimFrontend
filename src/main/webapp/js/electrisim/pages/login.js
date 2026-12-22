@@ -1,9 +1,9 @@
 // Script of login.html, moved out of an inline <script> so the web build's Content-Security-Policy
 // (src/main/webapp/_headers) can run without 'unsafe-inline' for scripts. Loaded as a module; imports are relative to this file.
         // Add these scripts in order with type="module"
-        import { authHandler } from '../loginsubscription/auth-handler.js?v=714b537f0f';
-        import maintenanceMode from '../loginsubscription/maintenance-mode.js?v=7aa1f890aa';
-        import config from '../config/environment.js?v=d8318d17a9';
+        import { authHandler } from '../loginsubscription/auth-handler.js?v=81d9557f42';
+        import maintenanceMode from '../loginsubscription/maintenance-mode.js?v=9715c7b2c3';
+        import config from '../config/environment.js?v=99cfb3065e';
         
         // Create fallback redirectToStripeCheckout FIRST (before trying to load stripe-subscription)
         // This ensures the function is always available even if the module fails to load
@@ -69,7 +69,7 @@
         }
         
         // Try to load stripe-subscription module (it may override our fallback with a better version)
-        import('../loginsubscription/stripe-subscription.js?v=9d9564ac0d')
+        import('../loginsubscription/stripe-subscription.js?v=c10ef751c8')
             .then(() => console.log('stripe-subscription.js loaded'))
             .catch(e => console.warn('stripe-subscription.js failed to load, using fallback:', e.message));
         

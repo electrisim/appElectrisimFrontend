@@ -1,7 +1,7 @@
 // VoltageStabilityDialog.js - settings for the voltage stability margin study (P-V curves, pandapower)
-import { Dialog } from '../Dialog.js?v=43ade65d81';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=fa9eb37d65';
+import { Dialog } from '../Dialog.js?v=bbd191720b';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=f70e9b696e';
 
 export class VoltageStabilityDialog extends Dialog {
     constructor(editorUi) {

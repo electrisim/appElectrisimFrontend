@@ -152,7 +152,7 @@ export function formatDurationMs(ms) {
  * Parse an NDJSON body (progress / result / error / cancelled / heartbeat).
  * @returns {Promise<*>} result payload from a `result` event
  */
-export async function readNdjsonStream(response, { onProgress } = {}) {
+export async function readNdjsonStream(response, { onProgress, onIncumbent } = {}) {
     if (!response.body || typeof response.body.getReader !== 'function') {
         throw new Error('Streaming response body is not readable');
     }
@@ -166,6 +166,9 @@ export async function readNdjsonStream(response, { onProgress } = {}) {
         if (evt.type === 'heartbeat') return;
         if (evt.type === 'progress' && typeof evt.message === 'string') {
             if (typeof onProgress === 'function') onProgress(evt.message.trimEnd());
+        } else if (evt.type === 'incumbent' && evt.data) {
+            // the best solution so far, of studies that send it
+            if (typeof onIncumbent === 'function') onIncumbent(evt.data);
         } else if (evt.type === 'cancelled') {
             const err = new Error(evt.message || 'Stopped by user');
             err.name = 'AbortError';

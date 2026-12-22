@@ -1,281 +1,310 @@
 /**
- * Map utilities for geographic distance calculation and coordinate handling
+ * Map utilities: distances, turbine placement in an area, and reading coordinate lists.
+ * No DOM access; checked by scripts/map-array-cables.test.js.
  */
 
+const WGS84_A = 6378137;
+const WGS84_F = 1 / 298.257223563;
+const RAD = Math.PI / 180;
+
 /**
- * Haversine formula - calculate great-circle distance between two points on Earth
- * @param {number} lat1 - Latitude of point 1
- * @param {number} lon1 - Longitude of point 1
- * @param {number} lat2 - Latitude of point 2
- * @param {number} lon2 - Longitude of point 2
- * @returns {number} Distance in kilometers
+ * Distance between two points on the WGS84 ellipsoid (Vincenty), in km. A sphere is up to 0.5 % off.
  */
-export function haversineDistanceKm(lat1, lon1, lat2, lon2) {
-    const R = 6371; // Earth radius in km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) ** 2;
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+export function distanceKm(lat1, lng1, lat2, lng2) {
+    if (lat1 === lat2 && lng1 === lng2) return 0;
+    const b = WGS84_A * (1 - WGS84_F);
+    const f = WGS84_F;
+    const L = (lng2 - lng1) * RAD;
+    const U1 = Math.atan((1 - f) * Math.tan(lat1 * RAD));
+    const U2 = Math.atan((1 - f) * Math.tan(lat2 * RAD));
+    const [s1, c1, s2, c2] = [Math.sin(U1), Math.cos(U1), Math.sin(U2), Math.cos(U2)];
+    let lam = L;
+    for (let i = 0; i < 60; i++) {
+        const sl = Math.sin(lam);
+        const cl = Math.cos(lam);
+        const sinSig = Math.hypot(c2 * sl, c1 * s2 - s1 * c2 * cl);
+        if (sinSig === 0) return 0;
+        const cosSig = s1 * s2 + c1 * c2 * cl;
+        const sig = Math.atan2(sinSig, cosSig);
+        const sinA = c1 * c2 * sl / sinSig;
+        const cos2A = 1 - sinA * sinA;
+        const cosM = cos2A ? cosSig - 2 * s1 * s2 / cos2A : 0;
+        const C = f / 16 * cos2A * (4 + f * (4 - 3 * cos2A));
+        const next = L + (1 - C) * f * sinA * (sig + C * sinSig * (cosM + C * cosSig * (2 * cosM * cosM - 1)));
+        if (Math.abs(next - lam) < 1e-12) {
+            const u2 = cos2A * (WGS84_A * WGS84_A - b * b) / (b * b);
+            const A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
+            const B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+            const dSig = B * sinSig * (cosM + B / 4 * (cosSig * (2 * cosM * cosM - 1) -
+                B / 6 * cosM * (4 * sinSig * sinSig - 3) * (4 * cosM * cosM - 3)));
+            return b * A * (sig - dSig) / 1000;
+        }
+        lam = next;
+    }
+    // no convergence for almost opposite points of the globe
+    const h = Math.sin((lat2 - lat1) * RAD / 2) ** 2 +
+        Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(L / 2) ** 2;
+    return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/**
- * Calculate total length of a polyline (array of [lat, lng] points)
- * @param {Array<[number, number]>} coords - Array of [lat, lng] coordinates
- * @returns {number} Total length in kilometers
- */
+/** Total length of a polyline of [lat, lng] points, in km. */
 export function polylineLengthKm(coords) {
     if (!coords || coords.length < 2) return 0;
     let total = 0;
     for (let i = 0; i < coords.length - 1; i++) {
-        total += haversineDistanceKm(
-            coords[i][0], coords[i][1],
-            coords[i + 1][0], coords[i + 1][1]
-        );
+        total += distanceKm(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]);
     }
     return total;
 }
 
-/**
- * Ray-casting point-in-polygon test
- * @param {number} lat - Point latitude
- * @param {number} lng - Point longitude
- * @param {Array<[number, number]>} polygon - Array of [lat, lng] vertices (closed)
- * @returns {boolean}
- */
+/** Ray-casting point-in-polygon test; polygon is an array of [lat, lng]. */
 export function pointInPolygon(lat, lng, polygon) {
     if (!polygon || polygon.length < 3) return false;
     let inside = false;
-    const n = polygon.length;
-    for (let i = 0, j = n - 1; i < n; j = i++) {
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
         const [latI, lngI] = polygon[i];
         const [latJ, lngJ] = polygon[j];
-        if (((latI > lat) !== (latJ > lat)) &&
-            (lng < (lngJ - lngI) * (lat - latI) / (latJ - latI) + lngI)) {
+        if (((latI > lat) !== (latJ > lat)) && (lng < (lngJ - lngI) * (lat - latI) / (latJ - latI) + lngI)) {
             inside = !inside;
         }
     }
     return inside;
 }
 
-/**
- * Place wind turbines in a grid within a polygon, respecting minimum distance.
- * @param {Array<[number, number]>} polygon - Array of [lat, lng] vertices (closed)
- * @param {number} count - Desired number of turbines
- * @param {number} minDistKm - Minimum distance between turbines in km
- * @returns {Array<{lat: number, lng: number}>} Array of turbine positions
- */
-export function placeTurbinesInPolygon(polygon, count, minDistKm) {
-    if (!polygon || polygon.length < 3 || count < 1 || minDistKm <= 0) return [];
-
-    // Bounding box
-    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
-    for (const [lat, lng] of polygon) {
-        minLat = Math.min(minLat, lat);
-        maxLat = Math.max(maxLat, lat);
-        minLng = Math.min(minLng, lng);
-        maxLng = Math.max(maxLng, lng);
+/** Area of a polygon of [lat, lng] in km² (flat, around its middle). */
+export function polygonAreaKm2(polygon) {
+    if (!polygon || polygon.length < 3) return 0;
+    const lat0 = polygon.reduce((s, p) => s + p[0], 0) / polygon.length;
+    const kx = 111.32 * Math.cos(lat0 * RAD);
+    const ky = 111.2;
+    let sum = 0;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        sum += (polygon[j][1] * kx) * (polygon[i][0] * ky) - (polygon[i][1] * kx) * (polygon[j][0] * ky);
     }
+    return Math.abs(sum) / 2;
+}
 
-    // Approximate degrees per km at center latitude (1 deg lat ≈ 111 km, 1 deg lng ≈ 111*cos(lat) km)
-    const centerLat = (minLat + maxLat) / 2;
-    const degPerKmLat = 1 / 111;
-    const degPerKmLng = 1 / (111 * Math.cos(centerLat * Math.PI / 180));
-    const stepLat = minDistKm * degPerKmLat;
-    const stepLng = minDistKm * degPerKmLng;
+/**
+ * Turbine positions on a regular grid in an area.
+ * The grid is as wide as the number of turbines allows, so they fill the whole area, and never
+ * closer than minDistKm.
+ * @param {Array<[number, number]>} polygon area, [lat, lng]
+ * @param {number} count wanted number of turbines
+ * @param {number} minDistKm smallest distance between two turbines
+ * @param {{ angleDeg?: number, staggered?: boolean, avoid?: function }} options rows turned by angleDeg
+ *   (clockwise from east); every second row shifted by half a step; avoid(lat, lng) is true where no
+ *   turbine may stand
+ * @returns {Array<{lat: number, lng: number}>} up to count positions, row by row
+ */
+export function placeTurbinesInPolygon(polygon, count, minDistKm, options = {}) {
+    if (!polygon || polygon.length < 3 || !(count >= 1) || !(minDistKm > 0)) return [];
+    const lat0 = polygon.reduce((s, p) => s + p[0], 0) / polygon.length;
+    const lng0 = polygon.reduce((s, p) => s + p[1], 0) / polygon.length;
+    const ky = distanceKm(lat0 - 0.005, lng0, lat0 + 0.005, lng0) * 100;
+    const kx = distanceKm(lat0, lng0 - 0.005, lat0, lng0 + 0.005) * 100;
+    const a = (options.angleDeg || 0) * RAD;
+    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+    const avoid = options.avoid || (() => false);
+    // u runs along the rows, v across them
+    const uv = polygon.map(([lat, lng]) => {
+        const x = (lng - lng0) * kx;
+        const y = (lat - lat0) * ky;
+        return [x * ca - y * sa, x * sa + y * ca];
+    });
+    const [us, vs] = [uv.map((p) => p[0]), uv.map((p) => p[1])];
+    const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+    const toLatLng = (u, v) => ({ lat: lat0 + (-u * sa + v * ca) / ky, lng: lng0 + (u * ca + v * sa) / kx });
+    const rowRatio = options.staggered ? Math.sqrt(3) / 2 : 1;      // equal distances in a staggered grid
 
-    const candidates = [];
-    for (let lat = minLat; lat <= maxLat; lat += stepLat) {
-        for (let lng = minLng; lng <= maxLng; lng += stepLng) {
-            if (pointInPolygon(lat, lng, polygon)) {
-                candidates.push({ lat, lng });
-                if (candidates.length >= count) break;
+    const grid = (step, fu, fv) => {
+        const rows = [];
+        const dv = step * rowRatio;
+        let r = 0;
+        for (let v = v0 + fv * dv; v <= v1; v += dv, r++) {
+            const row = [];
+            const shift = options.staggered && r % 2 ? 0.5 : 0;
+            for (let u = u0 + (fu + shift - 1) * step; u <= u1; u += step) {
+                const p = toLatLng(u, v);
+                if (pointInPolygon(p.lat, p.lng, polygon) && !avoid(p.lat, p.lng)) row.push({ ...p, u, v });
             }
+            if (row.length) rows.push(row);
         }
-        if (candidates.length >= count) break;
-    }
-    return candidates.slice(0, count);
-}
-
-/**
- * Check if two line segments (a1-a2) and (b1-b2) intersect.
- * Each point is [lat, lng] or {lat, lng}.
- */
-function segmentsIntersect(a1, a2, b1, b2) {
-    const toArr = (p) => Array.isArray(p) ? p : [p.lat, p.lng];
-    const [ax1, ay1] = toArr(a1);
-    const [ax2, ay2] = toArr(a2);
-    const [bx1, by1] = toArr(b1);
-    const [bx2, by2] = toArr(b2);
-    const d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1);
-    const d2 = (bx2 - bx1) * (ay2 - by1) - (by2 - by1) * (ax2 - bx1);
-    const d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1);
-    const d4 = (ax2 - ax1) * (by2 - ay1) - (ay2 - ay1) * (bx2 - ax1);
-    if (d1 * d2 > 0 || d3 * d4 > 0) return false;
-    if (d1 === 0 && d2 === 0 && d3 === 0 && d4 === 0) {
-        return Math.max(ax1, ax2) >= Math.min(bx1, bx2) && Math.max(bx1, bx2) >= Math.min(ax1, ax2) &&
-            Math.max(ay1, ay2) >= Math.min(by1, by2) && Math.max(by1, by2) >= Math.min(ay1, ay2);
-    }
-    return true;
-}
-
-/**
- * Check if segment (p1,p2) shares an endpoint with segment (a,b) - if so they don't "cross" in the middle
- */
-function sharesEndpoint(p1, p2, a, b) {
-    const ids = new Set([p1.id, p2.id, a.id, b.id]);
-    return ids.size < 4;
-}
-
-/**
- * Compute optimal 66 kV cable routing for offshore wind farm.
- * - Groups turbines into strings of max 5
- * - Connects each string to nearest offshore substation
- * - Minimizes length and avoids cable crossings
- * @param {Array} nodes - All map nodes { id, type, lat, lng }
- * @param {number} maxTurbinesPerString - Default 5
- * @returns {Array<{from: string, to: string, coords: Array<[number,number]>}>} Cables to add
- */
-export function computeOffshoreCableRouting(nodes, maxTurbinesPerString = 5) {
-    const turbines = nodes.filter(n => n.type === 'offshore_wind_turbine');
-    const substations = nodes.filter(n => n.type === 'offshore_substation');
-    if (turbines.length === 0 || substations.length === 0) return [];
-
-    const dist = (a, b) => haversineDistanceKm(a.lat, a.lng, b.lat, b.lng);
-    const angleFrom = (center, p) => Math.atan2(p.lng - center.lng, p.lat - center.lat);
-
-    const cables = [];
-    const cableSegments = [];
-
-    const addCable = (from, to) => {
-        const coords = [[from.lat, from.lng], [to.lat, to.lng]];
-        cables.push({ from: from.id, to: to.id, coords });
-        cableSegments.push({ from, to, coords });
+        return rows;
     };
-
-    const addCablesForString = (ordered, sub, preferSubAtEnd) => {
-        const toAdd = [];
-        for (let j = 0; j < ordered.length - 1; j++) {
-            toAdd.push({ from: ordered[j], to: ordered[j + 1] });
+    const best = (step) => {
+        let found = null;
+        for (const fu of [0.5, 0.25, 0.75, 0.05]) {
+            for (const fv of [0.5, 0.25, 0.75, 0.05]) {
+                const rows = grid(step, fu, fv);
+                const n = rows.reduce((s, row) => s + row.length, 0);
+                if (!found || Math.min(n, count) > Math.min(found.n, count) ||
+                    (n >= count && found.n >= count && n < found.n)) found = { n, rows };
+                if (n === count) return found;
+            }
         }
-        const subEnd = preferSubAtEnd ? ordered[ordered.length - 1] : ordered[0];
-        toAdd.push({ from: subEnd, to: sub });
-        return toAdd;
+        return found;
     };
-
-    const countNewCrossings = (toAdd) => {
-        let count = 0;
-        const tempSegs = [...cableSegments];
-        for (const { from, to } of toAdd) {
-            for (const seg of tempSegs) {
-                if ((seg.from.id === from.id && seg.to.id === to.id) || (seg.from.id === to.id && seg.to.id === from.id)) continue;
-                if (sharesEndpoint(from, to, seg.from, seg.to)) continue;
-                if (segmentsIntersect(from, to, seg.from, seg.to)) count++;
-            }
-            tempSegs.push({ from, to, coords: null });
-        }
-        return count;
-    };
-
-    for (const sub of substations) {
-        const assigned = turbines
-            .filter(t => substations.reduce((a, b) => dist(t, a) <= dist(t, b) ? a : b).id === sub.id)
-            .sort((a, b) => angleFrom(sub, a) - angleFrom(sub, b));
-
-        const stringGroups = [];
-        for (let i = 0; i < assigned.length; i += maxTurbinesPerString) {
-            const group = assigned.slice(i, i + maxTurbinesPerString);
-            if (group.length > 0) stringGroups.push(group);
-        }
-
-        for (let i = stringGroups.length - 1; i >= 0; i--) {
-            if (stringGroups[i].length === 1) {
-                const orphan = stringGroups[i][0];
-                let bestJ = -1;
-                let bestDist = Infinity;
-                for (let j = 0; j < stringGroups.length; j++) {
-                    if (j === i) continue;
-                    const minDist = Math.min(...stringGroups[j].map(t => dist(orphan, t)));
-                    if (minDist < bestDist && stringGroups[j].length <= maxTurbinesPerString) {
-                        bestDist = minDist;
-                        bestJ = j;
-                    }
-                }
-                if (bestJ >= 0) {
-                    stringGroups[bestJ].push(orphan);
-                    stringGroups.splice(i, 1);
-                }
-            }
-        }
-
-        for (const stringTurbines of stringGroups) {
-            if (stringTurbines.length === 0) continue;
-
-            const nearestNeighborOrder = (start) => {
-                const ordered = [start];
-                const remaining = new Set(stringTurbines.filter(t => t.id !== start.id));
-                while (remaining.size > 0) {
-                    const last = ordered[ordered.length - 1];
-                    let best = null, bestD = Infinity;
-                    for (const t of remaining) {
-                        const d = dist(last, t);
-                        if (d < bestD) { bestD = d; best = t; }
-                    }
-                    if (best) { ordered.push(best); remaining.delete(best); }
-                }
-                return ordered;
-            };
-
-            const closestToSub = stringTurbines.reduce((a, b) => dist(a, sub) <= dist(b, sub) ? a : b);
-            const farthestFromSub = stringTurbines.reduce((a, b) => dist(a, sub) >= dist(b, sub) ? a : b);
-
-            const orderFromClosest = nearestNeighborOrder(closestToSub);
-            const orderFromFarthest = nearestNeighborOrder(farthestFromSub);
-
-            let bestOrdered = orderFromClosest;
-            let bestSubAtEnd = true;
-            let bestCrossings = Infinity;
-
-            for (const ord of [orderFromClosest, orderFromFarthest]) {
-                for (const subAtEnd of [true, false]) {
-                    const toAdd = addCablesForString(ord, sub, subAtEnd);
-                    const c = countNewCrossings(toAdd);
-                    if (c < bestCrossings || (c === bestCrossings && dist(ord[subAtEnd ? ord.length - 1 : 0], sub) < dist(bestOrdered[bestSubAtEnd ? bestOrdered.length - 1 : 0], sub))) {
-                        bestCrossings = c;
-                        bestOrdered = ord;
-                        bestSubAtEnd = subAtEnd;
-                    }
-                }
-            }
-
-            const finalOrdered = bestOrdered;
-            const subEnd = bestSubAtEnd ? finalOrdered[finalOrdered.length - 1] : finalOrdered[0];
-
-            for (let j = 0; j < finalOrdered.length - 1; j++) {
-                addCable(finalOrdered[j], finalOrdered[j + 1]);
-            }
-            addCable(subEnd, sub);
+    const areaStep = Math.sqrt(Math.max(1e-6, (u1 - u0) * (v1 - v0)) / count);
+    // a little above the limit, so that rounding never brings two turbines closer than it
+    let low = Math.max(minDistKm * 1.0005, areaStep / 8);
+    let result = best(low);
+    if (result.n > count) {
+        let high = Math.max(low, areaStep * 3);
+        for (let i = 0; i < 14; i++) {
+            const mid = (low + high) / 2;
+            const trial = best(mid);
+            if (trial.n >= count) {
+                low = mid;
+                result = trial;
+                if (trial.n === count) { high = Math.min(high, mid * 1.02); }
+            } else high = mid;
         }
     }
-    return cables;
+    let points = result.rows.flat();
+    if (points.length > count) {
+        const [mu, mv] = [(u0 + u1) / 2, (v0 + v1) / 2];
+        const keep = new Set([...points].sort((p, q) =>
+            Math.hypot(p.u - mu, p.v - mv) - Math.hypot(q.u - mu, q.v - mv)).slice(0, count));
+        points = points.filter((p) => keep.has(p));
+    }
+    return points.map(({ lat, lng }) => ({ lat, lng }));
+}
+
+/** UTM (WGS84 / ETRS89) to latitude and longitude. */
+export function utmToLatLng(zone, south, easting, northing) {
+    const n = WGS84_F / (2 - WGS84_F);
+    const A = WGS84_A / (1 + n) * (1 + n ** 2 / 4 + n ** 4 / 64);
+    const beta = [n / 2 - 2 * n ** 2 / 3 + 37 * n ** 3 / 96, n ** 2 / 48 + n ** 3 / 15, 17 * n ** 3 / 480];
+    const delta = [2 * n - 2 * n ** 2 / 3 - 2 * n ** 3, 7 * n ** 2 / 3 - 8 * n ** 3 / 5, 56 * n ** 3 / 15];
+    const xi = (northing - (south ? 1e7 : 0)) / (0.9996 * A);
+    const eta = (easting - 500000) / (0.9996 * A);
+    let xip = xi;
+    let etap = eta;
+    beta.forEach((b, i) => {
+        const j = 2 * (i + 1);
+        xip -= b * Math.sin(j * xi) * Math.cosh(j * eta);
+        etap -= b * Math.cos(j * xi) * Math.sinh(j * eta);
+    });
+    const chi = Math.asin(Math.sin(xip) / Math.cosh(etap));
+    const phi = delta.reduce((s, d, i) => s + d * Math.sin(2 * (i + 1) * chi), chi);
+    return {
+        lat: phi / RAD,
+        lng: zone * 6 - 183 + Math.atan2(Math.sinh(etap), Math.cos(xip)) / RAD
+    };
+}
+
+const COLUMN_NAMES = {
+    name: ['name', 'id', 'turbine', 'wtg', 'label', 'no', 'nr'],
+    lat: ['lat', 'latitude'],
+    lng: ['lon', 'lng', 'long', 'longitude'],
+    x: ['easting', 'east', 'x', 'e'],
+    y: ['northing', 'north', 'y', 'n'],
+    mw: ['mw', 'p_mw', 'rating', 'power', 'rating_mw', 'power_mw'],
+    type: ['type', 'element']
+};
+
+/**
+ * Positions from pasted text or a CSV file: latitude/longitude in degrees, or UTM easting/northing in
+ * metres. Columns by their header, or without one in the order [name,] latitude, longitude [, MW] or
+ * [name,] easting, northing [, MW].
+ * @param {string} text
+ * @param {{ utmZone?: number, south?: boolean }} options zone for easting/northing
+ * @returns {{ points: Array<{name, lat, lng, p_mw, type}>, errors: string[], utm: boolean }}
+ */
+export function parseCoordinateText(text, options = {}) {
+    const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    const errors = [];
+    if (!lines.length) return { points: [], errors: ['There are no positions in the text.'], utm: false };
+    const separator = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : lines[0].includes(',') ? ',' : /\s+/;
+    const split = (line) => line.split(separator).map((c) => c.trim().replace(/^"(.*)"$/, '$1').trim());
+    const number = (s) => {
+        const t = separator === ',' ? s : String(s).replace(',', '.');
+        return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? Number(t) : NaN;
+    };
+    const columnOf = (h) => {
+        const key = h.toLowerCase().replace(/[([].*$/, '').trim().replace(/\s+/g, '_');
+        return Object.keys(COLUMN_NAMES).find((k) => COLUMN_NAMES[k].includes(key)) || null;
+    };
+    const first = split(lines[0]);
+    const header = first.map(columnOf);
+    const hasHeader = first.every((c) => Number.isNaN(number(c))) && (
+        (header.includes('lat') && header.includes('lng')) || (header.includes('x') && header.includes('y')));
+    let cols = null;
+    if (hasHeader) {
+        cols = {};
+        header.forEach((k, i) => { if (k && !(k in cols)) cols[k] = i; });
+    } else if (first.every((c) => Number.isNaN(number(c))) && lines.length > 1) {
+        return {
+            points: [], utm: false,
+            errors: ['The header needs the columns "lat" and "lon", or "easting" and "northing".']
+        };
+    }
+    const points = [];
+    let utm = !!(cols && 'x' in cols && !('lat' in cols));
+    lines.slice(hasHeader ? 1 : 0).forEach((line, i) => {
+        const cells = split(line);
+        const at = i + (hasHeader ? 2 : 1);
+        let row;
+        if (cols) {
+            const get = (k) => (k in cols ? cells[cols[k]] : undefined);
+            row = { name: get('name'), a: number(get(utm ? 'x' : 'lat') ?? ''), b: number(get(utm ? 'y' : 'lng') ?? ''),
+                mw: get('mw'), type: get('type') };
+        } else {
+            // the first column is a name when it is text, or when two more numbers of a position follow a whole number
+            const values = cells.map(number);
+            const named = Number.isNaN(values[0]) ||
+                (cells.length >= 3 && Number.isInteger(values[0]) && !/[.,]/.test(cells[0]) && !Number.isNaN(values[2]) &&
+                    (Math.abs(values[1]) > 180) === (Math.abs(values[2]) > 180) &&
+                    (Math.abs(values[2]) > 180 || !Number.isInteger(values[1]) || !Number.isInteger(values[2])));
+            const o = named ? 1 : 0;
+            row = { name: named ? cells[0] : undefined, a: values[o], b: values[o + 1], mw: cells[o + 2] };
+        }
+        if (Number.isNaN(row.a) || Number.isNaN(row.b) || row.a === undefined || row.b === undefined) {
+            errors.push(`Line ${at}: no position found in "${line.slice(0, 60)}".`);
+            return;
+        }
+        const isUtm = cols ? utm : Math.abs(row.a) > 180 || Math.abs(row.b) > 180;
+        let position;
+        if (isUtm) {
+            utm = true;
+            if (!(options.utmZone >= 1 && options.utmZone <= 60)) return;
+            if (row.a < 100000 || row.a > 1000000 || row.b < 0 || row.b > 1e7) {
+                errors.push(`Line ${at}: easting ${row.a} / northing ${row.b} is not a UTM position in metres.`);
+                return;
+            }
+            position = utmToLatLng(options.utmZone, options.south, row.a, row.b);
+        } else {
+            position = { lat: row.a, lng: row.b };
+        }
+        if (Math.abs(position.lat) > 84 || Math.abs(position.lng) > 180) {
+            errors.push(`Line ${at}: latitude ${row.a} / longitude ${row.b} is out of range.`);
+            return;
+        }
+        const mw = row.mw === undefined || row.mw === '' ? null : number(row.mw);
+        points.push({ name: row.name || null, ...position, p_mw: mw > 0 ? mw : null, type: row.type || null });
+    });
+    if (utm && !(options.utmZone >= 1 && options.utmZone <= 60)) {
+        errors.push('These are easting and northing values: enter the UTM zone (1 to 60).');
+    }
+    return { points, errors, utm };
 }
 
 /**
- * Generate unique ID for map elements
- * @param {string} prefix - Prefix for the ID
- * @param {Set<string>|Iterator<string>|Array<string>} existingIds - Set, iterator, or array of existing IDs to avoid collisions
- * @returns {string} Unique ID
+ * Generate a unique ID for map elements.
+ * @param {string} prefix
+ * @param {Set<string>|Iterable<string>} existingIds
  */
 export function generateMapId(prefix, existingIds = new Set()) {
     const ids = existingIds instanceof Set ? existingIds : new Set(existingIds);
-    let id;
     let n = 1;
-    do {
-        id = `${prefix}_${n}`;
-        n++;
-    } while (ids.has(id));
-    return id;
+    while (ids.has(`${prefix}_${n}`)) n++;
+    return `${prefix}_${n}`;
+}
+
+/** The next free name such as WT07 after the names in use. */
+export function nextName(prefix, usedNames, digits = 2) {
+    const used = usedNames instanceof Set ? usedNames : new Set(usedNames);
+    let n = 1;
+    while (used.has(prefix + String(n).padStart(digits, '0'))) n++;
+    return prefix + String(n).padStart(digits, '0');
 }

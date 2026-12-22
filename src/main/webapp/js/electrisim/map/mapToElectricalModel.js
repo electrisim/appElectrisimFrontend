@@ -3,9 +3,11 @@
  * Creates buses, components from palette, and lines with length_km from map coordinates
  */
 
-import { NODE_TYPES } from './MapEditor.js?v=df7bbf4dd2';
-import { OFFSHORE_66KV_AL_CABLES } from '../lineLibraryDialog.js?v=d739e1cd00';
-import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymbols.js?v=929da86033';
+import { NODE_TYPES } from './MapEditor.js?v=3fc6bb9806';
+import { OFFSHORE_66KV_AL_CABLES } from '../lineLibraryDialog.js?v=5adfa03d7e';
+import { defaultCables } from './arrayCables.js?v=95c6d01fc0';
+import { layoutFarm, arrayVoltage, exportVoltage, usesExportSide } from './farmLayout.js?v=aedfde4fda';
+import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymbols.js?v=2595d03485';
 
 function symWh(symbolKey) {
     const o = ELECTRICAL_SYMBOLS[symbolKey];
@@ -35,7 +37,7 @@ import {
     configureVscAttributes,
     configureB2bVscAttributes,
     configureLineAttributes
-} from '../configureAttributes.js?v=6931fa9ab6';
+} from '../configureAttributes.js?v=a08068fe8d';
 
 // ── Styles using electrical_symbols.svg from website ────────────────────────
 
@@ -78,12 +80,9 @@ const B2B_VSC_STYLE  = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym
 const PVSYSTEM_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-pv'].url + ';shapeELXXX=PVSystem';
 
 const LINE_STYLE_BASE = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;shapeELXXX=Line';
-const NOT_EDITABLE_LINE  = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0.5;shapeELXXX=NotEditableLine';
-/** Component sits below its bus: leave the top of the symbol so the lead does not detour upward. */
-const NOT_EDITABLE_LINE_UP = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;entryX=0.5;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0;shapeELXXX=NotEditableLine';
-/** Straight vertical edges for wind turbine compound: fully specified with Dx/Dy/Perimeter=0 */
-const WT_EDGE_DOWN = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine';
-const WT_EDGE_UP   = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine';
+/** Straight vertical leads from a symbol to its bus: from the bottom of the symbol, and from its top. */
+const LEAD_DOWN = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine';
+const LEAD_UP   = 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine';
 
 // ── Layout constants ───────────────────────────────────────────────────────
 
@@ -102,28 +101,16 @@ const ABOVE_BUS_TYPES = new Set([
     NODE_TYPES.STATIC_GENERATOR, NODE_TYPES.SOURCE_DC
 ]);
 
-/** Offshore wind turbine: LV (0.69 kV) and HV (66 kV) voltage levels */
+/** Offshore wind turbine: voltage of its generator. The array and export voltages come from the map. */
 const WIND_TURBINE_VN_LV_KV = '0.69';
-const WIND_TURBINE_VN_HV_KV = '66';
-
-/** Offshore substation: 66 kV (wind farm side) and 275 kV (export side) */
-const OFFSHORE_SUBSTATION_VN_LV_KV = '66';
-const OFFSHORE_SUBSTATION_VN_HV_KV = '275';
-
-const TURBINE_COL_SPACING = 480;
-const STRING_ROW_SPACING = 420;
-const SUBSTATION_OFFSET_RIGHT = 300;
 
 /** Default turbine power (MW) for load-based cable sizing */
 const DEFAULT_TURBINE_P_MW = 15;
-/** 66 kV, 3-phase, ~0.95 pf: I (kA) ≈ P_MW / (√3 × 66 × 0.95) */
-const I_KA_PER_MW_66KV = 1 / (Math.sqrt(3) * 66 * 0.95);
-
 /**
- * Compute number of turbines feeding through each cable (for offshore 66 kV sizing).
- * Removes cable, gets component without substation; count = turbines in that component.
+ * Compute the MW of the turbines feeding through each cable (to size hand-drawn array cables).
+ * Removes cable, gets component without substation; sum of the turbines in that component.
  */
-function computeTurbineCountPerCable(nodes, cables) {
+function computeMwPerCable(nodes, cables) {
     const nodeById = new Map(nodes.map(n => [n.id, n]));
     const isTurbine = (id) => nodeById.get(id)?.type === NODE_TYPES.OFFSHORE_WIND_TURBINE;
     const isSubstation = (id) => nodeById.get(id)?.type === NODE_TYPES.OFFSHORE_SUBSTATION;
@@ -138,20 +125,20 @@ function computeTurbineCountPerCable(nodes, cables) {
         }
         return m;
     };
-    const bfsCount = (start, excludeFrom, excludeTo, countTurbines) => {
+    const sumMw = (start, excludeFrom, excludeTo) => {
         const a = adj(excludeFrom, excludeTo);
         const visited = new Set();
         const q = [start];
         visited.add(start);
-        let count = 0;
+        let mw = 0;
         while (q.length > 0) {
             const cur = q.shift();
-            if (countTurbines && isTurbine(cur)) count++;
+            if (isTurbine(cur)) mw += Number(nodeById.get(cur).p_mw) || DEFAULT_TURBINE_P_MW;
             for (const nb of (a.get(cur) || [])) {
                 if (!visited.has(nb)) { visited.add(nb); q.push(nb); }
             }
         }
-        return count;
+        return mw;
     };
     const hasSubstation = (start, excludeFrom, excludeTo) => {
         const a = adj(excludeFrom, excludeTo);
@@ -172,157 +159,21 @@ function computeTurbineCountPerCable(nodes, cables) {
         const fromHasSub = hasSubstation(c.from, c.from, c.to);
         const toHasSub = hasSubstation(c.to, c.from, c.to);
         const sourceStart = fromHasSub ? c.to : c.from;
-        const turbineCount = bfsCount(sourceStart, c.from, c.to, true);
-        map.set(`${c.from}-${c.to}`, turbineCount);
-        map.set(`${c.to}-${c.from}`, turbineCount);
+        const mw = sumMw(sourceStart, c.from, c.to);
+        map.set(`${c.from}-${c.to}`, mw);
+        map.set(`${c.to}-${c.from}`, mw);
     }
     return map;
 }
 
 /**
- * Select Offshore 66kV Al cable by estimated load current. Returns cable def or null.
+ * Smallest cable for a hand-drawn array cable without a type: the current at 0.95 power factor.
+ * Returns a cable of the Line Library, or null when it has no default types for the voltage.
  */
-function selectOffshore66kVAlCable(turbineCount, pMwPerTurbine = DEFAULT_TURBINE_P_MW) {
-    const pMw = turbineCount * pMwPerTurbine;
-    const iKa = pMw * I_KA_PER_MW_66KV;
-    const chosen = OFFSHORE_66KV_AL_CABLES.find(c => (c.max_i_ka || 0) >= iKa);
-    return chosen || OFFSHORE_66KV_AL_CABLES[OFFSHORE_66KV_AL_CABLES.length - 1];
-}
-
-/**
- * Topology-aware layout for offshore wind farm: turbines in horizontal strings
- * (left-to-right within each string), strings stacked vertically, substation on the right.
- */
-function computeOffshoreWindFarmLayout(nodes, cables) {
-    const idToIdx = new Map();
-    nodes.forEach((nd, i) => idToIdx.set(nd.id, i));
-
-    const turbines = nodes.filter(n => n.type === NODE_TYPES.OFFSHORE_WIND_TURBINE);
-    const substations = nodes.filter(n => n.type === NODE_TYPES.OFFSHORE_SUBSTATION);
-    if (turbines.length === 0 || substations.length === 0) return null;
-
-    const adj = new Map();
-    cables.forEach(c => {
-        const a = c.from, b = c.to;
-        if (!adj.has(a)) adj.set(a, new Set());
-        if (!adj.has(b)) adj.set(b, new Set());
-        adj.get(a).add(b);
-        adj.get(b).add(a);
-    });
-
-    const substationIds = new Set(substations.map(s => s.id));
-    const turbineIds = new Set(turbines.map(t => t.id));
-
-    const getTurbineNeighbors = (id) => [...(adj.get(id) || [])].filter(n => turbineIds.has(n));
-
-    const visited = new Set();
-    const strings = [];
-
-    for (const t of turbines) {
-        if (visited.has(t.id)) continue;
-        const queue = [t.id];
-        visited.add(t.id);
-        const component = [t.id];
-        while (queue.length > 0) {
-            const cur = queue.shift();
-            for (const nb of getTurbineNeighbors(cur)) {
-                if (!visited.has(nb)) {
-                    visited.add(nb);
-                    queue.push(nb);
-                    component.push(nb);
-                }
-            }
-        }
-        if (component.length > 0) {
-            const deg = (id) => getTurbineNeighbors(id).length;
-            const endpoint = component.find(id => deg(id) === 1) || component[0];
-            const ordered = [endpoint];
-            const remaining = new Set(component);
-            remaining.delete(endpoint);
-            let current = endpoint;
-            while (remaining.size > 0) {
-                const neighbors = getTurbineNeighbors(current).filter(n => remaining.has(n));
-                if (neighbors.length === 0) break;
-                current = neighbors[0];
-                ordered.push(current);
-                remaining.delete(current);
-            }
-            if (remaining.size > 0) ordered.push(...remaining);
-            strings.push(ordered);
-        }
-    }
-
-    const nodeById = new Map();
-    nodes.forEach(n => nodeById.set(n.id, n));
-    const geoDist = (a, b) => {
-        const dx = (a.lat || 0) - (b.lat || 0);
-        const dy = (a.lng || 0) - (b.lng || 0);
-        return Math.sqrt(dx * dx + dy * dy);
-    };
-    const sub0 = substations[0];
-
-    strings.forEach(ordered => {
-        const closestIdx = ordered.reduce((best, id, i) => {
-            const d = geoDist(nodeById.get(id), sub0);
-            return d < best.d ? { d, i } : best;
-        }, { d: Infinity, i: 0 }).i;
-        if (closestIdx < ordered.length / 2) ordered.reverse();
-    });
-
-    strings.sort((a, b) => {
-        const minDistA = Math.min(...a.map(id => geoDist(nodeById.get(id), sub0)));
-        const minDistB = Math.min(...b.map(id => geoDist(nodeById.get(id), sub0)));
-        return minDistA - minDistB;
-    });
-
-    const reordered = new Array(strings.length);
-    const mid = Math.floor(strings.length / 2);
-    for (let i = 0; i < strings.length; i++) {
-        reordered[mid + (i % 2 === 0 ? Math.floor(i / 2) : -Math.ceil(i / 2))] = strings[i];
-    }
-    const validReordered = reordered.filter(Boolean);
-    while (validReordered.length < strings.length) validReordered.push(strings[validReordered.length]);
-    for (let i = 0; i < strings.length; i++) strings[i] = validReordered[i];
-
-    const positions = new Array(nodes.length);
-    const maxTurbinesInString = Math.max(1, ...strings.map(s => s.length));
-    const substationX = maxTurbinesInString * TURBINE_COL_SPACING + SUBSTATION_OFFSET_RIGHT;
-    const centerY = strings.length > 0 ? (strings.length - 1) * STRING_ROW_SPACING / 2 : 0;
-
-    strings.forEach((string, rowIndex) => {
-        string.forEach((nodeId, colIndex) => {
-            const idx = idToIdx.get(nodeId);
-            if (idx !== undefined) {
-                positions[idx] = {
-                    x: colIndex * TURBINE_COL_SPACING,
-                    y: rowIndex * STRING_ROW_SPACING
-                };
-            }
-        });
-    });
-
-    substations.forEach((sub, i) => {
-        const idx = idToIdx.get(sub.id);
-        if (idx !== undefined) {
-            positions[idx] = {
-                x: substationX + (i - (substations.length - 1) / 2) * TURBINE_COL_SPACING * 0.5,
-                y: centerY
-            };
-        }
-    });
-
-    const others = nodes.filter(n => n.type !== NODE_TYPES.OFFSHORE_WIND_TURBINE && n.type !== NODE_TYPES.OFFSHORE_SUBSTATION);
-    others.forEach((nd, i) => {
-        const idx = idToIdx.get(nd.id);
-        if (idx !== undefined && positions[idx] === undefined) {
-            positions[idx] = {
-                x: substationX + (strings.length + i) * TURBINE_COL_SPACING,
-                y: 0
-            };
-        }
-    });
-
-    return positions;
+function selectArrayCable(mw, arrayKv) {
+    const types = arrayKv === 66 ? OFFSHORE_66KV_AL_CABLES : defaultCables(arrayKv);
+    const iKa = mw / (Math.sqrt(3) * arrayKv * 0.95);
+    return types.find(c => (c.max_i_ka || 0) >= iKa) || types[types.length - 1] || null;
 }
 
 /**
@@ -330,15 +181,9 @@ function computeOffshoreWindFarmLayout(nodes, cables) {
  * Offshore substations are placed last to avoid overlap with wind turbine compounds.
  * Returns [{ x, y }] indexed by node index.
  */
-function computeGridPositions(nodes, cables) {
+function computeGridPositions(nodes) {
     const n = nodes.length;
     if (n === 0) return [];
-
-    const offshoreLayout = computeOffshoreWindFarmLayout(nodes, cables);
-    if (offshoreLayout) return offshoreLayout;
-
-    const idToIdx = new Map();
-    nodes.forEach((nd, i) => idToIdx.set(nd.id, i));
 
     const hasMapCoords = nodes.some(nd => typeof nd.lng === 'number' && typeof nd.lat === 'number');
     const sortByMap = (indices) => indices.sort((i, j) => {
@@ -373,6 +218,26 @@ function computeGridPositions(nodes, cables) {
     return positions;
 }
 
+/** MW of the turbines connected to each offshore substation; a turbine with two ways counts for the first. */
+function farmMwPerSubstation(nodes, cables) {
+    const owner = new Map();
+    const queue = nodes.filter(n => n.type === NODE_TYPES.OFFSHORE_SUBSTATION).map(n => n.id);
+    queue.forEach(id => owner.set(id, id));
+    const turbines = new Map(nodes.filter(n => n.type === NODE_TYPES.OFFSHORE_WIND_TURBINE).map(n => [n.id, n]));
+    const total = new Map();
+    for (let i = 0; i < queue.length; i++) {
+        const id = queue[i];
+        cables.forEach(c => {
+            const other = c.from === id ? c.to : c.to === id ? c.from : null;
+            if (c.normally_open || !turbines.has(other) || owner.has(other)) return;
+            owner.set(other, owner.get(id));
+            total.set(owner.get(id), (total.get(owner.get(id)) || 0) + (Number(turbines.get(other).p_mw) || DEFAULT_TURBINE_P_MW));
+            queue.push(other);
+        });
+    }
+    return total;
+}
+
 /**
  * Convert map data to mxGraph diagram
  */
@@ -389,7 +254,11 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
 
     const nodes = mapData.nodes;
     const cables = mapData.cables || [];
-    const positions = computeGridPositions(nodes, cables);
+    const arrayKv = arrayVoltage(mapData);
+    const stationDrop = BUS_H + 2 * COMP_GAP + symWh('sym-transformer-v')[1];
+    const farm = layoutFarm(nodes, cables, { stationDrop, busW: BUS_W, busH: BUS_H, arrayKv });
+    const positions = farm ? nodes.map(n => farm.positions.get(n.id)) : computeGridPositions(nodes);
+    const connectedMw = farm ? farmMwPerSubstation(nodes, cables) : new Map();
 
     const nodeToVertex = new Map();
     const busesForResultBoxes = [];
@@ -403,8 +272,8 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
             const isDc = node.type === NODE_TYPES.DC_BUS;
             const isOffshoreWT = node.type === NODE_TYPES.OFFSHORE_WIND_TURBINE;
             const isOffshoreSub = node.type === NODE_TYPES.OFFSHORE_SUBSTATION;
-            const vnKv = isOffshoreWT ? WIND_TURBINE_VN_HV_KV
-                : isOffshoreSub ? OFFSHORE_SUBSTATION_VN_HV_KV
+            const vnKv = isOffshoreWT ? String(arrayKv)
+                : isOffshoreSub ? String(exportVoltage(node))
                 : String(node.vn_kv || 110);
             const busVertex = graph.insertVertex(
                 parent, null, '',
@@ -412,13 +281,13 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                 isDc ? DC_BUS_STYLE : BUS_STYLE
             );
             const cfgFn = isDc ? configureDcBusAttributes : configureBusAttributes;
-            const busName = isOffshoreSub ? (node.name || node.id) + '_275' : (node.name || node.id);
+            const busName = isOffshoreSub ? `${node.name || node.id}_${vnKv}` : (node.name || node.id);
             cfgFn(graph, busVertex, {
                 name: busName,
                 vn_kv: vnKv
             });
             const entry = { bus: busVertex, node };
-            if (isOffshoreSub) entry.bus275 = busVertex;
+            if (isOffshoreSub) entry.exportBus = busVertex;
             nodeToVertex.set(node.id, entry);
             busesForResultBoxes.push(busVertex);
         });
@@ -440,16 +309,16 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                 const cy = above ? by - h - COMP_GAP : by + BUS_H + COMP_GAP;
                 const v = graph.insertVertex(parent, null, '', cx, cy, w, h, style);
                 if (cfgFn) cfgFn(graph, v, opts);
-                graph.insertEdge(parent, null, '', v, bus, above ? NOT_EDITABLE_LINE : NOT_EDITABLE_LINE_UP);
+                graph.insertEdge(parent, null, '', v, bus, above ? LEAD_DOWN : LEAD_UP);
             };
 
             switch (node.type) {
-                // ── Offshore Wind Turbine: Static Gen + LV Bus (0.69 kV) + Transformer (0.69/66 kV) + HV Bus (66 kV) ──
+                // ── Offshore Wind Turbine: Static Gen + LV Bus (0.69 kV) + Transformer + HV Bus (array voltage) ──
                 case NODE_TYPES.OFFSHORE_WIND_TURBINE: {
                     const hvBus = bus;
                     const centerX = bx + bw / 2;
 
-                    // LV bus (0.69 kV) above HV bus (66 kV)
+                    // LV bus (0.69 kV) above HV bus (array voltage)
                     const lvBusY = by - 170;
                     const lvBus = graph.insertVertex(parent, null, '', bx, lvBusY, BUS_W, BUS_H, BUS_STYLE);
                     configureBusAttributes(graph, lvBus, {
@@ -466,8 +335,8 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                     const sgenStyle = STATIC_GEN_STYLE + ';rotation=180';
                     const staticGen = graph.insertVertex(parent, null, '', sgenX, sgenY, sgenW, sgenH, sgenStyle);
                     configureStaticGeneratorAttributes(graph, staticGen, { p_mw: pMw, q_mvar: '0', sn_mva: String(Number(pMw) * 1.2) });
-                    // Static gen is above the LV bus: leave the bottom of the symbol.
-                    graph.insertEdge(parent, null, '', staticGen, lvBus, WT_EDGE_DOWN);
+                    // The symbol is turned by 180 degrees and mxGraph turns the exit point with it: its top faces the LV bus.
+                    graph.insertEdge(parent, null, '', staticGen, lvBus, LEAD_UP);
 
                     // Vertical trafo: LV bus above, HV bus below → rotate 180° so LV winding faces up.
                     const [trafoW, trafoH] = symWh('sym-transformer-v');
@@ -477,14 +346,14 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                     const trafo = graph.insertVertex(parent, null, '', trafoX, trafoY, trafoW, trafoH, trafoStyleRotated);
                     configureTransformerAttributes(graph, trafo, {
                         name: (node.name || node.id) + '_trafo',
-                        vn_hv_kv: WIND_TURBINE_VN_HV_KV,
+                        vn_hv_kv: String(arrayKv),
                         vn_lv_kv: WIND_TURBINE_VN_LV_KV,
                         sn_mva: String(Number(pMw) * 1.2)
                     });
                     // Local bottom (LV in SVG) faces up after 180° → LV bus; local top (HV) faces down → HV bus.
-                    // Leave the symbol on the side that faces each bus so the lead stays vertical.
-                    graph.insertEdge(parent, null, '', trafo, lvBus, WT_EDGE_UP);
-                    graph.insertEdge(parent, null, '', trafo, hvBus, WT_EDGE_DOWN);
+                    // The exit points turn with the symbol, so each lead leaves on the side of its bus and stays vertical.
+                    graph.insertEdge(parent, null, '', trafo, lvBus, LEAD_DOWN);
+                    graph.insertEdge(parent, null, '', trafo, hvBus, LEAD_UP);
                     break;
                 }
 
@@ -506,36 +375,34 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                     insertComp(SOURCE_DC_STYLE, ...symWh('sym-source-dc'), configureSourceDcAttributes, { vm_pu: '1.0' });
                     break;
 
-                // ── Offshore Substation: 275 kV bus (top) + Transformer (66/275 kV) + 66 kV bus (bottom) ──
+                // ── Offshore Substation: export bus (top) + Transformer + array bus (bottom) ──
                 case NODE_TYPES.OFFSHORE_SUBSTATION: {
-                    const bus275 = bus;
                     const centerX = bx + bw / 2;
 
-                    // Vertical trafo between 275 kV (above) and 66 kV (below) — HV top / LV bottom.
+                    // Vertical trafo between the export bus (above) and the array bus (below): HV top / LV bottom.
                     const [trafoW, trafoH] = symWh('sym-transformer-v');
-                    const trafoX = centerX - trafoW / 2;
                     const trafoY = by + BUS_H + COMP_GAP;
-                    const trafo = graph.insertVertex(parent, null, '', trafoX, trafoY, trafoW, trafoH, TRANSFORMER_V_STYLE);
+                    const trafo = graph.insertVertex(parent, null, '', centerX - trafoW / 2, trafoY, trafoW, trafoH, TRANSFORMER_V_STYLE);
+                    // Without a rating on the map: the connected turbines at 0.9 power factor, in steps of 10 MVA.
+                    const mw = connectedMw.get(node.id) || 0;
                     configureTransformerAttributes(graph, trafo, {
                         name: (node.name || node.id) + '_trafo',
-                        vn_hv_kv: OFFSHORE_SUBSTATION_VN_HV_KV,
-                        vn_lv_kv: OFFSHORE_SUBSTATION_VN_LV_KV,
-                        sn_mva: String(node.sn_mva || 100)
+                        vn_hv_kv: String(exportVoltage(node)),
+                        vn_lv_kv: String(arrayKv),
+                        sn_mva: String(node.sn_mva || (mw ? Math.ceil(mw / 0.9 / 10) * 10 : 100))
                     });
-                    graph.insertEdge(parent, null, '', trafo, bus275, WT_EDGE_UP);
+                    graph.insertEdge(parent, null, '', trafo, bus, LEAD_UP);
 
-                    // 66 kV bus below transformer
-                    const bus66Y = trafoY + trafoH + COMP_GAP;
-                    const bus66 = graph.insertVertex(parent, null, '', bx, bus66Y, BUS_W, BUS_H, BUS_STYLE);
-                    configureBusAttributes(graph, bus66, {
-                        name: (node.name || node.id) + '_66',
-                        vn_kv: OFFSHORE_SUBSTATION_VN_LV_KV
+                    const arrayGeo = farm ? farm.stations.get(node.id) : null;
+                    const arrayW = arrayGeo ? arrayGeo.width : BUS_W;
+                    const arrayBus = graph.insertVertex(parent, null, '', centerX - arrayW / 2, by + stationDrop, arrayW, BUS_H, BUS_STYLE);
+                    configureBusAttributes(graph, arrayBus, {
+                        name: `${node.name || node.id}_${arrayKv}`,
+                        vn_kv: String(arrayKv)
                     });
-                    busesForResultBoxes.push(bus66);
-                    graph.insertEdge(parent, null, '', trafo, bus66, WT_EDGE_DOWN);
-
-                    const entry = nodeToVertex.get(node.id);
-                    if (entry) entry.bus66 = bus66;
+                    busesForResultBoxes.push(arrayBus);
+                    graph.insertEdge(parent, null, '', trafo, arrayBus, LEAD_DOWN);
+                    nodeToVertex.get(node.id).arrayBus = arrayBus;
                     break;
                 }
 
@@ -622,10 +489,8 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
 
         // 3. Create lines between buses
         const getBusForCable = (entry, otherEntry) => {
-            if (!entry.bus275) return entry.bus;
-            const otherType = otherEntry?.node?.type;
-            const use275 = otherType === NODE_TYPES.ONSHORE_GRID || otherType === NODE_TYPES.BUS;
-            return use275 ? entry.bus275 : entry.bus66 || entry.bus;
+            if (!entry.arrayBus) return entry.bus;
+            return usesExportSide(entry.node, otherEntry.node, arrayKv) ? entry.exportBus : entry.arrayBus;
         };
 
         let globalMinBusY = Infinity;
@@ -648,15 +513,14 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
         const substationCables = cables.filter(c => isSubCable(c));
         const nonSubstationCables = cables.filter(c => !isSubCable(c));
 
-        const isOffshore66kVCable = (c) => {
-            const fe = nodeToVertex.get(c.from), te = nodeToVertex.get(c.to);
-            const fromT = fe?.node?.type === NODE_TYPES.OFFSHORE_WIND_TURBINE;
-            const toT = te?.node?.type === NODE_TYPES.OFFSHORE_WIND_TURBINE;
-            const fromS = fe?.node?.type === NODE_TYPES.OFFSHORE_SUBSTATION;
-            const toS = te?.node?.type === NODE_TYPES.OFFSHORE_SUBSTATION;
-            return (fromT && toT) || (fromT && toS) || (fromS && toT);
+        const isArrayCable = (c) => {
+            const types = [c.from, c.to].map(id => nodeToVertex.get(id)?.node?.type);
+            return types.includes(NODE_TYPES.OFFSHORE_WIND_TURBINE) &&
+                types.every(t => t === NODE_TYPES.OFFSHORE_WIND_TURBINE || t === NODE_TYPES.OFFSHORE_SUBSTATION);
         };
-        const turbineCountMap = computeTurbineCountPerCable(nodes, cables);
+        const needsSizing = cables.some(c => !c.cable_type && isArrayCable(c));
+        const mwPerCable = needsSizing ? computeMwPerCable(nodes, cables) : new Map();
+        const lineNames = new Set();
 
         substationCables.sort((a, b) => {
             const getTurbineY = (c) => {
@@ -689,7 +553,12 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
             const hasSubstation = fromIsSubstation || toIsSubstation;
             let points;
             let lineStyle;
-            if (sameColumn) {
+            const route = farm && farm.routes.get(cable);
+            if (route) {
+                points = route.points.map(([x, y]) => new mxPoint(baseX + x, baseY + y));
+                lineStyle = LINE_STYLE_BASE + `;exitX=${route.exit[0]};exitY=${route.exit[1]};entryX=${route.entry[0]};entryY=${route.entry[1]};` +
+                    'exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0';
+            } else if (sameColumn) {
                 const midY = (fromGeo.y + toGeo.y) / 2;
                 points = [new mxPoint(fromCenterX, midY)];
                 const sourceAbove = fromGeo.y < toGeo.y;
@@ -725,6 +594,7 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                 lineStyle = LINE_STYLE_BASE + `;exitX=${exitX};exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=${entryX};entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0`;
             }
 
+            if (cable.normally_open) lineStyle += ';dashed=1';
             const edge = graph.insertEdge(parent, null, cable.id || cable.name, fromBus, toBus, lineStyle);
 
             let edgeGeo = graph.getCellGeometry(edge);
@@ -733,36 +603,34 @@ export function mapToElectricalModel(graph, mapData, point = { x: 100, y: 100 })
                 edgeGeo.points = points;
                 graph.getModel().setGeometry(edge, edgeGeo);
             }
-            const busLabel = (entry, bus) => {
-                if (!entry) return '';
-                if (entry.bus275 && bus === entry.bus275) return (entry.node.name || entry.node.id) + '_275';
-                if (entry.bus66 && bus === entry.bus66) return (entry.node.name || entry.node.id) + '_66';
-                return (entry.node.name || entry.node.id);
-            };
-            const fromBusName = busLabel(fromEntry, fromBus);
-            const toBusName = busLabel(toEntry, toBus);
+            const busName = (bus) => bus.value?.getAttribute?.('name') || '';
+            const ends = `${fromEntry.node.name || fromEntry.node.id}-${toEntry.node.name || toEntry.node.id}`;
+            let name = ends;
+            for (let n = 2; lineNames.has(name); n++) name = `${ends} ${n}`;
+            lineNames.add(name);
 
-            let lineAttrs = {
-                name: cable.id || cable.name,
-                from_bus: fromBusName,
-                to_bus: toBusName,
+            const mw = mwPerCable.get(`${cable.from}-${cable.to}`);
+            const sized = !cable.cable_type && isArrayCable(cable) ? selectArrayCable(mw, arrayKv) : null;
+            const type = sized || cable;
+            const typeName = sized ? sized.name : cable.cable_type;
+            const text = (v) => (v === undefined || v === null || v === '' ? undefined : String(v));
+            const lineAttrs = {
+                name: typeName ? `${name} (${typeName})` : name,
+                from_bus: busName(fromBus),
+                to_bus: busName(toBus),
                 length_km: String(cable.length_km || 1),
-                r_ohm_per_km: String(cable.r_ohm_per_km || 0.122),
-                x_ohm_per_km: String(cable.x_ohm_per_km || 0.112)
+                parallel: String(cable.parallel || 1),
+                r_ohm_per_km: String(type.r_ohm_per_km ?? 0.122),
+                x_ohm_per_km: String(type.x_ohm_per_km ?? 0.112)
             };
-            if (isOffshore66kVCable(cable) && OFFSHORE_66KV_AL_CABLES.length > 0) {
-                const turbineCount = turbineCountMap.get(`${cable.from}-${cable.to}`) ?? turbineCountMap.get(`${cable.to}-${cable.from}`) ?? 1;
-                const selected = selectOffshore66kVAlCable(turbineCount);
-                lineAttrs = {
-                    ...lineAttrs,
-                    name: (cable.id || cable.name) + ' (' + selected.name + ')',
-                    r_ohm_per_km: String(selected.r_ohm_per_km ?? 0.122),
-                    x_ohm_per_km: String(selected.x_ohm_per_km ?? 0.112),
-                    max_i_ka: String(selected.max_i_ka ?? 0),
-                    type: selected.type ?? 'cs'
-                };
+            if (typeName) {
+                ['c_nf_per_km', 'g_us_per_km', 'max_i_ka', 'type', 'endtemp_degree'].forEach(key => { lineAttrs[key] = text(type[key]); });
+                // zero in the Line Library means that the zero-sequence data are not known: keep the defaults of a line
+                ['r0_ohm_per_km', 'x0_ohm_per_km', 'c0_nf_per_km'].forEach(key => { if (Number(type[key]) > 0) lineAttrs[key] = text(type[key]); });
             }
             configureLineAttributes(graph, edge, lineAttrs);
+            // the open link of a ring stays on the drawing, out of service
+            if (cable.normally_open) edge.value.setAttribute('in_service', 'false');
         });
 
         // 4. Add result placeholders to all generated buses (resultBoxes.js)

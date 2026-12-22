@@ -8,6 +8,8 @@
  * A study that draws its own network before it runs (BESS Preliminary Design builds the whole
  * plant) is not judged by the diagram it starts from: it calls
  * checkSubscriptionStatus({ freeTier: false }) and always needs a subscription.
+ * The array cable study runs on the map, not on the diagram: it passes the number of its turbines and
+ * substations as checkSubscriptionStatus({ busCount }).
  *
  * busShapeOf, countBuses and freeTierDecision have no DOM access and are checked by
  * scripts/free-tier.test.js.
@@ -68,6 +70,7 @@ export function countDiagramBuses(graph = currentGraph()) {
 
 /** freeTierDecision for the open diagram. */
 export function checkFreeTier(options) {
+    if (options && typeof options.busCount === 'number') return freeTierDecision(options.busCount, options);
     let busCount = null;
     try {
         busCount = countDiagramBuses();

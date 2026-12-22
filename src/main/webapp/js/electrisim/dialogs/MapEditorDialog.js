@@ -1,542 +1,625 @@
-import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 /**
- * MapEditorDialog - Dialog with embedded map for placing nodes and drawing cables
- * Generates electrical model with real cable lengths from geographic coordinates
+ * MapEditorDialog - window with the map: tools on top, the map on the left, and on the right the array cable
+ * study (map/ArrayCablePanel.js) or the properties of the selected element.
+ * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { Dialog } from '../Dialog.js?v=43ade65d81';
-import { MapEditor, NODE_TYPES } from '../map/MapEditor.js?v=df7bbf4dd2';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=2f2dc21821';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=3fc6bb9806';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=2b7932ba8c';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=ce87d9e2fa';
+import { modelWarnings } from '../map/farmLayout.js?v=aedfde4fda';
+import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=95c6d01fc0';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=0ce9b19459';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=53c8b842bf';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 
-export class MapEditorDialog extends Dialog {
+const DRAFT_KEY = 'electrisim-map-editor-draft';
+const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions
+const T = NODE_TYPES;
+
+const OTHER_ELEMENTS = [
+    ['Buses', [T.BUS, T.DC_BUS]],
+    ['Sources', [T.WIND_TURBINE, T.STATIC_GENERATOR, T.PVSYSTEM, T.SOURCE_DC]],
+    ['Transformers', [T.TRANSFORMER_3W]],
+    ['Loads and storage', [T.LOAD, T.LOAD_ASYMMETRIC, T.MOTOR, T.STORAGE, T.LOAD_DC, T.WARD, T.EXTENDED_WARD, T.IMPEDANCE]],
+    ['Compensation', [T.SHUNT_REACTOR, T.CAPACITOR, T.SVC, T.TCSC, T.SSC]],
+    ['Converters and other', [T.VSC, T.B2B_VSC, T.DC_LINE, T.SWITCH, T.GROUND]]
+];
+
+const HINTS = {
+    select: 'Click an element to edit it. Ctrl or Shift and click selects more. Drag a marker to move it.',
+    draw_cable: 'Cable: click the first element, then bends on the map if needed, then the other element. Esc goes back.',
+    draw_area: 'Wind farm area: click the corners. Double-click, press Enter or click the first corner to close it.',
+    draw_exclusion: 'Exclusion zone: click the corners. Double-click, press Enter or click the first corner to close it.'
+};
+
+const CSS = `
+.emap-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000}
+.emap{width:calc(100vw - 32px);height:calc(100vh - 32px);background:#fff;border-radius:8px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.3);font:13px/1.4 Arial,sans-serif;color:#1f2933;text-align:left}
+.emap *{box-sizing:border-box}
+.emap button{font:inherit;padding:6px 10px;border:1px solid #c5ced6;border-radius:4px;background:#fff;color:#1f2933;cursor:pointer;white-space:nowrap}
+.emap button:hover:not(:disabled){background:#eef3f7}
+.emap button:disabled{opacity:.45;cursor:default}
+.emap button[aria-pressed=true]{background:#1565c0;border-color:#1565c0;color:#fff}
+.emap button.emap-primary{background:#2e7d32;border-color:#2e7d32;color:#fff;font-weight:600}
+.emap button.emap-primary:hover:not(:disabled){background:#1b5e20}
+.emap button.emap-wide{width:100%;margin-top:8px;padding:9px}
+.emap :focus-visible{outline:2px solid #1565c0;outline-offset:1px}
+.emap select,.emap input[type=number],.emap input[type=text]{font:inherit;width:100%;min-width:0;padding:5px 6px;border:1px solid #c5ced6;border-radius:4px;background:#fff;color:inherit;height:30px}
+.emap path.leaflet-interactive:focus{outline:none}
+.emap-head,.emap-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #dde3e8;flex-shrink:0}
+.emap-head h2{font-size:16px;margin:0 8px 0 0}
+.emap-head .emap-gap{flex:1}
+.emap-tools{background:#f6f8fa}
+.emap-tools select{width:auto}
+.emap-tools .emap-sep{width:1px;height:22px;background:#c5ced6;margin:0 4px}
+.emap-main{flex:1;min-height:0;display:flex}
+.emap-map{flex:1;min-width:0;position:relative;z-index:0}
+.emap-side{width:400px;flex-shrink:0;border-left:1px solid #dde3e8;display:flex;flex-direction:column;min-height:0}
+.emap-tabs{display:flex;border-bottom:1px solid #dde3e8}
+.emap-tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px}
+.emap-tabs button[aria-selected=true]{border-bottom-color:#1565c0;font-weight:600}
+.emap-panel{flex:1;overflow-y:auto;padding:12px;min-height:0}
+.emap-status{padding:6px 12px;border-top:1px solid #dde3e8;display:flex;gap:16px;justify-content:space-between;flex-shrink:0}
+.emap-status span:last-child{color:#52606d;white-space:nowrap}
+.emap-summary{margin-bottom:8px}
+.emap-group{border:1px solid #dde3e8;border-radius:6px;margin-bottom:8px;padding:0 10px 10px}
+.emap-group:not([open]){padding-bottom:0}
+.emap-group summary{cursor:pointer;font-weight:600;padding:8px 0}
+.emap-field{display:block;margin-top:8px;flex:1;min-width:0}
+.emap-field span{display:block;font-size:12px;color:#52606d;margin-bottom:2px}
+.emap-check{display:flex;gap:6px;align-items:flex-start;margin-top:8px}
+.emap-check input{margin:2px 0 0}
+.emap-row{display:flex;gap:8px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}
+.emap-row .emap-field{margin-top:0}
+.emap-row button{flex:1}
+.emap-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
+.emap-table th{text-align:left;color:#52606d;font-weight:600;padding:3px 4px;border-bottom:1px solid #dde3e8}
+.emap-table td{padding:3px 4px;border-bottom:1px solid #edf1f4;vertical-align:middle}
+.emap-table .emap-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.emap .emap-table input.emap-small{width:62px;padding:3px 4px;height:26px}
+.emap .emap-table .emap-x{padding:1px 6px;border-color:transparent;font-size:15px}
+.emap-own{display:flex;gap:4px;margin-top:3px}
+.emap-own label{font-size:11px;color:#52606d}
+.emap-pick{cursor:pointer}
+.emap-pick:hover td{background:#eef3f7}
+.emap-chosen td{background:#e3f2fd!important;font-weight:600}
+.emap-swatch{display:inline-block;width:26px;border-radius:2px;vertical-align:middle}
+.emap-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.emap-tile{border:1px solid #dde3e8;border-radius:6px;padding:7px 9px}
+.emap-tile span,.emap-tile small{display:block;font-size:11px;color:#52606d}
+.emap-tile b{font-size:16px}
+.emap h4{margin:12px 0 0;font-size:13px}
+.emap h3{margin:0 0 4px;font-size:15px}
+.emap-message{margin-top:8px;min-height:18px}
+.emap-message.emap-error{color:#b71c1c;background:#ffebee;border-radius:4px;padding:7px 9px}
+.emap-warning{background:#fff8e1;border-left:3px solid #f9a825;padding:6px 9px;margin-top:8px;font-size:12px}
+.emap-hint{color:#a15c00;font-size:12px}
+.emap-note{font-size:12px;color:#52606d;margin:8px 0 0}
+.emap-pop{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:2000}
+.emap-pop>div{background:#fff;border-radius:8px;padding:16px;width:min(560px,92%);max-height:90%;overflow:auto}
+.emap-pop textarea{width:100%;height:190px;font:12px/1.5 Consolas,monospace;border:1px solid #c5ced6;border-radius:4px;padding:8px}
+@media (max-width:900px){.emap{width:100vw;height:100vh;border-radius:0}.emap-main{flex-direction:column}.emap-side{width:100%;height:45%;border-left:0;border-top:1px solid #dde3e8}}
+`;
+
+export class MapEditorDialog {
     constructor(editorUi) {
-        super('Map Editor - Geographic Layout', 'Generate Electrical Model');
         this.ui = editorUi || window.App?.main?.editor?.editorUi;
-        this.graph = this.ui?.editor?.graph;
         this.mapEditor = null;
     }
 
+    get graph() {
+        return this.ui?.editor?.graph;
+    }
+
     show(callback) {
+        if (document.querySelector('.emap-overlay')) return; // already open
         this.callback = callback;
         this.ui = this.ui || window.App?.main?.editor?.editorUi;
-        this.graph = this.ui?.editor?.graph;
-
-        const container = document.createElement('div');
-        Object.assign(container.style, {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '14px',
-            width: '98vw',
-            maxWidth: '2200px',
-            height: '96vh',
-            maxHeight: '1200px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-            boxSizing: 'border-box'
+        this._build();
+        document.body.append(this.overlay);
+        this._keyHandler = (e) => this._key(e);
+        document.addEventListener('keydown', this._keyHandler, true);
+        try {
+            this.mapEditor = new MapEditor('electrisim-map-editor-container').init();
+        } catch (err) {
+            console.error('MapEditor init error:', err);
+            this._status('The map could not be opened. Reload the page and try again.');
+            return;
+        }
+        const editor = this.mapEditor;
+        this.panel = new ArrayCablePanel(editor, this.cablePanel, { onStatus: (t) => this._status(t) });
+        editor.on('change', () => this._changed());
+        editor.on('selection', (ids) => {
+            this._renderSelection();
+            if (ids.length) this._tab('selected');
         });
-
-        const desc = document.createElement('div');
-        desc.style.cssText = 'padding:6px 8px;background:#e8f5e9;border-radius:4px;font-size:11px;color:#2e7d32;flex-shrink:0;';
-        desc.innerHTML = '<b>Map Editor</b> – Place nodes from the palette on the map, draw cables between them. Cable lengths are calculated automatically from coordinates. Click <b>Generate Electrical Model</b> to create the schematic. See the <a href="https://electrisim.com/documentation.html#maps" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
-        container.appendChild(desc);
-
-        const toolbar = document.createElement('div');
-        toolbar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#f5f5f5;border-radius:4px;flex-shrink:0;';
-        container.appendChild(toolbar);
-
-        const addNode = (type, label) => {
-            const btn = document.createElement('button');
-            btn.textContent = label;
-            btn.style.cssText = 'padding:4px 8px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;font-size:12px;';
-            btn.onclick = () => {
-                this.mapEditor?.setDefaultNodeType(type);
-                this.mapEditor?.setMode('add_node');
-                toolbar.querySelectorAll('button').forEach(b => b.style.background = '#fff');
-                btn.style.background = '#c8e6c9';
-            };
-            toolbar.appendChild(btn);
-        };
-
-        const addGroup = (title, items) => {
-            const span = document.createElement('span');
-            span.style.cssText = 'font-size:11px;color:#666;margin-right:4px;';
-            span.textContent = title + ':';
-            toolbar.appendChild(span);
-            items.forEach(([type, label]) => addNode(type, label));
-        };
-
-        addGroup('Sources', [
-            [NODE_TYPES.OFFSHORE_WIND_TURBINE, 'Wind Turbine'],
-            [NODE_TYPES.WIND_TURBINE, 'Generator'],
-            [NODE_TYPES.ONSHORE_GRID, 'External Grid'],
-            [NODE_TYPES.STATIC_GENERATOR, 'Static Gen'],
-            [NODE_TYPES.SOURCE_DC, 'Source DC']
-        ]);
-        addGroup('Bus', [[NODE_TYPES.BUS, 'Bus']]);
-        addGroup('Transformers', [
-            [NODE_TYPES.OFFSHORE_SUBSTATION, 'Offshore Substation'],
-            [NODE_TYPES.TRANSFORMER_3W, '3W Transformer']
-        ]);
-        addGroup('Compensation', [
-            [NODE_TYPES.SHUNT_REACTOR, 'Shunt Reactor'],
-            [NODE_TYPES.CAPACITOR, 'Capacitor'],
-            [NODE_TYPES.GROUND, 'Ground']
-        ]);
-        addGroup('Load/Impedance', [
-            [NODE_TYPES.LOAD, 'Load'],
-            [NODE_TYPES.LOAD_ASYMMETRIC, 'A.Load'],
-            [NODE_TYPES.IMPEDANCE, 'Impedance'],
-            [NODE_TYPES.WARD, 'Ward'],
-            [NODE_TYPES.EXTENDED_WARD, 'Ex.Ward']
-        ]);
-        addGroup('Rotating', [[NODE_TYPES.MOTOR, 'Motor']]);
-        addGroup('Storage', [[NODE_TYPES.STORAGE, 'Storage']]);
-        addGroup('Pandapower', [
-            [NODE_TYPES.SVC, 'SVC'],
-            [NODE_TYPES.TCSC, 'TCSC'],
-            [NODE_TYPES.SSC, 'SSC'],
-            [NODE_TYPES.DC_LINE, 'DC Line'],
-            [NODE_TYPES.DC_BUS, 'DC Bus'],
-            [NODE_TYPES.LOAD_DC, 'Load DC'],
-            [NODE_TYPES.SWITCH, 'Switch'],
-            [NODE_TYPES.VSC, 'VSC'],
-            [NODE_TYPES.B2B_VSC, 'B2B VSC']
-        ]);
-        addGroup('OpenDSS', [[NODE_TYPES.PVSYSTEM, 'PVSystem']]);
-
-        const sepActions = document.createElement('span');
-        sepActions.style.cssText = 'width:1px;height:20px;background:#999;margin:0 8px;';
-        toolbar.appendChild(sepActions);
-
-        const drawCableBtn = document.createElement('button');
-        drawCableBtn.textContent = 'Draw Cable';
-        drawCableBtn.title = 'Draw straight or polyline cable: click start node, optional intermediate points on map, then end node';
-        drawCableBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;';
-        drawCableBtn.onclick = () => {
-            this.mapEditor?.setMode('draw_cable');
-            if (this.mapEditor) this.mapEditor.cableDrawFrom = null;
-            toolbar.querySelectorAll('button').forEach(b => b.style.background = '#fff');
-            drawCableBtn.style.background = '#ffccbc';
-            areaPanel.style.display = 'none';
-        };
-        toolbar.appendChild(drawCableBtn);
-
-        const drawAreaBtn = document.createElement('button');
-        drawAreaBtn.textContent = 'Draw Wind Farm Area';
-        drawAreaBtn.title = 'Draw polygon: click to add vertices, click first point again to close. Then select area and configure turbines.';
-        drawAreaBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #1e88e5;border-radius:4px;background:#e3f2fd;color:#1565c0;';
-        drawAreaBtn.onclick = () => {
-            this.mapEditor?.setDefaultNodeType(NODE_TYPES.OFFSHORE_WIND_TURBINE);
-            this.mapEditor?.setMode('draw_area');
-            if (this.mapEditor) this.mapEditor.areaDrawPoints = [];
-            toolbar.querySelectorAll('button').forEach(b => b.style.background = '#fff');
-            drawAreaBtn.style.background = '#bbdefb';
-            areaPanel.style.display = 'none';
-            const statusEl = document.getElementById('map-editor-status');
-            if (statusEl) statusEl.textContent = 'Draw wind farm area: click to add vertices, click first point again to close. Esc to cancel.';
-        };
-        toolbar.appendChild(drawAreaBtn);
-
-        const areaPanel = document.createElement('div');
-        areaPanel.style.cssText = 'display:none;padding:8px 12px;background:#e3f2fd;border-radius:4px;border:1px solid #90caf9;flex-wrap:wrap;align-items:center;gap:8px;';
-        areaPanel.innerHTML = '<span style="font-weight:600;color:#1565c0;">Area selected</span>';
-        const turbineCountInput = document.createElement('input');
-        turbineCountInput.type = 'number';
-        turbineCountInput.min = '1';
-        turbineCountInput.max = '500';
-        turbineCountInput.value = '66';
-        turbineCountInput.style.cssText = 'width:60px;padding:4px;';
-        turbineCountInput.title = 'Number of wind turbines';
-        const minDistInput = document.createElement('input');
-        minDistInput.type = 'number';
-        minDistInput.min = '0.2';
-        minDistInput.step = '0.1';
-        minDistInput.value = '1';
-        minDistInput.style.cssText = 'width:70px;padding:4px;';
-        minDistInput.title = 'Minimum distance between turbines (km)';
-        const placeTurbinesBtn = document.createElement('button');
-        placeTurbinesBtn.textContent = 'Place Turbines';
-        placeTurbinesBtn.style.cssText = 'padding:4px 12px;cursor:pointer;border:1px solid #2e7d32;border-radius:4px;background:#c8e6c9;color:#1b5e20;';
-        placeTurbinesBtn.onclick = () => {
-            const areas = this.mapEditor?.selectedAreas;
-            if (!areas || areas.size === 0) return;
-            const count = Math.max(1, parseInt(turbineCountInput.value, 10) || 66);
-            const minDist = Math.max(0.2, parseFloat(minDistInput.value) || 1);
-            for (const areaId of areas) {
-                const added = this.mapEditor.placeTurbinesInArea(areaId, count, minDist);
-                if (added.length < count) {
-                    alert(`Placed ${added.length} of ${count} turbines. Area may be too small for ${count} turbines with ${minDist} km spacing.`);
-                }
+        editor.on('mode', (mode) => this._modeChanged(mode));
+        editor.on('status', (text) => this._status(text));
+        editor.on('placed', (node) => {
+            const has = (type) => [...editor.nodes.values()].some((n) => n.type === type);
+            if (node.type === T.OFFSHORE_SUBSTATION && has(T.OFFSHORE_WIND_TURBINE)) {
+                this._tab('cables');
+                this._status(`${node.name} placed. "Optimise array cables" connects the turbines to it.`);
+            } else if (node.type === T.ONSHORE_GRID && has(T.OFFSHORE_SUBSTATION)) {
+                this._status(`${node.name} placed. Use "Cable" to draw the export cable from the offshore substation to it.`);
             }
-            this.mapEditor?.setMode('select');
-            this.mapEditor?._clearSelection();
-            areaPanel.style.display = 'none';
-            drawAreaBtn.style.background = '#fff';
-        };
-        areaPanel.appendChild(turbineCountInput);
-        areaPanel.appendChild(document.createTextNode(' turbines, min dist '));
-        areaPanel.appendChild(minDistInput);
-        areaPanel.appendChild(document.createTextNode(' km '));
-        areaPanel.appendChild(placeTurbinesBtn);
-        toolbar.appendChild(areaPanel);
-
-        const selectBtn = document.createElement('button');
-        selectBtn.textContent = 'Select / Pan';
-        selectBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#c8e6c9;';
-        selectBtn.onclick = () => {
-            this.mapEditor?.setMode('select');
-            toolbar.querySelectorAll('button').forEach(b => b.style.background = '#fff');
-            selectBtn.style.background = '#c8e6c9';
-            areaPanel.style.display = 'none';
-        };
-        toolbar.appendChild(selectBtn);
-
-        const deleteBtn = document.createElement('button');
-        deleteBtn.textContent = 'Delete selected';
-        deleteBtn.title = 'Delete selected nodes/cables/areas. Hold Ctrl or Shift and click to select multiple. Press Delete/Backspace to remove.';
-        deleteBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #d32f2f;border-radius:4px;background:#ffebee;color:#c62828;';
-        deleteBtn.onclick = () => this._deleteSelected();
-        toolbar.appendChild(deleteBtn);
-
-        const sep = document.createElement('span');
-        sep.style.cssText = 'width:1px;height:20px;background:#ccc;margin:0 4px;';
-        toolbar.appendChild(sep);
-
-        const saveBtn = document.createElement('button');
-        saveBtn.textContent = 'Save Map';
-        saveBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #2196f3;border-radius:4px;background:#e3f2fd;color:#1976d2;';
-        saveBtn.onclick = () => this._saveMap();
-        toolbar.appendChild(saveBtn);
-
-        const loadBtn = document.createElement('button');
-        loadBtn.textContent = 'Load Map';
-        loadBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #2196f3;border-radius:4px;background:#e3f2fd;color:#1976d2;';
-        loadBtn.onclick = () => this._loadMapClick();
-        toolbar.appendChild(loadBtn);
-
-        const loadInput = document.createElement('input');
-        loadInput.type = 'file';
-        loadInput.accept = '.json,application/json';
-        loadInput.style.display = 'none';
-        loadInput.onchange = (e) => this._loadMapFile(e);
-        toolbar.appendChild(loadInput);
-        this._loadInput = loadInput;
-
-        const saveLocalBtn = document.createElement('button');
-        saveLocalBtn.textContent = 'Save to browser';
-        saveLocalBtn.title = 'Store map in browser storage (survives refresh)';
-        saveLocalBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #9c27b0;border-radius:4px;background:#f3e5f5;color:#7b1fa2;font-size:12px;';
-        saveLocalBtn.onclick = () => this._saveToLocal();
-        toolbar.appendChild(saveLocalBtn);
-
-        const loadLocalBtn = document.createElement('button');
-        loadLocalBtn.textContent = 'Load from browser';
-        loadLocalBtn.title = 'Restore last saved map from browser storage';
-        loadLocalBtn.style.cssText = 'padding:6px 12px;cursor:pointer;border:1px solid #9c27b0;border-radius:4px;background:#f3e5f5;color:#7b1fa2;font-size:12px;';
-        loadLocalBtn.onclick = () => this._loadFromLocal();
-        toolbar.appendChild(loadLocalBtn);
-
-        const mapContainer = document.createElement('div');
-        mapContainer.id = 'electrisim-map-editor-container';
-        mapContainer.style.cssText = 'flex:1;min-height:75vh;border:1px solid #ddd;border-radius:4px;overflow:hidden;';
-        container.appendChild(mapContainer);
-
-        const status = document.createElement('div');
-        status.id = 'map-editor-status';
-        status.style.cssText = 'font-size:15px;color:#333;padding:6px 8px;flex-shrink:0;';
-        status.textContent = 'Nodes: 0 | Cables: 0';
-        container.appendChild(status);
-
-        const btnRow = document.createElement('div');
-        btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;padding:4px 0;flex-shrink:0;';
-        const generateBtn = document.createElement('button');
-        generateBtn.textContent = 'Generate Electrical Model';
-        generateBtn.style.cssText = 'padding:10px 20px;cursor:pointer;border:none;border-radius:4px;background:#4caf50;color:#fff;font-weight:bold;';
-        generateBtn.onclick = () => this._generateModel();
-        const cancelBtn = document.createElement('button');
-        cancelBtn.textContent = 'Close';
-        cancelBtn.style.cssText = 'padding:10px 20px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;';
-        cancelBtn.onclick = () => this._close();
-        btnRow.appendChild(cancelBtn);
-        btnRow.appendChild(generateBtn);
-        container.appendChild(btnRow);
-
-        this._showAsModal(container);
-
-        this._keyHandler = (e) => {
-            if (e.key === 'Escape') {
-                if (this.mapEditor?.cancelCableDraw() || this.mapEditor?.cancelAreaDraw()) {
-                    e.preventDefault();
-                }
-            } else if ((e.key === 'Delete' || e.key === 'Backspace') && !e.target.matches('input, textarea')) {
-                e.preventDefault();
-                this._deleteSelected();
-            }
-        };
-        document.addEventListener('keydown', this._keyHandler);
-
-        const updateStatus = (text) => {
-            const statusEl = document.getElementById('map-editor-status');
-            if (statusEl) statusEl.textContent = text;
-        };
-
+        });
+        this._renderSelection();
+        this._restoreDraft();
+        this._refreshCounts();
+        this._modeChanged('select');
         requestAnimationFrame(() => {
-            try {
-                this.mapEditor = new MapEditor('electrisim-map-editor-container', {
-                    defaultCenter: [54.5, 8.0],
-                    defaultZoom: 8
-                }).init();
-                this.mapEditor.on('change', (data) => {
-                    updateStatus(`Nodes: ${data.nodes.length} | Cables: ${data.cables.length} | Areas: ${data.areas?.length ?? 0}`);
-                });
-                this.mapEditor.on('selectionChange', () => {
-                    const n = this.mapEditor?.selectedNodes?.size ?? 0;
-                    const c = this.mapEditor?.selectedCables?.size ?? 0;
-                    const a = this.mapEditor?.selectedAreas?.size ?? 0;
-                    const data = this.mapEditor?.getData();
-                    const base = data ? `Nodes: ${data.nodes.length} | Cables: ${data.cables.length} | Areas: ${data.areas?.length ?? 0}` : '';
-                    const sel = (n + c + a) > 0 ? ` | Selected: ${n} node(s), ${c} cable(s), ${a} area(s)` : '';
-                    updateStatus(base + sel);
-                    areaPanel.style.display = a > 0 ? 'flex' : 'none';
-                });
-                this.mapEditor.on('cableDrawStart', (node) => {
-                    updateStatus(`Cable from ${node.name}: Length 0.00 km — Click map for intermediate points, or click end node to finish. Esc to cancel.`);
-                });
-                this.mapEditor.on('cableDrawUpdate', (lengthKm) => {
-                    const from = this.mapEditor?.nodes.get(this.mapEditor?.cableDrawFrom);
-                    if (from) {
-                        updateStatus(`Cable from ${from.name}: Length ${lengthKm.toFixed(2)} km — Click map for intermediate points, or click end node to finish. Esc to cancel.`);
-                    }
-                });
-                this.mapEditor.on('cableDrawEnd', () => {
-                    const data = this.mapEditor.getData();
-                    updateStatus(`Nodes: ${data.nodes.length} | Cables: ${data.cables.length} | Areas: ${data.areas?.length ?? 0}`);
-                    drawCableBtn.style.background = '#fff';
-                });
-                this.mapEditor.on('areaDrawn', (area) => {
-                    drawAreaBtn.style.background = '#fff';
-                    const data = this.mapEditor.getData();
-                    updateStatus(`Nodes: ${data.nodes.length} | Cables: ${data.cables.length} | Areas: ${data.areas?.length ?? 0}`);
-                    this._showPlaceTurbinesDialog(area, updateStatus);
-                });
-                this.mapEditor.on('nodeAdded', (node) => {
-                    if (node.type === NODE_TYPES.OFFSHORE_SUBSTATION) {
-                        const turbines = this.mapEditor.getData().nodes.filter(n => n.type === NODE_TYPES.OFFSHORE_WIND_TURBINE);
-                        if (turbines.length > 0) {
-                            this.mapEditor.runAutoCableRouting();
-                            const data = this.mapEditor.getData();
-                            updateStatus(`Nodes: ${data.nodes.length} | Cables: ${data.cables.length} | Areas: ${data.areas?.length ?? 0} — 66 kV cable routing applied.`);
-                        }
-                    }
-                });
-            } catch (err) {
-                console.error('MapEditor init error:', err);
-                alert('Failed to initialize map. Make sure Leaflet is loaded.');
-            }
+            if (!this.mapEditor) return;
+            this.mapEditor.map.invalidateSize();
+            this.mapEditor.fitView();
         });
     }
 
-    _showAsModal(container) {
-        const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;';
-        const box = document.createElement('div');
-        box.style.cssText = 'background:#fff;border-radius:8px;padding:12px;max-height:95vh;overflow:auto;box-shadow:0 4px 20px rgba(0,0,0,0.2);';
-        box.appendChild(container);
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
-        this.modalOverlay = overlay;
-        attachBackdropCloseHandler(overlay, box, () => this._close());
+    // ---- window ------------------------------------------------------------------------------------------
+
+    _build() {
+        const button = (text, onclick, attrs = {}) => el('button', { type: 'button', text, onclick, ...attrs });
+        this.undoButton = button('Undo', () => this.mapEditor.undo(), { title: 'Undo (Ctrl+Z)' });
+        this.redoButton = button('Redo', () => this.mapEditor.redo(), { title: 'Redo (Ctrl+Y)' });
+        this.fileInput = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: (e) => this._openFile(e.target) });
+        const head = el('div', { class: 'emap-head' }, [
+            el('h2', { text: 'Map Editor' }), this.undoButton, this.redoButton,
+            button('New', () => this._new()), button('Open…', () => this.fileInput.click(), { title: 'Open a map file (.json)' }),
+            button('Save', () => this._save(), { title: 'Save the map as a file' }),
+            button('Import positions…', () => this._importDialog(), { title: 'Turbines and other elements from a list of coordinates' }),
+            button('Export positions', () => downloadText('map-positions.csv', positionsCsv(this.mapEditor.getData()), 'text/csv'), { title: 'All elements with their coordinates (.csv)' }),
+            this.fileInput, el('span', { class: 'emap-gap' }),
+            el('a', { href: 'https://electrisim.com/documentation.html#maps', target: '_blank', rel: 'noopener noreferrer', text: 'Help' }),
+            button('Generate electrical model', () => this._generate(), { class: 'emap-primary', title: 'Draw the map as a single line diagram for the studies' }),
+            button('Close', () => this._close())
+        ]);
+
+        this.toolButtons = [];
+        const tool = (text, title, mode, type) => {
+            const b = button(text, () => this.mapEditor.setMode(mode, type), { title, 'aria-pressed': 'false' });
+            this.toolButtons.push({ b, mode, type });
+            return b;
+        };
+        this.otherSelect = el('select', { 'aria-label': 'Place another element', onchange: (e) => {
+            if (e.target.value) this.mapEditor.setMode('add_node', e.target.value);
+            e.target.blur();
+        } }, [el('option', { value: '', text: 'Other element…' }), ...OTHER_ELEMENTS.map(([label, types]) =>
+            el('optgroup', { label }, types.map((t) => el('option', { value: t, text: nodeDisplayName(t) }))))]);
+        const sep = () => el('span', { class: 'emap-sep' });
+        const tools = el('div', { class: 'emap-tools', role: 'toolbar', 'aria-label': 'Map tools' }, [
+            tool('Select', 'Select, move and edit elements', 'select'), sep(),
+            tool('Wind farm area', 'Draw an area and fill it with turbines', 'draw_area'),
+            tool('Exclusion zone', 'Draw a zone without turbines and cables', 'draw_exclusion'), sep(),
+            tool('Turbine', 'Place wind turbines', 'add_node', T.OFFSHORE_WIND_TURBINE),
+            tool('Offshore substation', 'Place an offshore substation', 'add_node', T.OFFSHORE_SUBSTATION),
+            tool('External grid', 'Place the connection to the onshore grid', 'add_node', T.ONSHORE_GRID),
+            this.otherSelect, sep(),
+            tool('Cable', 'Draw a cable by hand, for example the export cable', 'draw_cable'), sep(),
+            button('Fit view', () => this.mapEditor.fitView(), { title: 'Show the whole map' }),
+            (this.deleteButton = button('Delete', () => this._delete(), { title: 'Delete the selected elements (Del)' }))
+        ]);
+
+        this.cablePanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
+        this.selectionPanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
+        this.tabs = {
+            cables: button('Array cables', () => this._tab('cables'), { role: 'tab' }),
+            selected: button('Selected element', () => this._tab('selected'), { role: 'tab' })
+        };
+        this.statusText = el('span', { role: 'status' });
+        this.countText = el('span');
+        this.box = el('div', { class: 'emap', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map Editor' }, [
+            head, tools,
+            el('div', { class: 'emap-main' }, [
+                el('div', { class: 'emap-map', id: 'electrisim-map-editor-container' }),
+                el('div', { class: 'emap-side' }, [el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.cables, this.tabs.selected]), this.cablePanel, this.selectionPanel])
+            ]),
+            el('div', { class: 'emap-status' }, [this.statusText, this.countText])
+        ]);
+        // No close on a click beside the window: a slip would interrupt the work on the map.
+        this.overlay = el('div', { class: 'emap-overlay' }, [el('style', { text: CSS }), this.box]);
+        this._tab('cables');
     }
 
-    _saveMap() {
-        if (!this.mapEditor) return;
-        const data = this.mapEditor.getData();
-        const json = JSON.stringify({
-            version: 1,
-            savedAt: new Date().toISOString(),
-            ...data
-        }, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `electrisim-map-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        URL.revokeObjectURL(a.href);
+    _tab(name) {
+        this.cablePanel.style.display = name === 'cables' ? '' : 'none';
+        this.selectionPanel.style.display = name === 'selected' ? '' : 'none';
+        Object.entries(this.tabs).forEach(([key, b]) => b.setAttribute('aria-selected', String(key === name)));
     }
 
-    _loadMapClick() {
-        this._loadInput?.click();
+    _status(text) {
+        this.statusText.textContent = text;
     }
 
-    _loadMapFile(e) {
-        const file = e.target?.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
+    _modeChanged(mode) {
+        const type = this.mapEditor.nodeType;
+        let found = false;
+        this.toolButtons.forEach((t) => {
+            const on = t.mode === mode && (!t.type || t.type === type);
+            found = found || on;
+            t.b.setAttribute('aria-pressed', String(on));
+        });
+        this.otherSelect.value = mode === 'add_node' && !found ? type : '';
+        this._status(HINTS[mode] || `Click the map to place: ${nodeDisplayName(type)}. Esc goes back.`);
+    }
+
+    _key(e) {
+        // a window on top of the map (confirmation, subscription) has its own keys
+        if (!this.mapEditor || (e.target !== document.body && !this.overlay.contains(e.target))) return;
+        if (document.querySelector('.emap-overlay ~ div [role=dialog], .emap-overlay ~ div [role=alertdialog]')) return;
+        e.stopPropagation(); // the diagram behind has the same shortcuts
+        if (this.pop) {
+            if (e.key === 'Escape') this._closePop();
+            return;
+        }
+        if (e.target.matches && e.target.matches('input, textarea, select')) {
+            if (e.key === 'Escape') e.target.blur();
+            return;
+        }
+        const ctrl = e.ctrlKey || e.metaKey;
+        const key = e.key.toLowerCase();
+        let used = true;
+        if (e.key === 'Escape') this.mapEditor.cancel();
+        else if (e.key === 'Delete' || e.key === 'Backspace') this._delete();
+        else if (e.key === 'Enter' && !e.target.closest?.('button, a, summary, tr')) this.mapEditor.finishShape();
+        else if (ctrl && (key === 'y' || (key === 'z' && e.shiftKey))) this.mapEditor.redo();
+        else if (ctrl && key === 'z') this.mapEditor.undo();
+        else if (ctrl && key === 's') this._save();
+        else used = false;
+        if (used) e.preventDefault();
+    }
+
+    _delete() {
+        const n = this.mapEditor.deleteSelected();
+        if (n) this._status(`Deleted ${n} element(s). Undo brings them back.`);
+    }
+
+    // ---- changes and the draft -----------------------------------------------------------------------------
+
+    _changed() {
+        this._refreshCounts();
+        this.panel.refresh();
+        // not while a field of the panel is being typed in
+        if (!this.selectionPanel.contains(document.activeElement)) this._renderSelection();
+        clearTimeout(this._draftTimer);
+        this._draftTimer = setTimeout(() => this._keepDraft(), 400);
+    }
+
+    _refreshCounts() {
+        const d = this.mapEditor.getData();
+        const km = d.cables.reduce((s, c) => s + c.length_km * (c.parallel || 1), 0);
+        this.countText.textContent = `${d.nodes.length} elements, ${d.cables.length} cables (${km.toFixed(1)} km)`;
+        this.undoButton.disabled = !this.mapEditor.canUndo();
+        this.redoButton.disabled = !this.mapEditor.canRedo();
+        this.deleteButton.disabled = !this.mapEditor.selection.size;
+    }
+
+    _document() {
+        return { version: 2, savedAt: new Date().toISOString(), ...this.mapEditor.getData(), arrayCables: this.panel.getState() };
+    }
+
+    _keepDraft() {
+        if (!this.mapEditor || this.panel.controller) return; // a layout found during a run is not the result yet
+        try {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(this._document()));
+        } catch (e) {
+            if (!this._draftFailed) this._status('This browser cannot keep the map for the next time. Save it as a file.');
+            this._draftFailed = true;
+        }
+    }
+
+    _restoreDraft() {
+        for (const key of [DRAFT_KEY, OLD_SAVE_KEY]) {
             try {
-                const data = JSON.parse(ev.target?.result || '{}');
-                const nodes = data.nodes || [];
-                const cables = data.cables || [];
-                const areas = data.areas || [];
-                if (nodes.length === 0 && cables.length === 0 && areas.length === 0) {
-                    alert('File contains no map data.');
+                const data = JSON.parse(localStorage.getItem(key) || 'null');
+                if (data && this._isMap(data)) {
+                    this._loadDocument(data);
+                    this.mapEditor._undo = []; // opening the window is not a step to undo
                     return;
                 }
-                this.mapEditor?.loadData({ nodes, cables, areas });
-            } catch (err) {
-                console.error('Load map error:', err);
-                alert('Invalid map file: ' + (err.message || 'parse error'));
-            }
-            e.target.value = '';
-        };
-        reader.readAsText(file);
+            } catch (e) { console.warn('Map Editor: stored map not readable', e); }
+        }
     }
 
-    static get LOCAL_STORAGE_KEY() { return 'electrisim-map-editor-data'; }
+    _isMap(data) {
+        return ['nodes', 'cables', 'areas', 'exclusions'].some((k) => Array.isArray(data[k]) && data[k].length);
+    }
 
-    _saveToLocal() {
+    _loadDocument(data) {
+        const list = (v) => (Array.isArray(v) ? v : []);
+        const place = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+        const shape = (a) => a && list(a.coords).length >= 3 && a.coords.every(place);
+        const nodes = list(data.nodes).filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng));
+        this.panel.controller?.abort();
+        this.mapEditor.loadData({
+            nodes, cables: list(data.cables).filter((c) => c && (!c.coords || list(c.coords).every(place))),
+            areas: list(data.areas).filter(shape), exclusions: list(data.exclusions).filter(shape)
+        });
+        if (data.arrayCables) this.panel.setState(data.arrayCables);
+        else this.panel.setState({});
+        this.mapEditor.fitView();
+        this._refreshCounts();
+        return list(data.nodes).length - nodes.length;
+    }
+
+    async _new() {
+        if (!this._isMap(this.mapEditor.getData())) return;
+        const ok = await showConfirmDialog({
+            title: 'Start a new map?', message: 'The elements, areas and cables on the map are removed. Undo brings them back until you close the window.',
+            confirmLabel: 'New map'
+        });
+        if (!ok || !this.mapEditor) return;
+        this.panel.controller?.abort();
+        this.mapEditor.clear();
+        this.panel.setState({});
+    }
+
+    _save() {
+        downloadText(`electrisim-map-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(this._document(), null, 2), 'application/json');
+    }
+
+    async _openFile(input) {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        try {
+            const data = JSON.parse(await file.text());
+            if (!this.mapEditor) return;
+            if (!data || !this._isMap(data)) throw new Error('it contains no map');
+            const dropped = this._loadDocument(data);
+            this._status(`Opened ${file.name}.` + (dropped ? ` ${dropped} element(s) without coordinates were left out.` : ''));
+        } catch (err) {
+            this._status(`${file.name} cannot be opened: ${err instanceof SyntaxError ? 'it is not a map file' : err.message}.`);
+        }
+    }
+
+    // ---- import of positions -----------------------------------------------------------------------------------
+
+    _closePop() {
+        this.pop?.remove();
+        this.pop = null;
+    }
+
+    _importDialog() {
+        this._closePop();
+        const state = { utmZone: '', south: false, type: T.OFFSHORE_WIND_TURBINE, p_mw: 15, replace: false };
+        const text = el('textarea', { 'aria-label': 'Positions', spellcheck: 'false', placeholder: 'name, lat, lon, mw\nWT01, 54.5012, 6.3021, 15\nWT02, 54.5100, 6.3150, 15' });
+        const report = el('div', { class: 'emap-message' });
+        const add = el('button', { type: 'button', class: 'emap-primary', text: 'Import' });
+        let parsed = null;
+        const read = () => {
+            parsed = parseCoordinateText(text.value, { utmZone: state.utmZone || undefined, south: state.south });
+            zone.style.display = parsed.utm ? '' : 'none';
+            const shown = parsed.errors.slice(0, 4).join(' ') + (parsed.errors.length > 4 ? ` And ${parsed.errors.length - 4} more.` : '');
+            report.textContent = text.value.trim() ? `${parsed.points.length} position(s) found. ${shown}` : '';
+            report.className = 'emap-message' + (parsed.errors.length && text.value.trim() ? ' emap-error' : '');
+            add.disabled = !parsed.points.length;
+        };
+        text.addEventListener('input', read);
+        const file = el('input', { type: 'file', accept: '.csv,.txt,.tsv,text/csv,text/plain', style: 'display:none', onchange: async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            text.value = await f.text();
+            read();
+        } });
+        const zone = el('div', { class: 'emap-row', style: 'display:none' }, [
+            numberField('UTM zone', '', '', { min: 1, max: 60, step: 1, placeholder: 'e.g. 32' }, (v) => { state.utmZone = v; read(); }),
+            checkField('Southern hemisphere', false, (v) => { state.south = v; read(); })
+        ]);
+        const types = [T.OFFSHORE_WIND_TURBINE, T.OFFSHORE_SUBSTATION, T.ONSHORE_GRID, T.BUS, T.LOAD];
+        add.addEventListener('click', () => {
+            const known = new Set(Object.values(T));
+            const editor = this.mapEditor;
+            editor.transact(() => {
+                if (state.replace) {
+                    [...editor.nodes.values()].filter((n) => n.type === T.OFFSHORE_WIND_TURBINE).forEach((n) => editor._dropNode(n.id));
+                }
+                const farm = parsed.points.length > 1;
+                parsed.points.forEach((p) => {
+                    const type = known.has(p.type) ? p.type : state.type;
+                    const node = { type, lat: p.lat, lng: p.lng, name: p.name || undefined };
+                    if (type === T.OFFSHORE_WIND_TURBINE) Object.assign(node, { vn_kv: 66, p_mw: p.p_mw || state.p_mw });
+                    else if (p.p_mw) node.p_mw = p.p_mw;
+                    if (type === T.ONSHORE_GRID && farm) node.vn_kv = 275;
+                    editor.addNode(node);
+                });
+            });
+            editor.fitView();
+            this._closePop();
+            this._status(`Imported ${parsed.points.length} position(s).`);
+        });
+        this.pop = el('div', { class: 'emap-pop' }, [el('div', { role: 'dialog', 'aria-label': 'Import positions' }, [
+            el('h3', { text: 'Import positions' }),
+            el('p', { class: 'emap-note', text: 'Paste a table or choose a file. Columns: name, latitude, longitude, MW – or name, easting, northing, MW in UTM metres. A header row may name them in any order.' }),
+            el('div', { class: 'emap-row' }, [el('button', { type: 'button', text: 'Choose a file…', onclick: () => file.click() }), file]),
+            el('div', { class: 'emap-row' }, [text]), zone,
+            el('div', { class: 'emap-row' }, [
+                selectField('Import as', types.map((t) => [t, nodeDisplayName(t)]), state.type, (v) => { state.type = v; }),
+                numberField('Turbine rating when not in the list', 15, 'MW', { min: 0.1 }, (v) => { state.p_mw = v; })
+            ]),
+            checkField('Replace the turbines on the map', false, (v) => { state.replace = v; }), report,
+            el('div', { class: 'emap-row' }, [el('button', { type: 'button', text: 'Cancel', onclick: () => this._closePop() }), add])
+        ])]);
+        this.box.style.position = 'relative';
+        this.box.append(this.pop);
+        read();
+        text.focus();
+    }
+
+    // ---- properties of the selected element ----------------------------------------------------------------------
+
+    _renderSelection() {
+        const panel = this.selectionPanel;
+        const editor = this.mapEditor;
+        if (!editor) return;
+        this.deleteButton.disabled = !editor.selection.size;
+        panel.textContent = '';
+        const ids = [...editor.selection];
+        if (!ids.length) {
+            panel.append(el('p', { class: 'emap-note', text: 'Click a turbine, substation, cable or area on the map to see and change its data.' }));
+            return;
+        }
+        if (ids.length > 1) {
+            this._renderMany(panel, ids);
+            return;
+        }
+        const [id] = ids;
+        if (editor.nodes.has(id)) this._renderNode(panel, editor.nodes.get(id));
+        else if (editor.cables.has(id)) this._renderCable(panel, editor.cables.get(id));
+        else this._renderShape(panel, id);
+    }
+
+    _renderMany(panel, ids) {
+        const editor = this.mapEditor;
+        const turbines = ids.filter((id) => editor.nodes.get(id)?.type === T.OFFSHORE_WIND_TURBINE);
+        panel.append(el('h3', { text: `${ids.length} elements selected` }));
+        if (turbines.length > 1) {
+            panel.append(numberField(`Rating of the ${turbines.length} turbines`, editor.nodes.get(turbines[0]).p_mw, 'MW', { min: 0.1 }, (v) =>
+                editor.transact(() => turbines.forEach((id) => editor.update(id, { p_mw: v })))));
+        }
+        panel.append(el('button', { type: 'button', class: 'emap-wide', text: 'Delete them', onclick: () => this._delete() }));
+    }
+
+    _renderNode(panel, n) {
+        const editor = this.mapEditor;
+        const set = (key) => (v) => editor.update(n.id, { [key]: v });
+        const row = (...fields) => el('div', { class: 'emap-row' }, fields);
+        panel.append(el('h3', { text: nodeDisplayName(n.type) }),
+            textField('Name', n.name, (v) => { if (v) editor.update(n.id, { name: v }); else this._renderSelection(); }),
+            row(numberField('Latitude', Number(n.lat.toFixed(7)), '°', { min: -84, max: 84 }, set('lat')),
+                numberField('Longitude', Number(n.lng.toFixed(7)), '°', { min: -180, max: 180 }, set('lng'))));
+        if (n.type === T.OFFSHORE_SUBSTATION) {
+            panel.append(
+                row(numberField('Export voltage', n.hv_kv ?? 275, 'kV', { min: 1 }, set('hv_kv')),
+                    numberField('Transformer', n.sn_mva ?? '', 'MVA', { min: 1, placeholder: 'from turbines' }, set('sn_mva'))),
+                el('h4', { text: 'Limits for the array cables' }),
+                row(numberField('Array cable connections, at most', n.max_feeders ?? '', '', { min: 1, step: 1, placeholder: 'no limit' }, set('max_feeders')),
+                    numberField('Power, at most', n.max_mw ?? '', 'MW', { min: 0.1, placeholder: 'no limit' }, set('max_mw'))));
+        } else if (n.type === T.OFFSHORE_WIND_TURBINE) {
+            panel.append(numberField('Rating', n.p_mw, 'MW', { min: 0.1 }, set('p_mw')));
+        } else {
+            const fields = [numberField('Bus voltage', n.vn_kv, 'kV', { min: 0.01 }, set('vn_kv'))];
+            if (NODE_TYPES_WITH_MW.has(n.type)) fields.push(numberField('Power', n.p_mw, 'MW', { min: 0 }, set('p_mw')));
+            panel.append(row(...fields));
+        }
+        if (n.type === T.SHUNT_REACTOR || n.type === T.CAPACITOR) {
+            panel.append(numberField('Reactive power', n.q_mvar ?? 0, 'Mvar', {}, set('q_mvar')));
+        }
+        this._deleteRow(panel);
+    }
+
+    _renderCable(panel, c) {
+        const editor = this.mapEditor;
+        const name = (id) => editor.nodes.get(id)?.name || id;
+        panel.append(el('h3', { text: `Cable ${name(c.from)} – ${name(c.to)}` }));
+        const names = libraryCableNames();
+        const options = [['', 'No type (sized from the turbines or default data)'], ...names.map((n) => [n, n])];
+        if (c.cable_type && !names.includes(c.cable_type)) options.splice(1, 0, [c.cable_type, c.cable_type]);
+        const type = selectField('Cable type', options, c.cable_type || '', (v) => {
+            const row = v ? cableRow(v) : null;
+            // the study's figures and colour belong to the type it chose
+            const cleared = { type_rank: undefined, load_mw: undefined, loading_pct: undefined, loss_kw: undefined, design_mw: undefined };
+            const { name: cable_type, use, cost_per_km, ...electrical } = row || {};
+            editor.update(c.id, row ? { ...cleared, ...electrical, cable_type } : { ...cleared, cable_type: undefined });
+            this._renderSelection();
+        });
+        panel.append(type, numberField('Parallel cables', c.parallel || 1, '', { min: 1, max: 10, step: 1 }, (v) => editor.update(c.id, { parallel: v })),
+            el('p', { text: `Length ${c.length_km.toFixed(3)} km` + (c.length_factor > 1 || c.length_extra_km ? ', with the allowance of the array cable settings' : '') + '. It follows the elements when you move them.' }));
+        if (c.load_mw !== undefined) {
+            panel.append(el('p', { text: c.normally_open ? 'Normally open link of a ring: it carries no power in normal operation.'
+                : `${Number(c.load_mw).toFixed(1)} MW from ${c.turbines} turbine(s), ${Number(c.loading_pct).toFixed(1)} % loaded, ${Number(c.loss_kw).toFixed(0)} kW losses at full output.` }));
+        }
+        this._deleteRow(panel);
+    }
+
+    _renderShape(panel, id) {
+        const editor = this.mapEditor;
+        const shape = editor.shapeOf(id);
+        if (!shape) return;
+        const zone = editor.exclusions.has(id);
+        const area = polygonAreaKm2(shape.coords);
+        panel.append(el('h3', { text: zone ? 'Exclusion zone' : 'Wind farm area' }),
+            textField('Name', shape.name, (v) => { if (v) editor.update(id, { name: v }); else this._renderSelection(); }),
+            el('p', { text: `${area.toFixed(1)} km². Drag the white squares to move the corners.` }));
+        if (zone) {
+            panel.append(el('p', { class: 'emap-note', text: 'Array cables go around it and no turbine is placed in it.' }));
+        } else {
+            const o = {
+                count: shape.turbineCount || 66, minDistKm: shape.minDistanceKm || 1, angleDeg: shape.angleDeg || 0,
+                staggered: !!shape.staggered, p_mw: shape.p_mw || 15
+            };
+            const placed = [...editor.nodes.values()].filter((n) => n.area_id === id).length;
+            panel.append(el('h4', { text: 'Turbines' }),
+                el('div', { class: 'emap-row' }, [
+                    numberField('Number', o.count, '', { min: 1, max: 400, step: 1 }, (v) => { o.count = v; }),
+                    numberField('Rating', o.p_mw, 'MW', { min: 0.1 }, (v) => { o.p_mw = v; })
+                ]),
+                el('div', { class: 'emap-row' }, [
+                    numberField('Spacing, at least', o.minDistKm, 'km', { min: 0.2, max: 20 }, (v) => { o.minDistKm = v; }),
+                    numberField('Row direction', o.angleDeg, '°', { min: -180, max: 180, title: 'Clockwise from east' }, (v) => { o.angleDeg = v; })
+                ]),
+                checkField('Staggered rows', o.staggered, (v) => { o.staggered = v; }),
+                el('button', { type: 'button', class: 'emap-primary emap-wide', text: placed ? `Replace the ${placed} turbines of this area` : 'Place turbines', onclick: () => {
+                    const { placed: n } = editor.placeTurbinesInArea(id, o);
+                    this._renderSelection();
+                    this._status(n < o.count
+                        ? `Only ${n} of ${o.count} turbines fit with ${o.minDistKm} km spacing.`
+                        : `Placed ${n} turbines. Next: place an offshore substation and optimise the array cables.`);
+                } }));
+        }
+        this._deleteRow(panel);
+    }
+
+    _deleteRow(panel) {
+        panel.append(el('button', { type: 'button', class: 'emap-wide', text: 'Delete', onclick: () => this._delete() }));
+    }
+
+    // ---- electrical model --------------------------------------------------------------------------------------------
+
+    async _generate() {
+        const data = { ...this.mapEditor.getData(), arrayCables: this.panel.getState() };
+        if (this.panel.controller) {
+            this._status('Wait for the array cable study to finish, or stop it.');
+            return;
+        }
+        if (!this.graph) {
+            this._status('The diagram is not ready. Close the map and try again.');
+            return;
+        }
+        if (!data.nodes.length) {
+            this._status('Place at least one element on the map first.');
+            return;
+        }
+        const warnings = modelWarnings(data);
+        if (this.panel.study?.stale.startsWith('The map')) warnings.unshift('The array cables are from an earlier position of the turbines or substations. Optimise again.');
+        if (warnings.length && !await showConfirmDialog({
+            title: 'Generate the electrical model?', message: 'Check these points first:', items: warnings.slice(0, 8), confirmLabel: 'Generate', cancelLabel: 'Back to the map'
+        })) return;
         if (!this.mapEditor) return;
         try {
-            const data = this.mapEditor.getData();
-            const json = JSON.stringify({
-                version: 1,
-                savedAt: new Date().toISOString(),
-                ...data
-            });
-            localStorage.setItem(MapEditorDialog.LOCAL_STORAGE_KEY, json);
-            alert('Map saved to browser storage.');
-        } catch (err) {
-            console.error('Save to local error:', err);
-            alert('Failed to save: ' + (err.message || 'storage error'));
-        }
-    }
-
-    _loadFromLocal() {
-        try {
-            const json = localStorage.getItem(MapEditorDialog.LOCAL_STORAGE_KEY);
-            if (!json) {
-                alert('No saved map found in browser storage.');
-                return;
-            }
-            const data = JSON.parse(json);
-            const nodes = data.nodes || [];
-            const cables = data.cables || [];
-            const areas = data.areas || [];
-            if (nodes.length === 0 && cables.length === 0 && areas.length === 0) {
-                alert('Saved map is empty.');
-                return;
-            }
-            this.mapEditor?.loadData({ nodes, cables, areas });
-        } catch (err) {
-            console.error('Load from local error:', err);
-            alert('Failed to load: ' + (err.message || 'parse error'));
-        }
-    }
-
-    _generateModel() {
-        if (!this.mapEditor || !this.graph) {
-            alert('Map or graph not ready.');
-            return;
-        }
-        const data = this.mapEditor.getData();
-        if (data.nodes.length === 0) {
-            alert('Add at least one node to the map.');
-            return;
-        }
-        try {
-            const point = { x: 100, y: 100 };
-            if (this.graph.getView()) {
-                const tr = this.graph.getView().translate;
-                const s = this.graph.getView().scale;
-                point.x = 100 + tr.x * s;
-                point.y = 100 + tr.y * s;
-            }
+            const view = this.graph.view;
+            const point = { x: (100 + view.translate.x) * view.scale, y: (100 + view.translate.y) * view.scale };
             mapToElectricalModel(this.graph, data, point);
-            this._close();
-            if (this.callback) this.callback(data);
         } catch (err) {
             console.error('mapToElectricalModel error:', err);
-            alert('Error generating model: ' + err.message);
+            this._status('The model could not be drawn: ' + err.message);
+            return;
         }
-    }
-
-    _deleteSelected() {
-        if (!this.mapEditor) return;
-        this.mapEditor.deleteSelected();
-    }
-
-    _showPlaceTurbinesDialog(area, updateStatus) {
-        const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:10001;';
-        const box = document.createElement('div');
-        box.style.cssText = 'background:#fff;border-radius:8px;padding:16px;min-width:280px;box-shadow:0 4px 20px rgba(0,0,0,0.2);';
-        box.innerHTML = `<div style="font-weight:600;margin-bottom:12px;color:#1565c0;">Place wind turbines in ${escapeHtml(area.id)}</div>`;
-        const countLabel = document.createElement('label');
-        countLabel.style.cssText = 'display:block;margin-bottom:4px;font-size:12px;';
-        countLabel.textContent = 'Number of turbines:';
-        const countInput = document.createElement('input');
-        countInput.type = 'number';
-        countInput.min = '1';
-        countInput.max = '500';
-        countInput.value = '66';
-        countInput.style.cssText = 'width:80px;padding:6px;margin-bottom:12px;';
-        const distLabel = document.createElement('label');
-        distLabel.style.cssText = 'display:block;margin-bottom:4px;font-size:12px;';
-        distLabel.textContent = 'Minimum distance (km):';
-        const distInput = document.createElement('input');
-        distInput.type = 'number';
-        distInput.min = '0.2';
-        distInput.step = '0.1';
-        distInput.value = '1';
-        distInput.style.cssText = 'width:80px;padding:6px;margin-bottom:16px;';
-        const btnRow = document.createElement('div');
-        btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
-        const cancelBtn = document.createElement('button');
-        cancelBtn.textContent = 'Skip';
-        cancelBtn.style.cssText = 'padding:6px 14px;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;';
-        cancelBtn.onclick = () => {
-            document.body.removeChild(overlay);
-        };
-        const placeBtn = document.createElement('button');
-        placeBtn.textContent = 'Place Turbines';
-        placeBtn.style.cssText = 'padding:6px 14px;cursor:pointer;border:none;border-radius:4px;background:#4caf50;color:#fff;font-weight:600;';
-        placeBtn.onclick = () => {
-            const count = Math.max(1, parseInt(countInput.value, 10) || 66);
-            const minDist = Math.max(0.2, parseFloat(distInput.value) || 1);
-            const added = this.mapEditor.placeTurbinesInArea(area.id, count, minDist);
-            document.body.removeChild(overlay);
-            if (updateStatus) {
-                updateStatus('Please place one or more offshore substations on the map. Once placed, I will automatically calculate and draw the optimal 66 kV cable routing.');
-            }
-            if (added.length < count) {
-                alert(`Placed ${added.length} of ${count} turbines. The area may be too small for ${count} turbines with ${minDist} km spacing.`);
-            }
-        };
-        box.appendChild(countLabel);
-        box.appendChild(countInput);
-        box.appendChild(distLabel);
-        box.appendChild(distInput);
-        btnRow.appendChild(cancelBtn);
-        btnRow.appendChild(placeBtn);
-        box.appendChild(btnRow);
-        overlay.appendChild(box);
-        attachBackdropCloseHandler(overlay, box, () => document.body.removeChild(overlay));
-        document.body.appendChild(overlay);
+        this._close();
+        this.ui.actions?.get('fitWindow')?.funct?.(); // the model may start outside the visible part of the page
+        if (this.callback) this.callback(data);
     }
 
     _close() {
-        if (this._keyHandler) {
-            document.removeEventListener('keydown', this._keyHandler);
-            this._keyHandler = null;
+        clearTimeout(this._draftTimer);
+        if (this.panel) {
+            const running = !!this.panel.controller;
+            this.panel.destroy();
+            if (!running && this.mapEditor) this._keepDraft();
         }
-        if (this.mapEditor) {
-            this.mapEditor.destroy();
-            this.mapEditor = null;
-        }
-        if (this.modalOverlay && this.modalOverlay.parentNode) {
-            this.modalOverlay.parentNode.removeChild(this.modalOverlay);
-        }
-        this.modalOverlay = null;
+        document.removeEventListener('keydown', this._keyHandler, true);
+        this.mapEditor?.destroy();
+        this.mapEditor = null;
+        this.overlay?.remove();
     }
 }
