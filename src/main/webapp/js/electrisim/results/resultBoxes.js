@@ -42,7 +42,8 @@ function createBusResultPlaceholder(graph, busCell) {
     }
     if (graph._elxxxSkipPlaceholders) return;
     runUpgradeOnce(graph);
-    // Check if placeholder already exists
+    // The box itself decides: configureBusAttributes rewrites the bus value and drops placeholderId.
+    if (keepOneBusResultBox(graph, busCell)) return;
     var existingId = null;
     if (busCell.value && busCell.value.attributes) {
         var placeholderAttr = busCell.value.attributes.getNamedItem('placeholderId');
@@ -143,6 +144,46 @@ function createBusResultPlaceholder(graph, busCell) {
     } finally {
         graph.model.endUpdate();
     }
+}
+
+/**
+ * The result box a bus already has, linked back to the bus, or null when it has none.
+ * Extra boxes on the same bus (diagrams saved by older versions) are removed.
+ */
+function keepOneBusResultBox(graph, busCell) {
+    var model = graph.getModel ? graph.getModel() : graph.model;
+    var boxes = [];
+    // Last child first, the order in which dedupeResultBoxes hands them to pickResultBoxToKeep.
+    for (var i = model.getChildCount(busCell) - 1; i >= 0; i--) {
+        var child = model.getChildAt(busCell, i);
+        if (isResultPlaceholderStyle(styleOf(model, child)) && resolveResultOwner(graph, child) === busCell) {
+            boxes.push(child);
+        }
+    }
+    if (!boxes.length) return null;
+    var keep = pickResultBoxToKeep(model, boxes);
+    var keepId = String(keep.id);
+    var linked = busCell.value && typeof busCell.value.setAttribute === 'function'
+        ? cellAttr(busCell, 'placeholderId') === keepId
+        : busCell.placeholderId === keepId;
+    var tagged = connectedOwnerId(styleOf(model, keep)) === String(busCell.id);
+    if (boxes.length === 1 && linked && tagged) return keep;
+
+    model.beginUpdate();
+    try {
+        for (var j = 0; j < boxes.length; j++) {
+            if (boxes[j] !== keep) model.remove(boxes[j]);
+        }
+        if (!tagged) writeResultBoxStyle(model, keep, 'connectedTo', String(busCell.id));
+        if (busCell.value && typeof busCell.value.setAttribute === 'function') {
+            busCell.value.setAttribute('placeholderId', keepId);
+        } else {
+            busCell.placeholderId = keepId;
+        }
+    } finally {
+        model.endUpdate();
+    }
+    return keep;
 }
 
 // Make the function globally available for app.min.js
@@ -1415,7 +1456,9 @@ function dedupeResultBoxes(graph, boxes) {
             drop[String(boxes[i].id)] = boxes[i];
             continue;
         }
-        if (owner && resultLayoutPinned(owner)) continue;
+        // BESS plant boxes keep their layout, but a plant bus still has only one box.
+        if (owner && resultLayoutPinned(owner)
+            && !(model.getParent(boxes[i]) === owner && isBusStyle(styleOf(model, owner)))) continue;
         var boxText = resultBoxPlainText(model, boxes[i]) || readStoredFullResult(model, boxes[i]);
         if (looksLikeTransformerResult(boxText)) {
             var trafoOwner = transformerOwnerForResult(graph, owner, boxes[i]);

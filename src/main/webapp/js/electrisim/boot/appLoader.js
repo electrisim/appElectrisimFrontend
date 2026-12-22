@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=4246cf948d',
 								'js/electrisim/navigatorMap.js?v=874634d507',
-								'js/electrisim/lazy-loader.js?v=d70831c79b',
+								'js/electrisim/lazy-loader.js?v=9e1370f4f1',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -576,7 +576,7 @@
 								'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 								// Then load other utilities and dialogs
 								'js/electrisim/dialogs/EditDataDialog.js?v=8af4256c18',
-                                'js/electrisim/results/resultBoxes.js?v=fb75e1d3fe',
+                                'js/electrisim/results/resultBoxes.js?v=bc3187b4b0',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=efb56818d2',
                                 'js/electrisim/results/loadFlowAnimation.js?v=a12cd03db2',
                                 'js/electrisim/results/loadFlowColouring.js?v=8007ab2e0b',
