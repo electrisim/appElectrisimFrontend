@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js?v=d72973e05e';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 /**
  * Page Visibility Manager
  * Manages application behavior when tab is hidden/shown

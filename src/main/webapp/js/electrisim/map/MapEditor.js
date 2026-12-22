@@ -4,11 +4,12 @@
  * The panels and buttons around the map are in dialogs/MapEditorDialog.js and map/ArrayCablePanel.js.
  */
 
-import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, pointInPolygon } from './mapUtils.js?v=4c82beb519';
-import { cableStyle } from './arrayCables.js?v=7768f04b10';
-import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=1aa8d597cc';
+import { cableStyle } from './arrayCables.js?v=f816c635ca';
+import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 
 const MIN_SUBSTATION_DISTANCE_KM = 0.3;
+const ZONE_MARGIN_KM = 0.05; // placed turbines stay this far from exclusion zones: the study refuses one at the edge
 const UNDO_STEPS = 60;
 
 export const NODE_TYPES = {
@@ -479,7 +480,7 @@ export class MapEditor {
             const zones = [...this.exclusions.values()].map((z) => z.coords);
             const others = [...this.nodes.values()].filter((n) =>
                 n.type === T.OFFSHORE_SUBSTATION || n.type === T.OFFSHORE_WIND_TURBINE);
-            const avoid = (lat, lng) => zones.some((z) => pointInPolygon(lat, lng, z)) ||
+            const avoid = (lat, lng) => zones.some((z) => nearPolygon(lat, lng, z, ZONE_MARGIN_KM)) ||
                 others.some((n) => distanceKm(lat, lng, n.lat, n.lng) <
                     (n.type === T.OFFSHORE_SUBSTATION ? MIN_SUBSTATION_DISTANCE_KM : minDistKm));
             const positions = placeTurbinesInPolygon(area.coords, count, minDistKm, { angleDeg, staggered, avoid });

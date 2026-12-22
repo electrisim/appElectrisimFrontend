@@ -71,6 +71,20 @@ export function pointInPolygon(lat, lng, polygon) {
     return inside;
 }
 
+/** Whether a point is in a polygon of [lat, lng] or closer than marginKm to its edge (flat, around the point). */
+export function nearPolygon(lat, lng, polygon, marginKm) {
+    if (!polygon || polygon.length < 3) return false;
+    if (pointInPolygon(lat, lng, polygon)) return true;
+    const kx = 111.32 * Math.cos(lat * RAD);
+    const p = polygon.map(([a, b]) => [(b - lng) * kx, (a - lat) * 111.2]);
+    return p.some(([x, y], i) => {
+        const [x2, y2] = p[(i + 1) % p.length];
+        const [dx, dy] = [x2 - x, y2 - y];
+        const t = Math.max(0, Math.min(1, -(x * dx + y * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(x + t * dx, y + t * dy) < marginKm;
+    });
+}
+
 /** Area of a polygon of [lat, lng] in km² (flat, around its middle). */
 export function polygonAreaKm2(polygon) {
     if (!polygon || polygon.length < 3) return 0;

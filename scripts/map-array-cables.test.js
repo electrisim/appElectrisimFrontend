@@ -60,6 +60,15 @@ for (const options of [{}, { angleDeg: 30 }, { staggered: true }, { angleDeg: -2
 }
 const tight = utils.placeTurbinesInPolygon(area, 400, 3);
 ok('too many turbines: fewer are placed', tight.length > 40 && tight.length < 100, tight.length);
+// this farm got a turbine 0.2 m from the zone, which the study refuses
+const zone = [[54.572, 6.395], [54.582, 6.42], [54.570, 6.435], [54.562, 6.41]];
+const beside = utils.placeTurbinesInPolygon([[54.485, 6.31], [54.50, 6.54], [54.60, 6.585], [54.625, 6.43], [54.575, 6.30]], 50, 1.3,
+    { staggered: true, avoid: (lat, lng) => utils.nearPolygon(lat, lng, zone, 0.05) });
+ok('turbines clear of an exclusion zone: number', beside.length === 50, beside.length);
+const edge = zone.flatMap((p, i) => Array.from({ length: 400 }, (_, k) =>
+    p.map((v, j) => v + (zone[(i + 1) % 4][j] - v) * k / 400)));
+const gap = Math.min(...beside.flatMap((t) => edge.map((e) => utils.distanceKm(t.lat, t.lng, e[0], e[1]))));
+ok('turbines clear of an exclusion zone: distance', gap >= 0.0495 && beside.every((t) => !utils.pointInPolygon(t.lat, t.lng, zone)), gap);
 ok('avoided positions stay free', utils.placeTurbinesInPolygon(area, 20, 1, { avoid: (lat) => lat > 54.1 }).every((p) => p.lat <= 54.1));
 
 // ---- coordinates. UTM 32N 500000 / 0 is 9 E on the equator; the other point has its known scale on the axis
