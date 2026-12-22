@@ -1,8 +1,8 @@
 // ExportAvailabilityResultsDialog.js - design availability of an offshore wind export system: the TSO matrix
 // (count, FR, MTBF, MTTR, AOD, CDF, EOD, FCU), both criteria of the TSO procedure, the loss after a single
 // outage (section 24 of Dz.U. 2022 poz. 1257) and the expected operational availability Dp (section 21).
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
-import { mtbfYears, aodHours, fcuPercent, expectedDp } from '../exportAvailabilityMath.js?v=00193793ea';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { mtbfYears, aodHours, fcuPercent, expectedDp } from '../exportAvailabilityMath.js?v=ecedfe65c9';
 
 const GREEN = '#198754';
 const RED = '#c92a2a';
@@ -655,7 +655,7 @@ export class ExportAvailabilityResultsDialog {
             status.style.color = '#495057';
         }
         try {
-            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js?v=ac89daf03f');
+            const { downloadExportAvailabilityWorkbook } = await import('../exportAvailabilityWorkbook.js?v=5375d77282');
             let fileName = '';
             try {
                 fileName = this.ui?.getCurrentFile?.()?.getTitle?.() || '';

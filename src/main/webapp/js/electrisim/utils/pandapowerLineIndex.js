@@ -7,7 +7,7 @@
  * scripts and result files show.
  */
 
-import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=c557c8ba6b';
+import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=b4f9cd04f5';
 
 function shapeOf(cell) {
     const style = cell?.style || (typeof cell?.getStyle === 'function' ? cell.getStyle() : '') || '';
