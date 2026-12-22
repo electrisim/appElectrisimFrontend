@@ -1,14 +1,14 @@
 /** Draws the network of a calculated offshore wind farm design as an Electrisim diagram, with the same data the studies used. */
-import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=2595d03485';
+import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=929da86033';
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, STATIC_GEN_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=5343f0604b';
+} from '../map/mapToElectricalModel.js?v=a854eb7887';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureStaticGeneratorAttributes, configureTransformerAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
-} from '../configureAttributes.js?v=a08068fe8d';
-import { layoutDesign } from './designLayout.js?v=7f4c1a6bdf';
+} from '../configureAttributes.js?v=6931fa9ab6';
+import { layoutDesign } from './designLayout.js?v=0add58be5b';
 
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],
