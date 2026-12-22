@@ -41,6 +41,7 @@ export const CSS = `
 .emap button:hover:not(:disabled){background:#eef3f7}
 .emap button:disabled{opacity:.45;cursor:default}
 .emap button[aria-pressed=true]{background:#1565c0;border-color:#1565c0;color:#fff}
+.emap button[aria-pressed=true]:hover:not(:disabled){background:#0d47a1}
 .emap button.emap-primary{background:#2e7d32;border-color:#2e7d32;color:#fff;font-weight:600}
 .emap button.emap-primary:hover:not(:disabled){background:#1b5e20}
 .emap button.emap-wide{width:100%;margin-top:8px;padding:9px}
