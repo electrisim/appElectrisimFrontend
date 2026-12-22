@@ -1,9 +1,9 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // motorStarting.js - Motor starting / voltage dip analysis engine
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=721a81dacc';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=46abeb4158';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a5f5d7d9a2';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=1b6d541803';
 import {
     startSimulationProgress,
     settleSimulationProgress,

@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=1c87154add';
+import { Dialog } from './Dialog.js?v=cec67044bb';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 
 // Default values for asymmetric static generator parameters (based on pandapower documentation)
