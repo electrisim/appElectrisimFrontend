@@ -1,7 +1,7 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // auth-handler.js - Handles authentication for app
 
-import config from '../config/environment.js?v=99cfb3065e';
+import config from '../config/environment.js?v=d8318d17a9';
 
 const API_BASE_URL = config.apiBaseUrl;
 

@@ -1,5 +1,5 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { parseVoltageLevels, voltageLevelsErrorMessage } from './utils/voltageLevelsInput.js?v=b0f2a47dee';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { parseVoltageLevels, voltageLevelsErrorMessage } from './utils/voltageLevelsInput.js?v=9f42f4e965';
 import {
     RPCDialog,
     getGridTemplateRequirementsMw,
@@ -8,19 +8,19 @@ import {
     getUqGridTemplateDisplayName,
     estimateRpcInstalledMw,
     PQ_TO_UQ_TEMPLATE
-} from './dialogs/RPCDialog.js?v=2f6c124b9a';
-import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=d82391fe14';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=f6e23c5291';
+} from './dialogs/RPCDialog.js?v=0684ace628';
+import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=12b7d35635';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8e5be712ce';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=8cb752b186';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=520bed893f';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=8cb752b186';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||

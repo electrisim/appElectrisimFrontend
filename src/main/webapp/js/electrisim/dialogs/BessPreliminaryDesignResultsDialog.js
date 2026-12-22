@@ -1,7 +1,7 @@
 // BessPreliminaryDesignResultsDialog.js
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=c73a52d30d';
-import { applyBessEnvelopePointToSld, applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=68e403831d';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
+import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=7e12db0907';
+import { applyBessEnvelopePointToSld, applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=e9fe7be106';
 
 function fmt(v, d = 3) {
     if (v == null || Number.isNaN(Number(v))) return '—';
@@ -114,6 +114,20 @@ export function fleetReachesPn(pq, pn) {
             ? ` The PCS units can deliver only ${parts.join(' and ')} together, below Pn = ${fmt(pn, 2)} MW.`
             : '',
     };
+}
+
+/** What the study did about an overloaded string transformer or cable, or '' (Run Study on SLD as drawn). */
+export function qRedispatchText(c) {
+    const r = c?.q_redispatch;
+    if (!r) return '';
+    const byVoltage = r.blocked_by === 'voltage'
+        ? ' More would put a bus outside the plant voltage limits.' : '';
+    if (!r.applied) {
+        return `${c.name}: a string transformer or cable is overloaded. Other PCS have room for its reactive power, `
+            + `but moving it would put a bus outside the plant voltage limits.`;
+    }
+    return `${c.name}: ${fmt(r.moved_mvar, 2)} Mvar moved to ${(r.to_units || []).join(', ')} to relieve overloaded `
+        + `string transformers or cables${r.overload_cleared ? '.' : ', but an overload remains.'}${byVoltage}`;
 }
 
 function maxPocExportMw(pq) {
@@ -1354,6 +1368,13 @@ export class BessPreliminaryDesignResultsDialog {
                 `<td style="text-align:center;color:${ok ? '#16a34a' : '#dc2626'};font-weight:600;">${note}</td></tr>`;
         });
         html += `</table>`;
+        const shifts = targets.map(qRedispatchText).filter(Boolean);
+        if (shifts.length) {
+            html += `<div style="font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;`
+                + `border-radius:6px;padding:8px 10px;margin:-8px 0 16px;"><b>Reactive power shifted between PCS</b>`
+                + `<ul style="margin:4px 0 0;padding-left:18px;">`
+                + `${shifts.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>`;
+        }
         return html;
     }
 

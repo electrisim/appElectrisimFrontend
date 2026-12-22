@@ -1,7 +1,7 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=bbd191720b';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
-import { OPF_COST_CURRENCY_OPTIONS } from './utils/opfCostCurrency.js?v=b4085af7a6';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { Dialog } from './Dialog.js?v=43ade65d81';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
+import { OPF_COST_CURRENCY_OPTIONS } from './utils/opfCostCurrency.js?v=4b987f56a3';
 
 // Default values for DC line parameters (based on pandapower documentation)
 export const defaultDCLineData = {
