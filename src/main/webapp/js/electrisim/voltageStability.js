@@ -3,7 +3,7 @@ import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=29
 import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1b51688414';
 import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=047bab9bed';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=f6e23c5291';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=dd86c96c72';
 import {
     startSimulationProgress,
     settleSimulationProgress,

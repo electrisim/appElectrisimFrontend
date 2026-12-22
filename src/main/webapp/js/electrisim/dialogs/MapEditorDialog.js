@@ -4,13 +4,13 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=3fc6bb9806';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=2b7932ba8c';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=ce87d9e2fa';
-import { modelWarnings } from '../map/farmLayout.js?v=aedfde4fda';
-import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=95c6d01fc0';
-import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=0ce9b19459';
-import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=53c8b842bf';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=a9339bf38f';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=4985177115';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=819ce9b97d';
+import { modelWarnings } from '../map/farmLayout.js?v=dfa2c377e5';
+import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=30b79307ac';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
@@ -33,7 +33,7 @@ const HINTS = {
     draw_exclusion: 'Exclusion zone: click the corners. Double-click, press Enter or click the first corner to close it.'
 };
 
-const CSS = `
+export const CSS = `
 .emap-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000}
 .emap{width:calc(100vw - 32px);height:calc(100vh - 32px);background:#fff;border-radius:8px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.3);font:13px/1.4 Arial,sans-serif;color:#1f2933;text-align:left}
 .emap *{box-sizing:border-box}

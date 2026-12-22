@@ -9,8 +9,8 @@ import {
     TURBINE, SUBSTATION, DEFAULT_SETTINGS, TIME_LIMITS, buildArrayCableRequest, cableCapacityMw, cableRow, cablesFromResult,
     cableScheduleCsv, cableStyle, defaultCables, hasDefaultCables, isDefaultSet, layoutSignature, libraryCableNames,
     usedCables, voltageMismatch
-} from './arrayCables.js?v=95c6d01fc0';
-import { el, downloadText, numberField, selectField, checkField } from './mapDom.js?v=53c8b842bf';
+} from './arrayCables.js?v=f816c635ca';
+import { el, downloadText, numberField, selectField, checkField } from './mapDom.js?v=7fcf2447d5';
 
 const SETTINGS_KEY = 'electrisim-map-array-settings';
 

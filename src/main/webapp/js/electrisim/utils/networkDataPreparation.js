@@ -730,6 +730,18 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         dyn_wt_H: { name: 'dyn_wt_H', optional: true },
                         dyn_wt_DAMP: { name: 'dyn_wt_DAMP', optional: true },
                         dyn_dg_Tg: { name: 'dyn_dg_Tg', optional: true },
+                        // response to a voltage dip, set by the Offshore Wind Farm Design
+                        dyn_reg_Lvplsw: { name: 'dyn_reg_Lvplsw', optional: true },
+                        dyn_reg_Lvpl1: { name: 'dyn_reg_Lvpl1', optional: true },
+                        dyn_reg_Brkpt: { name: 'dyn_reg_Brkpt', optional: true },
+                        dyn_reg_Zerox: { name: 'dyn_reg_Zerox', optional: true },
+                        dyn_ree_Vdip: { name: 'dyn_ree_Vdip', optional: true },
+                        dyn_ree_Vup: { name: 'dyn_ree_Vup', optional: true },
+                        dyn_ree_Kqv: { name: 'dyn_ree_Kqv', optional: true },
+                        dyn_ree_Iqh1: { name: 'dyn_ree_Iqh1', optional: true },
+                        dyn_ree_Iql1: { name: 'dyn_ree_Iql1', optional: true },
+                        dyn_ree_dbd1: { name: 'dyn_ree_dbd1', optional: true },
+                        dyn_ree_dbd2: { name: 'dyn_ree_dbd2', optional: true },
                     })
                 };
                 componentArrays.staticGenerator.push(staticGenerator);
