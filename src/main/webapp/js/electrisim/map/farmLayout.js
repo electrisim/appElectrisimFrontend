@@ -2,7 +2,7 @@
  * How a map with an offshore wind farm becomes a single line diagram: voltages, element positions and
  * cable routes on the drawing. No DOM or mxGraph access; checked by scripts/map-array-cables.test.js.
  */
-import { TURBINE, SUBSTATION } from './arrayCables.js?v=95c6d01fc0';
+import { TURBINE, SUBSTATION } from './arrayCables.js?v=7768f04b10';
 
 const GRID = 'onshore_grid';
 const BUS = 'bus';

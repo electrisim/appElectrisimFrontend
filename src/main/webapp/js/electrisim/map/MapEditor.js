@@ -4,9 +4,9 @@
  * The panels and buttons around the map are in dialogs/MapEditorDialog.js and map/ArrayCablePanel.js.
  */
 
-import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, pointInPolygon } from './mapUtils.js?v=0ce9b19459';
-import { cableStyle } from './arrayCables.js?v=95c6d01fc0';
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
+import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, pointInPolygon } from './mapUtils.js?v=4c82beb519';
+import { cableStyle } from './arrayCables.js?v=7768f04b10';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 
 const MIN_SUBSTATION_DISTANCE_KM = 0.3;
 const UNDO_STEPS = 60;
