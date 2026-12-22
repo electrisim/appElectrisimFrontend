@@ -1,4 +1,4 @@
-import { DIALOG_STYLES, attachBackdropCloseHandler } from './utils/dialogStyles.js?v=4b97fab69e';
+import { DIALOG_STYLES, attachBackdropCloseHandler } from './utils/dialogStyles.js?v=32279381c1';
 
 const CONTACT_EMAIL = 'electrisim@electrisim.com';
 

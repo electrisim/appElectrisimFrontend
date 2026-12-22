@@ -3,7 +3,7 @@
  * Monitors backend health and displays maintenance messages during downtime
  */
 
-import config from '../config/environment.js?v=99cfb3065e';
+import config from '../config/environment.js?v=d8318d17a9';
 
 class MaintenanceMode {
     constructor() {

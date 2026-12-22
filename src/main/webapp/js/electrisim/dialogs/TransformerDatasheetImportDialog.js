@@ -15,14 +15,14 @@ import {
     TRAFO_PARAMETERS, CANONICAL_UNIT, buildRows, extractTransformerParameters, describeTrafoConditions,
     buildAiInstructions, AI_RESULT_SCHEMA, parseAiAnswerText, parametersFromAiJson,
     applyRatingEntry, pickRatingEntry, parseVectorGroup, parseTapRange,
-} from '../utils/transformerDatasheetParser.js?v=fe210197e5';
-import { evaluateTransformer, formatTrafoReport, defaultSelection } from '../utils/transformerDatasheetChecker.js?v=c1f78cd949';
-import { chosen, sig } from '../utils/cableDatasheetChecker.js?v=f694e12ac8';
+} from '../utils/transformerDatasheetParser.js?v=0ebf7f0011';
+import { evaluateTransformer, formatTrafoReport, defaultSelection } from '../utils/transformerDatasheetChecker.js?v=17e4ae2e85';
+import { chosen, sig } from '../utils/cableDatasheetChecker.js?v=6538356454';
 import {
     readPdfText, loadPdfJs, ensureDatasheetStyle, askAiForJson, aiOptionAHtml, setupAiOptionA,
-} from './CableDatasheetImportDialog.js?v=702ea43d8b';
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
-import { getTransformerSideBusVoltagesKv } from '../utils/gridUtils.js?v=13f523fa58';
+} from './CableDatasheetImportDialog.js?v=af1198758d';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { getTransformerSideBusVoltagesKv } from '../utils/gridUtils.js?v=6c3ab719e9';
 
 export const USER_TRAFO_TYPES_STORAGE = 'electrisim.userTransformerTypes';
 export const USER_TRAFO3W_TYPES_STORAGE = 'electrisim.userTrafo3wTypes';

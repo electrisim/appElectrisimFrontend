@@ -1,4 +1,4 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 /**
  * Performance Optimizer for Electrisim
  * Provides performance tips and optimizations for better user experience

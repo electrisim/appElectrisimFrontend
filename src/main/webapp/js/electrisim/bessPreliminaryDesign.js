@@ -1,17 +1,17 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
-import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=e14355320c';
-import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=0eabeb7807';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=f6e23c5291';
-import { findBessPlantElements } from './bessPlantBuilder.js?v=4fe4dd76f9';
-import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=68e403831d';
-import { getBackendUrlCandidates } from './config/environment.js?v=99cfb3065e';
+import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=dbaae9ac2c';
+import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=0e8dadbc7a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8e5be712ce';
+import { findBessPlantElements } from './bessPlantBuilder.js?v=dace745d7d';
+import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=e9fe7be106';
+import { getBackendUrlCandidates } from './config/environment.js?v=d8318d17a9';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     readNdjsonStream,
     isNetworkStreamError,
     isAbortError,
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=8cb752b186';
 
 const LOCAL_BACKEND = 'http://127.0.0.1:5000/';
 
