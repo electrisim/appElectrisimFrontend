@@ -3,7 +3,7 @@
  * Chain: Wind Speed Averaging → Gradient Limiter → Active Power Averaging
  * Does not set Pref for snapshot load flow (use the steady-state controller for that).
  */
-import { Dialog } from '../Dialog.js?v=bbd191720b';
+import { Dialog } from '../Dialog.js?v=43ade65d81';
 
 const BLOCKS = [
     { id: 'wind_avg', title: 'Wind Speed\nAveraging', color: '#e8f5e9', border: '#2e7d32' },

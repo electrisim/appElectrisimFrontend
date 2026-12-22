@@ -1,7 +1,7 @@
 /** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
-import { el } from '../map/mapDom.js?v=7fcf2447d5';
-import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=e645cfa390';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=8dee3fe6e1';
+import { el } from '../map/mapDom.js?v=f81fa3089c';
+import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=eede460e9c';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=d77b1740e8';
 
 export const RESULTS_CSS = `
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}
