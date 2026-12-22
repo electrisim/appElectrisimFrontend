@@ -2,7 +2,7 @@ import { devLog } from './devLog.js?v=ed0c28fbe4';
 /**
  * Apply enabled Wind Turbine Controllers to Wind Turbine payloads (snapshot Pref from P(v)).
  */
-import { computeWindTurbinePMw } from '../windTurbineDialog.js?v=78f112d2d4';
+import { computeWindTurbinePMw } from '../windTurbineDialog.js?v=e78caade8a';
 
 function parseCellStyle(style) {
     if (!style) return null;

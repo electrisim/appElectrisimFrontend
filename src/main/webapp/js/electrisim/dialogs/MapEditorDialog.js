@@ -4,10 +4,10 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=1d2dc81346';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=2bd0f268be';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=5343f0604b';
-import { modelWarnings } from '../map/farmLayout.js?v=99e2dc75ca';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=972af835ca';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=4985177115';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=c102f86e4d';
+import { modelWarnings } from '../map/farmLayout.js?v=dfa2c377e5';
 import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
 import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
