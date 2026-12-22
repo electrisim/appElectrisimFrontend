@@ -4,7 +4,7 @@
  * the map, drawn as a network diagram and written as an Excel report.
  */
 import ENV from '../config/environment.js?v=99cfb3065e';
-import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=1d2dc81346';
+import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=972af835ca';
 import { cableStyle } from '../map/arrayCables.js?v=f816c635ca';
 import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=7cb8671de2';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
@@ -12,18 +12,18 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=520bed893f';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=45b2f93b1b';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=ad4b0145ed';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=e464176b0c';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=2f6c124b9a';
 import {
     CUSTOM, STEPS, buildRequest, busCount, checkInputs, defaultSettings, designSignature, exampleSite, inputRows, mergeSettings, resultOverlay, siteSummary
-} from '../owfDesign/designModel.js?v=5c25e07a48';
-import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=c2ee1f4556';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=8dee3fe6e1';
-import { CHART_CSS } from '../owfDesign/designCharts.js?v=e645cfa390';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=881e04602c';
-import { drawDesign } from '../owfDesign/designToModel.js?v=15e1866a8a';
+} from '../owfDesign/designModel.js?v=64d83db997';
+import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=9db545b842';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=b90ed6363f';
+import { CHART_CSS } from '../owfDesign/designCharts.js?v=327ee8420b';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=67b8abfd9d';
+import { drawDesign } from '../owfDesign/designToModel.js?v=fc7c01229b';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

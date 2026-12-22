@@ -119,8 +119,8 @@
         const authScripts = [
             { src: 'https://js.stripe.com/v3/' },
             { src: 'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8', type: 'module', async: true }
+            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=368b1207b3', type: 'module', async: true },
+            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=c15e297d0f', type: 'module', async: true }
         ];
 
         // Add auth fallback functions for app.min.js compatibility
@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=4c15c9ad41' },
-            { src: 'js/app.min.js?v=e747610239' },
+            { src: 'js/app.min.js?v=8b73214ae9' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=6f6d28d192', type: 'module', async: true },
@@ -182,11 +182,11 @@
             { src: 'js/electrisim/capacitorDialog.js?v=f52d470fee', type: 'module', async: true },
             { src: 'js/electrisim/loadDialog.js?v=6e0b8fa0b7', type: 'module', async: true },
             { src: 'js/electrisim/asymmetricLoadDialog.js?v=0f18a11a58', type: 'module', async: true },
-            { src: 'js/electrisim/shortCircuit.js?v=f91751b06a', type: 'module', async: true },
-            { src: 'js/electrisim/arcFlash.js?v=c9da710a9e', type: 'module', async: true },
-            { src: 'js/electrisim/motorStarting.js?v=3179bf7a23', type: 'module', async: true },
-            { src: 'js/electrisim/transientStability.js?v=52066814c0', type: 'module', async: true },
-            { src: 'js/electrisim/eigenvalueAnalysis.js?v=817dd537eb', type: 'module', async: true },
+            { src: 'js/electrisim/shortCircuit.js?v=a28efd1bb1', type: 'module', async: true },
+            { src: 'js/electrisim/arcFlash.js?v=d7b0bffaa8', type: 'module', async: true },
+            { src: 'js/electrisim/motorStarting.js?v=5f9b6bf392', type: 'module', async: true },
+            { src: 'js/electrisim/transientStability.js?v=6627b0784f', type: 'module', async: true },
+            { src: 'js/electrisim/eigenvalueAnalysis.js?v=31c3868556', type: 'module', async: true },
             { src: 'js/electrisim/impedanceDialog.js?v=1502c1f007', type: 'module', async: true },
             { src: 'js/electrisim/wardDialog.js?v=42caa22c22', type: 'module', async: true },
             { src: 'js/electrisim/extendedWardDialog.js?v=f3bb296d20', type: 'module', async: true },
@@ -207,16 +207,16 @@
             { src: 'js/electrisim/configureAttributes.js?v=a08068fe8d', type: 'module', async: true },
             { src: 'js/electrisim/supportingFunctions.js?v=caedffe7a3', type: 'module', async: true },
             { src: 'js/electrisim/loadFlow.js?v=b4f9cd04f5', type: 'module', async: true },
-            { src: 'js/electrisim/loadflowOpenDss.js?v=96c375ebbc', type: 'module', async: true },
-            { src: 'js/electrisim/bessSizing.js?v=ebde2f2e53', type: 'module', async: true },
-            { src: 'js/electrisim/gridCodePqAnalysis.js?v=35c6b058b6', type: 'module', async: true },
-            { src: 'js/electrisim/gridCodeVqAnalysis.js?v=3f33662960', type: 'module', async: true },
+            { src: 'js/electrisim/loadflowOpenDss.js?v=b2a2e42581', type: 'module', async: true },
+            { src: 'js/electrisim/bessSizing.js?v=f263f0d090', type: 'module', async: true },
+            { src: 'js/electrisim/gridCodePqAnalysis.js?v=13c2ee6930', type: 'module', async: true },
+            { src: 'js/electrisim/gridCodeVqAnalysis.js?v=026df62dc5', type: 'module', async: true },
             { src: 'js/electrisim/optimalPowerFlow.js?v=1254f58a6b', type: 'module', async: true },
-            { src: 'js/electrisim/shortCircuit.js?v=f91751b06a', type: 'module', async: true },
+            { src: 'js/electrisim/shortCircuit.js?v=a28efd1bb1', type: 'module', async: true },
             { src: 'js/electrisim/contingencyAnalysis.js?v=44169e47f2', type: 'module', async: true },
-            { src: 'js/electrisim/dataCenterSiteScreening.js?v=8a27858d6d', type: 'module', async: true },
-            { src: 'js/electrisim/protectionCoordination.js?v=4cd45b0e9d', type: 'module', async: true },
-            { src: 'js/electrisim/dgInterconnection.js?v=d4b46f8dde', type: 'module', async: true }
+            { src: 'js/electrisim/dataCenterSiteScreening.js?v=ba51bd5b7b', type: 'module', async: true },
+            { src: 'js/electrisim/protectionCoordination.js?v=3f476839e8', type: 'module', async: true },
+            { src: 'js/electrisim/dgInterconnection.js?v=c424b5f347', type: 'module', async: true }
         ];
 
         function checkAllLoaded() {
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=e747610239';
+							appScript.src = 'js/app.min.js?v=8b73214ae9';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
 								'js/electrisim/templateGallery.js?v=4910d93b47',
 								'js/electrisim/navigatorMap.js?v=330b3ba57a',
-								'js/electrisim/lazy-loader.js?v=7cb22dca8c',
+								'js/electrisim/lazy-loader.js?v=0a1150a605',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=8473986efb',
 								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
@@ -627,7 +627,7 @@
 								'js/electrisim/capacitorDialog.js?v=f52d470fee',
 								'js/electrisim/loadDialog.js?v=6e0b8fa0b7',
 								'js/electrisim/asymmetricLoadDialog.js?v=0f18a11a58',
-								'js/electrisim/shortCircuit.js?v=f91751b06a',
+								'js/electrisim/shortCircuit.js?v=a28efd1bb1',
 								'js/electrisim/impedanceDialog.js?v=1502c1f007',
 								'js/electrisim/wardDialog.js?v=42caa22c22',
 								'js/electrisim/extendedWardDialog.js?v=f3bb296d20',
@@ -647,14 +647,14 @@
 								'js/electrisim/dcLineDialog.js?v=0370cb4122',
 								'js/electrisim/configureAttributes.js?v=a08068fe8d',
 								// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-								'js/electrisim/map/mapInitializer.js?v=c2e33fd366',
+								'js/electrisim/map/mapInitializer.js?v=f00c1bd135',
 								'js/electrisim/supportingFunctions.js?v=caedffe7a3',
 								'js/electrisim/loadFlow.js?v=b4f9cd04f5',
-								'js/electrisim/loadflowOpenDss.js?v=96c375ebbc',
+								'js/electrisim/loadflowOpenDss.js?v=b2a2e42581',
 								'js/electrisim/optimalPowerFlow.js?v=1254f58a6b',
 								'js/electrisim/timeSeriesSimulation.js?v=0b359c72d7',
 								'js/electrisim/contingencyAnalysis.js?v=44169e47f2',
-								'js/electrisim/dataCenterSiteScreening.js?v=8a27858d6d'
+								'js/electrisim/dataCenterSiteScreening.js?v=ba51bd5b7b'
                                 // Loaded on demand by their menu actions in app.min.js, which
                                 // fall back to import() when the global is not defined yet:
                                 // arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -665,8 +665,8 @@
 							var authScripts = [
 								'https://js.stripe.com/v3/',
 								'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27',
-								'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42',
-								'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8'
+								'js/electrisim/loginsubscription/auth-handler.js?v=368b1207b3',
+								'js/electrisim/loginsubscription/stripe-subscription.js?v=c15e297d0f'
 							];
 							
 							function loadAuthScripts(index) {
