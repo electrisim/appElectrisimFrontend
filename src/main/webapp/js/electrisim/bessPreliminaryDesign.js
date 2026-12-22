@@ -45,20 +45,29 @@ function cellName(cell) {
     return cell?.value?.getAttribute?.('name') || '';
 }
 
+function shapeOf(cell) {
+    const m = String(cell?.getStyle?.() || cell?.style || '').match(/(?:^|;)shapeELXXX=([^;]+)/);
+    return m ? m[1] : '';
+}
+
 /**
  * Every in-service PCS / Storage on the diagram, including units added or
  * copied by hand after Generate SLD (those carry no plant role tag).
  */
-function sldStorageNames(graph) {
+function sldStorageCells(graph) {
     const model = graph.getModel();
     const cells = model.getDescendants?.(model.getRoot?.()) || [];
+    return cells.filter((cell) => model.isVertex?.(cell)
+        && STORAGE_STYLE_RE.test(cell.getStyle?.() || '')
+        && String(cell.value?.getAttribute?.('in_service') ?? 'true').toLowerCase() !== 'false'
+        && cellName(cell));
+}
+
+function sldStorageNames(graph) {
     const names = [];
     const seen = new Map();
-    cells.forEach((cell) => {
-        if (!model.isVertex?.(cell) || !STORAGE_STYLE_RE.test(cell.getStyle?.() || '')) return;
-        if (String(cell.value?.getAttribute?.('in_service') ?? 'true').toLowerCase() === 'false') return;
+    sldStorageCells(graph).forEach((cell) => {
         const name = cellName(cell);
-        if (!name) return;
         seen.set(name, (seen.get(name) || 0) + 1);
         if (seen.get(name) === 1) names.push(name);
     });
@@ -69,6 +78,42 @@ function sldStorageNames(graph) {
             + 'Give each unit a unique name so the study can report it separately.');
     }
     return names;
+}
+
+function connectedCells(graph, cell) {
+    const model = graph.getModel();
+    const edges = model.getEdges?.(cell) || [];
+    return edges.map((e) => (e.source === cell ? e.target : e.source)).filter(Boolean);
+}
+
+function dcPmaxOf(cell) {
+    const v = Math.abs(Number(cell?.value?.getAttribute?.('battery_dc_pmax_mw')));
+    return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * Battery rack wired to each PCS on the SLD (PCS -> DC bus -> Source DC),
+ * keyed by PCS name. The backend pairs DC results by this wiring, not by list
+ * order, and caps each PCS at its own rack's DC Pmax.
+ */
+function sldDcRacks(graph) {
+    const racks = {};
+    sldStorageCells(graph).forEach((pcs) => {
+        const dcBus = connectedCells(graph, pcs).find((c) => shapeOf(c) === 'DC Bus') || null;
+        const battery = dcBus
+            ? connectedCells(graph, dcBus).find((c) => shapeOf(c) === 'Source DC') || null
+            : connectedCells(graph, pcs).find((c) => shapeOf(c) === 'Source DC') || null;
+        const limits = [pcs, dcBus, battery].map(dcPmaxOf).filter((v) => v != null);
+        if (!dcBus && !battery && !limits.length) return;
+        racks[cellName(pcs)] = {
+            battery_id: battery?.id ?? null,
+            battery_name: cellName(battery) || null,
+            dc_bus_id: dcBus?.id ?? null,
+            dc_bus_name: cellName(dcBus) || null,
+            pmax_mw: limits.length ? Math.min(...limits) : null,
+        };
+    });
+    return racks;
 }
 
 function buildStudyPayload(graph, wizardParams) {
@@ -119,6 +164,7 @@ function buildStudyPayload(graph, wizardParams) {
         useQCurve: wizardParams.useQCurve === true,
         // Ratings per PCS from the diagram, not the wizard table (mixed OEM fleets).
         useSldRatings: asDrawn,
+        sldDcRacks: asDrawn ? sldDcRacks(graph) : undefined,
     };
 
     const networkData = prepareNetworkData(graph, studyParams, { removeResultCells: false });
