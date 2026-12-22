@@ -59,7 +59,7 @@ export function verdict(r) {
     const worst = s.max_lost_mw >= s.total_mw - 0.5
         ? `The worst fault takes all ${total} at once.`
         : `The worst fault takes ${mw(s.max_lost_mw)} of ${total}.`;
-    let detail = `Every fault is cleared normally, in ${set.clearing_ms} ms (${set.clearing_lv_ms} ms below 100 kV).`;
+    let detail = `Every fault is cleared in ${set.clearing_ms} ms (${set.clearing_lv_ms} ms below 100 kV).`;
     if (s.max_second_mw > 0) detail += ` The voltage rise after the first loss pushes out up to ${mw(s.max_second_mw)} more.`;
     if (set.limit_mw > 0) {
         return s.faults_over_limit
