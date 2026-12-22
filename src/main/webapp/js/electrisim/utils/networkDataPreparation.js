@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js?v=d72973e05e';
+import { devLog } from './devLog.js?v=ed0c28fbe4';
 /**
  * Shared network data preparation utility
  * Extracts network components from the graph model for backend processing
@@ -23,17 +23,17 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=c557c8ba6b';
-import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=43ad5726b1';
-import { resolveStorageFixedPf } from '../storageDialog.js?v=a8731764e8';
-import { resolveStorageQSetpoint } from './storageQCapability.js?v=f745584077';
+} from '../loadFlow.js?v=b4f9cd04f5';
+import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=78f112d2d4';
+import { resolveStorageFixedPf } from '../storageDialog.js?v=511e92883f';
+import { resolveStorageQSetpoint } from './storageQCapability.js?v=21d5f9656f';
 import {
     collectWindTurbineControllers,
     collectWindTurbineControllersForPayload,
     applyWindTurbineControllerPrefs
-} from './windTurbineControllerApply.js?v=55f8abedb6';
-import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=7d88c08193';
-import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=621bd34936';
+} from './windTurbineControllerApply.js?v=1d31089703';
+import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=135862edeb';
+import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=9c40c81363';
 
 /**
  * Check if the model has load and/or generation elements (for Economic Analysis profile options).
@@ -730,6 +730,18 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         dyn_wt_H: { name: 'dyn_wt_H', optional: true },
                         dyn_wt_DAMP: { name: 'dyn_wt_DAMP', optional: true },
                         dyn_dg_Tg: { name: 'dyn_dg_Tg', optional: true },
+                        // response to a voltage dip, set by the Offshore Wind Farm Design
+                        dyn_reg_Lvplsw: { name: 'dyn_reg_Lvplsw', optional: true },
+                        dyn_reg_Lvpl1: { name: 'dyn_reg_Lvpl1', optional: true },
+                        dyn_reg_Brkpt: { name: 'dyn_reg_Brkpt', optional: true },
+                        dyn_reg_Zerox: { name: 'dyn_reg_Zerox', optional: true },
+                        dyn_ree_Vdip: { name: 'dyn_ree_Vdip', optional: true },
+                        dyn_ree_Vup: { name: 'dyn_ree_Vup', optional: true },
+                        dyn_ree_Kqv: { name: 'dyn_ree_Kqv', optional: true },
+                        dyn_ree_Iqh1: { name: 'dyn_ree_Iqh1', optional: true },
+                        dyn_ree_Iql1: { name: 'dyn_ree_Iql1', optional: true },
+                        dyn_ree_dbd1: { name: 'dyn_ree_dbd1', optional: true },
+                        dyn_ree_dbd2: { name: 'dyn_ree_dbd2', optional: true },
                     })
                 };
                 componentArrays.staticGenerator.push(staticGenerator);

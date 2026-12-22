@@ -4,9 +4,9 @@
  * The panels and buttons around the map are in dialogs/MapEditorDialog.js and map/ArrayCablePanel.js.
  */
 
-import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=e206492a5f';
-import { cableStyle } from './arrayCables.js?v=7768f04b10';
-import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=7cb8671de2';
+import { cableStyle } from './arrayCables.js?v=f816c635ca';
+import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 
 const MIN_SUBSTATION_DISTANCE_KM = 0.3;
 const ZONE_MARGIN_KM = 0.05; // placed turbines stay this far from exclusion zones: the study refuses one at the edge
@@ -19,6 +19,10 @@ export const NODE_TYPES = {
     OFFSHORE_WIND_TURBINE: 'offshore_wind_turbine',
     OFFSHORE_SUBSTATION: 'offshore_substation',
     ONSHORE_GRID: 'onshore_grid',
+    // Offshore Wind Farm Design only (dialogs/OffshoreWindDesignDialog.js)
+    LANDFALL: 'landfall',
+    ONSHORE_SUBSTATION: 'onshore_substation',
+    GRID_POINT: 'grid_point',
     BUS: 'bus',
     // Additional palette elements
     STATIC_GENERATOR: 'static_generator',
@@ -52,6 +56,9 @@ const NODE_INFO = {
     [T.OFFSHORE_WIND_TURBINE]: ['Wind Turbine', null, '#1565c0', 'WT', 15],
     [T.OFFSHORE_SUBSTATION]: ['Offshore Substation', null, '#2e7d32', 'OSS', 0],
     [T.ONSHORE_GRID]: ['External Grid', null, '#c62828', 'Grid', 0],
+    [T.LANDFALL]: ['Landfall', null, '#00838f', 'Landfall', 0],
+    [T.ONSHORE_SUBSTATION]: ['Onshore Substation', null, '#6a1b9a', 'Onshore substation', 0],
+    [T.GRID_POINT]: ['Grid Connection Point', null, '#c62828', 'Grid connection', 0],
     [T.WIND_TURBINE]: ['Generator', 'G', '#3388ff', 'Gen', 15],
     [T.BUS]: ['Bus', 'B', '#607d8b', 'Bus', 0],
     [T.STATIC_GENERATOR]: ['Static Gen', '⊙', '#3498db', 'SGen', 1],
@@ -88,8 +95,16 @@ export const NODE_TYPES_WITH_MW = new Set([T.OFFSHORE_WIND_TURBINE, T.WIND_TURBI
 const NODE_SVG = {
     [T.OFFSHORE_WIND_TURBINE]: '<path d="M12 11V22M12 11L12 2.5M12 11L19.4 15.2M12 11L4.6 15.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="12" cy="11" r="2" fill="#fff"/>',
     [T.OFFSHORE_SUBSTATION]: '<path d="M13.5 3L6 13.5H11.5L10.5 21L18 10.5H12.5Z" fill="#fff"/>',
-    [T.ONSHORE_GRID]: '<path d="M4 4H20V20H4ZM4 4L20 20M20 4L4 20M12 4V20M4 12H20" stroke="#fff" stroke-width="1.6" fill="none"/>'
+    [T.ONSHORE_GRID]: '<path d="M4 4H20V20H4ZM4 4L20 20M20 4L4 20M12 4V20M4 12H20" stroke="#fff" stroke-width="1.6" fill="none"/>',
+    [T.LANDFALL]: '<path d="M2 17Q5 13 8 17T14 17T20 17M12 3V12M8 9L12 13L16 9" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
 };
+NODE_SVG[T.ONSHORE_SUBSTATION] = NODE_SVG[T.OFFSHORE_SUBSTATION];
+NODE_SVG[T.GRID_POINT] = NODE_SVG[T.ONSHORE_GRID];
+const MAIN_NODES = new Set([T.OFFSHORE_SUBSTATION, T.ONSHORE_GRID, T.LANDFALL, T.ONSHORE_SUBSTATION, T.GRID_POINT]);
+/** One of these on the map; placing it again moves it. */
+const SINGLE_NODES = new Set([T.LANDFALL, T.ONSHORE_SUBSTATION, T.GRID_POINT]);
+const DRAW_MODES = { draw_area: ['areas', 'area'], draw_exclusion: ['exclusions', 'area'], draw_corridor: ['corridors', 'area'], draw_route: ['corridors', 'line'] };
+const SHAPE_COLORS = { areas: '#1e88e5', exclusions: '#c62828', corridors: '#00897b' };
 const SELECTED_COLOR = '#ff9800';
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
@@ -108,10 +123,11 @@ export class MapEditor {
         this.cables = new Map(); // id -> { id, from, to, coords, length_km, voltage_kv, r_ohm_per_km, x_ohm_per_km, ... }
         this.areas = new Map(); // id -> { id, name, coords } wind farm areas
         this.exclusions = new Map(); // id -> { id, name, coords } zones without cables and turbines
+        this.corridors = new Map(); // id -> { id, name, coords, kind: 'area' | 'line', use } cable corridors and drawn routes
         this.markers = new Map(); // id -> L.Marker
         this.polylines = new Map(); // id -> L.Polyline
-        this.shapes = new Map(); // id of an area or exclusion zone -> L.Polygon
-        this.mode = 'select'; // 'select' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion'
+        this.shapes = new Map(); // id of an area, exclusion zone or corridor -> L.Polygon or L.Polyline
+        this.mode = 'select'; // 'select' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion' | 'draw_corridor' | 'draw_route'
         this.nodeType = T.OFFSHORE_WIND_TURBINE;
         this.cableDrawFrom = null;
         this.cableDrawPoints = [];
@@ -223,7 +239,8 @@ export class MapEditor {
             nodes: Array.from(this.nodes.values()),
             cables: Array.from(this.cables.values()),
             areas: Array.from(this.areas.values()),
-            exclusions: Array.from(this.exclusions.values())
+            exclusions: Array.from(this.exclusions.values()),
+            ...(this.corridors.size ? { corridors: Array.from(this.corridors.values()) } : {})
         };
     }
 
@@ -238,6 +255,7 @@ export class MapEditor {
             this._removeAll();
             (data.areas || []).forEach((a) => this._insertShape(a, 'areas'));
             (data.exclusions || []).forEach((a) => this._insertShape(a, 'exclusions'));
+            (data.corridors || []).forEach((a) => this._insertShape(a, 'corridors'));
             (data.nodes || []).forEach((n) => this.addNode(n));
             (data.cables || []).forEach((c) => this._insertCable(c));
             this.highlight = null;
@@ -252,7 +270,7 @@ export class MapEditor {
             layers.forEach((l) => l.remove());
             layers.clear();
         });
-        [this.nodes, this.cables, this.areas, this.exclusions, this.selection].forEach((c) => c.clear());
+        [this.nodes, this.cables, this.areas, this.exclusions, this.corridors, this.selection].forEach((c) => c.clear());
         this._showVertexHandles();
     }
 
@@ -264,7 +282,7 @@ export class MapEditor {
     /** Show the whole map content. */
     fitView() {
         const points = [...this.nodes.values()].map((n) => [n.lat, n.lng]);
-        [...this.areas.values(), ...this.exclusions.values()].forEach((a) => points.push(...a.coords));
+        [...this.areas.values(), ...this.exclusions.values(), ...this.corridors.values()].forEach((a) => points.push(...a.coords));
         if (points.length) this.map.fitBounds(L.latLngBounds(points).pad(0.12), { maxZoom: 13 });
     }
 
@@ -281,7 +299,7 @@ export class MapEditor {
     }
 
     _drawsShape() {
-        return this.mode === 'draw_area' || this.mode === 'draw_exclusion';
+        return this.mode in DRAW_MODES;
     }
 
     _cancelDrawing() {
@@ -372,7 +390,7 @@ export class MapEditor {
 
     _shapeClick(latlng) {
         const pts = this.areaDrawPoints;
-        if (pts.length >= 3 && this._pixels(latlng, pts[0]) < 16) {
+        if (pts.length >= 3 && DRAW_MODES[this.mode][1] === 'area' && this._pixels(latlng, pts[0]) < 16) {
             this.finishShape();
             return;
         }
@@ -383,32 +401,35 @@ export class MapEditor {
     }
 
     _drawTempShape(mouse) {
-        const color = this.mode === 'draw_exclusion' ? '#c62828' : '#1e88e5';
+        const [kind, form] = DRAW_MODES[this.mode];
+        const color = SHAPE_COLORS[kind];
+        const line = form === 'line';
         const pts = [...this.areaDrawPoints];
         if (!this.temp.first) {
             this.temp.first = L.circleMarker(pts[0], { radius: 9, fillColor: '#4caf50', color: '#2e7d32', weight: 3, fillOpacity: 0.9 })
                 .addTo(this.map);
-            this.temp.first.on('click', (e) => { stop(e); this.finishShape(); });
+            this.temp.first.on('click', (e) => { stop(e); if (!line) this.finishShape(); });
         }
         if (mouse) pts.push([mouse.lat, mouse.lng]);
         if (this.temp.shape) this.temp.shape.setLatLngs(pts);
         else {
-            this.temp.shape = L.polygon(pts, { color, fillColor: color, fillOpacity: 0.15, weight: 3, dashArray: '5, 10', interactive: false })
+            this.temp.shape = (line ? L.polyline : L.polygon)(pts, { color, fill: !line, fillColor: color, fillOpacity: 0.15, weight: 3, dashArray: '5, 10', interactive: false })
                 .addTo(this.map);
         }
     }
 
-    /** Close the polygon being drawn (first point, double click or Enter). */
+    /** Close the polygon or end the line being drawn (first point, double click or Enter). */
     finishShape() {
         if (!this._drawsShape()) return false;
-        if (this.areaDrawPoints.length < 3) {
-            this._emit('status', 'A polygon needs at least three corners.');
+        const [kind, form] = DRAW_MODES[this.mode];
+        if (this.areaDrawPoints.length < (form === 'line' ? 2 : 3)) {
+            this._emit('status', form === 'line' ? 'A route needs at least two points.' : 'A polygon needs at least three corners.');
             return false;
         }
-        const kind = this.mode === 'draw_exclusion' ? 'exclusions' : 'areas';
+        const extra = kind === 'corridors' ? { kind: form, use: 'sea' } : {};
         const coords = this.areaDrawPoints.map((p) => [...p]);
         this._cancelDrawing();
-        const id = this.transact(() => this._insertShape({ coords }, kind));
+        const id = this.transact(() => this._insertShape({ coords, ...extra }, kind));
         this.setMode('select');
         this.select(id);
         return true;
@@ -417,17 +438,18 @@ export class MapEditor {
     // ---- areas and exclusion zones -------------------------------------------------------------------
 
     shapeOf(id) {
-        return this.areas.get(id) || this.exclusions.get(id) || null;
+        return this.areas.get(id) || this.exclusions.get(id) || this.corridors.get(id) || null;
     }
 
     _insertShape(shape, kind) {
         const store = this[kind];
-        const zone = kind === 'exclusions';
-        const id = shape.id || generateMapId(zone ? 'exclusion' : 'area', store.keys());
+        const line = shape.kind === 'line';
+        const id = shape.id || generateMapId({ areas: 'area', exclusions: 'exclusion', corridors: 'corridor' }[kind], store.keys());
         const number = store.size + 1;
-        const a = { ...shape, id, name: shape.name || (zone ? `Exclusion zone ${number}` : `Area ${number}`), coords: shape.coords || [] };
+        const label = { areas: 'Area', exclusions: 'Exclusion zone', corridors: line ? 'Cable route' : 'Cable corridor' }[kind];
+        const a = { ...shape, id, name: shape.name || `${label} ${number}`, coords: shape.coords || [] };
         store.set(id, a);
-        const poly = L.polygon(a.coords, {}).addTo(this.map);
+        const poly = (line ? L.polyline : L.polygon)(a.coords, {}).addTo(this.map);
         poly.bindTooltip(() => escapeHtml(a.name), { sticky: true });
         poly.on('click', (e) => {
             stop(e);
@@ -442,9 +464,12 @@ export class MapEditor {
     _styleShape(id) {
         const selected = this.selection.has(id);
         const zone = this.exclusions.has(id);
-        const color = selected ? SELECTED_COLOR : zone ? '#c62828' : '#1e88e5';
+        const corridor = this.corridors.get(id);
+        const color = selected ? SELECTED_COLOR : SHAPE_COLORS[zone ? 'exclusions' : corridor ? 'corridors' : 'areas'];
+        const line = corridor?.kind === 'line';
         this.shapes.get(id)?.setStyle({
-            color, fillColor: color, fillOpacity: zone ? 0.22 : 0.08, weight: selected ? 4 : 2, dashArray: zone ? '6, 5' : null
+            color, fillColor: color, fill: !line, fillOpacity: zone ? 0.22 : corridor ? 0.12 : 0.08, weight: (selected ? 4 : 2) + (line ? 1 : 0),
+            dashArray: zone ? '6, 5' : line ? '10, 6' : null
         });
     }
 
@@ -514,9 +539,11 @@ export class MapEditor {
         }
         const farm = [...this.nodes.values()].some((n) => n.type === T.OFFSHORE_SUBSTATION || n.type === T.OFFSHORE_WIND_TURBINE);
         const vn = type === T.OFFSHORE_WIND_TURBINE || type === T.WIND_TURBINE ? 66 : type === T.ONSHORE_GRID && farm ? 275 : 110;
-        const id = this.transact(() => this.addNode({ type, lat: latlng.lat, lng: latlng.lng, vn_kv: vn }));
+        const there = SINGLE_NODES.has(type) ? [...this.nodes.values()].find((n) => n.type === type) : null;
+        if (there) this.update(there.id, { lat: latlng.lat, lng: latlng.lng });
+        const id = there ? there.id : this.transact(() => this.addNode({ type, lat: latlng.lat, lng: latlng.lng, vn_kv: vn }));
         // mostly there is one of these: a second click would rather be a mistake
-        if (type === T.OFFSHORE_SUBSTATION || type === T.ONSHORE_GRID) this.setMode('select');
+        if (MAIN_NODES.has(type)) this.setMode('select');
         this._emit('placed', this.nodes.get(id));
     }
 
@@ -597,7 +624,7 @@ export class MapEditor {
     _icon(n) {
         const zoom = this.map.getZoom();
         const base = zoom < 9 ? 12 : zoom < 11 ? 16 : zoom < 12 ? 20 : 26;
-        const main = n.type === T.OFFSHORE_SUBSTATION || n.type === T.ONSHORE_GRID;
+        const main = MAIN_NODES.has(n.type);
         const size = main ? Math.max(24, base + 4) : NODE_SVG[n.type] ? base : Math.max(20, base);
         const [, text, color] = NODE_INFO[n.type] || NODE_INFO[T.BUS];
         const selected = this.selection.has(n.id);
@@ -715,6 +742,19 @@ export class MapEditor {
         }
     }
 
+    /** Lines on top of the map that are not part of it, such as the routes of a calculated design.
+     *  [{ coords, color, weight, dashArray, tooltip }], with one point in coords a dot; an empty list removes them. */
+    showOverlay(lines = []) {
+        (this.overlayLines || []).forEach((l) => l.remove());
+        this.overlayLines = lines.map(({ coords, tooltip, color = '#333', weight = 4, dashArray = null }) => {
+            const line = (coords.length === 1 ? L.circleMarker(coords[0], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
+                : L.polyline(coords, { color, weight, dashArray, opacity: 0.9 })).addTo(this.map);
+            if (tooltip) line.bindTooltip(escapeHtml(tooltip), { sticky: true });
+            line.on('click', (e) => { stop(e); this._mapClick(e.latlng); });
+            return line;
+        });
+    }
+
     // ---- selection -------------------------------------------------------------------------------------
 
     select(id, add = false) {
@@ -757,6 +797,7 @@ export class MapEditor {
                 this.shapes.delete(id);
                 this.areas.delete(id);
                 this.exclusions.delete(id);
+                this.corridors.delete(id);
             }
         }));
         this.selection.clear();
@@ -768,6 +809,7 @@ export class MapEditor {
         this._listeners = {};
         this._cancelDrawing();
         this._removeAll();
+        this.showOverlay([]);
         if (this.measureControl) this.map.removeControl(this.measureControl);
         this.map.remove();
         this.map = null;

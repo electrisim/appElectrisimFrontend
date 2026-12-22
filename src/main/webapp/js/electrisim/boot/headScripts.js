@@ -51,7 +51,7 @@
             }
             window.loadLeafletForMapEditor().then(function() {
                 // import() resolves against this file (js/electrisim/boot/), not the page.
-                return import('../dialogs/MapEditorDialog.js?v=d31bd4f5fe');
+                return import('../dialogs/MapEditorDialog.js?v=26d629afa4');
             }).then(function(m) {
                 new m.MapEditorDialog(ui).show();
             }).catch(function(e) {

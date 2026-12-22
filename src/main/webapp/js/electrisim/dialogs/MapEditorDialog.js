@@ -4,14 +4,14 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=8fb31dc87a';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=3f32bafcf4';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=c4663d4519';
-import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
-import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
-import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
-import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=b3c99a192b';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=1d2dc81346';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=2bd0f268be';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=5343f0604b';
+import { modelWarnings } from '../map/farmLayout.js?v=99e2dc75ca';
+import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions
@@ -33,7 +33,7 @@ const HINTS = {
     draw_exclusion: 'Exclusion zone: click the corners. Double-click, press Enter or click the first corner to close it.'
 };
 
-const CSS = `
+export const CSS = `
 .emap-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:10000}
 .emap{width:calc(100vw - 32px);height:calc(100vh - 32px);background:#fff;border-radius:8px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.3);font:13px/1.4 Arial,sans-serif;color:#1f2933;text-align:left}
 .emap *{box-sizing:border-box}

@@ -19,7 +19,7 @@ function assert(cond, msg) {
 const app = fs.readFileSync(path.join(js, 'app.min.js'), 'utf8');
 assert(/this\.put\("cableAmpacityIEC60287",\s*new Action\("Cable Current Rating \(IEC 60287\)"/.test(app), 'the action is defined');
 assert(/import\('\.\/electrisim\/cableAmpacity\.js(\?v=[\w-]+)?'\)/.test(app), 'the action loads cableAmpacity.js');
-assert(/"cableAmpacityIEC60287 gridFormingStatcomSizing/.test(app), 'the menu lists it in Planning & Sizing');
+assert(/[" ]cableAmpacityIEC60287 gridFormingStatcomSizing/.test(app), 'the menu lists it in Planning & Sizing');
 
 const lazy = fs.readFileSync(path.join(js, 'electrisim/lazy-loader.js'), 'utf8');
 assert(/'cableAmpacity',/.test(lazy), 'the lazy loader lists the module');

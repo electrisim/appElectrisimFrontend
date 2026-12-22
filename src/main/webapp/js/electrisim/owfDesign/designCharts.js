@@ -1,0 +1,192 @@
+/** Charts of the Offshore Wind Farm Design results: SVG and HTML, with tooltips. Text always goes in as text. */
+import { el } from '../map/mapDom.js?v=7fcf2447d5';
+
+export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+const INK = '#191919';
+const MUTED = '#666666';
+const GRID = '#e6e6e6';
+const [W, H] = [560, 320];
+const BOX = { left: 58, right: 18, top: 14, bottom: 42 };
+
+export const CHART_CSS = `
+.owf-chart{position:relative;margin:0 0 18px;max-width:640px}
+.owf-chart figcaption{font-weight:600;margin-bottom:4px}
+.owf-chart svg{display:block;width:100%;height:auto;font:12px Arial,sans-serif}
+.owf-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#444;margin:2px 0 6px}
+.owf-legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.owf-legend i.line{height:0;border-top:2px solid;border-radius:0;vertical-align:4px}
+.owf-legend i.dash{border-top-style:dashed}
+.owf-tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #c5ced6;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:5px 8px;font-size:12px;white-space:pre;z-index:5;display:none}
+.owf-bars{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 10px;align-items:center;max-width:760px}
+.owf-bars .owf-track{display:flex;align-items:center;gap:6px}
+.owf-bars .owf-track>div{display:flex;gap:2px;height:16px;min-width:1px}
+.owf-bars .owf-track span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.owf-bars i{display:block;height:16px}
+.owf-bars i:last-child{border-radius:0 4px 4px 0}
+.owf-bars .owf-best{font-weight:600}
+`;
+
+export const fmt = (v, digits = 1) => {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '–';
+    const text = Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return /^-[0.,]*$/.test(text) ? text.slice(1) : text.replace('-', '−');
+};
+
+function s(tag, attrs = {}, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+/** Clean axis steps that cover lo to hi. */
+export function ticks(lo, hi, count = 6) {
+    const span = hi - lo || Math.abs(hi) || 1;
+    const raw = span / count;
+    const base = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map((k) => k * base).find((k) => k >= raw * 0.999);
+    const from = Math.floor(lo / step + 1e-9) * step;
+    const to = Math.ceil(hi / step - 1e-9) * step;
+    const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) + (String(step / base).includes('.') ? 1 : 0);
+    const out = [];
+    for (let v = from; v <= to + step / 2; v += step) out.push(Number(v.toFixed(digits)));
+    return { values: out, digits, lo: out[0], hi: out[out.length - 1] };
+}
+
+function legend(items) {
+    return el('div', { class: 'owf-legend' }, items.map(([label, color, kind = '']) => el('span', {}, [
+        el('i', { class: kind, style: kind ? `border-color:${color}` : `background:${color}` }), label])));
+}
+
+/** Frame with axes; returns the parts a chart draws into. */
+function frame(title, x, y, xLabel, yLabel) {
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title });
+    const X = (v) => BOX.left + (v - x.lo) / (x.hi - x.lo) * (W - BOX.left - BOX.right);
+    const Y = (v) => H - BOX.bottom - (v - y.lo) / (y.hi - y.lo) * (H - BOX.top - BOX.bottom);
+    y.values.forEach((v) => {
+        svg.append(s('line', { x1: BOX.left, x2: W - BOX.right, y1: Y(v), y2: Y(v), stroke: GRID }),
+            s('text', { x: BOX.left - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: MUTED }, fmt(v, y.digits)));
+    });
+    (x.values || []).forEach((v) => {
+        svg.append(s('line', { x1: X(v), x2: X(v), y1: H - BOX.bottom, y2: H - BOX.bottom + 4, stroke: MUTED }),
+            s('text', { x: X(v), y: H - BOX.bottom + 17, 'text-anchor': 'middle', fill: MUTED }, fmt(v, x.digits)));
+    });
+    svg.append(s('line', { x1: BOX.left, x2: W - BOX.right, y1: H - BOX.bottom, y2: H - BOX.bottom, stroke: '#9a9a9a' }),
+        s('text', { x: (BOX.left + W - BOX.right) / 2, y: H - 6, 'text-anchor': 'middle', fill: INK }, xLabel),
+        s('text', { x: 14, y: (BOX.top + H - BOX.bottom) / 2, 'text-anchor': 'middle', fill: INK, transform: `rotate(-90 14 ${(BOX.top + H - BOX.bottom) / 2})` }, yLabel));
+    const tip = el('div', { class: 'owf-tip' });
+    const figure = el('figure', { class: 'owf-chart' }, [el('figcaption', { text: title })]);
+    const show = (event, text) => {
+        const r = figure.getBoundingClientRect();
+        tip.textContent = text;
+        tip.style.display = 'block';
+        const left = event.clientX - r.left + 14;
+        tip.style.left = `${Math.max(0, left + tip.offsetWidth > r.width ? left - tip.offsetWidth - 28 : left)}px`;
+        tip.style.top = `${event.clientY - r.top + 12}px`;
+    };
+    const hide = () => { tip.style.display = 'none'; };
+    return { svg, X, Y, figure, tip, show, hide };
+}
+
+/**
+ * Capability of the wind farm against the requirement, reactive power to the right.
+ * curve and requirement: [[level, qMin, qMax]]; level is active power or voltage.
+ */
+export function capabilityChart({ title, curve, requirement, levelLabel, levelDigits = 0, levelUnit }) {
+    const all = [...curve, ...requirement];
+    const x = ticks(Math.min(0, ...all.map((r) => r[1])), Math.max(0, ...all.map((r) => r[2])), 7);
+    const levels = all.map((r) => r[0]);
+    const pad = Math.max(...levels) - Math.min(...levels) || 1;
+    const fromZero = Math.min(...levels) / Math.max(...levels) < 0.6;
+    const y = ticks(fromZero ? 0 : Math.min(...levels) - pad * 0.08, Math.max(...levels) + pad * 0.04, 5);
+    const c = frame(title, x, y, 'Reactive power at the connection point (Mvar), + = supplied to the grid', levelLabel);
+    const outline = (rows) => [...rows.map((r) => [r[2], r[0]]), ...[...rows].reverse().map((r) => [r[1], r[0]])];
+    const path = (rows) => 'M' + outline(rows).map(([q, l]) => `${c.X(q).toFixed(1)} ${c.Y(l).toFixed(1)}`).join('L') + 'Z';
+    if (x.lo < 0) c.svg.append(s('line', { x1: c.X(0), x2: c.X(0), y1: BOX.top, y2: H - BOX.bottom, stroke: '#c4c4c4' }));
+    c.svg.append(s('path', { d: path(curve), fill: SERIES[0], 'fill-opacity': 0.1, stroke: SERIES[0], 'stroke-width': 2, 'stroke-linejoin': 'round' }),
+        s('path', { d: path(requirement), fill: 'none', stroke: MUTED, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    [[curve, SERIES[0], 'Capability'], [requirement, MUTED, 'Requirement']].forEach(([rows, color, name]) => outline(rows).forEach(([q, l]) => {
+        const dot = s('circle', { cx: c.X(q), cy: c.Y(l), r: 4, fill: color, stroke: '#fff', 'stroke-width': 2 });
+        const hit = s('circle', { cx: c.X(q), cy: c.Y(l), r: 11, fill: 'transparent' });
+        hit.addEventListener('mousemove', (e) => c.show(e, `${name}\n${fmt(l, levelDigits)} ${levelUnit}: ${fmt(q, 0)} Mvar`));
+        hit.addEventListener('mouseleave', c.hide);
+        c.svg.append(dot, hit);
+    }));
+    c.figure.append(legend([['Capability of the design', SERIES[0]], ['Requirement', MUTED, 'line dash']]), c.svg, c.tip);
+    return c.figure;
+}
+
+/** Curves over time with a crosshair; limits: [[value, name]]. */
+export function timeChart({ title, time, series, xLabel, yLabel, limits = [] }) {
+    const values = series.flatMap((r) => r.values).filter(Number.isFinite);
+    const y = ticks(Math.min(0, ...values), Math.max(...values, ...limits.map((l) => l[0])), 6);
+    const x = ticks(time[0], time[time.length - 1], 6);
+    x.values = x.values.filter((v) => v <= time[time.length - 1]);
+    x.hi = time[time.length - 1];
+    const c = frame(title, x, y, xLabel, yLabel);
+    limits.forEach(([v, name]) => c.svg.append(s('line', { x1: BOX.left, x2: W - BOX.right, y1: c.Y(v), y2: c.Y(v), stroke: MUTED, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
+        s('text', { x: W - BOX.right, y: c.Y(v) - 4, 'text-anchor': 'end', fill: MUTED }, `${name} ${fmt(v, 2)}`)));
+    series.forEach((r, i) => c.svg.append(s('path', {
+        d: 'M' + r.values.map((v, k) => `${c.X(time[k]).toFixed(1)} ${c.Y(v).toFixed(1)}`).join('L'),
+        fill: 'none', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linejoin': 'round'
+    })));
+    const cross = s('line', { y1: BOX.top, y2: H - BOX.bottom, stroke: MUTED, visibility: 'hidden' });
+    const area = s('rect', { x: BOX.left, y: BOX.top, width: W - BOX.left - BOX.right, height: H - BOX.top - BOX.bottom, fill: 'transparent' });
+    area.addEventListener('mousemove', (e) => {
+        const r = c.svg.getBoundingClientRect();
+        const t = x.lo + ((e.clientX - r.left) / r.width * W - BOX.left) / (W - BOX.left - BOX.right) * (x.hi - x.lo);
+        let k = time.findIndex((v) => v >= t);
+        if (k < 0) k = time.length - 1;
+        cross.setAttribute('x1', c.X(time[k]));
+        cross.setAttribute('x2', c.X(time[k]));
+        cross.setAttribute('visibility', 'visible');
+        c.show(e, [`${fmt(time[k], 3)} s`, ...series.map((q) => `${q.name}: ${fmt(q.values[k], 3)}`)].join('\n'));
+    });
+    area.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); c.hide(); });
+    c.svg.append(cross, area);
+    c.figure.append(legend(series.map((r, i) => [r.name, SERIES[i], 'line'])), c.svg, c.tip);
+    return c.figure;
+}
+
+/** One column per harmonic order with its limit as a mark. rows: [{ order, value, limit }] */
+export function harmonicChart({ title, rows, valueName, limitName, yLabel }) {
+    const y = ticks(0, Math.max(...rows.flatMap((r) => [r.value || 0, r.limit || 0]), 0.1), 5);
+    const c = frame(title, { lo: 0, hi: 1, values: [] }, y, 'Harmonic order', yLabel);
+    const slot = (W - BOX.left - BOX.right) / rows.length;
+    const every = Math.ceil(26 / slot);
+    rows.forEach((r, i) => {
+        const x = BOX.left + slot * i;
+        const w = Math.min(24, Math.max(2, slot - 2));
+        const top = c.Y(r.value || 0);
+        const h = Math.max(0, H - BOX.bottom - top);
+        const k = Math.min(4, w / 2, h);
+        c.svg.append(s('path', { d: `M${x + (slot - w) / 2} ${H - BOX.bottom}v${-(h - k)}q0 ${-k} ${k} ${-k}h${w - 2 * k}q${k} 0 ${k} ${k}v${h - k}z`, fill: SERIES[0] }));
+        if (Number.isFinite(r.limit)) c.svg.append(s('line', { x1: x + 0.5, x2: x + slot - 0.5, y1: c.Y(r.limit), y2: c.Y(r.limit), stroke: INK, 'stroke-width': 1.5 }));
+        if (i % every === 0) c.svg.append(s('text', { x: x + slot / 2, y: H - BOX.bottom + 15, 'text-anchor': 'middle', fill: MUTED }, r.order));
+        const hit = s('rect', { x, y: BOX.top, width: slot, height: H - BOX.top - BOX.bottom, fill: 'transparent' });
+        hit.addEventListener('mousemove', (e) => c.show(e, `Order ${r.order}\n${valueName}: ${fmt(r.value, 3)} %\n${limitName}: ${fmt(r.limit, 3)} %`));
+        hit.addEventListener('mouseleave', c.hide);
+        c.svg.append(hit);
+    });
+    c.figure.append(legend([[valueName, SERIES[0]], [limitName, INK, 'line']]), c.svg, c.tip);
+    return c.figure;
+}
+
+/**
+ * Horizontal bars, stacked when there are several parts. rows: [{ label, parts: [numbers], best }]; names: names of the parts.
+ */
+export function bars({ title, rows, names = [], unit = '', digits = 0 }) {
+    const sum = (r) => r.parts.reduce((a, b) => a + Math.max(0, b || 0), 0);
+    const top = Math.max(...rows.map(sum), 1e-9);
+    const grid = el('div', { class: 'owf-bars' }, rows.flatMap((r) => [
+        el('span', { text: r.label, class: r.best ? 'owf-best' : null }),
+        el('div', { class: 'owf-track' }, [
+            el('div', { style: `width:${(sum(r) / top * 78).toFixed(2)}%` }, r.parts.map((v, i) => (v > 0 ? el('i', {
+                style: `flex:${v} 0 0;background:${SERIES[i]}`, title: `${names[i] ? names[i] + ': ' : ''}${fmt(v, digits)} ${unit}`
+            }) : null))),
+            el('span', { text: `${fmt(sum(r), digits)}${unit ? ' ' + unit : ''}`, class: r.best ? 'owf-best' : null })
+        ])
+    ]));
+    return el('figure', { class: 'owf-chart', style: 'max-width:760px' }, [
+        el('figcaption', { text: title }), names.length > 1 ? legend(names.map((name, i) => [name, SERIES[i]])) : null, grid]);
+}
