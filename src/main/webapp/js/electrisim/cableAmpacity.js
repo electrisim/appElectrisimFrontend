@@ -1,5 +1,5 @@
 // cableAmpacity.js - Cable current rating (IEC 60287-1-1 / 60287-2-1), verified against CIGRE TB 880
-import { CableAmpacityDialog } from './dialogs/CableAmpacityDialog.js?v=f488e44fdf';
+import { CableAmpacityDialog } from './dialogs/CableAmpacityDialog.js?v=194d9cdcb0';
 import { CableAmpacityResultsDialog } from './dialogs/CableAmpacityResultsDialog.js?v=1c3c7eaa0c';
 import ENV from './config/environment.js?v=d8318d17a9';
 import { configureCableLibrary } from './cableLibrary.js?v=4d76f68cd0';
@@ -8,7 +8,7 @@ import {
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=c78285574e';
+} from './utils/simulationProgressOverlay.js?v=8cb752b186';
 
 // the cable library is kept in the user's account on the account API
 configureCableLibrary({ apiBaseUrl: ENV.apiBaseUrl });

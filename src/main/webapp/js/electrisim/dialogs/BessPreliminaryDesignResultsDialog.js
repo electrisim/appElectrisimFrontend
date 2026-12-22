@@ -1,9 +1,7 @@
 // BessPreliminaryDesignResultsDialog.js
 import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
 import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=7e12db0907';
-import { applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=3b40f7c069';
-import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=1f37fd0d3f';
-import { parkPlantResultBoxes } from '../bessPlantBuilder.js?v=1712a598ee';
+import { applyBessEnvelopePointToSld, applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=e9fe7be106';
 
 function fmt(v, d = 3) {
     if (v == null || Number.isNaN(Number(v))) return '—';
@@ -92,6 +90,30 @@ function fleetPLimits(wizardParams, results) {
         ? Number(results.pq_envelope.plant_p_discharge_mw)
         : n * lim.mw;
     return { n, sn, pDis, batt, unitP: lim.mw, plantP, limiter: lim.name };
+}
+
+/**
+ * Whether the PCS fleet can dispatch the contracted Pn, per direction. Judged on
+ * dispatch P, so losses up to the POC are not a shortfall. True when the results
+ * do not state the fleet limit.
+ */
+export function fleetReachesPn(pq, pn) {
+    const side = (cap) => ({
+        cap: cap == null ? null : Math.abs(Number(cap)),
+        ok: cap == null || Math.abs(Number(cap)) >= pn * 0.995,
+    });
+    const dis = side(pq?.plant_p_discharge_mw);
+    const chg = side(pq?.plant_p_charge_mw);
+    const parts = [];
+    if (!dis.ok) parts.push(`${fmt(dis.cap, 2)} MW discharge`);
+    if (!chg.ok) parts.push(`${fmt(chg.cap, 2)} MW charge`);
+    return {
+        discharge: dis.ok,
+        charge: chg.ok,
+        text: parts.length
+            ? ` The PCS units can deliver only ${parts.join(' and ')} together, below Pn = ${fmt(pn, 2)} MW.`
+            : '',
+    };
 }
 
 function maxPocExportMw(pq) {
@@ -496,7 +518,7 @@ function drawHitMarkers(ctx, hits, selectedName) {
     });
 }
 
-function assessUqAtRatedP(pq, wizardParams, results) {
+export function assessUqAtRatedP(pq, wizardParams, results) {
     if (!pq || pq.error || !pq.curves) return null;
     const umin = Number(wizardParams?.umin_pu);
     const umax = Number(wizardParams?.umax_pu);
@@ -506,6 +528,7 @@ function assessUqAtRatedP(pq, wizardParams, results) {
     const { pn, qPn } = requirementPnQ(pq, wizardParams);
     if (!(pn > 0) || !(qPn > 0)) return null;
     const tolPu = 0.005;
+    const reach = fleetReachesPn(pq, pn);
     const points = [];
     Object.entries(pq.curves).forEach(([vk, curve]) => {
         const u = Number(vk);
@@ -521,9 +544,10 @@ function assessUqAtRatedP(pq, wizardParams, results) {
         const qminPu = pu(rated.q_min_mvar);
         const qmaxChgPu = pu(charge.q_max_mvar);
         const qminChgPu = pu(charge.q_min_mvar);
-        const covers = coversBand(qmaxPu, qminPu);
-        const hasCharge = qmaxChgPu != null && qminChgPu != null;
-        const coversCharge = hasCharge ? coversBand(qmaxChgPu, qminChgPu) : null;
+        // Q left at a lower P does not count as Q at full P.
+        const covers = reach.discharge && coversBand(qmaxPu, qminPu);
+        const hasCharge = !reach.charge || (qmaxChgPu != null && qminChgPu != null);
+        const coversCharge = hasCharge ? reach.charge && coversBand(qmaxChgPu, qminChgPu) : null;
         points.push({
             u_pu: u,
             in_inner_band: inBand,
@@ -551,6 +575,7 @@ function assessUqAtRatedP(pq, wizardParams, results) {
         compliant_discharge: inBand.every((p) => p.covers),
         compliant_charge: chargePoints.length ? chargePoints.every((p) => p.covers_charge) : null,
         has_charge: chargePoints.length > 0,
+        reach,
         q_req_mvar: qPn * pn,
         q_over_pn: qPn,
         pn_mw: pn,
@@ -583,7 +608,7 @@ function interpQAtP(pArr, qArr, pWant) {
     return pts[pts.length - 1][1];
 }
 
-function assessPqEnvelopeCoverage(pq, wizardParams, results) {
+export function assessPqEnvelopeCoverage(pq, wizardParams, results) {
     if (!pq || pq.error || !pq.curves) return null;
     const { pn, qPn, qReq } = requirementPnQ(pq, wizardParams);
     if (!(pn > 0) || !(qReq > 0)) return null;
@@ -639,7 +664,10 @@ function assessPqEnvelopeCoverage(pq, wizardParams, results) {
             fail_p_mw: fails,
         };
     });
-    const compliant = points.every((p) => p.q_covers);
+    // interpQAtP holds the last Q past the end of the curve, so a fleet that
+    // cannot deliver Pn has to be failed here.
+    const reach = fleetReachesPn(pq, pn);
+    const compliant = reach.discharge && reach.charge && points.every((p) => p.q_covers);
     const pNotes = [];
     points.forEach((p) => {
         if (!p.export_reaches_pn) {
@@ -651,6 +679,7 @@ function assessPqEnvelopeCoverage(pq, wizardParams, results) {
     });
     return {
         compliant,
+        reach,
         pn_mw: pn,
         q_req_mvar: qReq,
         q_over_pn: qPn,
@@ -1133,8 +1162,7 @@ export class BessPreliminaryDesignResultsDialog {
             return;
         }
         try {
-            try { parkPlantResultBoxes(graph); } catch { /* ignore */ }
-            applyLoadFlowResultsToGraph(graph, lf);
+            applyBessEnvelopePointToSld(graph, this.results, lf);
             this._paintedCase = hit.id;
             this.redrawCharts(this._body);
             if (this._chartMaxKind) this.drawMaximizedChart();
@@ -1359,7 +1387,7 @@ export class BessPreliminaryDesignResultsDialog {
         const failTxt = fails.length
             ? ` Shortfall at ${fails.map((p) => `U=${Number(p.u_pu).toFixed(2)} pu`).join(', ')}.`
             : '';
-        const note = (pq.p_notes || []).length
+        const note = !pq.reach.text && (pq.p_notes || []).length
             ? ` POC |P| at 100% dispatch can differ from Pn because of losses (${pq.p_notes[0]}). Q is checked at delivered P.`
             : '';
         let html = `<p style="font-size:13px;font-weight:700;margin:0 0 8px;padding:8px 10px;border-radius:6px;` +
@@ -1367,7 +1395,7 @@ export class BessPreliminaryDesignResultsDialog {
             `color:${ok ? '#15803d' : '#b91c1c'};">` +
             (ok
                 ? `COMPLIANT — plant Qmax/Qmin cover the grid-code |Q| rectangle (|Q|/Pn = ${fmt(pq.q_over_pn, 3)}, ±Pn = ±${fmt(pq.pn_mw, 2)} MW) at Umin / Unom / Umax.`
-                : `NON-COMPLIANT — plant Qmax/Qmin do not cover the grid-code |Q| rectangle (|Q|/Pn = ${fmt(pq.q_over_pn, 3)}) over −Pn…+Pn.${failTxt}`) +
+                : `NON-COMPLIANT — plant Qmax/Qmin do not cover the grid-code |Q| rectangle (|Q|/Pn = ${fmt(pq.q_over_pn, 3)}) over −Pn…+Pn.${pq.reach.text}${failTxt}`) +
             `</p>`;
         if (note) {
             html += `<p style="font-size:12px;color:#64748b;margin:0 0 8px;">${escapeHtml(note)}</p>`;
@@ -1414,7 +1442,7 @@ export class BessPreliminaryDesignResultsDialog {
             `color:${ok ? '#15803d' : '#b91c1c'};">` +
             (ok
                 ? `COMPLIANT — plant Q at full discharge and full charge covers the required |Q|/Pn = ${fmt(uq.q_over_pn, 3)} from ${umin.toFixed(2)} to ${umax.toFixed(2)} pu.`
-                : `NON-COMPLIANT — plant Q at full active power does not cover the required |Q|/Pn = ${fmt(uq.q_over_pn, 3)} over ${umin.toFixed(2)}–${umax.toFixed(2)} pu.${failTxt}`) +
+                : `NON-COMPLIANT — plant Q at full active power does not cover the required |Q|/Pn = ${fmt(uq.q_over_pn, 3)} over ${umin.toFixed(2)}–${umax.toFixed(2)} pu.${uq.reach.text}${failTxt}`) +
             `</p>`;
         if ((uq.points || []).length) {
             const cell = (v) => `<td style="text-align:center">${fmt(v, 3)}</td>`;
@@ -1992,11 +2020,13 @@ export class BessPreliminaryDesignResultsDialog {
             envelopeEnds(curve).forEach((e) => capEnds.push(e));
         });
         let labelledCap = false;
+        const reach = fleetReachesPn(pq, pn);
         [1, -1].forEach((sign) => {
             const side = capEnds.filter((e) => e.p * sign > 0);
             if (!side.length) return;
             const e = side.reduce((a, b) => ((b.qMax - b.qMin) > (a.qMax - a.qMin) ? b : a));
-            if (Math.abs(e.p) <= pn * 1.02 || e.qMax - e.qMin <= 0) return;
+            const short = sign > 0 ? !reach.discharge : !reach.charge;
+            if ((!short && Math.abs(e.p) <= pn * 1.02) || e.qMax - e.qMin <= 0) return;
             const pd = e.p / denomP;
             const qMid = (e.qMax + e.qMin) / 2 / denomQ;
             const x = xScale(toX(pd, qMid));
@@ -2010,9 +2040,12 @@ export class BessPreliminaryDesignResultsDialog {
                 ctx.textBaseline = sign > 0 ? 'bottom' : 'top';
                 ctx.fillText(capText, x, y + (sign > 0 ? -5 : 5));
             } else {
-                ctx.textAlign = sign > 0 ? 'left' : 'right';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(capText, x + (sign > 0 ? 6 : -6), y);
+                // Outside the cap, or inside it when the cap falls short of Pn: the
+                // grid-code box and the axis labels take the space outside then.
+                const dir = short ? -sign : sign;
+                ctx.textAlign = dir > 0 ? 'left' : 'right';
+                ctx.textBaseline = short ? 'bottom' : 'middle';
+                ctx.fillText(capText, x + dir * (short ? 14 : 6), short ? y - 6 : y);
             }
             ctx.restore();
             labelledCap = true;

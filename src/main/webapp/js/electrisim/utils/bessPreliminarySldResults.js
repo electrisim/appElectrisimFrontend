@@ -3,7 +3,7 @@
  * Walks the placeholders the user sees (bus children and edge labels), then
  * matches them to the selected named case. POC P/Q is export-positive.
  */
-import { findBessPlantElements, parkPlantResultBoxes } from '../bessPlantBuilder.js?v=1712a598ee';
+import { findBessPlantElements, parkPlantResultBoxes } from '../bessPlantBuilder.js?v=dace745d7d';
 import { applyLoadFlowResultsToGraph } from './applyLoadFlowResults.js?v=1f37fd0d3f';
 
 function nfmt(v, d = 2) {
@@ -334,18 +334,23 @@ function batteryRowFor(cell, elements) {
     return elements.get(`Battery_${n}`) || elements.get(`battery_${n}`) || null;
 }
 
+/** Battery row for a cell whose result box shows DC values (battery or DC bus), else null. */
+function dcBoxRow(cell, elements) {
+    const row = batteryRowFor(cell, elements);
+    if (!row) return null;
+    const sh = shapeOf(cell);
+    const role = String(cellRole(cell));
+    return sh === 'Source DC' || sh === 'DC Bus'
+        || role.startsWith('battery_') || role.startsWith('dcBus_') ? row : null;
+}
+
 function textForOwner(owner, cse, buses, elements, plant, umin, umax) {
     if (!owner) return null;
     if (isExtGridCell(owner)) {
         return { text: extGridText(cse, owner), kind: cse.pass === false ? 'fail' : 'ok' };
     }
-    const battRow = batteryRowFor(owner, elements);
-    const sh = shapeOf(owner);
-    const role = cellRole(owner);
-    if (battRow && (
-        sh === 'Source DC' || sh === 'DC Bus'
-        || role.startsWith('battery_') || role.startsWith('dcBus_')
-    )) {
+    const battRow = dcBoxRow(owner, elements);
+    if (battRow) {
         return { text: batteryDcText(battRow, owner), kind: loadKind(battRow.loading_percent) };
     }
     const busRow = rowFor(owner, buses);
@@ -486,13 +491,8 @@ export function applyBessPreliminaryResultsToSld(graph, results, {
                     writePh(graph, ph, extGridText(cse, owner), cse.pass === false ? 'fail' : 'ok');
                     return;
                 }
-                const battRow = batteryRowFor(owner, elements);
-                const sh = shapeOf(owner);
-                const role = cellRole(owner);
-                if (battRow && (
-                    sh === 'Source DC' || sh === 'DC Bus'
-                    || String(role).startsWith('battery_') || String(role).startsWith('dcBus_')
-                )) {
+                const battRow = dcBoxRow(owner, elements);
+                if (battRow) {
                     writePh(graph, ph, batteryDcText(battRow, owner), loadKind(battRow.loading_percent));
                     return;
                 }
@@ -511,6 +511,59 @@ export function applyBessPreliminaryResultsToSld(graph, results, {
     }
     refreshGraphView(graph);
     return cse.name;
+}
+
+/**
+ * Battery / DC bus rows for a load-flow that has no DC rows of its own (a P/Q
+ * chart point): the racks of the named cases, with P from the PCS each one is
+ * paired with in this load-flow.
+ */
+export function batteryRowsForLoadflow(results, lf) {
+    const src = unwrapBessResults(results) || {};
+    const cse = (src.named_cases || []).find((c) => (c.elements || []).some((e) => e?.type === 'battery_dc'));
+    if (!cse) return [];
+    const units = indexRows(cse.elements.filter((e) => e?.type === 'storage'));
+    const pByUnit = new Map();
+    (lf?.storages || []).forEach((st) => {
+        const unit = units.get(String(st?.name)) || units.get(String(st?.id));
+        const p = st?.p_mw == null ? NaN : Number(st.p_mw);
+        if (unit && Number.isFinite(p)) pByUnit.set(unit.name, p);
+    });
+    return cse.elements
+        .filter((e) => e?.type === 'battery_dc' && pByUnit.has(e.paired_storage))
+        .map((e) => {
+            const p = pByUnit.get(e.paired_storage);
+            const pmax = Number(e.pmax_mw);
+            return {
+                ...e,
+                p_mw: p,
+                p_dc_mw: Math.abs(p),
+                loading_percent: pmax > 0 ? (Math.abs(p) / pmax) * 100 : null,
+            };
+        });
+}
+
+/** Write one P/Q chart point onto the SLD, battery and DC bus boxes included. */
+export function applyBessEnvelopePointToSld(graph, results, lf) {
+    try { parkPlantResultBoxes(graph); } catch { /* ignore */ }
+    applyLoadFlowResultsToGraph(graph, lf);
+    const elements = indexRows(batteryRowsForLoadflow(results, lf));
+    const model = graph.getModel ? graph.getModel() : graph.model;
+    const root = model?.getRoot ? model.getRoot() : null;
+    if (!elements.size || !root) return;
+    const placeholders = [];
+    collectPlaceholders(model, root, placeholders);
+    model.beginUpdate();
+    try {
+        placeholders.forEach((ph) => {
+            const owner = resolveOwner(model, ph, null, elements);
+            const row = owner && dcBoxRow(owner, elements);
+            if (row) writePh(graph, ph, batteryDcText(row, owner), loadKind(row.loading_percent));
+        });
+    } finally {
+        model.endUpdate();
+    }
+    refreshGraphView(graph);
 }
 
 function pqMeta(p, q) {
