@@ -20,7 +20,7 @@ function check(name, actual, expected) {
 // freeTier.js is an ES module without imports: drop "export" and run it as a function body.
 const freeTierSrc = js('loginsubscription/freeTier.js');
 const tier = new Function(freeTierSrc.replace(/^export /gm, '') +
-    '\nreturn { FREE_TIER_MAX_BUSES, busShapeOf, countBuses, freeTierDecision, countDiagramBuses };')();
+    '\nreturn { FREE_TIER_MAX_BUSES, busShapeOf, countBuses, freeTierDecision, countDiagramBuses, checkFreeTier };')();
 
 check('limit', tier.FREE_TIER_MAX_BUSES, 10);
 
@@ -60,6 +60,8 @@ check('11 buses needs a subscription', decide(11), [false, 'network-size']);
 check('diagram not readable needs a subscription', decide(null), [false, 'unknown']);
 check('study that builds its own network needs a subscription', decide(3, { freeTier: false }), [false, 'study']);
 check('decision carries the count and limit', tier.freeTierDecision(23).busCount + '/' + tier.freeTierDecision(23).maxBuses, '23/10');
+
+check('a study off the diagram brings its own count', [5, 40].map((n) => tier.checkFreeTier({ busCount: n }).reason), ['free', 'network-size']);
 
 // stripe-subscription.js: every check tries the free plan first, and the window explains it.
 const sub = js('loginsubscription/stripe-subscription.js');

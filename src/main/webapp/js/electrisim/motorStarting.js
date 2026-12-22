@@ -1,14 +1,14 @@
-import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // motorStarting.js - Motor starting / voltage dip analysis engine
-import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=473da181b7';
-import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=fa0ac730a5';
+import { formatResultNameHeader } from './utils/attributeUtils.js?v=c73a52d30d';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=c058f83a58';
+import ENV from './config/environment.js?v=99cfb3065e';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=f6e23c5291';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=c78285574e';
+} from './utils/simulationProgressOverlay.js?v=520bed893f';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;
@@ -230,7 +230,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             // Detailed report dialog
             try {
                 if (!window.MotorStartingResultsDialog) {
-                    await import('./dialogs/MotorStartingResultsDialog.js?v=44f1349af5');
+                    await import('./dialogs/MotorStartingResultsDialog.js?v=b8136eff00');
                 }
                 if (window.MotorStartingResultsDialog) {
                     new window.MotorStartingResultsDialog(dataJson).show();

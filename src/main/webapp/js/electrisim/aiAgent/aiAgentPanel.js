@@ -6,19 +6,19 @@
 // Every tool call shows as a step in the chat; deletions can wait for the user's approval; one
 // click undoes everything a request changed.
 
-import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
 import {
     CLAUDE_MODELS, loadAnthropicSdk, readStoredKey, storeKey, readStoredModel, storeModel,
     describeApiError, estimateCost, createClient,
-} from '../utils/claudeApi.js?v=622dc66dd0';
-import { AgentSession } from './agentLoop.js?v=e82e3e6a06';
-import { DiagramEditor, describeSelection } from './graphEditor.js?v=e9d9e482d8';
-import { MUTATING_TOOLS } from './agentTools.js?v=2da5cf6b89';
+} from '../utils/claudeApi.js?v=17424b8267';
+import { AgentSession } from './agentLoop.js?v=1dd39e55d6';
+import { DiagramEditor, describeSelection } from './graphEditor.js?v=19ae6d67cf';
+import { MUTATING_TOOLS } from './agentTools.js?v=3cd02448d6';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
     readOpenAiModel, storeOpenAiModel, cleanModelId, currentModelId, listOpenAiModels, pickOpenAiModel,
     readProvider, storeProvider,
-} from './openaiClient.js?v=c63cfaf845';
+} from './openaiClient.js?v=68db1d2a89';
 
 const PANEL_ID = 'electrisim-ai-agent';
 const STYLE_ID = 'electrisim-ai-agent-style';
