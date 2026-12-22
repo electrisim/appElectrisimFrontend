@@ -13,19 +13,19 @@
          Several of these are no longer executed at load (see electrisimScripts below) - preloading
          keeps their on-demand import() a warm cache hit without spending main-thread time on
          evaluating them during startup. -->
-    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=1317ece1f8">
-    <link rel="modulepreload" href="js/electrisim/arcFlash.js?v=74a92578a9">
-    <link rel="modulepreload" href="js/electrisim/motorStarting.js?v=1c1e4e5e13">
-    <link rel="modulepreload" href="js/electrisim/transientStability.js?v=d61f793c6a">
-    <link rel="modulepreload" href="js/electrisim/eigenvalueAnalysis.js?v=85cf7f0380">
-    <link rel="modulepreload" href="js/electrisim/loadFlow.js?v=ccaea72fc7">
-    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=2cf632c3c6">
-    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=d99d9522cf">
-    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=18f0205fc8">
-    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=a9d20833c5">
-    <link rel="modulepreload" href="js/electrisim/protectionCoordination.js?v=de946c31fa">
-    <link rel="modulepreload" href="js/electrisim/dgInterconnection.js?v=8be03dc873">
-    <link rel="modulepreload" href="js/electrisim/bessDispatchReversal.js?v=d65b8ecd3c">
+    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=f0d9afc568">
+    <link rel="modulepreload" href="js/electrisim/arcFlash.js?v=58c6ac2b65">
+    <link rel="modulepreload" href="js/electrisim/motorStarting.js?v=9e961c4619">
+    <link rel="modulepreload" href="js/electrisim/transientStability.js?v=8f1851172a">
+    <link rel="modulepreload" href="js/electrisim/eigenvalueAnalysis.js?v=5b82c5cea3">
+    <link rel="modulepreload" href="js/electrisim/loadFlow.js?v=2064bb54d0">
+    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=88f626a174">
+    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=65bf38504a">
+    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=0f4febcd14">
+    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=b6d8524311">
+    <link rel="modulepreload" href="js/electrisim/protectionCoordination.js?v=205d281f6b">
+    <link rel="modulepreload" href="js/electrisim/dgInterconnection.js?v=705cae3080">
+    <link rel="modulepreload" href="js/electrisim/bessDispatchReversal.js?v=4302056719">
 
     <!-- Styled replacement for window.alert; must load before any script that can alert. -->
     <script src="js/electrisim/utils/styledAlert.js?v=d57fcb94dd"></script>
@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="styles/resizable-dialogs.css">
     <!-- Leaflet loader for the Map Editor, mxGraph base path, opt-in INP diagnostics (?inpLog=1)
          and MetaMask noise filter. No inline scripts: see the Content-Security-Policy in _headers. -->
-    <script src="js/electrisim/boot/headScripts.js?v=ba68659311"></script>
+    <script src="js/electrisim/boot/headScripts.js?v=a19ca5695b"></script>
 
     <script type="module" src="js/electrisim/config/environment.js?v=d8318d17a9"></script>
     <!-- Removed duplicate scripts (domCache, batchDOM, performanceTracker, performance-optimizer) - loaded once in electrisimScripts -->
@@ -57,7 +57,7 @@
     <link rel="icon" type="image/png" href="images/logo_Electrisim_removebg-preview.png">
 
     <!-- App loader: URL parameters, mxscript/mxmeta and the script load chain (bump ?v= when it changes). -->
-    <script src="js/electrisim/boot/appLoader.js?v=18ba68715e"></script>
+    <script src="js/electrisim/boot/appLoader.js?v=cb00f7933f"></script>
 
     <link rel="chrome-webstore-item" href="https://chrome.google.com/webstore/detail/plgmlhohecdddhbmmkncjdmlhcmaachm">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">

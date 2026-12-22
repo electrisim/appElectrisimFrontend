@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=cec67044bb';
+import { Dialog } from './Dialog.js?v=43ade65d81';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 
 // Default values for Load DC parameters (based on pandapower documentation)
