@@ -14,7 +14,8 @@
  * the path is relative or starts with / and names a .js or .mjs file of the site; and, in index.html
  * and js/electrisim, every quoted page-relative path 'js/electrisim/....js' (the modulepreload links,
  * the script tags and the script lists of boot/appLoader.js), so a module loaded by a script tag and
- * imported elsewhere still has one URL. A file can also hold a table of all module stamps between
+ * imported elsewhere still has one URL. The same goes for 'js/app.min.js', the app with the menus: a new
+ * menu entry reaches every browser with the deploy. A file can also hold a table of all module stamps between
  * "// @module-stamps-begin" and "// @module-stamps-end" (lazy-loader.js, which builds its paths at
  * run time); it is rewritten here. Other paths built at run time (import(modulePath)) are not stamped.
  *
@@ -63,7 +64,7 @@ const JS_PATTERNS = [
     /(\bimport\s*\(\s*)(['"`])([^'"`$\n]+?)\2(?=\s*\))/g // import('...')
 ];
 // Page-relative paths: resolved against the site root, in index.html and js/electrisim only.
-const PAGE_PATTERN = /()(['"`])(js\/electrisim\/[A-Za-z0-9_.\/-]+?\.m?js(?:\?v=[A-Za-z0-9._-]*)?)\2/g;
+const PAGE_PATTERN = /()(['"`])(js\/(?:electrisim\/[A-Za-z0-9_.\/-]+?|app\.min)\.m?js(?:\?v=[A-Za-z0-9._-]*)?)\2/g;
 const PAGE_FILES = (f) => f === path.join(ROOT, 'index.html') || f.startsWith(path.join(ROOT, 'js', 'electrisim') + path.sep);
 const HTML_PATTERN = /(<script\b(?=[^>]*\btype\s*=\s*["']module["'])[^>]*?\bsrc\s*=\s*)(["'])([^"']+)\2/gi;
 

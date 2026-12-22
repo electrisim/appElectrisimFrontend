@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=4c15c9ad41' },
-            { src: 'js/app.min.js?v=export-avail1' },
+            { src: 'js/app.min.js?v=e747610239' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=6f6d28d192', type: 'module', async: true },
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=export-avail1';
+							appScript.src = 'js/app.min.js?v=e747610239';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
 								'js/electrisim/templateGallery.js?v=4910d93b47',
 								'js/electrisim/navigatorMap.js?v=330b3ba57a',
-								'js/electrisim/lazy-loader.js?v=a532e79a3e',
+								'js/electrisim/lazy-loader.js?v=7cb22dca8c',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=8473986efb',
 								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
@@ -647,7 +647,7 @@
 								'js/electrisim/dcLineDialog.js?v=0370cb4122',
 								'js/electrisim/configureAttributes.js?v=a08068fe8d',
 								// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-								'js/electrisim/map/mapInitializer.js?v=6054bd6b43',
+								'js/electrisim/map/mapInitializer.js?v=c2e33fd366',
 								'js/electrisim/supportingFunctions.js?v=caedffe7a3',
 								'js/electrisim/loadFlow.js?v=b4f9cd04f5',
 								'js/electrisim/loadflowOpenDss.js?v=96c375ebbc',
