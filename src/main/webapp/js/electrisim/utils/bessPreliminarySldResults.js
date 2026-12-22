@@ -59,6 +59,8 @@ function indexRows(rows) {
         put(row.technical_name);
         put(row.userFriendlyName);
         put(row.dialogName);
+        // Run Study on SLD as drawn: a battery row also answers for its DC bus.
+        put(row.dc_bus_id);
     });
     return map;
 }
