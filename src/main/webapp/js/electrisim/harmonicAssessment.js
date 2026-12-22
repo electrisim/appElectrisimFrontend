@@ -4,7 +4,7 @@
 import { HarmonicAssessmentDialog } from './dialogs/HarmonicAssessmentDialog.js?v=5e772b8dd0';
 import { HarmonicAssessmentResultsDialog } from './dialogs/HarmonicAssessmentResultsDialog.js?v=eaf36d4bce';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=dd86c96c72';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=37b5c6471f';
 import {
     startSimulationProgress,
     settleSimulationProgress,

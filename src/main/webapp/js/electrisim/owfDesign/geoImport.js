@@ -2,7 +2,7 @@
  * Offshore Wind Farm Design: reads the shapes of a site from GeoJSON, KML, KMZ, zipped or single shapefiles and
  * coordinate lists, and guesses what each one is. No DOM access; checked by scripts/owf-design.test.js.
  */
-import { parseCoordinateText, polylineLengthKm, utmToLatLng } from '../map/mapUtils.js?v=30b79307ac';
+import { parseCoordinateText, polylineLengthKm, utmToLatLng } from '../map/mapUtils.js?v=7cb8671de2';
 
 const MAX_POINTS = 200;         // corners kept per shape; the server accepts 400
 const MAX_BYTES = 60e6;
