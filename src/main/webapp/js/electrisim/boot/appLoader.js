@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=aebb08a35e' },
+            { src: 'js/app.min.js?v=e6ed9e9f14' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=2c18337e9c', type: 'module', async: true },
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=aebb08a35e';
+							appScript.src = 'js/app.min.js?v=e6ed9e9f14';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=4246cf948d',
 								'js/electrisim/navigatorMap.js?v=874634d507',
-								'js/electrisim/lazy-loader.js?v=6054f1a63b',
+								'js/electrisim/lazy-loader.js?v=f197805d94',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',

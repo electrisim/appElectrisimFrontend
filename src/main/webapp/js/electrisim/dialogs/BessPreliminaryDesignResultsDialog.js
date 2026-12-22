@@ -120,14 +120,20 @@ export function fleetReachesPn(pq, pn) {
 export function qRedispatchText(c) {
     const r = c?.q_redispatch;
     if (!r) return '';
-    const byVoltage = r.blocked_by === 'voltage'
-        ? ' More would put a bus outside the plant voltage limits.' : '';
+    const why = r.voltage_bus
+        ? ` Clearing the overload would take ${r.voltage_bus} to ${fmt(r.voltage_needed_pu, 3)} pu; `
+            + `the plant voltage limit is ${fmt(r.voltage_limit_pu, 3)} pu.`
+        : '';
     if (!r.applied) {
         return `${c.name}: a string transformer or cable is overloaded. Other PCS have room for its reactive power, `
-            + `but moving it would put a bus outside the plant voltage limits.`;
+            + `but moving it would put a bus outside the plant voltage limits.${why}`;
     }
-    return `${c.name}: ${fmt(r.moved_mvar, 2)} Mvar moved to ${(r.to_units || []).join(', ')} to relieve overloaded `
-        + `string transformers or cables${r.overload_cleared ? '.' : ', but an overload remains.'}${byVoltage}`;
+    const moved = `${c.name}: ${fmt(r.moved_mvar, 2)} Mvar moved to ${(r.to_units || []).join(', ')} to relieve `
+        + `overloaded string transformers or cables`;
+    if (r.overload_cleared) return `${moved}.`;
+    return r.blocked_by === 'voltage'
+        ? `${moved}, as far as the plant voltage limits allow. An overload remains.${why}`
+        : `${moved}, but an overload remains.`;
 }
 
 function maxPocExportMw(pq) {
