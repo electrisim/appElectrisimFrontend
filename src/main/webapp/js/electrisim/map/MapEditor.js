@@ -127,7 +127,7 @@ export class MapEditor {
         this.markers = new Map(); // id -> L.Marker
         this.polylines = new Map(); // id -> L.Polyline
         this.shapes = new Map(); // id of an area, exclusion zone or corridor -> L.Polygon or L.Polyline
-        this.mode = 'select'; // 'select' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion' | 'draw_corridor' | 'draw_route'
+        this.mode = 'select'; // 'select' | 'select_box' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion' | 'draw_corridor' | 'draw_route'
         this.nodeType = T.OFFSHORE_WIND_TURBINE;
         this.cableDrawFrom = null;
         this.cableDrawPoints = [];
@@ -186,6 +186,7 @@ export class MapEditor {
             else if (this._drawsShape() && this.areaDrawPoints.length) this._drawTempShape(e.latlng);
         });
         this.map.on('zoomend', () => this._refreshMarkers());
+        this._watchBox();
         return this;
     }
 
@@ -308,10 +309,15 @@ export class MapEditor {
         this.areaDrawPoints = [];
         Object.values(this.temp).forEach((l) => l.remove());
         this.temp = {};
+        this._box = null;
     }
 
     /** Esc: drop the drawing in progress, else go back to Select. True when something was cancelled. */
     cancel() {
+        if (this._box) {
+            this._cancelDrawing();
+            return true;
+        }
         if (this.cableDrawFrom || this.areaDrawPoints.length) {
             this._cancelDrawing();
             this._emit('mode', this.mode);
@@ -556,10 +562,10 @@ export class MapEditor {
             vn_kv: node.vn_kv || 110,
             p_mw: node.p_mw ?? info[4]
         };
-        if (!n.name) n.name = nextName(info[3], this._names());
+        if (!n.name) n.name = SINGLE_NODES.has(n.type) && !this._names().has(info[3]) ? info[3] : nextName(info[3], this._names());
         return this.transact(() => {
             this.nodes.set(n.id, n);
-            const marker = L.marker([n.lat, n.lng], { draggable: true, icon: this._icon(n) }).addTo(this.map);
+            const marker = L.marker([n.lat, n.lng], { draggable: true, icon: this._icon(n), zIndexOffset: MAIN_NODES.has(n.type) ? 2000 : 0 }).addTo(this.map);
             marker.bindTooltip(() => `<b>${escapeHtml(n.name)}</b><br>${nodeDisplayName(n.type)}` +
                 (NODE_TYPES_WITH_MW.has(n.type) ? `<br>${escapeHtml(n.p_mw)} MW` : ''), { direction: 'top', offset: [0, -10] });
             marker.on('click', (e) => {
@@ -594,6 +600,12 @@ export class MapEditor {
             }
         });
         this._refresh(id);
+    }
+
+    /** The rated power of every offshore wind turbine follows the input data; not a step to undo. */
+    setTurbinePower(mw) {
+        for (const n of this.nodes.values()) if (n.type === T.OFFSHORE_WIND_TURBINE) n.p_mw = mw;
+        for (const a of this.areas.values()) if (a.p_mw !== undefined) a.p_mw = mw;
     }
 
     /** The cable keeps its bends; only the end at the node moves. */
@@ -765,6 +777,91 @@ export class MapEditor {
             this.selection.add(id);
         }
         this._selectionChanged();
+    }
+
+    /** Select these elements, or add them to the selection. */
+    selectMany(ids, add = false) {
+        if (!add) this.selection.clear();
+        ids.forEach((id) => this.selection.add(id));
+        this._selectionChanged();
+        if (this.selection.size) this._emit('status', `${this.selection.size} element${this.selection.size === 1 ? '' : 's'} selected. Delete removes ${this.selection.size === 1 ? 'it' : 'them'}, Esc clears the selection.`);
+    }
+
+    selectAll() {
+        if (this.mode !== 'select') this.setMode('select');
+        this.selectMany([...this.nodes.keys(), ...this.cables.keys(), ...this.shapes.keys()]);
+    }
+
+    /** The elements by kind: [{ name, ids }]. Without ids: everything on the map. */
+    kinds(ids = [...this.nodes.keys(), ...this.cables.keys(), ...this.shapes.keys()]) {
+        const out = new Map();
+        ids.forEach((id) => {
+            const node = this.nodes.get(id);
+            const corridor = this.corridors.get(id);
+            const name = node ? nodeDisplayName(node.type) : this.cables.has(id) ? (this.cables.get(id).is_array ? 'Array cable' : 'Cable')
+                : this.areas.has(id) ? 'Wind farm area' : this.exclusions.has(id) ? 'Exclusion zone' : corridor?.kind === 'line' ? 'Cable route' : 'Cable corridor';
+            out.set(name, [...(out.get(name) || []), id]);
+        });
+        return [...out].map(([name, list]) => ({ name, ids: list }));
+    }
+
+    /** Elements inside the box between two corners: nodes, and cables and shapes that lie in it completely. */
+    inBox(a, b) {
+        const [south, north] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])];
+        const [west, east] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+        const inside = ([lat, lng]) => lat >= south && lat <= north && lng >= west && lng <= east;
+        return [...[...this.nodes.values()].filter((n) => inside([n.lat, n.lng])),
+            ...[...this.cables.values(), ...this.areas.values(), ...this.exclusions.values(), ...this.corridors.values()].filter((x) => x.coords.length && x.coords.every(inside))].map((x) => x.id);
+    }
+
+    /** Selection box: drag in the mode 'select_box', or with Shift in 'select' (instead of Leaflet's box zoom). */
+    _watchBox() {
+        const el = this.map.getContainer();
+        this.map.boxZoom.disable();
+        const wanted = (e) => (this.mode === 'select_box' || (this.mode === 'select' && e.shiftKey)) && !e.button && !this.measureControl?._measuring && !e.target.closest?.('.leaflet-control');
+        const point = (e) => {
+            const r = el.getBoundingClientRect();
+            return this.map.containerPointToLatLng([Math.max(0, Math.min(r.width, e.clientX - r.left)), Math.max(0, Math.min(r.height, e.clientY - r.top))]);
+        };
+        let swallow = false;            // the click that follows a drag
+        const still = (e) => { if (this._box || wanted(e)) { e.stopPropagation(); if (e.type === 'mousedown') e.preventDefault(); } };
+        el.addEventListener('pointerdown', (e) => {
+            swallow = false;
+            if (!wanted(e)) return;
+            e.stopPropagation();        // neither the map nor a marker is dragged
+            this._box = { x: e.clientX, y: e.clientY, from: point(e), id: e.pointerId, moved: false };
+        }, true);
+        el.addEventListener('mousedown', still, true);
+        el.addEventListener('touchstart', still, true);
+        el.addEventListener('pointermove', (e) => {
+            const box = this._box;
+            if (!box || e.pointerId !== box.id) return;
+            if (!box.moved && Math.hypot(e.clientX - box.x, e.clientY - box.y) < 5) return;
+            if (!box.moved) {
+                box.moved = true;
+                el.setPointerCapture(e.pointerId);
+                this.temp.box = L.rectangle([box.from, box.from], { color: SELECTED_COLOR, weight: 2, dashArray: '6 4', fillOpacity: 0.12, interactive: false }).addTo(this.map);
+            }
+            e.stopPropagation();
+            this.temp.box?.setBounds(L.latLngBounds(box.from, point(e)));
+        }, true);
+        const end = (e) => {
+            const box = this._box;
+            if (!box || e.pointerId !== box.id) return;
+            const tool = this.mode === 'select_box';
+            const to = point(e);
+            const add = e.ctrlKey || e.metaKey || (e.shiftKey && tool);
+            this._cancelDrawing();
+            if (tool) this.setMode('select');           // without a drag the click selects one element as usual
+            if (!box.moved || e.type === 'pointercancel') return;
+            swallow = true;
+            const ids = this.inBox([box.from.lat, box.from.lng], [to.lat, to.lng]);
+            this.selectMany(ids, add);
+            if (!ids.length) this._emit('status', 'No element lies in the box. Areas, corridors and cables must be inside it completely.');
+        };
+        el.addEventListener('pointerup', end, true);
+        el.addEventListener('pointercancel', end, true);
+        el.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
     }
 
     clearSelection() {

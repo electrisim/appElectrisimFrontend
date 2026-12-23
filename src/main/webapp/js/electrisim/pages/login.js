@@ -1,10 +1,10 @@
 // Script of login.html, moved out of an inline <script> so the web build's Content-Security-Policy
 // (src/main/webapp/_headers) can run without 'unsafe-inline' for scripts. Loaded as a module; imports are relative to this file.
         // Add these scripts in order with type="module"
-        import { authHandler } from '../loginsubscription/auth-handler.js?v=368b1207b3';
+        import { authHandler } from '../loginsubscription/auth-handler.js?v=1a7b70c99c';
         import maintenanceMode from '../loginsubscription/maintenance-mode.js?v=9715c7b2c3';
         import config from '../config/environment.js?v=99cfb3065e';
-        import { hasSubscribeIntent, normalizePlan, planLabel } from '../loginsubscription/subscribeIntent.js?v=0a7436e81e';
+        import { hasSubscribeIntent, normalizePlan, planLabel } from '../loginsubscription/subscribeIntent.js?v=80fd3f44a5';
         
         // Create fallback redirectToStripeCheckout FIRST (before trying to load stripe-subscription)
         // This ensures the function is always available even if the module fails to load
@@ -70,7 +70,7 @@
         }
         
         // Try to load stripe-subscription module (it may override our fallback with a better version)
-        import('../loginsubscription/stripe-subscription.js?v=c15e297d0f')
+        import('../loginsubscription/stripe-subscription.js?v=cb7c76a1ad')
             .then(() => console.log('stripe-subscription.js loaded'))
             .catch(e => console.warn('stripe-subscription.js failed to load, using fallback:', e.message));
         
@@ -84,7 +84,7 @@
                 <h2>Opening checkout</h2>
                 <p class="plan-note"><strong>${label.name} plan, ${label.price}.</strong> Taking you to the secure Stripe checkout&hellip;</p>`;
             try {
-                await import('../loginsubscription/stripe-subscription.js?v=c15e297d0f');
+                await import('../loginsubscription/stripe-subscription.js?v=cb7c76a1ad');
             } catch (e) { /* the fallback above still opens the checkout */ }
             try {
                 if (window.checkSubscriptionStatus && await window.checkSubscriptionStatus({ freeTier: false })) {

@@ -4,14 +4,18 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=972af835ca';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=4985177115';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=9e161e3b8b';
-import { modelWarnings } from '../map/farmLayout.js?v=dfa2c377e5';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=8e37336256';
+import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=59580b2a89';
+import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=f619b89080';
+import { selectionPanel } from '../map/selectionPanel.js?v=6192d2bc6c';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=5555e64ef1';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=3839abb11f';
+import { modelWarnings } from '../map/farmLayout.js?v=99e2dc75ca';
 import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
 import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
+import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=1d3fae1277';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions
@@ -28,6 +32,7 @@ const OTHER_ELEMENTS = [
 
 const HINTS = {
     select: 'Click an element to edit it. Ctrl or Shift and click selects more. Drag a marker to move it.',
+    select_box: 'Drag a box around the elements. Hold Ctrl or Shift to add them to the selection. Areas, corridors and cables count when they lie in the box completely. Esc goes back.',
     draw_cable: 'Cable: click the first element, then bends on the map if needed, then the other element. Esc goes back.',
     draw_area: 'Wind farm area: click the corners. Double-click, press Enter or click the first corner to close it.',
     draw_exclusion: 'Exclusion zone: click the corners. Double-click, press Enter or click the first corner to close it.'
@@ -46,7 +51,7 @@ export const CSS = `
 .emap button.emap-primary:hover:not(:disabled){background:#1b5e20}
 .emap button.emap-wide{width:100%;margin-top:8px;padding:9px}
 .emap :focus-visible{outline:2px solid #1565c0;outline-offset:1px}
-.emap select,.emap input[type=number],.emap input[type=text]{font:inherit;width:100%;min-width:0;padding:5px 6px;border:1px solid #c5ced6;border-radius:4px;background:#fff;color:inherit;height:30px}
+.emap select,.emap input[type=number],.emap input[type=text],.emap input[type=search]{font:inherit;width:100%;min-width:0;padding:5px 6px;border:1px solid #c5ced6;border-radius:4px;background:#fff;color:inherit;height:30px}
 .emap path.leaflet-interactive:focus{outline:none}
 .emap-head,.emap-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #dde3e8;flex-shrink:0}
 .emap-head h2{font-size:16px;margin:0 8px 0 0}
@@ -57,6 +62,8 @@ export const CSS = `
 .emap-main{flex:1;min-height:0;display:flex}
 .emap-map{flex:1;min-width:0;position:relative;z-index:0}
 .emap-side{width:400px;flex-shrink:0;border-left:1px solid #dde3e8;display:flex;flex-direction:column;min-height:0}
+.emap .emap-danger{color:#b3261e;border-color:#e0a9a5}
+.emap .emap-danger:hover{background:#b3261e;border-color:#b3261e;color:#fff}
 .emap-tabs{display:flex;border-bottom:1px solid #dde3e8}
 .emap-tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;padding:9px}
 .emap-tabs button[aria-selected=true]{border-bottom-color:#1565c0;font-weight:600}
@@ -114,7 +121,7 @@ export class MapEditorDialog {
     }
 
     show(callback) {
-        if (document.querySelector('.emap-overlay')) return; // already open
+        if (document.querySelector('.emap-overlay:not([aria-hidden])')) return; // already open
         this.callback = callback;
         this.ui = this.ui || window.App?.main?.editor?.editorUi;
         this._build();
@@ -123,6 +130,7 @@ export class MapEditorDialog {
         document.addEventListener('keydown', this._keyHandler, true);
         try {
             this.mapEditor = new MapEditor('electrisim-map-editor-container').init();
+            this.places = new PlaceSearch(this.mapEditor, document.getElementById('electrisim-map-editor-container'));
         } catch (err) {
             console.error('MapEditor init error:', err);
             this._status('The map could not be opened. Reload the page and try again.');
@@ -189,7 +197,9 @@ export class MapEditorDialog {
             el('optgroup', { label }, types.map((t) => el('option', { value: t, text: nodeDisplayName(t) }))))]);
         const sep = () => el('span', { class: 'emap-sep' });
         const tools = el('div', { class: 'emap-tools', role: 'toolbar', 'aria-label': 'Map tools' }, [
-            tool('Select', 'Select, move and edit elements', 'select'), sep(),
+            tool('Select', 'Select, move and edit elements. Shift and drag selects in a box', 'select'),
+            tool('Select in a box', 'Drag a box around the elements to select', 'select_box'),
+            button('Select all', () => this.mapEditor.selectAll(), { title: 'Select everything on the map (Ctrl+A)' }), sep(),
             tool('Wind farm area', 'Draw an area and fill it with turbines', 'draw_area'),
             tool('Exclusion zone', 'Draw a zone without turbines and cables', 'draw_exclusion'), sep(),
             tool('Turbine', 'Place wind turbines', 'add_node', T.OFFSHORE_WIND_TURBINE),
@@ -203,28 +213,41 @@ export class MapEditorDialog {
 
         this.cablePanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
         this.selectionPanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
+        this.areasPanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
+        this.publicAreas = new PublicAreasPanel(this.areasPanel, {
+            map: () => this.mapEditor, turbineMw: () => 15,
+            use: (kind, ids, area) => {
+                if (kind === 'areas') this.mapEditor.select(ids[0]);
+                this._status(kind === 'areas' ? `${area.name} is on the map. Place its turbines next.` : `${area.name} is an exclusion zone now.`);
+            }
+        });
         this.tabs = {
             cables: button('Array cables', () => this._tab('cables'), { role: 'tab' }),
-            selected: button('Selected element', () => this._tab('selected'), { role: 'tab' })
+            selected: button('Selected element', () => this._tab('selected'), { role: 'tab' }),
+            areas: button('Public areas', () => this._tab('areas'), { role: 'tab', title: 'Existing and planned offshore wind farm areas' })
         };
         this.statusText = el('span', { role: 'status' });
         this.countText = el('span');
+        const side = el('div', { class: 'emap-side' }, [el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.cables, this.tabs.selected, this.tabs.areas]), this.cablePanel, this.selectionPanel, this.areasPanel]);
         this.box = el('div', { class: 'emap', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map Editor' }, [
             head, tools,
             el('div', { class: 'emap-main' }, [
                 el('div', { class: 'emap-map', id: 'electrisim-map-editor-container' }),
-                el('div', { class: 'emap-side' }, [el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.cables, this.tabs.selected]), this.cablePanel, this.selectionPanel])
+                sidebarGrip(side, () => this.mapEditor?.map.invalidateSize({ pan: false })), side
             ]),
             el('div', { class: 'emap-status' }, [this.statusText, this.countText])
         ]);
         // No close on a click beside the window: a slip would interrupt the work on the map.
-        this.overlay = el('div', { class: 'emap-overlay' }, [el('style', { text: CSS }), this.box]);
+        this.overlay = el('div', { class: 'emap-overlay' }, [el('style', { text: CSS + PLACE_CSS + RESIZE_CSS + PUBLIC_AREAS_CSS }), this.box]);
         this._tab('cables');
     }
 
     _tab(name) {
         this.cablePanel.style.display = name === 'cables' ? '' : 'none';
         this.selectionPanel.style.display = name === 'selected' ? '' : 'none';
+        this.areasPanel.style.display = name === 'areas' ? '' : 'none';
+        if (name === 'areas') this.publicAreas.show();
+        else this.publicAreas.hide();
         Object.entries(this.tabs).forEach(([key, b]) => b.setAttribute('aria-selected', String(key === name)));
     }
 
@@ -265,6 +288,7 @@ export class MapEditorDialog {
         else if (e.key === 'Enter' && !e.target.closest?.('button, a, summary, tr')) this.mapEditor.finishShape();
         else if (ctrl && (key === 'y' || (key === 'z' && e.shiftKey))) this.mapEditor.redo();
         else if (ctrl && key === 'z') this.mapEditor.undo();
+        else if (ctrl && key === 'a') this.mapEditor.selectAll();
         else if (ctrl && key === 's') this._save();
         else used = false;
         if (used) e.preventDefault();
@@ -457,7 +481,7 @@ export class MapEditorDialog {
         panel.textContent = '';
         const ids = [...editor.selection];
         if (!ids.length) {
-            panel.append(el('p', { class: 'emap-note', text: 'Click a turbine, substation, cable or area on the map to see and change its data.' }));
+            panel.append(...selectionPanel(editor));
             return;
         }
         if (ids.length > 1) {
@@ -473,12 +497,12 @@ export class MapEditorDialog {
     _renderMany(panel, ids) {
         const editor = this.mapEditor;
         const turbines = ids.filter((id) => editor.nodes.get(id)?.type === T.OFFSHORE_WIND_TURBINE);
-        panel.append(el('h3', { text: `${ids.length} elements selected` }));
+        const extra = [];
         if (turbines.length > 1) {
-            panel.append(numberField(`Rating of the ${turbines.length} turbines`, editor.nodes.get(turbines[0]).p_mw, 'MW', { min: 0.1 }, (v) =>
+            extra.push(numberField(`Rating of the ${turbines.length} turbines`, editor.nodes.get(turbines[0]).p_mw, 'MW', { min: 0.1 }, (v) =>
                 editor.transact(() => turbines.forEach((id) => editor.update(id, { p_mw: v })))));
         }
-        panel.append(el('button', { type: 'button', class: 'emap-wide', text: 'Delete them', onclick: () => this._delete() }));
+        panel.append(...selectionPanel(editor, { onDelete: () => this._delete(), extra }));
     }
 
     _renderNode(panel, n) {
@@ -542,6 +566,7 @@ export class MapEditorDialog {
         panel.append(el('h3', { text: zone ? 'Exclusion zone' : 'Wind farm area' }),
             textField('Name', shape.name, (v) => { if (v) editor.update(id, { name: v }); else this._renderSelection(); }),
             el('p', { text: `${area.toFixed(1)} km². Drag the white squares to move the corners.` }));
+        if (shape.source) panel.append(el('p', { class: 'emap-note', text: `Outline: ${shape.source}.` }));
         if (zone) {
             panel.append(el('p', { class: 'emap-note', text: 'Array cables go around it and no turbine is placed in it.' }));
         } else {

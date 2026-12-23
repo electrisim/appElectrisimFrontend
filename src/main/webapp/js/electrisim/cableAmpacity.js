@@ -8,7 +8,7 @@ import {
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 
 // the cable library is kept in the user's account on the account API
 configureCableLibrary({ apiBaseUrl: ENV.apiBaseUrl });

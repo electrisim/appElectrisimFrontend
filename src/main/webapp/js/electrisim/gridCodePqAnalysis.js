@@ -7,17 +7,17 @@ import {
 } from './dialogs/RPCDialog.js?v=b23f5eebed';
 import { GridCodePqDialog } from './dialogs/GridCodePqDialog.js?v=cc32c9141e';
 import { GridCodePqResultsDialog } from './dialogs/GridCodePqResultsDialog.js?v=a73575527d';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=086bfc94c3';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6870c5e81a';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=520bed893f';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=15351947af';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||

@@ -51,7 +51,7 @@
                     }
 
                     if (newsletter && payload.email) {
-                        import('../loginsubscription/newsletter.js?v=c153186e62')
+                        import('../loginsubscription/newsletter.js?v=1627cf4310')
                             .then((m) => m.subscribeToNewsletter(payload.email))
                             .catch(() => {});
                     }

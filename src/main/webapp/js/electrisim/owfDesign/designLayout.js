@@ -4,7 +4,7 @@
  * follow the offshore substations, one row per export circuit, the onshore substation and the grid.
  * No DOM or mxGraph access; checked by scripts/owf-design.test.js.
  */
-import { layoutFarm } from '../map/farmLayout.js?v=dfa2c377e5';
+import { layoutFarm } from '../map/farmLayout.js?v=99e2dc75ca';
 
 export const BUS_W = 260;
 export const BUS_H = 12;
@@ -12,15 +12,18 @@ const GAP = 45;
 const STEP = 480;       // from busbar to busbar along an export circuit
 const LANE = 60;        // distance between the circuits that enter the busbar on shore from below
 const SLOT = 170;       // width of an element that hangs on a busbar
+const PAIR = 90;        // from busbar A down to busbar B of a double busbar
+const COUPLER = 70;     // room for the bus coupler at the end of a double busbar
+const LV_W = 120;       // busbars of the turbines' low-voltage side and of the auxiliaries
 
 const baseType = (typ) => typ.replace(/\d+$/, '');
 
 /**
  * @param {{ elements: object, hints: object }} network of the design result
- * @param {{ trafo: number[], grid: number[], gen: number[], reactor: number[], capacitor: number[], statcom: number[] }} size
+ * @param {{ trafo: number[], grid: number[], gen: number[], reactor: number[], capacitor: number[], statcom: number[], load: number[], coupler: number[] }} size
  *   symbol sizes [width, height]
  * @returns {{ vertices: object[], leads: object[], lines: object[] }} vertices: { name, x, y, w, h, turned }; leads (symbol to
- *   busbar, the HV lead of a transformer first): { from, to, top, points, entryX }; lines: { name, from, to, exit, entry, points, open }
+ *   busbar, the HV lead of a transformer first): { from, to, top, points, entryX, exit }; lines: { name, from, to, exit, entry, points, open }
  */
 export function layoutDesign(network, size) {
     const elements = Object.values(network.elements);
@@ -33,7 +36,7 @@ export function layoutDesign(network, size) {
     const at = new Map();       // busbar name -> { x, y, w }
     const out = { vertices: [], leads: [], lines: [] };
     const [tw, th] = size.trafo;
-    const put = (name, x, y, w, h, turned = false) => out.vertices.push({ name, x, y, w, h, turned });
+    const put = (name, x, y, w, h, turned = false) => out.vertices.push({ name, x, y, w, h, turned });     // turned: true = 180, or degrees
     const putBus = (name, x, y, w = BUS_W) => {
         at.set(name, { x, y, w });
         put(name, x, y, w, BUS_H);
@@ -43,36 +46,76 @@ export function layoutDesign(network, size) {
         out.leads.push({ from, to, top, points, entryX: (x - b.x) / b.w });
     };
 
+    // ---- double busbars: B stands below A, with the coupler at their right end
+    const second = new Map(byRole('second_bus').map((b) => [hint(b).first, b.name]));
+    const first = (name) => (network.hints[name] || {}).first || name;
+    const coupler = (a) => {
+        const c = byRole('coupler').find((s) => s.bus === a);
+        const [top, low] = [at.get(a), at.get(second.get(a))];
+        const [w, h] = size.coupler;
+        const x = top.x + top.w - COUPLER / 2;
+        put(c.name, x - w / 2, (top.y + BUS_H + low.y) / 2 - h / 2, w, h, 90);
+        out.leads.push({ from: c.name, to: a, top: true, points: [], entryX: (x - top.x) / top.w, exit: [0, 0.5] },
+            { from: c.name, to: second.get(a), top: false, points: [], entryX: (x - low.x) / low.w, exit: [1, 0.5] });
+    };
+
     // ---- wind turbines and array cables: one block per array busbar
-    const drop = BUS_H + 2 * GAP + th;
+    const arrayPair = byRole('array_bus').some((b) => second.has(b.name)) ? PAIR : 0;
+    const drop = BUS_H + 2 * GAP + th + arrayPair;
     const arrayBuses = byRole('array_bus');
     const nodes = [
         ...byRole('wt_hv').map((b) => ({ id: b.name, type: 'offshore_wind_turbine', lat: 0 })),
         ...arrayBuses.map((b) => ({ id: b.name, type: 'offshore_substation', lat: 0 }))
     ];
     const arrayLines = byRole('array_line').map((l) => ({
-        name: l.name, from: l.busFrom, to: l.busTo, string: hint(l).string, normally_open: l.in_service === 'false'
+        name: l.name, from: first(l.busFrom), to: first(l.busTo), ends: [l.busFrom, l.busTo], string: hint(l).string, normally_open: l.in_service === 'false'
     }));
     const farm = layoutFarm(nodes, arrayLines, { stationDrop: drop, busW: BUS_W, busH: BUS_H });
     if (!farm) throw new Error('The design has no turbines or no array busbar.');
     byRole('wt_hv').forEach((b) => putBus(b.name, farm.positions.get(b.name).x, farm.positions.get(b.name).y));
-    arrayBuses.forEach((b) => { const s = farm.stations.get(b.name); putBus(b.name, s.x, s.y, s.width); });
+    const auxiliaries = byRole('aux_trafo');
+    const core = new Map();     // array busbar -> the part of it where the array cables end
+    arrayBuses.forEach((b) => {
+        const s = farm.stations.get(b.name);
+        const aux = auxiliaries.filter((t) => first(t.hv_bus) === b.name);
+        const w = s.width + SLOT * aux.length + (second.has(b.name) ? COUPLER : 0);
+        core.set(b.name, s);
+        putBus(b.name, s.x, s.y - arrayPair, w);
+        if (second.has(b.name)) {
+            putBus(second.get(b.name), s.x, s.y, w);
+            coupler(b.name);
+        }
+        aux.forEach((t, i) => {
+            const x = s.x + s.width + SLOT * (i + 0.5);
+            const y = s.y + BUS_H + GAP;                    // below both busbars
+            put(t.name, x - tw / 2, y, tw, th);
+            putBus(t.lv_bus, x - LV_W / 2, y + th + GAP, LV_W);
+            lead(t.name, t.hv_bus, true, x);
+            lead(t.name, t.lv_bus, false, x);
+            byRole('aux_load').filter((l) => l.bus === t.lv_bus).forEach((l) => {
+                put(l.name, x - size.load[0] / 2, y + th + 2 * GAP + BUS_H, ...size.load);
+                lead(l.name, l.bus, true, x);
+            });
+        });
+    });
     byRole('wt_trafo').forEach((t) => {
         const hv = at.get(t.hv_bus);
         const cx = hv.x + BUS_W / 2;
-        const lvY = hv.y - 170;
-        putBus(t.lv_bus, hv.x, lvY);
-        put(t.name, cx - tw / 2, lvY + BUS_H + (170 - BUS_H - th) / 2, tw, th, true);
+        // below the busbar, where every symbol stands upright; the low-voltage busbar is short, for the branches of a string beside it
+        const lvY = hv.y + 170;
+        putBus(t.lv_bus, cx - LV_W / 2, lvY, LV_W);
+        put(t.name, cx - tw / 2, hv.y + BUS_H + (170 - BUS_H - th) / 2, tw, th);
         lead(t.name, t.hv_bus, true, cx);
         lead(t.name, t.lv_bus, false, cx);
         const g = byRole('wt').find((x) => x.bus === t.lv_bus);
         if (!g) return;
-        put(g.name, cx - size.gen[0] / 2, lvY - 70 - size.gen[1], ...size.gen, true);
+        put(g.name, cx - size.gen[0] / 2, lvY + BUS_H + GAP, ...size.gen);
         lead(g.name, t.lv_bus, true, cx);
     });
     arrayLines.forEach((l) => {
         const r = farm.routes.get(l);
-        out.lines.push({ name: l.name, from: l.from, to: l.to, exit: r.exit, entry: r.entry, points: r.points, open: l.normally_open });
+        const on = (name, [fx, fy]) => (core.has(name) ? [fx * core.get(name).width / at.get(name).w, fy] : [fx, fy]);
+        out.lines.push({ name: l.name, from: l.ends[0], to: l.ends[1], exit: on(l.from, r.exit), entry: on(l.to, r.entry), points: r.points, open: l.normally_open });
     });
 
     // ---- offshore substations: the transformers of a circuit stand above each other and share the export busbar
@@ -82,7 +125,7 @@ export function layoutDesign(network, size) {
     exportBuses.forEach((b) => {
         const own = offshore.filter((t) => t.hv_bus === b.name).sort((s, t) => at.get(s.lv_bus).y - at.get(t.lv_bus).y);
         if (!own.length) return;
-        const cx = at.get(own[0].lv_bus).x + at.get(own[0].lv_bus).w / 2;
+        const cx = core.get(first(own[0].lv_bus)).x + core.get(first(own[0].lv_bus)).width / 2;
         const y = farm.positions.get(own[0].lv_bus).y;
         const end = own.length > 1 ? right + 40 + LANE * (own.length - 1) : cx + BUS_W / 2;
         putBus(b.name, cx - BUS_W / 2, y, Math.max(end - cx + BUS_W / 2, BUS_W));
@@ -99,7 +142,8 @@ export function layoutDesign(network, size) {
     /** Hangs an element with one connection above or below a busbar, centred at x. */
     const hang = (e, busName, x, [w, h], above, turned = false) => {
         const b = at.get(busName);
-        put(e.name, x - w / 2, above ? b.y - GAP - h : b.y + BUS_H + GAP, w, h, turned);
+        const low = at.get(second.get(first(busName))) || b;             // below both busbars
+        put(e.name, x - w / 2, above ? at.get(first(busName)).y - GAP - h : low.y + BUS_H + GAP, w, h, turned);
         // the connection of a symbol is at its top; turned by 180 degrees it faces a busbar below
         lead(e.name, busName, true, x);
     };
@@ -122,8 +166,8 @@ export function layoutDesign(network, size) {
             if (!next) break;
             used.add(next.name);
             const there = next.busFrom === here ? next.busTo : next.busFrom;
-            if (there === shore.name || there === poc.name) {
-                incoming.push({ line: next, from: here, y });
+            if (first(there) === shore.name || there === poc.name) {
+                incoming.push({ line: next, from: here, to: there, y });
                 break;
             }
             putBus(there, x, y);
@@ -147,32 +191,38 @@ export function layoutDesign(network, size) {
     const top = Math.min(...[...at.values()].map((b) => b.y));
     const y = top - 620;
     const x0 = farRight + 160;
-    const onShore = [...byRole('reactor_on').filter((r) => r.bus === shore.name), ...byRole('statcom_trafo').filter((t) => t.hv_bus === shore.name)];
-    const width = Math.max(BUS_W, LANE * (incoming.length + 1) + SLOT * onShore.length);
+    const onShore = [...byRole('reactor_on').filter((r) => first(r.bus) === shore.name), ...byRole('statcom_trafo').filter((t) => first(t.hv_bus) === shore.name)];
+    const pair = second.has(shore.name);
+    const width = Math.max(BUS_W, LANE * (incoming.length + 1) + SLOT * onShore.length) + (pair ? COUPLER : 0);
     putBus(shore.name, x0, y, width);
-    incoming.sort((a, b) => a.y - b.y).forEach(({ line, trafo, from }, i) => {
+    if (pair) {
+        putBus(second.get(shore.name), x0, y + PAIR, width);
+        coupler(shore.name);
+    }
+    const floor = pair ? y + PAIR : y;
+    incoming.sort((a, b) => a.y - b.y).forEach(({ line, trafo, from, to }, i) => {
         const lane = x0 + LANE * (i + 1);
         const b = at.get(from);
         if (line) {
-            pushLine(line, from, shore.name, [1, 0.5], [(lane - x0) / width, 1], [[lane, b.y + BUS_H / 2]]);
+            pushLine(line, from, to, [1, 0.5], [(lane - x0) / width, 1], [[lane, b.y + BUS_H / 2]]);
             return;
         }
         const cx = b.x + BUS_W / 2;
         const head = b.y - GAP - th;
         put(trafo.name, cx - tw / 2, head, tw, th);
-        lead(trafo.name, shore.name, true, lane, [[cx, head - 25], [lane, head - 25]]);
+        lead(trafo.name, trafo.hv_bus, true, lane, [[cx, head - 25], [lane, head - 25]]);
         lead(trafo.name, from, false, cx);
     });
     onShore.forEach((e, i) => {
         const x = x0 + LANE * (incoming.length + 1) + SLOT * (i + 0.5);
         if (baseType(e.typ) !== 'Transformer') {
-            hang(e, shore.name, x, size.reactor, false);
+            hang(e, e.bus, x, size.reactor, false);
             return;
         }
-        put(e.name, x - tw / 2, y + BUS_H + GAP, tw, th);
-        const low = y + BUS_H + 2 * GAP + th;
+        put(e.name, x - tw / 2, floor + BUS_H + GAP, tw, th);
+        const low = floor + BUS_H + 2 * GAP + th;
         putBus(e.lv_bus, x - 60, low, 120);
-        lead(e.name, shore.name, true, x);
+        lead(e.name, e.hv_bus, true, x);
         lead(e.name, e.lv_bus, false, x);
         byRole('statcom').filter((s) => s.bus === e.lv_bus).forEach((s) => hang(s, e.lv_bus, x, size.statcom, false));
     });
@@ -181,16 +231,32 @@ export function layoutDesign(network, size) {
     // ---- the grid
     if (poc !== shore) {
         putBus(poc.name, x0 + width + STEP - BUS_W, y);
-        const [a, b] = [at.get(shore.name), at.get(poc.name)];
-        byRole('grid_line').forEach((l, i) => {
-            if (!i) {
-                pushLine(l, shore.name, poc.name, [1, 0.5], [0, 0.5], [[(a.x + a.w + b.x) / 2, y + BUS_H / 2]]);
+        const b = at.get(poc.name);
+        const count = { A: 0, B: 0 };
+        byRole('grid_line').forEach((l) => {
+            const from = l.busFrom === poc.name ? l.busTo : l.busFrom;
+            const a = at.get(from);
+            const lower = from !== shore.name;
+            const i = count[lower ? 'B' : 'A']++;
+            if (!i && !lower) {
+                pushLine(l, from, poc.name, [1, 0.5], [0, 0.5], [[(a.x + a.w + b.x) / 2, y + BUS_H / 2]]);
                 return;
             }
-            const up = y - 25 - 18 * (i - 1);
-            pushLine(l, shore.name, poc.name, [1 - 14 * i / a.w, 0], [14 * i / b.w, 0], [[a.x + a.w - 14 * i, up], [b.x + 14 * i, up]]);
+            // the others of busbar A lead over it, those of busbar B come from below
+            const k = lower ? i + 1 : i;
+            const level = lower ? a.y + BUS_H + 25 + 18 * i : y - 25 - 18 * (i - 1);
+            pushLine(l, from, poc.name, [1 - 14 * k / a.w, lower ? 1 : 0], [14 * k / b.w, lower ? 1 : 0], [[a.x + a.w - 14 * k, level], [b.x + 14 * k, level]]);
         });
     }
+    // ---- interlinks between the offshore substations, on lanes to the right of them
+    byRole('interlink').forEach((l, i) => {
+        const [a, b] = [at.get(l.busFrom), at.get(l.busTo)];
+        const ends = [a, b].map((q) => q.x + q.w - 22 - 14 * i);
+        const lane = Math.max(...[...arrayBuses, ...exportBuses].map((q) => at.get(q.name).x + at.get(q.name).w)) + 50 + 30 * i;
+        const [ya, yb] = [a, b].map((q) => q.y - 20 - 10 * i);
+        pushLine(l, l.busFrom, l.busTo, [(ends[0] - a.x) / a.w, 0], [(ends[1] - b.x) / b.w, 0], [[ends[0], ya], [lane, ya], [lane, yb], [ends[1], yb]]);
+    });
+
     byRole('grid').forEach((g) => { const b = at.get(g.bus); hang(g, g.bus, b.x + b.w - 70, size.grid, true, false); });
     // the grid symbol is not turned: its connection faces down
     out.leads.filter((l) => byRole('grid').some((g) => g.name === l.from)).forEach((l) => { l.top = false; });

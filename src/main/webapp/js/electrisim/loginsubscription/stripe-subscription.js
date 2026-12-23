@@ -4,7 +4,7 @@ import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 import config from '../config/environment.js?v=99cfb3065e';
 import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=4b97fab69e';
 import { FREE_TIER_MAX_BUSES, checkFreeTier } from './freeTier.js?v=168d5e94f6';
-import { subscribeLoginUrl } from './subscribeIntent.js?v=0a7436e81e';
+import { subscribeLoginUrl } from './subscribeIntent.js?v=80fd3f44a5';
 
 const API_BASE_URL = config.apiBaseUrl;
 
