@@ -1,5 +1,5 @@
 // BessDispatchReversalDialog.js - BESS charge/discharge P-step study (OpenDER + OpenDSS)
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=cfd6f5eee1';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 
 // Study settings are saved as JSON on the Storage cell, so they travel with the model file.

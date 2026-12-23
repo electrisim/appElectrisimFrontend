@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=cfd6f5eee1';
 
 export class StorageControllerDialog extends Dialog {
     constructor(editorUi) {

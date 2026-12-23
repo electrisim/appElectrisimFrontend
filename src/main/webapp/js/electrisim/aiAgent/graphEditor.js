@@ -5,7 +5,7 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import * as configure from '../configureAttributes.js?v=c46dd5e04e';
+import * as configure from '../configureAttributes.js?v=29f1589127';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=4704527156';
 import { checkConnections } from '../utils/connectionRules.js?v=8698baef58';
 import {
