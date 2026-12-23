@@ -785,6 +785,38 @@ table.mxPopupMenu hr {
 table.mxPopupMenu tr {
 	font-size:4pt;
 }
+/* "Find a study" at the top of the Simulate menu, js/electrisim/menuSearch.js */
+.geMenuSearch {
+	position:sticky;
+	top:-3px;
+	z-index:1;
+	margin:-3px -3px 0 -3px;
+	padding:9px 10px 7px 10px;
+	background:#fff;
+	border-bottom:1px solid #e5e7eb;
+}
+.geMenuSearch input {
+	width:100%;
+	box-sizing:border-box;
+	padding:7px 10px;
+	font:10pt Helvetica Neue,Helvetica,Arial Unicode MS,Arial;
+	color:#111827;
+	border:1px solid #cbd5e1;
+	border-radius:4px;
+	outline:none;
+}
+.geMenuSearch input:focus {
+	border-color:#1a73e8;
+	box-shadow:0 0 0 2px rgba(26,115,232,.2);
+}
+.geMenuSearchNone {
+	padding:14px;
+	font:10pt Helvetica Neue,Helvetica,Arial Unicode MS,Arial;
+	color:#5f6368;
+}
+html table.mxPopupMenu tr[data-search-active], html table.mxPopupMenu tr[data-search-active] td {
+	background-color:#e8f0fe;
+}
 /* Group headings in a menu (the study groups in Simulate), added by Menus.addMenuSectionHeader */
 html table.mxPopupMenu tr.geMenuSectionHeader td {
 	padding:6px 30px 2px 14px;

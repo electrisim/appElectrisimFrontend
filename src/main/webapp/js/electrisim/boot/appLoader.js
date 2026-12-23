@@ -334,8 +334,10 @@
 					'js/electrisim/safe-performance-optimizer.js?v=ededd5aa02',
 					'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 					'js/electrisim/templateGallery.js?v=4246cf948d',
+					'js/electrisim/menuSearch.js?v=dcfa615d7d',
+					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=9d8075625c',
+					'js/electrisim/lazy-loader.js?v=e9758733b1',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -532,7 +534,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=8390e68447', false, function(ok)
+						addScript('js/app.min.js?v=08855dc10b', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{
