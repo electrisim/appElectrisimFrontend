@@ -1,5 +1,5 @@
 // cableAmpacity.js - Cable current rating (IEC 60287-1-1 / 60287-2-1), verified against CIGRE TB 880
-import { CableAmpacityDialog } from './dialogs/CableAmpacityDialog.js?v=60d73fa11f';
+import { CableAmpacityDialog } from './dialogs/CableAmpacityDialog.js?v=47c659d5b5';
 import { CableAmpacityResultsDialog } from './dialogs/CableAmpacityResultsDialog.js?v=07d4e6103a';
 import ENV from './config/environment.js?v=99cfb3065e';
 import { configureCableLibrary } from './cableLibrary.js?v=b9738fe52c';

@@ -1285,6 +1285,25 @@
       },
       "image": "tutorials/arc_flash.webp"
     },
+    "tutorials/data_center_load_loss.drawio": {
+      "bytes": 50596,
+      "pages": 1,
+      "stats": {
+        "buses": 8,
+        "lines": 10,
+        "transformers": 0,
+        "generators": 0,
+        "extGrids": 2,
+        "loads": 6,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          230
+        ]
+      },
+      "image": "tutorials/data_center_load_loss.webp"
+    },
     "tutorials/data_centre_fault_ride_through.drawio": {
       "bytes": 16352,
       "pages": 1,

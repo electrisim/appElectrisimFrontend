@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog.js?v=bbd191720b';
+import { Dialog } from '../Dialog.js?v=c71ae0180e';
 
 export class RegControlDialog extends Dialog {
     constructor(editorUi) {

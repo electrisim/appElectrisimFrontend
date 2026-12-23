@@ -395,7 +395,7 @@
     function ensureStyles() {
         if (document.getElementById(STYLE_ID)) return;
         var css = [
-            '#' + PANEL_ID + '{position:fixed;z-index:10002;box-sizing:border-box;background:#ffffff;color:#0f172a;',
+            '#' + PANEL_ID + '{position:fixed;z-index:9990;box-sizing:border-box;background:#ffffff;color:#0f172a;',
             'border:1px solid #d5dce6;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08);',
             'font:12px/1.35 Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;}',
             '#' + PANEL_ID + '.enm-dark{background:#1e293b;color:#e2e8f0;border-color:#334155;box-shadow:0 10px 28px rgba(0,0,0,.45);}',
@@ -430,7 +430,7 @@
             '#' + PANEL_ID + ' .enm-grip::before{content:"";position:absolute;left:4px;top:4px;width:6px;height:6px;',
             'border-left:1.5px solid #94a3b8;border-top:1.5px solid #94a3b8;border-top-left-radius:2px;opacity:0;transition:opacity .15s;}',
             '#' + PANEL_ID + ':hover .enm-grip::before{opacity:1;}',
-            '#' + PILL_ID + '{all:unset;position:fixed;z-index:10002;box-sizing:border-box;width:34px;height:34px;border-radius:9px;',
+            '#' + PILL_ID + '{all:unset;position:fixed;z-index:9990;box-sizing:border-box;width:34px;height:34px;border-radius:9px;',
             'display:none;align-items:center;justify-content:center;cursor:pointer;background:#ffffff;color:#334155;',
             'border:1px solid #d5dce6;box-shadow:0 4px 14px rgba(15,23,42,.14);}',
             '#' + PILL_ID + ':hover{background:#f1f5f9;color:#0f172a;}',

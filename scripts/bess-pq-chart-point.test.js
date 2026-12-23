@@ -82,6 +82,14 @@ function assert(cond, msg) {
     assert(/outside the plant voltage limits/.test(qRedispatchText({
         name: 'A', q_redispatch: { applied: false, blocked_by: 'voltage' } })), 'a refused shift gives the reason');
 
+    const partial = qRedispatchText({ name: 'A', q_redispatch: {
+        applied: true, moved_mvar: 0.757, to_units: ['PCS_13'], overload_cleared: false, blocked_by: 'voltage',
+        voltage_bus: 'LV_Bus_7', voltage_needed_pu: 0.8473, voltage_limit_pu: 0.85,
+    } });
+    assert(/^A: 0\.76 Mvar moved to PCS_13 .* An overload remains\. /.test(partial), 'a partial shift is described: ' + partial);
+    assert(partial.endsWith('would take LV_Bus_7 to 0.847 pu; the plant voltage limit is 0.850 pu.'),
+        'the bus and the voltage it would need are named: ' + partial);
+
     if (failed) {
         console.error(`${failed} BESS P/Q chart check(s) failed`);
         process.exit(1);
