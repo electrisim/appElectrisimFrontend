@@ -1,12 +1,12 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=3b77b5594b';
-import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=07106b442d';
-import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=ac29035acf';
+import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=fe80b3385f';
+import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=7bd8a24e63';
+import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=e2f2006899';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 function getBackendUrl() {
     if (window.ENV && window.ENV.backendUrl) return window.ENV.backendUrl;

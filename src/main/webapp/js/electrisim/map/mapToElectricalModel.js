@@ -37,7 +37,7 @@ import {
     configureVscAttributes,
     configureB2bVscAttributes,
     configureLineAttributes
-} from '../configureAttributes.js?v=426f6d59ac';
+} from '../configureAttributes.js?v=9a687ab387';
 
 // ── Styles using electrical_symbols.svg from website ────────────────────────
 

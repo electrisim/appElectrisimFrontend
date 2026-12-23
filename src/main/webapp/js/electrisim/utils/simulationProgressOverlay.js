@@ -139,7 +139,14 @@ export const SERVER_ERROR_TEXT =
     'The calculation server stopped with an internal error, so there is no result. ' +
     'Please try again; if it happens again, write to electrisim@electrisim.com with the study you ran.';
 
-/** True for the bare status texts the studies throw for an answer with status 5xx. */
+/** True for the bare status texts the studies throw for an answer that is not 200. */
+function isStatusError(error) {
+    const msg = String(error && error.message ? error.message : error).trim();
+    return /^(server|HTTP (error! status: )?[45]\d\d\b.{0,60}|Backend returned [45]\d\d\b.{0,60}|Bad Request)$/i.test(msg)
+        || isServerStatusError(error);
+}
+
+/** True for those with status 5xx. */
 export function isServerStatusError(error) {
     const msg = String(error && error.message ? error.message : error).trim();
     return /^(HTTP (error! status: )?5\d\d\b.{0,60}|Backend returned 5\d\d\b.{0,60}|(Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out))$/i.test(msg);
@@ -535,11 +542,14 @@ export async function settleSimulationProgress(overlay, error, abortController) 
     }
     let text = error && error.message ? error.message : String(error);
     const lost = isConnectionLostError(error);
-    if ((lost && !error.connectionLost) || isServerStatusError(error)) {
+    // The reason the server gave with its status, which the study did not read
+    const reason = isStatusError(error) && typeof window !== 'undefined' ? await window.electrisimRefusalReason : null;
+    if (reason || (lost && !error.connectionLost) || isServerStatusError(error)) {
         // reworded in place, so the study's own alert after this call shows the explanation too
-        text = describeRequestError(error);
+        text = reason || describeRequestError(error);
         try {
-            error.message = text;
+            // "server" is what some studies look for to stay silent: the message below speaks for them
+            if (error.message !== 'server') error.message = text;
             if (lost) error.connectionLost = true;
         } catch (e) { /* frozen error: the message below still has the explanation */ }
     }

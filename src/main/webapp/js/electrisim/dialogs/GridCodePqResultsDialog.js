@@ -1,12 +1,12 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
-import { RPCResultsDialog } from './RPCResultsDialog.js?v=eda20ab4b0';
+import { RPCResultsDialog } from './RPCResultsDialog.js?v=9b5cfc62a7';
 import {
     getGridTemplateRequirementsMw,
     getGridTemplateDisplayName,
     findGridTemplateKeyByName
-} from './RPCDialog.js?v=7db2a34603';
+} from './RPCDialog.js?v=af1f93013a';
 import {
     buildGraphCellLookupMap,
     resolveGraphCellForResult,

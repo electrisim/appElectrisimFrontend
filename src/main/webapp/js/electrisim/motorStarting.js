@@ -1,14 +1,14 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // motorStarting.js - Motor starting / voltage dip analysis engine
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=68f0ffb377';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=f14c6f11a8';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=fe80b3385f';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;

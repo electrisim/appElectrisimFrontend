@@ -1,3 +1,5 @@
+import { systemFrequency, setSystemFrequency } from './utils/studySettingsMemory.js?v=2b8f1fc633';
+
 /**
  * Apply electrisim_import_sidecar from pandapower JSON import onto diagram cells.
  */
@@ -45,9 +47,49 @@ export function rdssOhmFromPu(rdssPu, vnKv, snMva) {
     return r * vn * vn / sn;
 }
 
+/** Table of the import -> element kind of its cells. */
+const KIND_OF_TABLE = {
+    bus: 'Bus', line: 'Line', trafo: 'Transformer', trafo3w: 'Three Winding Transformer', load: 'Load', gen: 'Generator',
+    sgen: 'Static Generator', ext_grid: 'External Grid', storage: 'Storage', motor: 'Motor', ward: 'Ward',
+    xward: 'Extended Ward', impedance: 'Impedance'
+};
+
+/**
+ * Attributes the element tables have no column for: limits and costs, elements switched off, a scaling of 0, ...
+ * The rows and the cells are in the same order, and the imported cells are the last ones of their kind on the
+ * diagram. Names cannot tell them apart: they repeat. They are compared, though, and a table that does not match
+ * its cells is left alone rather than put on the wrong elements.
+ * @param {Array} cells - every cell of the diagram, in drawing order
+ * @param {Object} rows - {table: [[name or null, {attribute: value}], ...]}
+ */
+export function applyImportRows(cells, rows) {
+    Object.entries(rows || {}).forEach(([table, list]) => {
+        const kind = KIND_OF_TABLE[table];
+        const own = cells.filter((c) => new RegExp(`(^|;)shapeELXXX=${kind}(;|$)`).test(c?.getStyle?.() || ''));
+        const imported = own.slice(-list.length);
+        const matches = imported.length === list.length && list.every(([name], i) => {
+            if (!name) return true;
+            const names = ['pp_element_name', 'pp_bus_name', 'name'].map((a) => imported[i].value?.getAttribute?.(a));
+            return names.includes(name);
+        });
+        if (!kind || !matches) {
+            console.warn(`Import: the ${table} rows do not match the diagram; limits and costs were left out`);
+            return;
+        }
+        list.forEach(([, attributes], i) => {
+            Object.entries(attributes).forEach(([key, value]) => setAttr(imported[i], key, value));
+        });
+    });
+}
+
 export function applyElectrisimImportSidecar(graph, modelData) {
     const sidecar = parseSidecar(modelData);
     if (!sidecar || !graph) return;
+    if (Number(sidecar.f_hz) > 0 && systemFrequency(graph) == null) setSystemFrequency(graph, Number(sidecar.f_hz));
+    if (Array.isArray(sidecar.notes) && sidecar.notes.length) {
+        // after the diagram is drawn
+        setTimeout(() => alert('Import notes:\n\n' + sidecar.notes.map((note) => `• ${note}`).join('\n')), 0);
+    }
 
     const ufnRaw = modelData?._object?.user_friendly_names?._object;
     let ufn = {};
@@ -135,6 +177,7 @@ export function applyElectrisimImportSidecar(graph, modelData) {
             }
         }
     }
+    applyImportRows(cells, sidecar.rows);
 }
 
 if (typeof window !== 'undefined') {

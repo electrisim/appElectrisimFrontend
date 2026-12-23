@@ -11,6 +11,7 @@ import {
     formatProfileValues,
     normalizeProfileLength
 } from '../utils/timeSeriesProfiles.js?v=27917e95cc';
+import { systemFrequency } from '../utils/studySettingsMemory.js?v=2b8f1fc633';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const LOAD_TYPES = new Set(['Load', 'Asymmetric Load']);
@@ -256,7 +257,7 @@ class TimeSeriesSimulationDialog {
         pfDetails.appendChild(pfSummary);
         const pfInner = document.createElement('div');
         pfInner.style.cssText = 'padding-bottom:4px;';
-        pfInner.appendChild(this.createNumberInput('frequency', 'Frequency (Hz)', '50', '0.1', '1000'));
+        pfInner.appendChild(this.createNumberInput('frequency', 'Frequency (Hz)', String(systemFrequency(this.graph) || 50), '0.1', '1000'));
         pfInner.appendChild(this.createSelect('algorithm', 'Algorithm', [
             { value: 'nr', label: 'Newton-Raphson (NR)' },
             { value: 'iwamoto_nr', label: 'Iwamoto Newton-Raphson' },

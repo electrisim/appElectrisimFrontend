@@ -1,15 +1,15 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
 import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=a99bbe881b';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=67629781a5';
 import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e6bb22f9b9';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=fe80b3385f';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;

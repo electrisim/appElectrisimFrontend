@@ -1,12 +1,12 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // dgInterconnection.js - DG Interconnection Screening (OpenDSS) entry point
-import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=d979a61888';
+import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=0f18bfe25e';
 import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=11b3148690';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 devLog('dgInterconnection.js LOADED');
 
@@ -67,7 +67,7 @@ function dgInterconnectionOpenDss(a, b, c) {
 
             // The network of the OpenDSS load flow: it has the elements only OpenDSS solves (PV systems,
             // single-phase loads and lines, regulator controls). The pandapower collector leaves them out.
-            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=d257c1de46');
+            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=3296536ec3');
             const in_data = { dg_interconnection_params: studyParams };
             collectNetworkDataStructured(graph).forEach((element, i) => { in_data[i + 1] = element; });
 

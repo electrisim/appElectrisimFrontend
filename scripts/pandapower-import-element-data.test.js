@@ -77,7 +77,9 @@ function cell(style, attrs) {
 }
 (async () => {
     const tmp = path.join(os.tmpdir(), `el-sidecar-${process.pid}.mjs`);
-    fs.writeFileSync(tmp, js('applyElectrisimImportSidecar.js'));
+    // Its import (the frequency of the diagram) goes in as text, so the module can stand alone
+    const memory = 'data:text/javascript;base64,' + Buffer.from(js('utils/studySettingsMemory.js')).toString('base64');
+    fs.writeFileSync(tmp, js('applyElectrisimImportSidecar.js').replace(/'\.\/utils\/studySettingsMemory\.js[^']*'/, `'${memory}'`));
     const mod = await import(pathToFileURL(tmp).href);
     fs.unlinkSync(tmp);
 

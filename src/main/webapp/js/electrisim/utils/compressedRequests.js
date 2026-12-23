@@ -25,9 +25,30 @@ export async function gzip(text) {
     return new Response(stream).arrayBuffer();
 }
 
+/** What the backend says about a request it refused ({"error": "Line 'L1' has no impedance ..."}), or null. */
+export async function refusalReason(response) {
+    try {
+        const { error, message } = JSON.parse(await response.clone().text());
+        const reason = [error, message].find((text) => typeof text === 'string' && text.trim());
+        return reason ? reason.trim() : null;
+    } catch (e) {
+        return null; // not JSON: the page of a proxy, or nothing
+    }
+}
+
 export function installCompressedRequests(target, getBackendUrl) {
     if (target.fetch.__electrisimCompressed || typeof CompressionStream === 'undefined') return;
-    const plainFetch = target.fetch.bind(target);
+    const browserFetch = target.fetch.bind(target);
+    // Most studies only look whether the status is 200. The reason is kept for the message that follows
+    // (settleSimulationProgress in simulationProgressOverlay.js).
+    const plainFetch = async (input, init) => {
+        const response = await browserFetch(input, init);
+        const base = String(getBackendUrl() || '').replace(/\/+$/, '');
+        if (base && typeof input === 'string' && input.startsWith(base)) {
+            target.electrisimRefusalReason = response.ok ? null : refusalReason(response);
+        }
+        return response;
+    };
     const compressedFetch = async (input, init) => {
         const url = typeof input === 'string' || input instanceof URL ? String(input) : '';
         if (!url || !isStudyRequest(url, init, getBackendUrl())) return plainFetch(input, init);
