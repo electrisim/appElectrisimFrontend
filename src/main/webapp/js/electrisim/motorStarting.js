@@ -3,12 +3,12 @@ import { devLog } from './utils/devLog.js?v=d72973e05e';
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
 import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=68f0ffb377';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;
@@ -245,10 +245,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             const settled = await settleSimulationProgress(simProgress?.overlay, err, simProgress?.abortController);
             simProgress = null;
             if (settled.aborted) return;
-            if (err.message === 'server') {
-                alert('Motor starting server error. Check that the backend is running.');
-                return;
-            }
+            if (err.message === 'server') return; // the progress window has said it
             alert('Error processing motor starting results. ' + err + '\n\nCheck input data or contact electrisim@electrisim.com');
         }
     }

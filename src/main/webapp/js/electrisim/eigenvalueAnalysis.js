@@ -1,12 +1,12 @@
 // eigenvalueAnalysis.js - ANDES small-signal (eigenvalue) engine
 import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=3b1a17fe14';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 
 function getUserEmail() {
     try {
@@ -70,10 +70,7 @@ async function processResults(url, obj, simProgress) {
     } catch (err) {
         const settled = await settleSimulationProgress(overlay, err, simProgress?.abortController);
         if (settled.aborted) return;
-        if (err.message === 'server') {
-            alert('Eigenvalue analysis server error. Check that the backend is running and ANDES is installed.');
-            return;
-        }
+        if (err.message === 'server') return; // the progress window has said it
         console.error('Eigenvalue analysis error:', err);
         alert('Error processing eigenvalue results: ' + (err.message || err));
     }

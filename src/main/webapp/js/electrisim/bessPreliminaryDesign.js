@@ -1,7 +1,7 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
 import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=2d9c2f7ef6';
 import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=90ea652ea5';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
 import { findBessPlantElements } from './bessPlantBuilder.js?v=b04a8a359c';
 import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=185b910e28';
 import { getBackendUrlCandidates } from './config/environment.js?v=d8318d17a9';
@@ -11,7 +11,7 @@ import {
     readNdjsonStream,
     isNetworkStreamError,
     isAbortError,
-} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 
 const LOCAL_BACKEND = 'http://127.0.0.1:5000/';
 
@@ -284,8 +284,8 @@ function bessPreliminaryDesign(a, b, c) {
                 throw new Error('Empty study response from the server');
             }
             if (dataJson?.error) {
-                alert('Study error: ' + (typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error)));
-                return;
+                // thrown, not alerted: the progress window has to close too, it covers the editor
+                throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
             }
 
             overlay.append('Done.', { time: true });

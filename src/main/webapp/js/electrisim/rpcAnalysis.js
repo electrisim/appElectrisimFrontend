@@ -10,17 +10,17 @@ import {
     PQ_TO_UQ_TEMPLATE
 } from './dialogs/RPCDialog.js?v=7db2a34603';
 import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=eda20ab4b0';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||
@@ -104,7 +104,7 @@ async function _fetchRpcResults(in_data, backendUrl, useStream, overlay, signal)
         throw new Error('empty response');
     }
     if (dataJson.error) {
-        throw new Error(dataJson.error);
+        throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
     }
     return dataJson;
 }
@@ -390,9 +390,7 @@ function rpcAnalysis(a, b, c) {
             }
             if (overlay) {
                 overlay.append('Error: ' + text + hint, { time: true });
-                overlay.setStatus('Failed');
-                overlay.setFinished();
-                await overlay.waitUntilClosed();
+                progressOverlay.closeFailedProgress(overlay, text + hint);
             }
             alert('Grid code compliance analysis failed: ' + text + hint);
         }

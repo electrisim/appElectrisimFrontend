@@ -499,65 +499,19 @@ function escapeHtmlText(value) {
             }
         }
 
-        isValidXlsxLib(x) {
-            return !!(x && x.utils && typeof x.writeFile === 'function' &&
-                (typeof x.utils.book_new === 'function' ||
-                 typeof x.utils.aoa_to_sheet === 'function' ||
-                 typeof x.utils.sheet_from_array_of_arrays === 'function'));
-        }
-
-        async ensureXlsx() {
-            if (this.isValidXlsxLib(window.__electrisimTimeSeriesXlsx)) {
-                return window.__electrisimTimeSeriesXlsx;
-            }
-
-            if (window.__electrisimTsXlsxLoading) {
-                return window.__electrisimTsXlsxLoading;
-            }
-
-            const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
-
-            window.__electrisimTsXlsxLoading = (async () => {
-                if (!document.getElementById('electrisim-ts-sheetjs')) {
-                    const previousXlsx = window.XLSX;
-                    const hadValidPrevious = this.isValidXlsxLib(previousXlsx);
-
-                    if (previousXlsx && !hadValidPrevious) {
-                        try { delete window.XLSX; } catch (_) { window.XLSX = undefined; }
-                    }
-
-                    await new Promise((resolve, reject) => {
-                        const script = document.createElement('script');
-                        script.id = 'electrisim-ts-sheetjs';
-                        script.src = SHEETJS_URL;
-                        script.async = true;
-                        script.onload = () => resolve();
-                        script.onerror = () => reject(new Error('Failed to load SheetJS library'));
-                        document.head.appendChild(script);
+        /** One Excel sheet holds 1,048,576 rows; a longer table goes on in name_2, name_3, ... */
+        static splitLongSheets(sheets, limit = 1048576) {
+            return sheets.flatMap(({ name, rows }) => {
+                if (rows.length <= limit) return [{ name, rows }];
+                const parts = [];
+                for (let start = 1; start < rows.length; start += limit - 1) {
+                    parts.push({
+                        name: parts.length ? `${name}_${parts.length + 1}` : name,
+                        rows: [rows[0], ...rows.slice(start, start + limit - 1)]
                     });
-
-                    if (this.isValidXlsxLib(window.XLSX)) {
-                        window.__electrisimTimeSeriesXlsx = window.XLSX;
-                    }
-
-                    if (hadValidPrevious && previousXlsx !== window.__electrisimTimeSeriesXlsx) {
-                        window.XLSX = previousXlsx;
-                    }
-                } else if (this.isValidXlsxLib(window.XLSX)) {
-                    window.__electrisimTimeSeriesXlsx = window.XLSX;
                 }
-
-                if (!this.isValidXlsxLib(window.__electrisimTimeSeriesXlsx)) {
-                    throw new Error('SheetJS API unavailable');
-                }
-                return window.__electrisimTimeSeriesXlsx;
-            })();
-
-            try {
-                return await window.__electrisimTsXlsxLoading;
-            } finally {
-                delete window.__electrisimTsXlsxLoading;
-            }
+                return parts;
+            });
         }
 
         buildExportSheets() {
@@ -632,46 +586,38 @@ function escapeHtmlText(value) {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
             if (!silent) {
-                alert('Excel library unavailable — results exported as CSV instead.');
+                alert('The Excel file could not be written, so the results were exported as CSV instead.');
             }
-        }
-
-        createWorkbook(XLSX) {
-            if (typeof XLSX.utils.book_new === 'function') {
-                return XLSX.utils.book_new();
-            }
-            return { SheetNames: [], Sheets: {} };
-        }
-
-        rowsToSheet(XLSX, rows) {
-            if (typeof XLSX.utils.aoa_to_sheet === 'function') {
-                return XLSX.utils.aoa_to_sheet(rows);
-            }
-            if (typeof XLSX.utils.sheet_from_array_of_arrays === 'function') {
-                return XLSX.utils.sheet_from_array_of_arrays(rows);
-            }
-            throw new Error('XLSX sheet conversion API not available');
-        }
-
-        appendSheet(XLSX, workbook, sheet, name) {
-            if (typeof XLSX.utils.book_append_sheet === 'function') {
-                XLSX.utils.book_append_sheet(workbook, sheet, name);
-                return;
-            }
-            workbook.SheetNames.push(name);
-            workbook.Sheets[name] = sheet;
         }
 
         async exportToExcel(silent = false) {
             try {
-                const XLSX = await this.ensureXlsx();
-                const wb = this.createWorkbook(XLSX);
-                this.buildExportSheets().forEach(({ name, rows }) => {
-                    this.appendSheet(XLSX, wb, this.rowsToSheet(XLSX, rows), name);
+                const { XlsxWorkbook, XLSX_MIME } = await import('../utils/xlsxWriter.js?v=ef7f379497');
+                const book = new XlsxWorkbook({ title: this.title, creator: 'Electrisim' });
+                const head = { font: { bold: true }, fill: 'E8EEF7' };
+                TimeSeriesSimulationResultsDialog.splitLongSheets(this.buildExportSheets()).forEach(({ name, rows }) => {
+                    const sheet = book.sheet(name);
+                    const isTable = name !== 'Summary';
+                    rows.forEach((row, r) => row.forEach((value, c) => {
+                        sheet.set(r + 1, c + 1, value, isTable && r === 0 ? head : undefined);
+                    }));
+                    if (isTable) sheet.freeze(1);
+                    const columns = rows.slice(0, 200).reduce((n, row) => Math.max(n, row.length), 0);
+                    for (let c = 0; c < columns; c++) {
+                        const longest = rows.slice(0, 200).reduce((n, row) => Math.max(n, String(row[c] ?? '').length), 0);
+                        sheet.width(c + 1, Math.min(Math.max(longest + 2, 11), 40));
+                    }
                 });
+                const bytes = await book.bytes();
                 const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-                XLSX.writeFile(wb, `time_series_results_${stamp}.xlsx`);
-                if (!silent) console.log('Time series results exported to Excel');
+                const url = URL.createObjectURL(new Blob([bytes], { type: XLSX_MIME }));
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `time_series_results_${stamp}.xlsx`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 2000);
             } catch (err) {
                 console.error('Excel export failed:', err);
                 try {

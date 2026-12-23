@@ -316,7 +316,7 @@ export class EconomicAnalysisResultsDialog extends Dialog {
 
         if (this.results.error) {
             const errDiv = document.createElement('div');
-            errDiv.textContent = 'Error: ' + this.results.error;
+            errDiv.textContent = typeof this.results.error === 'string' ? this.results.error : String(this.results.message || this.results.error);
             errDiv.style.color = '#dc3545';
             errDiv.style.padding = '8px';
             errDiv.style.backgroundColor = '#f8d7da';

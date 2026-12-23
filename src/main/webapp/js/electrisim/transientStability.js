@@ -1,12 +1,12 @@
 // transientStability.js - ANDES time-domain (transient stability) engine
 import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=9b069957b9';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3b77b5594b';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
+} from './utils/simulationProgressOverlay.js?v=530ed6e42e';
 
 function getUserEmail() {
     try {
@@ -70,10 +70,7 @@ async function processResults(url, obj, simProgress) {
     } catch (err) {
         const settled = await settleSimulationProgress(overlay, err, simProgress?.abortController);
         if (settled.aborted) return;
-        if (err.message === 'server') {
-            alert('Transient stability server error. Check that the backend is running and ANDES is installed.');
-            return;
-        }
+        if (err.message === 'server') return; // the progress window has said it
         console.error('Transient stability error:', err);
         alert('Error processing transient stability results: ' + (err.message || err));
     }

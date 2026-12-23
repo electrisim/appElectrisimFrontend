@@ -131,6 +131,10 @@
                             import('../results/closeResultPanels.js?v=9908aefdb0')
                                 .then(function (m) { m.closeResultPanelsOnDiagramChange(app); })
                                 .catch(function (e) { console.warn('Result panels stay open on a page change:', e); });
+                            // A study that has nothing to work on says so before its dialog opens
+                            import('../studyNeeds.js?v=2f1fda98a6')
+                                .then(function (m) { m.installStudyNeeds(app); })
+                                .catch(function (e) { console.warn('Studies check the diagram themselves:', e); });
                         });
                     }
                 } catch (e) {
@@ -339,7 +343,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=9cacfd1615',
+					'js/electrisim/lazy-loader.js?v=d4b43015a3',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -361,11 +365,11 @@
 					'js/electrisim/results/scenarioCompare.js?v=90973c9eaa',
 					'js/electrisim/results/lineCurrentCharacteristic.js?v=82b572f191',
 					'js/electrisim/results/engineeringReport.js?v=ad4fdbbf3d',
-					'js/electrisim/dialogs/ComponentsDataDialog.js?v=1b9d4c9aad',
+					'js/electrisim/dialogs/ComponentsDataDialog.js?v=fd2e08963c',
 					'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 					'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
 					'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-					'js/electrisim/dialogs/dialogInitializer.js?v=7490e9ce0a',
+					'js/electrisim/dialogs/dialogInitializer.js?v=27dd688494',
 					'js/electrisim/dialogs/BessSizingDialog.js?v=3c7f268252',
 					'js/electrisim/dialogs/RPCDialog.js?v=7db2a34603',
 					'js/electrisim/dialogs/RPCResultsDialog.js?v=eda20ab4b0',
@@ -377,13 +381,13 @@
 					'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=ad0762497a',
 					'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=a54260b452',
 					'js/electrisim/dialogs/TimeSeriesSimulationDialog.js?v=2da1a80681',
-					'js/electrisim/dialogs/TimeSeriesSimulationResultsDialog.js?v=eda89a21b2',
+					'js/electrisim/dialogs/TimeSeriesSimulationResultsDialog.js?v=20bbbcc73d',
 					'js/electrisim/dialogs/TransientStabilityDialog.js?v=9b069957b9',
 					'js/electrisim/dialogs/TransientStabilityResultsDialog.js?v=a5fa8e6431',
 					'js/electrisim/dialogs/EigenvalueAnalysisDialog.js?v=3b1a17fe14',
 					'js/electrisim/dialogs/EigenvalueResultsDialog.js?v=8ad9efb8db',
 					'js/electrisim/dialogs/ContingencyDialog.js?v=80dfcd7be4',
-					'js/electrisim/dialogs/ShortCircuitDialog.js?v=fb949cc690',
+					'js/electrisim/dialogs/ShortCircuitDialog.js?v=e3e658a66e',
 					'js/electrisim/lineBaseDialog.js?v=c7c0997ff7',
 					'js/electrisim/LibraryDialogManager.js?v=e2a902446b',
 					'js/electrisim/lineLibraryDialog.js?v=d739e1cd00',
@@ -401,7 +405,7 @@
 					'js/electrisim/capacitorDialog.js?v=9323f9432a',
 					'js/electrisim/loadDialog.js?v=e944b6d9f3',
 					'js/electrisim/asymmetricLoadDialog.js?v=bdc277ce60',
-					'js/electrisim/shortCircuit.js?v=7101eff50f',
+					'js/electrisim/shortCircuit.js?v=f38d94a555',
 					'js/electrisim/impedanceDialog.js?v=308fec6578',
 					'js/electrisim/wardDialog.js?v=64e41f85eb',
 					'js/electrisim/extendedWardDialog.js?v=c449739d21',
@@ -421,14 +425,14 @@
 					'js/electrisim/dcLineDialog.js?v=dca2cb2f36',
 					'js/electrisim/configureAttributes.js?v=426f6d59ac',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-					'js/electrisim/map/mapInitializer.js?v=4dab602e41',
+					'js/electrisim/map/mapInitializer.js?v=a23cecfd40',
 					'js/electrisim/supportingFunctions.js?v=efb7a5bc70',
-					'js/electrisim/loadFlow.js?v=6926a7f0e4',
-					'js/electrisim/loadflowOpenDss.js?v=f490725a91',
-					'js/electrisim/optimalPowerFlow.js?v=c56201ceae',
-					'js/electrisim/timeSeriesSimulation.js?v=b2f386383a',
-					'js/electrisim/contingencyAnalysis.js?v=b37e39eb72',
-					'js/electrisim/dataCenterSiteScreening.js?v=5f355a52de'
+					'js/electrisim/loadFlow.js?v=0b62fa9f6a',
+					'js/electrisim/loadflowOpenDss.js?v=d257c1de46',
+					'js/electrisim/optimalPowerFlow.js?v=8eed5817ae',
+					'js/electrisim/timeSeriesSimulation.js?v=7883cb4cbd',
+					'js/electrisim/contingencyAnalysis.js?v=ec71bde50b',
+					'js/electrisim/dataCenterSiteScreening.js?v=f13ae016bf'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
 					// arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -448,13 +452,13 @@
 
 				// Studies loaded by their menu actions: fetched (not run) once the browser is idle, so they open at once
 				var idleModules = [
-					'js/electrisim/arcFlash.js?v=6d0225664b',
-					'js/electrisim/motorStarting.js?v=e1fa2acf68',
-					'js/electrisim/transientStability.js?v=33f236667b',
-					'js/electrisim/eigenvalueAnalysis.js?v=9123b7fbc3',
-					'js/electrisim/protectionCoordination.js?v=5d6a7df26a',
-					'js/electrisim/dgInterconnection.js?v=9e42934cf0',
-					'js/electrisim/bessDispatchReversal.js?v=4e178e1a43'
+					'js/electrisim/arcFlash.js?v=7250461756',
+					'js/electrisim/motorStarting.js?v=ec46204b1f',
+					'js/electrisim/transientStability.js?v=f7881c1525',
+					'js/electrisim/eigenvalueAnalysis.js?v=eca6eb7091',
+					'js/electrisim/protectionCoordination.js?v=c651c888f4',
+					'js/electrisim/dgInterconnection.js?v=49e0d52566',
+					'js/electrisim/bessDispatchReversal.js?v=58cb1218e3'
 				];
 
 				function fetchIdleModules()
@@ -536,7 +540,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=d5ce632ec4', false, function(ok)
+						addScript('js/app.min.js?v=949892e1a9', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{
