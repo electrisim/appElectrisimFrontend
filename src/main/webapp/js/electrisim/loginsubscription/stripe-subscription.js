@@ -4,6 +4,7 @@ import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 import config from '../config/environment.js?v=99cfb3065e';
 import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=4b97fab69e';
 import { FREE_TIER_MAX_BUSES, checkFreeTier } from './freeTier.js?v=168d5e94f6';
+import { subscribeLoginUrl } from './subscribeIntent.js?v=80fd3f44a5';
 
 const API_BASE_URL = config.apiBaseUrl;
 
@@ -76,8 +77,39 @@ function getAuthToken() {
     return token;
 }
 
-// Function to handle unauthenticated users
-function handleUnauthenticated() {
+// Whether this page is the editor (and not the login or subscription page).
+function inEditor() {
+    return !!(window.App && (window.App._editorUi || window.App._instance || window.App.main));
+}
+
+// From the editor, login and checkout open in a new tab, so the diagram stays open and the study can
+// be run again right after paying. Call it directly in the click handler: browsers block a tab that
+// is opened later. Returns null outside the editor or when the browser blocks it; leaveTo() then
+// uses this tab.
+function openCheckoutTab() {
+    if (!inEditor()) return null;
+    try {
+        return window.open('about:blank', '_blank');
+    } catch (e) {
+        return null;
+    }
+}
+
+function leaveTo(url, tab) {
+    const target = new URL(url, window.location.href).href;
+    if (tab && !tab.closed) {
+        tab.location.href = target;
+        return;
+    }
+    // Disable beforeunload handler to prevent "Leave page?" dialog when subscribing
+    window.onbeforeunload = null;
+    window.location.href = target;
+}
+
+// Function to handle unauthenticated users.
+// plan: the plan the visitor chose, when they were on their way to the checkout. The login page then
+// continues to that checkout. tab: the tab opened for it (openCheckoutTab), or null for this one.
+function handleUnauthenticated(plan, tab) {
     devLog('User not authenticated. Showing login modal...');
     
     // Clear any existing tokens
@@ -87,6 +119,11 @@ function handleUnauthenticated() {
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('jwt');
     
+    if (plan) {
+        leaveTo(subscribeLoginUrl(plan), tab);
+        return;
+    }
+
     // Redirect to login page
     window.location.href = 'login.html';
 }
@@ -139,14 +176,9 @@ async function checkSubscriptionStatus(options) {
 // For the Company plan, an initial seat quantity can be supplied via options.quantity
 // (the customer can still adjust the seat count on the Stripe Checkout page).
 async function redirectToStripeCheckout(priceIdOrPlan, options = {}) {
+    let checkoutPlan = 'personal';
+    const tab = openCheckoutTab(); // before the first await
     try {
-        const token = getAuthToken();
-        
-        if (!token) {
-            console.error('No authentication token found');
-            return handleUnauthenticated();
-        }
-
         // When no explicit plan/price is passed (e.g. the post-login redirect from
         // a marketing CTA), derive the plan from the URL (?plan=) or a stored
         // selection so a Company CTA still starts a Company checkout.
@@ -160,6 +192,15 @@ async function redirectToStripeCheckout(priceIdOrPlan, options = {}) {
                 storedPlan = localStorage.getItem('selectedPlan');
             } catch (e) { /* ignore */ }
             priceIdOrPlan = (urlPlan || storedPlan || 'personal').toLowerCase();
+        }
+
+        checkoutPlan = priceIdOrPlan === config.companyPriceId ? 'company' : priceIdOrPlan;
+
+        const token = getAuthToken();
+        
+        if (!token) {
+            console.error('No authentication token found');
+            return handleUnauthenticated(checkoutPlan, tab);
         }
 
         // Resolve the requested plan to a concrete Stripe price ID.
@@ -209,7 +250,7 @@ async function redirectToStripeCheckout(priceIdOrPlan, options = {}) {
                 status: response.status,
                 statusText: response.statusText
             });
-            return handleUnauthenticated();
+            return handleUnauthenticated(checkoutPlan, tab);
         }
 
         if (!response.ok) {
@@ -254,11 +295,8 @@ async function redirectToStripeCheckout(priceIdOrPlan, options = {}) {
 
         devLog('Redirecting to checkout URL:', data.url);
         
-        // Disable beforeunload handler to prevent "Leave page?" dialog when subscribing
-        window.onbeforeunload = null;
-        
         // Redirect to Stripe checkout
-        window.location.href = data.url;
+        leaveTo(data.url, tab);
         
     } catch (error) {
         console.error('Error in redirectToStripeCheckout:', {
@@ -267,8 +305,9 @@ async function redirectToStripeCheckout(priceIdOrPlan, options = {}) {
             apiUrl: `${API_BASE_URL}/stripe/create-checkout-session`
         });
         if (error.message.includes('Token expired')) {
-            return handleUnauthenticated();
+            return handleUnauthenticated(checkoutPlan, tab);
         }
+        if (tab && !tab.closed) tab.close();
         // Show error to user
         alert('Failed to start checkout process. Please try again or contact support if the issue persists.');
         throw error;
@@ -343,30 +382,80 @@ function subscribeWindowText(run) {
     };
 }
 
+// The plans in the subscribe window. The first one is highlighted.
+const PLAN_CARDS = [
+    { plan: 'personal', name: 'Personal', price: '$10', unit: 'per month', who: 'For individual engineers' },
+    { plan: 'company', name: 'Company', price: '$40', unit: 'per user per month', who: 'Commercial-use license, seats for your team' },
+    { plan: 'academic', name: 'Academic', price: '$40', unit: 'per institution per month', who: 'One license for students, teaching and research' }
+];
+
+const SUBSCRIBE_WINDOW_CSS = `
+.electrisim-subscribe { box-sizing: border-box; width: min(760px, 94vw) !important; max-width: 94vw !important; max-height: calc(100vh - 32px); overflow-y: auto; margin: 0 !important; padding: 26px 28px 22px !important; border-radius: 12px !important; position: relative; color: #1f2937; }
+.electrisim-subscribe h2 { margin: 0 32px 10px; font-size: 24px; font-weight: 700; text-align: center; color: #111827; }
+.electrisim-subscribe__close { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #4b5563; font-size: 24px; line-height: 1; cursor: pointer; }
+.electrisim-subscribe__close:hover { background: #f3f4f6; }
+.electrisim-subscribe__plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+.electrisim-subscribe__plan { display: flex; flex-direction: column; padding: 16px 14px 14px; border: 1px solid #d1d5db; border-radius: 10px; text-align: center; background: #fff; }
+.electrisim-subscribe__plan.is-first { border: 2px solid #2f7d00; }
+.electrisim-subscribe__name { font-size: 16px; font-weight: 700; }
+.electrisim-subscribe__price { margin: 6px 0 0; font-size: 28px; font-weight: 700; line-height: 1.1; color: #111827; }
+.electrisim-subscribe__unit { font-size: 13px; color: #4b5563; }
+.electrisim-subscribe__who { flex: 1; margin: 8px 0 12px; font-size: 13px; line-height: 1.45; color: #4b5563; }
+.electrisim-subscribe__plan button { width: 100%; padding: 11px 10px; border: 1px solid #2f7d00; border-radius: 8px; background: #fff; color: #2f7d00; font-size: 14px; font-weight: 700; cursor: pointer; }
+.electrisim-subscribe__plan button:hover { background: #f0fdf4; }
+.electrisim-subscribe__plan.is-first button { background: #2f7d00; color: #fff; }
+.electrisim-subscribe__plan.is-first button:hover { background: #256300; }
+.electrisim-subscribe button:disabled { opacity: .65; cursor: default; }
+.electrisim-subscribe button:focus-visible, .electrisim-subscribe a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.electrisim-subscribe__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; }
+.electrisim-subscribe__list li { padding-left: 22px; position: relative; }
+.electrisim-subscribe__list li::before { content: "✓"; position: absolute; left: 0; color: #2f7d00; font-weight: 700; }
+.electrisim-subscribe__foot { margin: 12px 0 0; font-size: 13px; text-align: center; color: #4b5563; }
+.electrisim-subscribe__foot a { color: #2f5bea; }
+@media (max-width: 640px) {
+    .electrisim-subscribe { padding: 22px 16px 18px !important; }
+    .electrisim-subscribe__plans, .electrisim-subscribe__list { grid-template-columns: 1fr; }
+}`;
+
 // Function to show subscription modal.
 // options.run: why the run was not free (see subscribeWindowText); by default the reason
 // recorded by the check that just ran.
 function showSubscriptionModal(options = {}) {
     const text = subscribeWindowText(options.run || takeLastBlockedRun());
+    const previousFocus = document.activeElement;
 
-    // Create modal overlay
+    if (!document.getElementById('electrisim-subscribe-css')) {
+        const css = document.createElement('style');
+        css.id = 'electrisim-subscribe-css';
+        css.textContent = SUBSCRIBE_WINDOW_CSS;
+        document.head.appendChild(css);
+    }
+
     const overlay = document.createElement('div');
     Object.assign(overlay.style, DIALOG_STYLES.overlay);
 
-    // Create modal content
     const modal = document.createElement('div');
     Object.assign(modal.style, DIALOG_STYLES.container);
+    modal.className = 'electrisim-subscribe';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'electrisim-subscribe-title');
 
-    // Modal header
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'electrisim-subscribe__close';
+    closeButton.setAttribute('aria-label', 'Close');
+    closeButton.textContent = '\u00d7';
+
     const header = document.createElement('h2');
-    Object.assign(header.style, DIALOG_STYLES.header);
-    header.style.fontSize = '28px';
-    header.style.marginBottom = '10px';
+    header.id = 'electrisim-subscribe-title';
     header.textContent = text.title;
 
-    // What the free plan covers, and why this run needs a subscription
+    // What the free plan covers, and why this run needs a subscription. Also says what happens next
+    // once the checkout is open in the other tab.
     const freePlanNotice = document.createElement('p');
     freePlanNotice.className = 'electrisim-free-plan-notice';
+    freePlanNotice.setAttribute('role', 'status');
     Object.assign(freePlanNotice.style, {
         background: '#ecfdf5',
         border: '1px solid #a7f3d0',
@@ -375,205 +464,110 @@ function showSubscriptionModal(options = {}) {
         padding: '10px 14px',
         fontSize: '14px',
         lineHeight: '1.5',
-        margin: '0 0 14px 0',
+        margin: '0',
         textAlign: 'center'
     });
     freePlanNotice.textContent = text.notice;
 
-    // Subheader - open source message
-    const subheader = document.createElement('p');
-    Object.assign(subheader.style, {
-        color: '#666',
-        fontSize: '14px',
-        margin: '0 0 20px 0',
-        fontStyle: 'italic',
-        textAlign: 'center'
-    });
-    subheader.innerHTML = '✨ Support open-source development while powering your projects';
-    
-    // Modal message
-    const message = document.createElement('p');
-    Object.assign(message.style, DIALOG_STYLES.info);
-    message.style.fontSize = '15px';
-    message.style.lineHeight = '1.6';
-    message.textContent = 'Join hundreds of engineers using advanced power system simulations trusted worldwide.';
-    
-    // Price display with value proposition
-    const priceInfo = document.createElement('div');
-    Object.assign(priceInfo.style, {
-        ...DIALOG_STYLES.resultItem,
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        color: 'white',
-        padding: '20px',
-        borderRadius: '10px',
-        textAlign: 'center',
-        margin: '20px 0',
-        boxShadow: '0 4px 15px rgba(102, 126, 234, 0.4)'
-    });
-    priceInfo.innerHTML = `
-        <div style="font-size: 32px; font-weight: bold; margin-bottom: 5px;">$10<span style="font-size: 16px; font-weight: normal;">/month</span></div>
-        <div style="font-size: 13px; opacity: 0.9;">Personal plan &middot; cancel anytime</div>
-        <div style="font-size: 13px; opacity: 0.9; margin-top: 6px;">Company: $40 / user / month</div>
-    `;
-    
-    // Features list
-    const featuresList = document.createElement('ul');
-    Object.assign(featuresList.style, {
-        listStyle: 'none',
-        padding: '0',
-        margin: '20px 0',
-        textAlign: 'left'
-    });
-    
-    const features = [
-        { text: `Networks of any size (free plan: up to ${FREE_TIER_MAX_BUSES} buses)`, icon: '🚀' },
-        { text: 'Advanced electrical system calculations', icon: '⚡' },
-        { text: 'Priority email support', icon: '💬' },
-        { text: 'Export professional reports', icon: '📊' },
-        { text: 'Access to all grid models', icon: '🔌' },
-        { text: 'Regular feature updates', icon: '🔄' }
-    ];
-    
-    features.forEach(feature => {
-        const li = document.createElement('li');
-        Object.assign(li.style, {
-            marginBottom: '12px',
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: '14px'
+    let onFocus = null;
+    function close() {
+        document.removeEventListener('keydown', onKey, true);
+        if (onFocus) window.removeEventListener('focus', onFocus);
+        overlay.remove();
+        if (previousFocus && previousFocus.focus) previousFocus.focus();
+    }
+    function onKey(e) {
+        // The editor listens to the keyboard too: keep Escape and typing out of the diagram.
+        if (e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+        }
+    }
+
+    // Back from the other tab: if the subscription is active now, say so.
+    function watchForSubscription() {
+        if (onFocus) return;
+        onFocus = async () => {
+            if (!getAuthToken()) return;
+            try {
+                if (await window.checkSubscriptionStatus({ freeTier: false })) {
+                    header.textContent = 'You are subscribed';
+                    freePlanNotice.textContent = 'Close this window and run the study again. Your diagram is as you left it.';
+                    plans.remove();
+                    terms.remove();
+                }
+            } catch (e) { /* not signed in yet, or offline: the plans stay */ }
+        };
+        window.addEventListener('focus', onFocus);
+    }
+
+    const plans = document.createElement('div');
+    plans.className = 'electrisim-subscribe__plans';
+    PLAN_CARDS.forEach((card, i) => {
+        const el = document.createElement('div');
+        el.className = 'electrisim-subscribe__plan' + (i === 0 ? ' is-first' : '');
+        el.innerHTML = `
+            <span class="electrisim-subscribe__name">${card.name}</span>
+            <span class="electrisim-subscribe__price">${card.price}</span>
+            <span class="electrisim-subscribe__unit">${card.unit}</span>
+            <span class="electrisim-subscribe__who">${card.who}</span>`;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.plan = card.plan;
+        const label = `Choose ${card.name}`;
+        button.textContent = label;
+        button.addEventListener('click', async () => {
+            const buttons = plans.querySelectorAll('button');
+            buttons.forEach((b) => { b.disabled = true; });
+            button.textContent = 'Opening checkout\u2026';
+            try {
+                await redirectToStripeCheckout(card.plan);
+                if (inEditor()) {
+                    freePlanNotice.textContent = 'Continue in the new tab. Your diagram stays open here: ' +
+                        'come back when you are done and run the study again.';
+                    watchForSubscription();
+                }
+            } catch (error) {
+                console.error('Subscription error:', error);
+                freePlanNotice.textContent = 'The checkout did not open and you have not been charged. Please try again, or write to electrisim@electrisim.com.';
+            } finally {
+                buttons.forEach((b) => { b.disabled = false; });
+                button.textContent = label;
+            }
         });
-        li.innerHTML = `
-            <span style="
-                background: #48d800;
-                color: white;
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                margin-right: 12px;
-                font-size: 12px;
-                flex-shrink: 0;
-            ">✓</span>
-            <span style="color: #333;"><strong>${feature.icon}</strong> ${feature.text}</span>
-        `;
+        el.appendChild(button);
+        plans.appendChild(el);
+    });
+
+    const featuresList = document.createElement('ul');
+    featuresList.className = 'electrisim-subscribe__list';
+    [
+        'Every study on networks of any size',
+        'pandapower, OpenDSS and ANDES in one plan',
+        'PDF engineering reports and result export',
+        'Priority email support',
+        'Cancel anytime, 30-day refund policy',
+        'Your subscription funds the open-source project'
+    ].forEach((feature) => {
+        const li = document.createElement('li');
+        li.textContent = feature;
         featuresList.appendChild(li);
     });
-    
-    // Subscribe button (Personal plan)
-    const subscribeButton = document.createElement('button');
-    Object.assign(subscribeButton.style, DIALOG_STYLES.button);
-    subscribeButton.textContent = 'Subscribe Personal — $10/mo';
 
-    // Company plan button (per-seat, $40/user/month)
-    const companyButton = document.createElement('button');
-    Object.assign(companyButton.style, { ...DIALOG_STYLES.button, marginTop: '10px' });
-    companyButton.textContent = 'Get Company plan — $40/user/mo';
+    const terms = createRenewalTerms();
 
-    const academicButton = document.createElement('button');
-    Object.assign(academicButton.style, { ...DIALOG_STYLES.button, marginTop: '10px' });
-    academicButton.textContent = 'Get Academic license — $40/institution/mo';
-    
-    // Cancel button
-    const cancelButton = document.createElement('button');
-    Object.assign(cancelButton.style, {
-        ...DIALOG_STYLES.button,
-        ...DIALOG_STYLES.buttonSecondary,
-        marginTop: '10px'
-    });
-    cancelButton.textContent = 'Cancel';
-    
-    // Add event listeners
-    subscribeButton.addEventListener('click', async () => {
-        try {
-            subscribeButton.disabled = true;
-            subscribeButton.textContent = 'Processing...';
-            await redirectToStripeCheckout('personal');
-        } catch (error) {
-            console.error('Subscription error:', error);
-            const errorMsg = document.createElement('div');
-            Object.assign(errorMsg.style, DIALOG_STYLES.error);
-            errorMsg.textContent = 'An error occurred. Please try again.';
-            modal.appendChild(errorMsg);
-        } finally {
-            subscribeButton.disabled = false;
-            subscribeButton.textContent = 'Subscribe Personal — $10/mo';
-        }
-    });
+    const foot = document.createElement('p');
+    foot.className = 'electrisim-subscribe__foot';
+    foot.innerHTML = 'Questions, or not sure which plan fits? ' +
+        '<a href="mailto:electrisim@electrisim.com">electrisim@electrisim.com</a>';
 
-    companyButton.addEventListener('click', async () => {
-        try {
-            companyButton.disabled = true;
-            companyButton.textContent = 'Processing...';
-            await redirectToStripeCheckout('company');
-        } catch (error) {
-            console.error('Company subscription error:', error);
-            const errorMsg = document.createElement('div');
-            Object.assign(errorMsg.style, DIALOG_STYLES.error);
-            errorMsg.textContent = 'An error occurred. Please try again.';
-            modal.appendChild(errorMsg);
-        } finally {
-            companyButton.disabled = false;
-            companyButton.textContent = 'Get Company plan — $40/user/mo';
-        }
-    });
+    closeButton.addEventListener('click', close);
+    document.addEventListener('keydown', onKey, true);
 
-    academicButton.addEventListener('click', async () => {
-        try {
-            academicButton.disabled = true;
-            academicButton.textContent = 'Processing...';
-            await redirectToStripeCheckout('academic');
-        } catch (error) {
-            console.error('Academic subscription error:', error);
-            const errorMsg = document.createElement('div');
-            Object.assign(errorMsg.style, DIALOG_STYLES.error);
-            errorMsg.textContent = 'An error occurred. Please try again.';
-            modal.appendChild(errorMsg);
-        } finally {
-            academicButton.disabled = false;
-            academicButton.textContent = 'Get Academic license — $40/institution/mo';
-        }
-    });
-    
-    cancelButton.addEventListener('click', () => {
-        document.body.removeChild(overlay);
-    });
-    
-    // Add hover effects
-    [subscribeButton, cancelButton].forEach(button => {
-        button.addEventListener('mouseover', () => {
-            if (button === subscribeButton) {
-                Object.assign(button.style, DIALOG_STYLES.buttonHover);
-            } else {
-                button.style.backgroundColor = '#f8f9fa';
-            }
-        });
-        
-        button.addEventListener('mouseout', () => {
-            if (button === subscribeButton) {
-                button.style.backgroundColor = DIALOG_STYLES.button.backgroundColor;
-            } else {
-                button.style.backgroundColor = DIALOG_STYLES.buttonSecondary.backgroundColor;
-            }
-        });
-    });
-    
-    // Assemble modal
-    modal.appendChild(header);
-    modal.appendChild(freePlanNotice);
-    modal.appendChild(subheader);
-    modal.appendChild(message);
-    modal.appendChild(priceInfo);
-    modal.appendChild(featuresList);
-    modal.appendChild(subscribeButton);
-    modal.appendChild(companyButton);
-    modal.appendChild(academicButton);
-    modal.appendChild(createRenewalTerms());
-    modal.appendChild(cancelButton);
-
+    modal.append(closeButton, header, freePlanNotice, plans, terms, featuresList, foot);
     overlay.appendChild(modal);
     document.body.appendChild(overlay);
+    plans.querySelector('button').focus();
 }
 
 // Listen for messages from the Stripe checkout callback pages

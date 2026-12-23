@@ -1,7 +1,7 @@
 import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // bessSizing.js - BESS Sizing calculation function
-import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=870c7b2c6b';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6eb655c58d';
+import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=f8b22ab42c';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6870c5e81a';
 import {
     startSimulationProgress,
     settleSimulationProgress,

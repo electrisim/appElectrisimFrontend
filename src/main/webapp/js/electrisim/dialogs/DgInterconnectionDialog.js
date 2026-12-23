@@ -1,5 +1,5 @@
 // DgInterconnectionDialog.js - OpenDSS DG interconnection screening parameters
-import { Dialog } from '../Dialog.js?v=bbd191720b';
+import { Dialog } from '../Dialog.js?v=c71ae0180e';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 
 function _cellLabel(cell, fallback) {

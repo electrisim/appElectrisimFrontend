@@ -21,6 +21,19 @@
                 return;
             }
 
+            // Kept by auth-handler.js before the trip to Google, LinkedIn or Microsoft; read once.
+            function takeFlag(key) {
+                try {
+                    const on = sessionStorage.getItem(key) === '1';
+                    sessionStorage.removeItem(key);
+                    return on;
+                } catch (e) {
+                    return false;
+                }
+            }
+            const subscribing = takeFlag('electrisim_subscribe_intent') || urlParams.get('redirect') === 'subscribe';
+            const newsletter = takeFlag('electrisim_newsletter_opt_in');
+
             if (token) {
                 try {
                     // Store the token
@@ -37,8 +50,16 @@
                         }));
                     }
 
+                    if (newsletter && payload.email) {
+                        import('../loginsubscription/newsletter.js?v=1627cf4310')
+                            .then((m) => m.subscribeToNewsletter(payload.email))
+                            .catch(() => {});
+                    }
+
                     statusElement.textContent = 'Authentication successful!';
-                    messageElement.innerHTML = '<div class="success">Redirecting to application...</div>';
+                    messageElement.innerHTML = subscribing
+                        ? '<div class="success">Opening checkout...</div>'
+                        : '<div class="success">Redirecting to application...</div>';
                     
                     // Dispatch login event
                     document.dispatchEvent(new CustomEvent('userLoggedIn', { 
@@ -58,8 +79,13 @@
                         const indexUrl = isDevelopment 
                             ? '/src/main/webapp/index.html'  // Development path
                             : '/index.html';                 // Production path
-                        window.location.href = indexUrl;
-                    }, 2000);
+                        // Signed in on the way to a subscription: the login page opens the checkout
+                        let plan = null;
+                        try { plan = localStorage.getItem('selectedPlan'); } catch (e) { /* ignore */ }
+                        window.location.href = subscribing
+                            ? indexUrl.replace('index.html', 'login.html') + '?redirect=subscribe&plan=' + encodeURIComponent(plan || 'personal')
+                            : indexUrl;
+                    }, subscribing ? 800 : 2000);
 
                 } catch (error) {
                     console.error('Error processing token:', error);

@@ -2,6 +2,8 @@ import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
 // auth-handler.js - Handles authentication for app
 
 import config from '../config/environment.js?v=99cfb3065e';
+import { INTENT_KEY, NEWSLETTER_KEY, hasSubscribeIntent, oauthStartUrl, planLabel } from './subscribeIntent.js?v=80fd3f44a5';
+import { subscribeToNewsletter } from './newsletter.js?v=1627cf4310';
 
 const API_BASE_URL = config.apiBaseUrl;
 
@@ -182,6 +184,19 @@ function getAuthToken() {
     return localStorage.getItem('token');
 }
 
+// Start a social sign-in, remembering for the way back whether the visitor was subscribing and
+// whether they asked for the newsletter (auth-callback.js reads both).
+function startOAuth(provider, newsletter) {
+    const subscribe = hasSubscribeIntent(window.location.search);
+    try {
+        if (subscribe) sessionStorage.setItem(INTENT_KEY, '1'); else sessionStorage.removeItem(INTENT_KEY);
+        if (newsletter) sessionStorage.setItem(NEWSLETTER_KEY, '1'); else sessionStorage.removeItem(NEWSLETTER_KEY);
+    } catch (e) { /* storage blocked: the backend still passes the intent on */ }
+    // The backend is called directly for OAuth, not through apiBaseUrl
+    const backendUrl = config.isDevelopment ? 'http://localhost:5502' : 'https://api.electrisim.com';
+    window.location.href = oauthStartUrl(backendUrl, provider, subscribe);
+}
+
 // Create a simple login form with improved error handling
 function createLoginForm(container) {
     const form = document.createElement('form');
@@ -248,6 +263,12 @@ function createLoginForm(container) {
                 }
             }));
             
+            // On the way to a subscription: the login page, now signed in, goes on to the checkout
+            if (hasSubscribeIntent(window.location.search)) {
+                window.location.reload();
+                return;
+            }
+
             const baseUrl = config.isDevelopment 
                 ? '/src/main/webapp/index.html'
                 : '/index.html';
@@ -295,37 +316,8 @@ function createLoginForm(container) {
         }
     });
 
-    // Handle Google login
-    form.querySelector('.google-btn').addEventListener('click', () => {
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        window.location.href = `${backendUrl}/api/auth/google`;
-    });
-
-    // Handle LinkedIn login
-    form.querySelector('.linkedin-btn').addEventListener('click', () => {
-        devLog('LinkedIn button clicked!');
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        const linkedinUrl = `${backendUrl}/api/auth/linkedin`;
-        devLog('Redirecting to:', linkedinUrl);
-        window.location.href = linkedinUrl;
-    });
-
-    // Handle Microsoft login
-    form.querySelector('.microsoft-btn').addEventListener('click', () => {
-        devLog('Microsoft button clicked!');
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        const microsoftUrl = `${backendUrl}/api/auth/microsoft`;
-        devLog('Redirecting to:', microsoftUrl);
-        window.location.href = microsoftUrl;
+    ['google', 'linkedin', 'microsoft'].forEach((provider) => {
+        form.querySelector(`.${provider}-btn`).addEventListener('click', () => startOAuth(provider, false));
     });
     
     container.innerHTML = '';
@@ -344,8 +336,11 @@ function createRegisterForm(container) {
     
     const form = document.createElement('form');
     form.className = 'register-form';
+    const params = new URLSearchParams(window.location.search);
+    const plan = hasSubscribeIntent(window.location.search) ? planLabel(params.get('plan')) : null;
     form.innerHTML = `
-        <h2>Register</h2>
+        <h2>${plan ? 'Create your account' : 'Register'}</h2>
+        ${plan ? `<p class="plan-note"><strong>${plan.name} plan, ${plan.price}.</strong> Next: secure checkout with Stripe. Cancel anytime.</p>` : ''}
         <div class="form-group">
             <label for="name">Name</label>
             <input type="text" id="name" name="name" required>
@@ -363,6 +358,10 @@ function createRegisterForm(container) {
             <span>I confirm that I am at least ${MINIMUM_AGE} years old and agree to the
             <a href="https://electrisim.com/terms" target="_blank" rel="noopener">Terms of Service</a> and
             <a href="https://electrisim.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+        </label>
+        <label class="age-confirm" for="newsletter-opt-in">
+            <input type="checkbox" id="newsletter-opt-in" name="newsletter">
+            <span>Email me new features and power system tutorials (optional). Unsubscribe anytime.</span>
         </label>
         <button type="submit">Register</button>
         <div class="divider">or</div>
@@ -409,6 +408,7 @@ function createRegisterForm(container) {
             devLog('Calling register() API...');
             const response = await register(email, password, name);
             devLog('Registration API response:', response);
+            if (form.querySelector('#newsletter-opt-in').checked) subscribeToNewsletter(email);
             
             // Dispatch auth state change event
             document.dispatchEvent(new CustomEvent('authStateChanged', {
@@ -487,37 +487,9 @@ function createRegisterForm(container) {
         }
     }, true);
 
-    // Handle Google login
-    form.querySelector('.google-btn').addEventListener('click', () => {
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        window.location.href = `${backendUrl}/api/auth/google`;
-    });
-
-    // Handle LinkedIn login
-    form.querySelector('.linkedin-btn').addEventListener('click', () => {
-        devLog('LinkedIn button clicked!');
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        const linkedinUrl = `${backendUrl}/api/auth/linkedin`;
-        devLog('Redirecting to:', linkedinUrl);
-        window.location.href = linkedinUrl;
-    });
-
-    // Handle Microsoft login
-    form.querySelector('.microsoft-btn').addEventListener('click', () => {
-        devLog('Microsoft button clicked!');
-        // Use Railway backend URL directly for OAuth
-        const backendUrl = config.isDevelopment
-            ? 'http://localhost:5502'
-            : 'https://api.electrisim.com';
-        const microsoftUrl = `${backendUrl}/api/auth/microsoft`;
-        devLog('Redirecting to:', microsoftUrl);
-        window.location.href = microsoftUrl;
+    ['google', 'linkedin', 'microsoft'].forEach((provider) => {
+        form.querySelector(`.${provider}-btn`).addEventListener('click',
+            () => startOAuth(provider, form.querySelector('#newsletter-opt-in').checked));
     });
     
     container.innerHTML = '';
