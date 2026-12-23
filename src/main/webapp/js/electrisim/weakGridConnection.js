@@ -2,7 +2,7 @@
 import { WeakGridConnectionDialog } from './dialogs/WeakGridConnectionDialog.js?v=39f535dc88';
 import { WeakGridConnectionResultsDialog } from './dialogs/WeakGridConnectionResultsDialog.js?v=53e0dfcf63';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a42b698c18';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e2e737945e';
 import {
     startSimulationProgress,
     settleSimulationProgress,

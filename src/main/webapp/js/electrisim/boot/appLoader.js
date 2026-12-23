@@ -328,6 +328,8 @@
 				}
 
 				var electrisimScripts = [
+					// Before the first study
+					'js/electrisim/utils/compressedRequests.js?v=9fe0833f5c',
 					// Before the first diagram is drawn
 					'js/electrisim/utils/lazyLabelBounds.js?v=80fbd35aec',
 					// Load SAFE performance optimizer FIRST
@@ -337,7 +339,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=e9758733b1',
+					'js/electrisim/lazy-loader.js?v=411a934d8f',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -348,7 +350,7 @@
 					'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 					// Then load other utilities and dialogs
 					'js/electrisim/dialogs/EditDataDialog.js?v=c7be858bf8',
-					'js/electrisim/results/resultBoxes.js?v=bc3187b4b0',
+					'js/electrisim/results/resultBoxes.js?v=d32a33dcf6',
 					'js/electrisim/results/flowDirectionVisualization.js?v=520b9ca52a',
 					'js/electrisim/results/loadFlowAnimation.js?v=cf6a5bf8d5',
 					'js/electrisim/results/loadFlowColouring.js?v=16dc6170ed',
@@ -399,7 +401,7 @@
 					'js/electrisim/capacitorDialog.js?v=ac47fd023c',
 					'js/electrisim/loadDialog.js?v=2af3eeb304',
 					'js/electrisim/asymmetricLoadDialog.js?v=1e1853ed5f',
-					'js/electrisim/shortCircuit.js?v=bf127dd15f',
+					'js/electrisim/shortCircuit.js?v=efd9ee6b68',
 					'js/electrisim/impedanceDialog.js?v=f8580f7c6d',
 					'js/electrisim/wardDialog.js?v=4dabda079b',
 					'js/electrisim/extendedWardDialog.js?v=20b0b9b545',
@@ -422,11 +424,11 @@
 					'js/electrisim/map/mapInitializer.js?v=aa327d5e8f',
 					'js/electrisim/supportingFunctions.js?v=efb7a5bc70',
 					'js/electrisim/loadFlow.js?v=0192a17718',
-					'js/electrisim/loadflowOpenDss.js?v=9ebdcafc70',
-					'js/electrisim/optimalPowerFlow.js?v=bb247ab2f1',
-					'js/electrisim/timeSeriesSimulation.js?v=ccc7e52e79',
-					'js/electrisim/contingencyAnalysis.js?v=51815e305e',
-					'js/electrisim/dataCenterSiteScreening.js?v=d5e4d2d2af'
+					'js/electrisim/loadflowOpenDss.js?v=fcf8e3769d',
+					'js/electrisim/optimalPowerFlow.js?v=c8813e8f6e',
+					'js/electrisim/timeSeriesSimulation.js?v=c7c59c4d49',
+					'js/electrisim/contingencyAnalysis.js?v=342f37f814',
+					'js/electrisim/dataCenterSiteScreening.js?v=0e9d29364f'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
 					// arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -446,13 +448,13 @@
 
 				// Studies loaded by their menu actions: fetched (not run) once the browser is idle, so they open at once
 				var idleModules = [
-					'js/electrisim/arcFlash.js?v=6334d837f4',
-					'js/electrisim/motorStarting.js?v=eb90e099f0',
-					'js/electrisim/transientStability.js?v=cd0c9f0c80',
-					'js/electrisim/eigenvalueAnalysis.js?v=1b91dacb72',
-					'js/electrisim/protectionCoordination.js?v=aa3f6fd799',
-					'js/electrisim/dgInterconnection.js?v=e52aa2b0f3',
-					'js/electrisim/bessDispatchReversal.js?v=e6c7256533'
+					'js/electrisim/arcFlash.js?v=65b937664d',
+					'js/electrisim/motorStarting.js?v=546d9edc16',
+					'js/electrisim/transientStability.js?v=28c82df053',
+					'js/electrisim/eigenvalueAnalysis.js?v=8221a4eed3',
+					'js/electrisim/protectionCoordination.js?v=defe3cd16d',
+					'js/electrisim/dgInterconnection.js?v=162f7bf747',
+					'js/electrisim/bessDispatchReversal.js?v=5f73e4eb89'
 				];
 
 				function fetchIdleModules()
@@ -534,7 +536,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=08855dc10b', false, function(ok)
+						addScript('js/app.min.js?v=30b77d82f1', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

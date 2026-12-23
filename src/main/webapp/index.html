@@ -31,7 +31,7 @@
     <link rel="icon" type="image/png" href="images/logo_Electrisim_removebg-preview.png">
 
     <!-- App loader: URL parameters, mxscript/mxmeta and the script load chain (bump ?v= when it changes). -->
-    <script src="js/electrisim/boot/appLoader.js?v=e9758733b1"></script>
+    <script src="js/electrisim/boot/appLoader.js?v=411a934d8f"></script>
 
     <link rel="chrome-webstore-item" href="https://chrome.google.com/webstore/detail/plgmlhohecdddhbmmkncjdmlhcmaachm">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
@@ -96,13 +96,16 @@
          Written by scripts/stamp-module-imports.js (npm run stamp-modules); do not edit it by hand. -->
     <!-- @startup-preload-begin -->
     <link rel="preload" href="js/electrisim/auth-globals.js?v=e62233e486" as="script">
-    <link rel="preload" href="js/app.min.js?v=08855dc10b" as="script">
+    <link rel="preload" href="js/app.min.js?v=30b77d82f1" as="script">
     <link rel="preload" href="js/electrisim/utils/mxSvgCanvasEmptyImageFix.js?v=a29952b6ef" as="script">
     <link rel="preload" href="js/electrisim/utils/stencilScriptLoader.js?v=7c990cf23e" as="script">
     <link rel="preload" href="js/PostConfig.js" as="script">
     <link rel="preload" href="shapes/mxElectrical.js" as="script">
     <link rel="preload" href="js/electrisim/utils/drawioGlobalsBridge.js?v=27aa0a13a0" as="script">
     <link rel="preload" href="js/PreConfig.js" as="script">
+    <link rel="modulepreload" href="js/electrisim/utils/compressedRequests.js?v=9fe0833f5c">
+    <link rel="modulepreload" href="js/electrisim/config/environment.js?v=d8318d17a9">
+    <link rel="modulepreload" href="js/electrisim/utils/devLog.js?v=d72973e05e">
     <link rel="modulepreload" href="js/electrisim/utils/lazyLabelBounds.js?v=80fbd35aec">
     <link rel="modulepreload" href="js/electrisim/safe-performance-optimizer.js?v=ededd5aa02">
     <link rel="modulepreload" href="js/electrisim/resizableDialogs.js?v=32679fc7a9">
@@ -110,9 +113,8 @@
     <link rel="modulepreload" href="js/electrisim/menuSearch.js?v=dcfa615d7d">
     <link rel="modulepreload" href="js/electrisim/startDialog.js?v=2d4d0a9325">
     <link rel="modulepreload" href="js/electrisim/navigatorMap.js?v=b97e478354">
-    <link rel="modulepreload" href="js/electrisim/lazy-loader.js?v=e9758733b1">
+    <link rel="modulepreload" href="js/electrisim/lazy-loader.js?v=411a934d8f">
     <link rel="modulepreload" href="js/electrisim/utils/domCache.js?v=4f00b64461">
-    <link rel="modulepreload" href="js/electrisim/utils/devLog.js?v=d72973e05e">
     <link rel="modulepreload" href="js/electrisim/utils/batchDOM.js?v=2a6b81210e">
     <link rel="modulepreload" href="js/electrisim/utils/performanceTracker.js?v=a0878deb89">
     <link rel="modulepreload" href="js/electrisim/utils/performanceUtils.js?v=bb1336c2fa">
@@ -154,7 +156,6 @@
     <link rel="modulepreload" href="js/electrisim/loadDcDialog.js?v=b28a76b26b">
     <link rel="modulepreload" href="js/electrisim/sourceDcDialog.js?v=8cfe8ee059">
     <link rel="modulepreload" href="js/electrisim/switchDialog.js?v=863fcff5be">
-    <link rel="modulepreload" href="js/electrisim/config/environment.js?v=d8318d17a9">
     <link rel="modulepreload" href="js/electrisim/configureAttributes.js?v=fda1d961fa">
     <link rel="modulepreload" href="js/electrisim/utils/inServiceCellStyle.js?v=594274239c">
     <link rel="modulepreload" href="js/electrisim/vscDialog.js?v=5c6bfa3fd2">
@@ -171,7 +172,7 @@
     <link rel="modulepreload" href="js/electrisim/lineLibraryDialog.js?v=d739e1cd00">
     <link rel="modulepreload" href="js/electrisim/PVSystemDialog.js?v=f9979e0832">
     <link rel="modulepreload" href="js/electrisim/OpenDss1phDialogs.js?v=6730ff9f2a">
-    <link rel="modulepreload" href="js/electrisim/results/resultBoxes.js?v=bc3187b4b0">
+    <link rel="modulepreload" href="js/electrisim/results/resultBoxes.js?v=d32a33dcf6">
     <link rel="modulepreload" href="js/electrisim/results/flowDirectionVisualization.js?v=520b9ca52a">
     <link rel="modulepreload" href="js/electrisim/results/loadFlowAnimation.js?v=cf6a5bf8d5">
     <link rel="modulepreload" href="js/electrisim/results/loadFlowColouring.js?v=16dc6170ed">
@@ -233,11 +234,11 @@
     <link rel="modulepreload" href="js/electrisim/dialogs/ContingencyDialog.js?v=1846136d6d">
     <link rel="modulepreload" href="js/electrisim/dialogs/ShortCircuitDialog.js?v=e8eecbb155">
     <link rel="modulepreload" href="js/electrisim/utils/scFaultBuses.js?v=5e34e1106d">
-    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=bf127dd15f">
+    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=efd9ee6b68">
     <link rel="modulepreload" href="js/electrisim/utils/componentTypes.js?v=bc540b18b0">
     <link rel="modulepreload" href="js/electrisim/dialogs/AnsiShortCircuitResultsDialog.js?v=8e508a5301">
     <link rel="modulepreload" href="js/electrisim/dialogs/PoiFaultStudyResultsDialog.js?v=b3063d667e">
-    <link rel="modulepreload" href="js/electrisim/utils/networkDataPreparation.js?v=a42b698c18">
+    <link rel="modulepreload" href="js/electrisim/utils/networkDataPreparation.js?v=e2e737945e">
     <link rel="modulepreload" href="js/electrisim/utils/shortCircuitDiagramColour.js?v=cecddcfae0">
     <link rel="modulepreload" href="js/electrisim/map/mapInitializer.js?v=aa327d5e8f">
     <link rel="modulepreload" href="js/electrisim/dialogs/MapEditorDialog.js?v=9d93d415ef">
@@ -257,17 +258,17 @@
     <link rel="modulepreload" href="js/electrisim/supportingFunctions.js?v=efb7a5bc70">
     <link rel="modulepreload" href="js/electrisim/applyElectrisimImportSidecar.js?v=699b83ce36">
     <link rel="modulepreload" href="js/electrisim/importRadialLayout.js?v=d81dba0bff">
-    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=9ebdcafc70">
-    <link rel="modulepreload" href="js/electrisim/utils/harmonicOperatingPoint.js?v=e3982c9d32">
+    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=fcf8e3769d">
+    <link rel="modulepreload" href="js/electrisim/utils/harmonicOperatingPoint.js?v=3b5dc851af">
     <link rel="modulepreload" href="js/electrisim/dialogs/HarmonicAnalysisDialog.js?v=e7dc191843">
     <link rel="modulepreload" href="js/electrisim/dialogs/HarmonicAnalysisResultsDialog.js?v=3621014131">
     <link rel="modulepreload" href="js/electrisim/utils/harmonicLimits.js?v=b082b410ea">
     <link rel="modulepreload" href="js/electrisim/dialogs/MonteCarloResultsDialog.js?v=69e7c454d1">
-    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=bb247ab2f1">
-    <link rel="modulepreload" href="js/electrisim/timeSeriesSimulation.js?v=ccc7e52e79">
-    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=51815e305e">
+    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=c8813e8f6e">
+    <link rel="modulepreload" href="js/electrisim/timeSeriesSimulation.js?v=c7c59c4d49">
+    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=342f37f814">
     <link rel="modulepreload" href="js/electrisim/dialogs/ContingencyResultsDialog.js?v=a578fd920c">
-    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=d5e4d2d2af">
+    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=0e9d29364f">
     <link rel="modulepreload" href="js/electrisim/dialogs/DataCenterSiteScreeningDialog.js?v=9240a37e67">
     <link rel="modulepreload" href="js/electrisim/dialogs/DataCenterSiteScreeningResultsDialog.js?v=752fd0f083">
     <link rel="modulepreload" href="js/electrisim/loginsubscription/auth-handler.js?v=1e4f156b63">

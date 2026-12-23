@@ -889,6 +889,35 @@ function summaryBoxSize(text) {
     return { w: side, h: side };
 }
 
+var GAP_COLUMN = 100;
+var gapIndexes = null; // parent cell -> siblings sorted by the x of their centre, for the current task only
+
+/** The elements beside each other under one parent (no edges, no result boxes), sorted by the x of their centre. */
+function siblingColumns(model, parent) {
+    var n = model.getChildCount(parent);
+    var known = gapIndexes && gapIndexes.get(parent);
+    // A study adds cells while it places its results (the fault markers of a short circuit take room too)
+    if (known && known.children === n) return known.list;
+    var list = [];
+    for (var i = 0; i < n; i++) {
+        var other = model.getChildAt(parent, i);
+        if (!other || other.edge) continue;
+        var og = other.geometry;
+        if (!og || og.relative || isResultPlaceholderStyle(model.getStyle(other) || '')) continue;
+        list.push({ cell: other, cx: og.x + (og.width || 0) / 2, top: og.y, bottom: og.y + (og.height || 0) });
+    }
+    list.sort(function (p, q) { return p.cx - q.cx; });
+    // Placing the results asks for every bus in one go. The elements do not move meanwhile, but may afterwards.
+    if (typeof setTimeout === 'function' && typeof WeakMap === 'function') {
+        if (!gapIndexes) {
+            gapIndexes = new WeakMap();
+            setTimeout(function () { gapIndexes = null; }, 0);
+        }
+        gapIndexes.set(parent, { list: list, children: n });
+    }
+    return list;
+}
+
 function freeGapsAround(graph, cell) {
     var far = 140;
     var result = { above: far, below: far };
@@ -899,20 +928,21 @@ function freeGapsAround(graph, cell) {
     var bottom = g.y + (g.height || 0);
     var cx = g.x + (g.width || 0) / 2;
     var parent = model.getParent(cell);
-    var n = parent ? model.getChildCount(parent) : 0;
-    var i;
-    for (i = 0; i < n; i++) {
-        var other = model.getChildAt(parent, i);
-        if (!other || other === cell || other.edge) continue;
-        var st = model.getStyle(other) || '';
-        if (isResultPlaceholderStyle(st)) continue;
-        var og = other.geometry;
-        if (!og || og.relative) continue;
-        if (Math.abs((og.x + (og.width || 0) / 2) - cx) > 100) continue;
-        var oTop = og.y;
-        var oBottom = og.y + (og.height || 0);
-        if (oBottom <= top + 2) result.above = Math.min(result.above, top - oBottom);
-        if (oTop >= bottom - 2) result.below = Math.min(result.below, oTop - bottom);
+    if (!parent) return result;
+    var list = siblingColumns(model, parent);
+    // First sibling whose centre is within GAP_COLUMN to the left
+    var lo = 0;
+    var hi = list.length;
+    while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (list[mid].cx - cx < -GAP_COLUMN) lo = mid + 1;
+        else hi = mid;
+    }
+    for (var i = lo; i < list.length && list[i].cx - cx <= GAP_COLUMN; i++) {
+        var other = list[i];
+        if (other.cell === cell) continue;
+        if (other.bottom <= top + 2) result.above = Math.min(result.above, top - other.bottom);
+        if (other.top >= bottom - 2) result.below = Math.min(result.below, other.top - bottom);
     }
     return result;
 }

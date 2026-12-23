@@ -289,6 +289,18 @@ function getUserEmail() {
  * @returns {Object} Prepared network data object ready for backend
  */
 export function prepareNetworkData(graph, simulationParameters, options = {}) {
+    // Collecting the data resets the colour of every transformer. In one update the diagram is redrawn once;
+    // without it, once per transformer, which took 23 seconds before the request for 1354 buses was sent.
+    const model = graph.getModel();
+    model.beginUpdate();
+    try {
+        return collectNetworkData(graph, simulationParameters, options);
+    } finally {
+        model.endUpdate();
+    }
+}
+
+function collectNetworkData(graph, simulationParameters, options) {
     const {
         removeResultCells = false  // Default to false, loadFlow can override
     } = options;
