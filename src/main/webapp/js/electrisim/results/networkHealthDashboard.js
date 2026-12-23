@@ -653,7 +653,7 @@
                 box-shadow: 0 20px 50px -10px rgba(15,23,42,0.25), 0 4px 12px rgba(15,23,42,0.08);
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
                 color: ${COLOR_TEXT};
-                z-index: 10020;
+                z-index: 9992; /* a panel beside the diagram: under menus and dialogs (10000 and up) */
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
@@ -776,7 +776,7 @@
                 position: relative;
             }
             #${PANEL_ID} .ehd-bar-fill {
-                height: 100%; border-radius: 4px;
+                display: block; height: 100%; border-radius: 4px;
                 transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             }
             #${PANEL_ID} .ehd-bar-value { flex: 0 0 50px; text-align: right; font-weight: 600; }

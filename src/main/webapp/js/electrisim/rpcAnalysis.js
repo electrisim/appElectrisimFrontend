@@ -9,8 +9,8 @@ import {
     estimateRpcInstalledMw,
     PQ_TO_UQ_TEMPLATE
 } from './dialogs/RPCDialog.js?v=e68f554b9e';
-import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=fc11ea9485';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=0d481e7e38';
+import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=036a38dab4';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a42b698c18';
 import {
     createSimulationProgressOverlay,
     isAbortError,

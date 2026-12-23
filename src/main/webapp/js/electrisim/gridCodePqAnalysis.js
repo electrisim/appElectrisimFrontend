@@ -6,8 +6,8 @@ import {
     estimateRpcInstalledMw
 } from './dialogs/RPCDialog.js?v=e68f554b9e';
 import { GridCodePqDialog } from './dialogs/GridCodePqDialog.js?v=a6e5409d31';
-import { GridCodePqResultsDialog } from './dialogs/GridCodePqResultsDialog.js?v=6030f032f1';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=0d481e7e38';
+import { GridCodePqResultsDialog } from './dialogs/GridCodePqResultsDialog.js?v=89e7399203';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a42b698c18';
 import {
     createSimulationProgressOverlay,
     isAbortError,

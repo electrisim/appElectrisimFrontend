@@ -441,6 +441,14 @@ function clearLoadFlowSelectionPanel(graph) {
     }
 }
 
+// For results/closeResultPanels.js: the texts belong to the diagram that has just been left
+if (typeof window !== 'undefined') {
+    window.hideLoadFlowSelectionPanel = () => {
+        const ui = window.App && (window.App._editorUi || window.App._instance);
+        clearLoadFlowSelectionPanel(ui && ui.editor && ui.editor.graph);
+    };
+}
+
 /**
  * @param {mxGraph} graph
  * @param {object} dataJson - pandapower load-flow result payload

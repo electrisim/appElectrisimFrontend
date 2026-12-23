@@ -662,7 +662,7 @@
         if (!cv) {
             cv = document.createElement('canvas');
             cv.id = OVERLAY_ID;
-            cv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9990;';
+            cv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9984;';
             document.body.appendChild(cv);
         }
         a.overlay = cv;
