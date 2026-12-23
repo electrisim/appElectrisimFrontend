@@ -5,11 +5,12 @@ import {
     buildGenerationPresetProfile,
     buildRandomAbsoluteProfile,
     buildBatteryShiftProfile,
+    buildStartProfile,
     buildRandomBatteryProfile,
     parseProfileValues,
     formatProfileValues,
     normalizeProfileLength
-} from '../utils/timeSeriesProfiles.js?v=f87150760c';
+} from '../utils/timeSeriesProfiles.js?v=27917e95cc';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const LOAD_TYPES = new Set(['Load', 'Asymmetric Load']);
@@ -64,6 +65,7 @@ function collectProfileElements(graph) {
             key: technicalName,
             label: userFriendlyName,
             elementType,
+            componentType,
             basePMw
         });
     }
@@ -440,10 +442,9 @@ class TimeSeriesSimulationDialog {
         textarea.rows = 3;
         textarea.placeholder = 'e.g. 10, 12, 8, 15, … (one value per hour)';
         textarea.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:4px;font-family:Consolas,monospace;font-size:12px;resize:vertical;';
-        const initial = isBattery
-            ? buildBatteryShiftProfile(initialSteps, el.basePMw)
-            : buildRandomAbsoluteProfile(initialSteps, el.basePMw);
-        textarea.value = formatProfileValues(initial);
+        const initial = buildStartProfile(el, initialSteps);
+        modeSelect.value = initial.mode;
+        textarea.value = formatProfileValues(initial.values);
         card.appendChild(textarea);
 
         const btnRow = document.createElement('div');

@@ -3,12 +3,34 @@ function escapeHtmlText(value) {
 }
 // TimeSeriesSimulationResultsDialog.js
 (function() {
+    const MAX_LEGEND = 24;   // a longer legend leaves no room for the curves
+
     class TimeSeriesSimulationResultsDialog {
         constructor(results, options = {}) {
             this.results = results;
             this.options = options;
             this.title = 'Time Series Simulation Results';
             this.charts = [];
+            this.tellSameNamesApart();
+        }
+
+        /**
+         * Elements with the same name were taken for one: of five generators called "Generator" four were missing.
+         * The second one is now "Generator (2)" in charts, tables and the workbook.
+         */
+        tellSameNamesApart() {
+            Object.values(this.results || {}).forEach(rows => {
+                if (!Array.isArray(rows) || rows[0]?.id == null || rows[0]?.name == null) return;
+                const labels = new Map();
+                const used = new Map();
+                rows.forEach(({ id, name }) => {
+                    if (labels.has(id)) return;
+                    const n = (used.get(name) || 0) + 1;
+                    used.set(name, n);
+                    labels.set(id, n > 1 ? `${name} (${n})` : name);
+                });
+                rows.forEach(row => { row.name = labels.get(row.id); });
+            });
         }
 
         show() {
@@ -80,7 +102,7 @@ function escapeHtmlText(value) {
             });
 
             const chartsPanel = panels.charts.panel;
-            chartsPanel.innerHTML = '<p style="font-size:12px;color:#666;margin:0 0 8px;">Input profiles and simulated bus voltages, line loading, and element powers over time.</p>';
+            chartsPanel.innerHTML = '<p style="font-size:12px;color:#666;margin:0 0 8px;">Bus voltages, loadings and element powers over time, then the profiles they were calculated with.</p>';
             const plotsAnchor = document.createElement('div');
             plotsAnchor.id = 'ts-plots-anchor';
             chartsPanel.appendChild(plotsAnchor);
@@ -275,31 +297,47 @@ function escapeHtmlText(value) {
 
         renderStatistics(container) {
             container.innerHTML = '<p style="font-size:12px;color:#666;margin:0 0 12px;">Min / max / average values across all time steps.</p>';
-            if (this.results.voltage_statistics) {
+            const voltages = this.statisticsOf('busbars', 'vm_pu', 4);
+            const loadings = [...this.statisticsOf('lines', 'loading_percent', 2),
+                ...this.statisticsOf('transformers', 'loading_percent', 2),
+                ...this.statisticsOf('transformers3w', 'loading_percent', 2)];
+            if (voltages.length) {
                 const section = document.createElement('div');
                 section.innerHTML = '<h3 style="margin:0 0 8px;font-size:15px;color:#333;">Voltage statistics</h3>';
                 section.appendChild(this.buildStatsTable(
                     ['Bus', 'Min V (pu)', 'Max V (pu)', 'Avg V (pu)'],
-                    Object.entries(this.results.voltage_statistics).map(([name, s]) => [
-                        name, s.min_vm_pu.toFixed(4), s.max_vm_pu.toFixed(4), s.avg_vm_pu.toFixed(4)
-                    ])
+                    voltages
                 ));
                 container.appendChild(section);
             }
-            if (this.results.loading_statistics) {
+            if (loadings.length) {
                 const section = document.createElement('div');
-                section.innerHTML = '<h3 style="margin:18px 0 8px;font-size:15px;color:#333;">Line loading statistics</h3>';
+                section.innerHTML = '<h3 style="margin:18px 0 8px;font-size:15px;color:#333;">Line and transformer loading statistics</h3>';
                 section.appendChild(this.buildStatsTable(
-                    ['Line', 'Min (%)', 'Max (%)', 'Avg (%)'],
-                    Object.entries(this.results.loading_statistics).map(([name, s]) => [
-                        name, s.min_loading_percent.toFixed(2), s.max_loading_percent.toFixed(2), s.avg_loading_percent.toFixed(2)
-                    ])
+                    ['Element', 'Min (%)', 'Max (%)', 'Avg (%)'],
+                    loadings
                 ));
                 container.appendChild(section);
             }
-            if (!this.results.voltage_statistics && !this.results.loading_statistics) {
+            if (!voltages.length && !loadings.length) {
                 container.innerHTML += '<p style="color:#666;">No statistics available.</p>';
             }
+        }
+
+        /** [name, smallest, largest, mean] per element over the time steps that were solved. */
+        statisticsOf(kind, field, digits) {
+            return [...this.rowsByName(kind).names].map(([name, byStep]) => {
+                let min = Infinity;
+                let max = -Infinity;
+                let sum = 0;
+                byStep.forEach(row => {
+                    const v = row[field];
+                    if (v < min) min = v;
+                    if (v > max) max = v;
+                    sum += v;
+                });
+                return [name, min.toFixed(digits), max.toFixed(digits), (sum / byStep.size).toFixed(digits)];
+            });
         }
 
         buildStatsTable(headers, rows) {
@@ -317,6 +355,13 @@ function escapeHtmlText(value) {
             thead.appendChild(headRow);
             table.appendChild(thead);
             const tbody = document.createElement('tbody');
+            this.appendStatsRows(tbody, rows);
+            table.appendChild(tbody);
+            return table;
+        }
+
+        appendStatsRows(tbody, rows) {
+            const added = document.createDocumentFragment();
             rows.forEach(cols => {
                 const tr = document.createElement('tr');
                 tr.style.background = '#fff';
@@ -326,10 +371,9 @@ function escapeHtmlText(value) {
                     td.style.cssText = 'border:1px solid #ddd;padding:8px;';
                     tr.appendChild(td);
                 });
-                tbody.appendChild(tr);
+                added.appendChild(tr);
             });
-            table.appendChild(tbody);
-            return table;
+            tbody.appendChild(added);
         }
 
         renderSampleTable(container) {
@@ -340,86 +384,103 @@ function escapeHtmlText(value) {
             container.innerHTML = `<p style="font-size:12px;color:#666;margin:0 0 8px;">
                 Bus voltages and powers at every time step. Scroll inside the table to browse all ${this.results.time_steps || ''} hours.
             </p>`;
-            const section = document.createElement('div');
-            const buses = [...new Set(this.results.busbars.map(b => b.name))];
-            const timeSteps = [...new Set(this.results.busbars.map(b => b.time_step))].sort((a, b) => a - b);
-            const rows = [];
-            timeSteps.forEach(ts => {
-                buses.forEach(busName => {
-                    const busData = this.results.busbars.find(b => b.name === busName && b.time_step === ts);
-                    if (busData) {
-                        rows.push([ts, busName, busData.vm_pu.toFixed(4), busData.va_degree.toFixed(2), busData.p_mw.toFixed(2), busData.q_mvar.toFixed(2)]);
-                    }
-                });
+            const { steps, names } = this.rowsByName('busbars');
+            const filter = document.createElement('select');
+            filter.setAttribute('aria-label', 'Bus');
+            filter.style.cssText = 'margin:0 0 8px;padding:6px 8px;font-size:13px;border:1px solid #ced4da;border-radius:4px;max-width:100%;';
+            [['', `All buses (${names.size})`], ...[...names.keys()].map(n => [n, n])].forEach(([value, text]) => {
+                filter.appendChild(Object.assign(document.createElement('option'), { value, textContent: text }));
             });
+            container.appendChild(filter);
+
             const scrollWrap = document.createElement('div');
             scrollWrap.style.cssText = 'max-height:min(480px,50vh);overflow:auto;border:1px solid #e9ecef;border-radius:4px;';
-            scrollWrap.appendChild(this.buildStatsTable(
-                ['Hour', 'Bus', 'V (pu)', 'Angle (°)', 'P (MW)', 'Q (MVar)'],
-                rows
-            ));
-            section.appendChild(scrollWrap);
-            container.appendChild(section);
+            container.appendChild(scrollWrap);
+
+            // A year of hours on ten buses is 87,600 rows: a portion is added each time the end comes near.
+            const PORTION = 300;
+            let rows = null;
+            let tbody = null;
+            const nextRows = function* (chosen) {
+                for (const ts of steps) {
+                    for (const [name, byStep] of names) {
+                        if (chosen && name !== chosen) continue;
+                        const d = byStep.get(ts);
+                        if (d) yield [ts, name, d.vm_pu.toFixed(4), d.va_degree.toFixed(2), d.p_mw.toFixed(2), d.q_mvar.toFixed(2)];
+                    }
+                }
+            };
+            const take = () => {
+                const portion = [];
+                while (portion.length < PORTION) {
+                    const { value, done } = rows.next();
+                    if (done) break;
+                    portion.push(value);
+                }
+                return portion;
+            };
+            const start = () => {
+                rows = nextRows(filter.value);
+                const table = this.buildStatsTable(['Hour', 'Bus', 'V (pu)', 'Angle (°)', 'P (MW)', 'Q (MVar)'], take());
+                tbody = table.tBodies[0];
+                scrollWrap.replaceChildren(table);
+                scrollWrap.scrollTop = 0;
+            };
+            scrollWrap.addEventListener('scroll', () => {
+                if (scrollWrap.scrollTop + scrollWrap.clientHeight < scrollWrap.scrollHeight - 600) return;
+                this.appendStatsRows(tbody, take());
+            }, { passive: true });
+            filter.addEventListener('change', start);
+            start();
+        }
+
+        /** Rows of one kind of element, looked up by name and time step. The first row counts when two have both alike. */
+        rowsByName(kind) {
+            this.byName = this.byName || {};
+            if (!this.byName[kind]) {
+                const names = new Map();
+                const steps = new Set();
+                (this.results[kind] || []).forEach(row => {
+                    if (!names.has(row.name)) names.set(row.name, new Map());
+                    const byStep = names.get(row.name);
+                    if (!byStep.has(row.time_step)) byStep.set(row.time_step, row);
+                    steps.add(row.time_step);
+                });
+                this.byName[kind] = { names, steps: [...steps].sort((a, b) => a - b) };
+            }
+            return this.byName[kind];
         }
 
         createPlots(container) {
-            const timeSteps = [...new Set((this.results.busbars || []).map(b => b.time_step))].sort((a, b) => a - b);
-
-            this.addProfilePlots(container, timeSteps);
-
-            if (this.results.busbars?.length) {
-                const buses = [...new Set(this.results.busbars.map(b => b.name))];
-                this.addLineChart(container, 'Bus voltage magnitude', 'V (pu)', timeSteps, buses.map(name => ({
+            const { steps } = this.rowsByName('busbars');
+            [
+                ['busbars', 'vm_pu', 'Bus voltage magnitude', 'V (pu)', '#1976d2'],
+                ['lines', 'loading_percent', 'Line loading', 'Loading (%)', '#e65100'],
+                ['transformers', 'loading_percent', 'Transformer loading', 'Loading (%)', '#e65100'],
+                ['transformers3w', 'loading_percent', 'Three-winding transformer loading', 'Loading (%)', '#e65100'],
+                ['loads', 'p_mw', 'Load active power', 'P (MW)', '#2e7d32'],
+                ['sgens', 'p_mw', 'Static generator active power', 'P (MW)', '#7b1fa2'],
+                ['gens', 'p_mw', 'Generator active power', 'P (MW)', '#7b1fa2'],
+                ['storages', 'p_mw', 'Battery active power (positive = charging)', 'P (MW)', '#00838f'],
+                ['externalgrids', 'p_mw', 'External grid active power (positive = import)', 'P (MW)', '#455a64']
+            ].forEach(([kind, field, title, unit, color]) => {
+                if (!this.results[kind]?.length) return;
+                const { names } = this.rowsByName(kind);
+                this.addLineChart(container, title, unit, steps, [...names].map(([name, byStep]) => ({
                     label: name,
-                    data: timeSteps.map(ts => {
-                        const d = this.results.busbars.find(b => b.name === name && b.time_step === ts);
-                        return d ? d.vm_pu : null;
-                    })
-                })), '#1976d2');
-            }
-
-            if (this.results.lines?.length) {
-                const lines = [...new Set(this.results.lines.map(l => l.name))];
-                this.addLineChart(container, 'Line loading', 'Loading (%)', timeSteps, lines.map(name => ({
-                    label: name,
-                    data: timeSteps.map(ts => {
-                        const d = this.results.lines.find(l => l.name === name && l.time_step === ts);
-                        return d ? d.loading_percent : null;
-                    })
-                })), '#e65100');
-            }
-
-            if (this.results.loads?.length) {
-                const loads = [...new Set(this.results.loads.map(l => l.name))];
-                this.addLineChart(container, 'Load active power', 'P (MW)', timeSteps, loads.map(name => ({
-                    label: name,
-                    data: timeSteps.map(ts => {
-                        const d = this.results.loads.find(l => l.name === name && l.time_step === ts);
-                        return d ? d.p_mw : null;
-                    })
-                })), '#2e7d32');
-            }
-
-            if (this.results.sgens?.length) {
-                const sgens = [...new Set(this.results.sgens.map(s => s.name))];
-                this.addLineChart(container, 'Static generator active power', 'P (MW)', timeSteps, sgens.map(name => ({
-                    label: name,
-                    data: timeSteps.map(ts => {
-                        const d = this.results.sgens.find(s => s.name === name && s.time_step === ts);
-                        return d ? d.p_mw : null;
-                    })
-                })), '#7b1fa2');
-            }
+                    data: steps.map(ts => byStep.get(ts)?.[field] ?? null)
+                })), color);
+            });
+            this.addProfilePlots(container, steps);
         }
 
         resolveProfileDisplayName(technicalId, spec) {
-            if (spec?.display_name) return spec.display_name;
             const id = String(technicalId);
-            const fromLoad = this.results.loads?.find(l => l.id === id);
-            if (fromLoad?.name) return fromLoad.name;
-            const fromSgen = this.results.sgens?.find(s => s.id === id);
-            if (fromSgen?.name) return fromSgen.name;
-            return id;
+            for (const kind of ['loads', 'sgens', 'gens', 'storages']) {
+                const name = this.results[kind]?.find(row => row.id === id)?.name;
+                if (name) return name;
+            }
+            return spec?.display_name || id;
         }
 
         addProfilePlots(container, timeSteps) {
@@ -450,7 +511,7 @@ function escapeHtmlText(value) {
             const wrap = document.createElement('div');
             wrap.style.cssText = 'margin:12px 0;padding:12px;border:1px solid #ddd;border-radius:6px;background:#fafafa;';
             const h4 = document.createElement('h4');
-            h4.textContent = title;
+            h4.textContent = datasets.length > MAX_LEGEND ? `${title} — ${datasets.length} curves, point at one for its name` : title;
             h4.style.cssText = 'margin:0 0 8px 0;font-size:14px;color:#333;';
             wrap.appendChild(h4);
 
@@ -467,7 +528,7 @@ function escapeHtmlText(value) {
                 data: ds.data,
                 borderColor: colors[i % colors.length] || defaultColor,
                 backgroundColor: (colors[i % colors.length] || defaultColor) + '22',
-                tension: 0.15,
+                tension: labels.length > 200 ? 0 : 0.15,
                 fill: false,
                 pointRadius: labels.length > 48 ? 0 : 2
             }));
@@ -485,7 +546,9 @@ function escapeHtmlText(value) {
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: chartDatasets.length > 1 } },
+                        animation: labels.length > 200 ? false : undefined,
+                        interaction: { mode: 'nearest', intersect: false },
+                        plugins: { legend: { display: chartDatasets.length > 1 && chartDatasets.length <= MAX_LEGEND } },
                         scales: {
                             x: { title: { display: true, text: 'Hour (time step)' } },
                             y: { title: { display: true, text: yLabel } }
@@ -548,6 +611,19 @@ function escapeHtmlText(value) {
                 this.results.sgens.forEach(s => rows.push([s.time_step, s.name, s.p_mw, s.q_mvar]));
                 sheets.push({ name: 'res_sgen', rows });
             }
+            [
+                ['gens', 'res_gen', ['p_mw', 'q_mvar', 'vm_pu']],
+                ['transformers', 'res_trafo', ['loading_percent', 'p_hv_mw', 'q_hv_mvar']],
+                ['transformers3w', 'res_trafo3w', ['loading_percent', 'p_hv_mw']],
+                ['storages', 'res_storage', ['p_mw', 'q_mvar']],
+                ['externalgrids', 'res_ext_grid', ['p_mw', 'q_mvar']]
+            ].forEach(([kind, name, fields]) => {
+                if (!this.results[kind]?.length) return;
+                sheets.push({
+                    name,
+                    rows: [['time_step', 'name', ...fields], ...this.results[kind].map(r => [r.time_step, r.name, ...fields.map(f => r[f])])]
+                });
+            });
             const profiles = this.results.profiles_used;
             if (profiles && Object.keys(profiles).length) {
                 const rows = [['element', 'element_type', 'mode', 'time_step', 'value']];
