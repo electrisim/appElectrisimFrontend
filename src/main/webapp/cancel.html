@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Subscription Cancelled - Electrisim</title>
+    <title>Checkout not completed - Electrisim</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -22,10 +22,9 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             max-width: 500px;
         }
-        .cancel-icon {
-            color: #f44336;
-            font-size: 48px;
-            margin-bottom: 20px;
+        .help {
+            font-size: 14px;
+            margin: 28px 0 0 0;
         }
         h1 {
             color: #333;
@@ -57,13 +56,13 @@
 </head>
 <body>
     <div class="cancel-container">
-        <div class="cancel-icon">×</div>
-        <h1>Subscription Cancelled</h1>
-        <p>Your subscription process was cancelled. If you have any questions or concerns, please contact our support team.</p>
+        <h1>Checkout not completed</h1>
+        <p>You have not been charged. You can go back to the checkout, or keep using the free plan: every study on networks of up to 10 buses.</p>
         <div>
-            <a href="/index.html" class="button secondary">Return to Dashboard</a>
-            <a href="#" id="try-again" class="button">Try Again</a>
+            <a href="/index.html" class="button secondary">Open the editor</a>
+            <a href="#" id="try-again" class="button">Back to checkout</a>
         </div>
+        <p class="help">Questions? Write to <a href="mailto:electrisim@electrisim.com">electrisim@electrisim.com</a>.</p>
     </div>
     <script src="js/electrisim/pages/cancel.js"></script>
 </body>

@@ -1,9 +1,10 @@
 // Script of login.html, moved out of an inline <script> so the web build's Content-Security-Policy
 // (src/main/webapp/_headers) can run without 'unsafe-inline' for scripts. Loaded as a module; imports are relative to this file.
         // Add these scripts in order with type="module"
-        import { authHandler } from '../loginsubscription/auth-handler.js?v=81d9557f42';
+        import { authHandler } from '../loginsubscription/auth-handler.js?v=368b1207b3';
         import maintenanceMode from '../loginsubscription/maintenance-mode.js?v=9715c7b2c3';
         import config from '../config/environment.js?v=99cfb3065e';
+        import { hasSubscribeIntent, normalizePlan, planLabel } from '../loginsubscription/subscribeIntent.js?v=0a7436e81e';
         
         // Create fallback redirectToStripeCheckout FIRST (before trying to load stripe-subscription)
         // This ensures the function is always available even if the module fails to load
@@ -69,10 +70,48 @@
         }
         
         // Try to load stripe-subscription module (it may override our fallback with a better version)
-        import('../loginsubscription/stripe-subscription.js?v=c10ef751c8')
+        import('../loginsubscription/stripe-subscription.js?v=c15e297d0f')
             .then(() => console.log('stripe-subscription.js loaded'))
             .catch(e => console.warn('stripe-subscription.js failed to load, using fallback:', e.message));
         
+        // Signed in and here to subscribe (from a Subscribe button, after logging in, or back from
+        // Google, LinkedIn or Microsoft): go straight on to the checkout. Someone who already has a
+        // subscription goes to the editor instead of paying twice.
+        async function continueToCheckout(container, plan) {
+            const editorUrl = config.isDevelopment ? '/src/main/webapp/index.html' : '/index.html';
+            const label = planLabel(plan);
+            container.innerHTML = `
+                <h2>Opening checkout</h2>
+                <p class="plan-note"><strong>${label.name} plan, ${label.price}.</strong> Taking you to the secure Stripe checkout&hellip;</p>`;
+            try {
+                await import('../loginsubscription/stripe-subscription.js?v=c15e297d0f');
+            } catch (e) { /* the fallback above still opens the checkout */ }
+            try {
+                if (window.checkSubscriptionStatus && await window.checkSubscriptionStatus({ freeTier: false })) {
+                    container.innerHTML = '<h2>You are subscribed</h2><p class="plan-note">Your subscription is active. Opening the editor&hellip;</p>';
+                    setTimeout(() => { window.location.href = editorUrl; }, 1500);
+                    return;
+                }
+            } catch (e) {
+                if (String(e && e.message).includes('Token expired')) {
+                    localStorage.removeItem('token');
+                    authHandler.createLoginForm(container);
+                    return;
+                }
+                console.warn('Subscription check failed, continuing to checkout:', e);
+            }
+            try {
+                await window.redirectToStripeCheckout(plan);
+            } catch (e) {
+                container.innerHTML = `
+                    <h2>Checkout did not open</h2>
+                    <p class="plan-note">You have not been charged. Check your connection and
+                    <a href="${window.location.pathname}${window.location.search}">try again</a>,
+                    <a href="${editorUrl}">open the editor</a>, or write to
+                    <a href="mailto:electrisim@electrisim.com">electrisim@electrisim.com</a>.</p>`;
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             console.log('=== login.html DOMContentLoaded ===');
             console.log('login.html version: 2025-01-31-v2'); // Version for cache debugging
@@ -91,6 +130,11 @@
             
             console.log('URL params - redirect:', redirect, 'registered:', registered);
             
+            if (hasSubscribeIntent(window.location.search) && localStorage.getItem('token')) {
+                continueToCheckout(authContainer, normalizePlan(planParam));
+                return;
+            }
+
             // When coming from Subscribe CTA, show Register form so new users can sign up
             if (redirect === 'subscribe') {
                 console.log('Showing Register form (redirect=subscribe)');

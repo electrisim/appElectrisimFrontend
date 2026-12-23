@@ -119,8 +119,8 @@
         const authScripts = [
             { src: 'https://js.stripe.com/v3/' },
             { src: 'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42', type: 'module', async: true },
-            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8', type: 'module', async: true }
+            { src: 'js/electrisim/loginsubscription/auth-handler.js?v=368b1207b3', type: 'module', async: true },
+            { src: 'js/electrisim/loginsubscription/stripe-subscription.js?v=c15e297d0f', type: 'module', async: true }
         ];
 
         // Add auth fallback functions for app.min.js compatibility
@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=4c15c9ad41' },
-            { src: 'js/app.min.js?v=e1dbe333a2' },
+            { src: 'js/app.min.js?v=cd18378c53' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=7c95857482', type: 'module', async: true },
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=e1dbe333a2';
+							appScript.src = 'js/app.min.js?v=cd18378c53';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -564,8 +564,8 @@
 								'js/electrisim/safe-performance-optimizer.js?v=f01df738e9',
 								'js/electrisim/resizableDialogs.js?v=9e1495eac9',
 								'js/electrisim/templateGallery.js?v=4910d93b47',
-								'js/electrisim/navigatorMap.js?v=ea51474174',
-								'js/electrisim/lazy-loader.js?v=21901b9af5',
+								'js/electrisim/navigatorMap.js?v=d5b79118d7',
+								'js/electrisim/lazy-loader.js?v=37dc19f5fb',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=8473986efb',
 								'js/electrisim/utils/batchDOM.js?v=1c60258e5d',
@@ -665,8 +665,8 @@
 							var authScripts = [
 								'https://js.stripe.com/v3/',
 								'js/electrisim/loginsubscription/stripe.js?v=cfb5ee2f27',
-								'js/electrisim/loginsubscription/auth-handler.js?v=81d9557f42',
-								'js/electrisim/loginsubscription/stripe-subscription.js?v=c10ef751c8'
+								'js/electrisim/loginsubscription/auth-handler.js?v=368b1207b3',
+								'js/electrisim/loginsubscription/stripe-subscription.js?v=c15e297d0f'
 							];
 							
 							function loadAuthScripts(index) {
