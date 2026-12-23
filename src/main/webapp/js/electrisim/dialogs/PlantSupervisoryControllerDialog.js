@@ -9,7 +9,7 @@
  * Tabs: Devices | Control. Built on the Park Controller dialog (same cards and controls).
  */
 import { ParkControllerDialog } from './ParkControllerDialog.js?v=dd7ba77685';
-import { listGridTemplates, getGridTemplateRequirementsMw } from './RPCDialog.js?v=e68f554b9e';
+import { listGridTemplates, getGridTemplateRequirementsMw } from './RPCDialog.js?v=c93c1afcb5';
 
 export const DEFAULT_PSC_NAME = 'Plant Supervisory Controller';
 

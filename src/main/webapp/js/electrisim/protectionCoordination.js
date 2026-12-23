@@ -14,7 +14,7 @@ import { devLog } from './utils/devLog.js?v=d72973e05e';
 //  5. The response is shown via ProtectionCoordinationResultsDialog.
 
 import { ProtectionCoordinationDialog } from './dialogs/ProtectionCoordinationDialog.js?v=2c0d0b4415';
-import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js?v=a6d49f9dfc';
+import { ProtectionCoordinationResultsDialog, formatLineFaultLocation } from './dialogs/ProtectionCoordinationResultsDialog.js?v=62f3490213';
 import ENV from './config/environment.js?v=d8318d17a9';
 import {
     startSimulationProgress,

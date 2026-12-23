@@ -7,7 +7,7 @@ import {
     getUqGridTemplateRequirementsMw,
     getUqGridTemplateDisplayName,
     resolveUqTemplateKeyFromRpcResults
-} from './RPCDialog.js?v=e68f554b9e';
+} from './RPCDialog.js?v=c93c1afcb5';
 
 devLog('RPCResultsDialog.js LOADED');
 
@@ -1117,7 +1117,7 @@ export class RPCResultsDialog {
         if (window.Chart) return Promise.resolve();
         return new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.onload = resolve;
             script.onerror = () => reject(new Error('Failed to load Chart.js'));
             document.head.appendChild(script);

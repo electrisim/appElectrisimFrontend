@@ -1050,7 +1050,7 @@ export class SwitchDialog extends Dialog {
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.setAttribute('data-chart-electrisim-loader', 'true');
             script.onload = () => resolve();
             script.onerror = () => reject(new Error('Chart.js failed to load'));

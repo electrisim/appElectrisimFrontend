@@ -1,8 +1,8 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE } from '../utils/dialogStyles.js?v=32279381c1';
 import { createDialogBracketGroup } from '../utils/dialogBracketGroup.js?v=6393ad5de0';
-import { GridCodePqDialog } from './GridCodePqDialog.js?v=a6e5409d31';
-import { RPCDialog } from './RPCDialog.js?v=e68f554b9e';
+import { GridCodePqDialog } from './GridCodePqDialog.js?v=db527a9035';
+import { RPCDialog } from './RPCDialog.js?v=c93c1afcb5';
 
 devLog('GridCodeVqDialog.js LOADED');
 

@@ -3,36 +3,34 @@
 // Loaded as a classic script in <head>, where the inline blocks used to be, in the same order.
 
 // ---- Leaflet for Map Editor - loaded on demand when Map Editor opens (see showMapEditorDialog) ----
+        // Served from this site: company networks often block the CDNs, and the map did not open without them.
         window.loadLeafletForMapEditor = function() {
             if (window._leafletLoaded) return Promise.resolve();
             if (window._leafletLoading) return window._leafletLoading;
-            window._leafletLoading = new Promise(function(resolve, reject) {
-                var link = document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-                link.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-                link.crossOrigin = '';
-                link.onload = function() {
-                    var link2 = document.createElement('link');
-                    link2.rel = 'stylesheet';
-                    link2.href = 'https://ppete2.github.io/Leaflet.PolylineMeasure/Leaflet.PolylineMeasure.css';
-                    document.head.appendChild(link2);
-                    var s1 = document.createElement('script');
-                    s1.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-                    s1.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
-                    s1.crossOrigin = '';
-                    s1.onload = function() {
-                        var s2 = document.createElement('script');
-                        s2.src = 'https://ppete2.github.io/Leaflet.PolylineMeasure/Leaflet.PolylineMeasure.js';
-                        s2.onload = function() { window._leafletLoaded = true; resolve(); };
-                        s2.onerror = reject;
-                        document.head.appendChild(s2);
-                    };
-                    s1.onerror = reject;
-                    document.head.appendChild(s1);
-                };
-                link.onerror = reject;
-                document.head.appendChild(link);
+            var vendor = 'js/vendor/';
+            function add(tag, props) {
+                return new Promise(function(resolve, reject) {
+                    var element = document.createElement(tag);
+                    Object.keys(props).forEach(function(key) { element[key] = props[key]; });
+                    element.onload = resolve;
+                    element.onerror = function() { reject(new Error('Not loaded: ' + (props.src || props.href))); };
+                    document.head.appendChild(element);
+                });
+            }
+            window._leafletLoading = Promise.all([
+                add('link', { rel: 'stylesheet', href: vendor + 'leaflet-1.9.4/leaflet.css' }),
+                add('script', { src: vendor + 'leaflet-1.9.4/leaflet.js' })
+            ]).then(function() {
+                // The ruler is an extra: the map works without it
+                return Promise.all([
+                    add('link', { rel: 'stylesheet', href: vendor + 'leaflet-polylinemeasure-3.0.0/Leaflet.PolylineMeasure.css' }),
+                    add('script', { src: vendor + 'leaflet-polylinemeasure-3.0.0/Leaflet.PolylineMeasure.js' })
+                ]).catch(function(e) { console.warn('Map without the measuring tool:', e); });
+            }).then(function() {
+                window._leafletLoaded = true;
+            }, function(e) {
+                window._leafletLoading = null; // so that the next attempt loads it again
+                throw e;
             });
             return window._leafletLoading;
         };
@@ -51,7 +49,7 @@
             }
             window.loadLeafletForMapEditor().then(function() {
                 // import() resolves against this file (js/electrisim/boot/), not the page.
-                return import('../dialogs/MapEditorDialog.js?v=9d93d415ef');
+                return import('../dialogs/MapEditorDialog.js?v=2410318cb7');
             }).then(function(m) {
                 new m.MapEditorDialog(ui).show();
             }).catch(function(e) {

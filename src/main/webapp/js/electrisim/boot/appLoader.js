@@ -339,7 +339,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=411a934d8f',
+					'js/electrisim/lazy-loader.js?v=a23bd65a63',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -349,7 +349,7 @@
 					'js/electrisim/utils/performanceMonitor.js?v=e40e4d3839',
 					'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 					// Then load other utilities and dialogs
-					'js/electrisim/dialogs/EditDataDialog.js?v=c7be858bf8',
+					'js/electrisim/dialogs/EditDataDialog.js?v=a9d37cc328',
 					'js/electrisim/results/resultBoxes.js?v=d32a33dcf6',
 					'js/electrisim/results/flowDirectionVisualization.js?v=520b9ca52a',
 					'js/electrisim/results/loadFlowAnimation.js?v=cf6a5bf8d5',
@@ -365,14 +365,14 @@
 					'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 					'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
 					'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-					'js/electrisim/dialogs/dialogInitializer.js?v=6ed9791d11',
+					'js/electrisim/dialogs/dialogInitializer.js?v=81cab4e4a6',
 					'js/electrisim/dialogs/BessSizingDialog.js?v=c07f81a91e',
-					'js/electrisim/dialogs/RPCDialog.js?v=e68f554b9e',
-					'js/electrisim/dialogs/RPCResultsDialog.js?v=036a38dab4',
-					'js/electrisim/dialogs/GridCodePqDialog.js?v=a6e5409d31',
-					'js/electrisim/dialogs/GridCodePqResultsDialog.js?v=89e7399203',
-					'js/electrisim/dialogs/GridCodeVqDialog.js?v=28369e9465',
-					'js/electrisim/dialogs/GridCodeVqResultsDialog.js?v=4f0bccf2c1',
+					'js/electrisim/dialogs/RPCDialog.js?v=c93c1afcb5',
+					'js/electrisim/dialogs/RPCResultsDialog.js?v=fe8e9b1709',
+					'js/electrisim/dialogs/GridCodePqDialog.js?v=db527a9035',
+					'js/electrisim/dialogs/GridCodePqResultsDialog.js?v=ce9e0ea957',
+					'js/electrisim/dialogs/GridCodeVqDialog.js?v=62fc59099b',
+					'js/electrisim/dialogs/GridCodeVqResultsDialog.js?v=29d89a5090',
 					'js/electrisim/dialogs/DiagnosticReportDialog.js?v=ece7351adc',
 					'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=61562ab81d',
 					'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=bd746dff3f',
@@ -401,7 +401,7 @@
 					'js/electrisim/capacitorDialog.js?v=ac47fd023c',
 					'js/electrisim/loadDialog.js?v=2af3eeb304',
 					'js/electrisim/asymmetricLoadDialog.js?v=1e1853ed5f',
-					'js/electrisim/shortCircuit.js?v=efd9ee6b68',
+					'js/electrisim/shortCircuit.js?v=a74dd1b888',
 					'js/electrisim/impedanceDialog.js?v=f8580f7c6d',
 					'js/electrisim/wardDialog.js?v=4dabda079b',
 					'js/electrisim/extendedWardDialog.js?v=20b0b9b545',
@@ -414,17 +414,17 @@
 					'js/electrisim/dialogs/WindTurbineControllerDialog.js?v=7ee56cfb32',
 					'js/electrisim/dialogs/WindTurbineDynamicControllerDialog.js?v=d3a8100130',
 					'js/electrisim/dialogs/ParkControllerDialog.js?v=dd7ba77685',
-					'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=5a6f187c21',
+					'js/electrisim/dialogs/PlantSupervisoryControllerDialog.js?v=194669924d',
 					'js/electrisim/SSCDialog.js?v=b66120695f',
 					'js/electrisim/SVCDialog.js?v=8a290dee04',
 					'js/electrisim/TCSCDialog.js?v=85af13d24d',
 					'js/electrisim/dcLineDialog.js?v=a31db12794',
 					'js/electrisim/configureAttributes.js?v=fda1d961fa',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-					'js/electrisim/map/mapInitializer.js?v=aa327d5e8f',
+					'js/electrisim/map/mapInitializer.js?v=80817876d8',
 					'js/electrisim/supportingFunctions.js?v=efb7a5bc70',
 					'js/electrisim/loadFlow.js?v=0192a17718',
-					'js/electrisim/loadflowOpenDss.js?v=fcf8e3769d',
+					'js/electrisim/loadflowOpenDss.js?v=52c889278c',
 					'js/electrisim/optimalPowerFlow.js?v=c8813e8f6e',
 					'js/electrisim/timeSeriesSimulation.js?v=c7c59c4d49',
 					'js/electrisim/contingencyAnalysis.js?v=342f37f814',
@@ -452,7 +452,7 @@
 					'js/electrisim/motorStarting.js?v=546d9edc16',
 					'js/electrisim/transientStability.js?v=28c82df053',
 					'js/electrisim/eigenvalueAnalysis.js?v=8221a4eed3',
-					'js/electrisim/protectionCoordination.js?v=defe3cd16d',
+					'js/electrisim/protectionCoordination.js?v=bcdd902bc2',
 					'js/electrisim/dgInterconnection.js?v=162f7bf747',
 					'js/electrisim/bessDispatchReversal.js?v=5f73e4eb89'
 				];
@@ -536,7 +536,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=30b77d82f1', false, function(ok)
+						addScript('js/app.min.js?v=7c492c5cfe', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

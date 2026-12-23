@@ -5,7 +5,7 @@ import { ParkControllerDialog } from './ParkControllerDialog.js?v=dd7ba77685';
 import {
     RPCDialog,
     estimateRpcInstalledMw
-} from './RPCDialog.js?v=e68f554b9e';
+} from './RPCDialog.js?v=c93c1afcb5';
 
 devLog('GridCodePqDialog.js LOADED');
 

@@ -2,7 +2,7 @@ import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
 import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=d56dd34130';
 import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=c7be858bf8';
+import { EditDataDialog } from './EditDataDialog.js?v=a9d37cc328';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=29ddfedd17';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=6e5560b2ad';
 import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=b5b2c38704';
@@ -12,7 +12,7 @@ import { StorageControllerDialog } from './StorageControllerDialog.js?v=6133390b
 import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=7ee56cfb32';
 import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=d3a8100130';
 import { ParkControllerDialog } from './ParkControllerDialog.js?v=dd7ba77685';
-import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=5a6f187c21';
+import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=194669924d';
 import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=2a5053b71e';
 import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=5fa3f2c1a1';
 
