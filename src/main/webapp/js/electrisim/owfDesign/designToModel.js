@@ -1,19 +1,21 @@
 /** Draws the network of a calculated offshore wind farm design as an Electrisim diagram, with the same data the studies used. */
 import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=2595d03485';
 import {
-    BUS_STYLE, EXTERNAL_GRID_STYLE, STATIC_GEN_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
+    BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=5343f0604b';
+} from '../map/mapToElectricalModel.js?v=0e59fcad94';
 import {
-    configureBusAttributes, configureExternalGridAttributes, configureStaticGeneratorAttributes, configureTransformerAttributes,
+    configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
 } from '../configureAttributes.js?v=a08068fe8d';
-import { layoutDesign } from './designLayout.js?v=7f4c1a6bdf';
+import { layoutDesign } from './designLayout.js?v=941ad1ab2a';
 
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],
     'External Grid': [EXTERNAL_GRID_STYLE, configureExternalGridAttributes],
-    'Static Generator': [STATIC_GEN_STYLE, configureStaticGeneratorAttributes],
+    'Wind Turbine': [WIND_TURBINE_STYLE, configureWindTurbineAttributes],
+    'Load': [LOAD_STYLE, configureLoadAttributes],
+    'Switch': [SWITCH_STYLE, configureSwitchAttributes],
     'Transformer': [TRANSFORMER_V_STYLE, configureTransformerAttributes],
     'Shunt Reactor': [SHUNT_REACTOR_STYLE, configureShuntReactorAttributes],
     'Capacitor': [CAPACITOR_STYLE, configureCapacitorAttributes],
@@ -21,8 +23,30 @@ const TYPES = {
     'Line': [LINE_STYLE_BASE, configureLineAttributes]
 };
 /** What the network data hold about the wiring; the diagram has it from its connections. */
-const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus']);
+const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus', 'element']);
 const size = (key) => [ELECTRICAL_SYMBOLS[key].w, ELECTRICAL_SYMBOLS[key].h];
+
+const MARK = 'owf_design';
+
+/** Cables in the colour of their voltage, thicker than leads and with a dot at both ends, so they do not look like busbars. */
+const COLOURS = [[33, '#8d6e00'], [66, '#00796b'], [132, '#7b1fa2'], [220, '#1565c0'], [275, '#1565c0'], [330, '#ad1457'], [400, '#c62828']];
+export const voltageColour = (kv) => COLOURS.reduce((a, b) => (Math.abs(b[0] - kv) < Math.abs(a[0] - kv) ? b : a))[1];
+export const cableStyle = (kv) => `strokeWidth=3;strokeColor=${voltageColour(kv)};startArrow=oval;endArrow=oval;startFill=1;endFill=1;startSize=5;endSize=5;` +
+    'fontSize=11;verticalAlign=top;labelBackgroundColor=none;fontColor=#333333';
+/** Short text on a cable: type and length. */
+const cableLabel = (e) => {
+    const type = /(\d+\s*x\s*)?\d+x(?:1x)?[\d.]+\s*mm²\s*\w+/.exec(e.userFriendlyName)?.[0] || '';
+    return `${type}${type ? ', ' : ''}${Number(Number(e.length_km).toFixed(2))} km`;
+};
+
+/** The elements a design drew into this diagram earlier, with their leads. */
+export function drawnCells(graph) {
+    const model = graph.getModel();
+    const own = model.getChildren(graph.getDefaultParent())?.filter((c) => c.value?.getAttribute?.(MARK)) || [];
+    const all = new Set(own);
+    own.forEach((c) => (model.getEdges(c) || []).forEach((e) => all.add(e)));
+    return [...all];
+}
 
 /** Writes every value of the element, also those that the defaults of its dialog do not know. */
 function setData(graph, cell, element) {
@@ -30,6 +54,7 @@ function setData(graph, cell, element) {
     const data = Object.fromEntries(Object.entries(element).filter(([k]) => !WIRING.has(k)));
     configure(graph, cell, { ...data, name: element.userFriendlyName });
     cell.value.setAttribute('name', element.userFriendlyName);
+    cell.value.setAttribute(MARK, element.name);
     Object.entries(data).forEach(([key, value]) => cell.value.setAttribute(key, String(value)));
 }
 
@@ -39,7 +64,7 @@ function setData(graph, cell, element) {
  */
 export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
     const plan = layoutDesign(network, {
-        trafo: size('sym-transformer-v'), grid: size('sym-ext-grid'), gen: size('sym-static-gen'),
+        trafo: size('sym-transformer-v'), grid: size('sym-ext-grid'), gen: size('sym-wind-turbine'), load: size('sym-load'), coupler: size('sym-switch'),
         reactor: [28, 56], capacitor: size('sym-capacitor'), statcom: size('sym-ssc')
     });
     const dx = origin.x - Math.min(...plan.vertices.map((v) => v.x));
@@ -56,26 +81,46 @@ export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
         geo.points = points.map(point);
         model.setGeometry(edge, geo);
     };
+    /** Puts the text of a cable with bends below its first horizontal piece at a turbine, away from the cables that run upwards. */
+    const labelAt = (edge, l, all) => {
+        const end = (name, [fx, fy]) => { const g = model.getGeometry(all.get(name)); return [g.x + g.width * fx, g.y + g.height * fy]; };
+        const path = [end(l.from, l.exit), ...l.points.map(([x, y]) => [x + dx, y + dy]), end(l.to, l.entry)];
+        const long = path.slice(1).map((p, i) => Math.abs(p[0] - path[i][0]) + Math.abs(p[1] - path[i][1]));
+        const total = long.reduce((a, b) => a + b, 0);
+        const flat = (i) => Math.abs(path[i + 1][1] - path[i][1]) < 1 && long[i] > 60;
+        const pieces = long.map((_, i) => i).filter(flat);
+        if (!pieces.length || !total) return;
+        const i = pieces.reduce((a, b) => (long[b] > long[a] + 1 ? b : a));
+        const middle = long.slice(0, i).reduce((a, b) => a + b, 0) + long[i] / 2;
+        const geo = model.getGeometry(edge).clone();
+        geo.x = 2 * middle / total - 1;
+        geo.y = 0;
+        model.setGeometry(edge, geo);
+    };
     model.beginUpdate();
     try {
         plan.vertices.forEach((v) => {
             const e = elements.get(v.name);
             const type = e.typ.replace(/\d+$/, '');
-            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (v.turned ? ';rotation=180' : ''));
+            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (type === 'Bus' ? ';strokeWidth=5' : '') + (v.turned ? `;rotation=${v.turned === true ? 180 : v.turned}` : ''));
             setData(graph, cell, e);
             cells.set(v.name, cell);
             if (type === 'Bus') buses.push(cell);
         });
         plan.leads.forEach((l) => {
-            const style = (l.top ? LEAD_UP : LEAD_DOWN).replace(/entryX=[\d.]+/, `entryX=${Number(l.entryX.toFixed(5))}`);
+            let style = (l.top ? LEAD_UP : LEAD_DOWN).replace(/entryX=[\d.]+/, `entryX=${Number(l.entryX.toFixed(5))}`);
+            if (l.exit) style = style.replace(/exitX=[\d.]+;exitY=[\d.]+/, `exitX=${l.exit[0]};exitY=${l.exit[1]}`);
             route(graph.insertEdge(parent, null, '', cells.get(l.from), cells.get(l.to), style), l.points);
         });
         plan.lines.forEach((l) => {
-            const style = LINE_STYLE_BASE + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
+            const e = elements.get(l.name);
+            const style = LINE_STYLE_BASE + ';' + cableStyle(Number(elements.get(l.from).vn_kv)) + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
                 'exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0' + (l.open ? ';dashed=1' : '');
             const edge = graph.insertEdge(parent, null, '', cells.get(l.from), cells.get(l.to), style);
             route(edge, l.points);
+            labelAt(edge, l, cells);
             setData(graph, edge, elements.get(l.name));
+            edge.value.setAttribute('label', cableLabel(e) + (l.open ? ', normally open' : ''));
             edge.value.setAttribute('from_bus', elements.get(l.from).userFriendlyName);
             edge.value.setAttribute('to_bus', elements.get(l.to).userFriendlyName);
         });

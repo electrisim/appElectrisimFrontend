@@ -3,12 +3,12 @@ import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=c73a52d30d';
 import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=c058f83a58';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=37b5c6471f';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6eb655c58d';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;

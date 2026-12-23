@@ -2,12 +2,12 @@ import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // dgInterconnection.js - DG Interconnection Screening (OpenDSS) entry point
 import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=eee6deecb5';
 import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=6e1a3531cd';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=37b5c6471f';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6eb655c58d';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 
 devLog('dgInterconnection.js LOADED');
 

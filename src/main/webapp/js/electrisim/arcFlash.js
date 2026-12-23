@@ -4,12 +4,12 @@ import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils
 import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=15e96e4381';
 import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=6b3486a3a5';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=37b5c6471f';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6eb655c58d';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;

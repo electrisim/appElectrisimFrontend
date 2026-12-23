@@ -1,12 +1,12 @@
 // offshoreWindDesign.js - Offshore Wind Farm Design: the electrical system from the turbines to the grid connection
-import { OffshoreWindDesignDialog } from './dialogs/OffshoreWindDesignDialog.js?v=0c767c7358';
+import { OffshoreWindDesignDialog } from './dialogs/OffshoreWindDesignDialog.js?v=427283f4e3';
 
 /** Opens the window. a: editor UI, b: graph. */
 async function offshoreWindDesign(a, b) {
     const graph = a?.editor?.graph || b;
     if (!graph?.isEnabled() || graph.isCellLocked(graph.getDefaultParent())) return;
     await (window.loadLeafletForMapEditor ? window.loadLeafletForMapEditor() : Promise.resolve());
-    new OffshoreWindDesignDialog(a, graph).show();
+    OffshoreWindDesignDialog.open(a, graph);
 }
 
 globalThis.offshoreWindDesign = offshoreWindDesign;

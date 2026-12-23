@@ -1,17 +1,17 @@
 // harmonicAssessment.js - harmonic performance, resonance and harmonic stability assessment of a
 // converter-based plant (scope of work after CIGRE TB 766 and TB 928). The backend streams its
 // progress as NDJSON; the result opens in HarmonicAssessmentResultsDialog.
-import { HarmonicAssessmentDialog } from './dialogs/HarmonicAssessmentDialog.js?v=5e772b8dd0';
+import { HarmonicAssessmentDialog } from './dialogs/HarmonicAssessmentDialog.js?v=f448f7fb8e';
 import { HarmonicAssessmentResultsDialog } from './dialogs/HarmonicAssessmentResultsDialog.js?v=eaf36d4bce';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=37b5c6471f';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6eb655c58d';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     readNdjsonStream,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=15351947af';
 
 function getUserEmail() {
     try {

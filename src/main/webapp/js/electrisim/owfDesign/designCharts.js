@@ -116,8 +116,55 @@ export function capabilityChart({ title, curve, requirement, levelLabel, levelDi
     return c.figure;
 }
 
+/** Current along one export cable against what it may carry. r: row of the calculation of the number of cables. */
+export function courseChart(r) {
+    const { course: k } = r;
+    const x = ticks(0, k.km[k.km.length - 1], 6);
+    x.hi = k.km[k.km.length - 1];
+    x.values = x.values.filter((v) => v <= x.hi);
+    const y = ticks(0, Math.max(...k.current_a, ...k.places.map((p) => p.rating_a)) * 1.02, 5);
+    const c = frame(`Current along one ${fmt(r.kv, 0)} kV cable with ${fmt(r.station_mw / r.needed_per_station, 0)} MW`, x, y, 'Distance from the onshore end (km)', 'Current (A)');
+    const line = (values) => 'M' + values.map((v, i) => `${c.X(k.km[i]).toFixed(1)} ${c.Y(v).toFixed(1)}`).join('L');
+    c.svg.append(s('path', { d: k.places.map((p) => `M${c.X(p.from_km).toFixed(1)} ${c.Y(p.rating_a).toFixed(1)}H${c.X(p.from_km + p.km).toFixed(1)}`).join(''), fill: 'none', stroke: MUTED, 'stroke-width': 2, 'stroke-dasharray': '6 4' }),
+        s('path', { d: line(k.charging_a), fill: 'none', stroke: SERIES[1], 'stroke-width': 2, 'stroke-linejoin': 'round' }), s('path', { d: line(k.current_a), fill: 'none', stroke: SERIES[0], 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+    const cross = s('line', { y1: BOX.top, y2: H - BOX.bottom, stroke: MUTED, visibility: 'hidden' });
+    const area = s('rect', { x: BOX.left, y: BOX.top, width: W - BOX.left - BOX.right, height: H - BOX.top - BOX.bottom, fill: 'transparent' });
+    area.addEventListener('mousemove', (e) => {
+        const b = c.svg.getBoundingClientRect();
+        const km = ((e.clientX - b.left) / b.width * W - BOX.left) / (W - BOX.left - BOX.right) * x.hi;
+        const i = k.km.reduce((a, v, j) => (Math.abs(v - km) < Math.abs(k.km[a] - km) ? j : a), 0);
+        const p = k.places.find((q) => km <= q.from_km + q.km) || k.places[k.places.length - 1];
+        ['x1', 'x2'].forEach((a) => cross.setAttribute(a, c.X(k.km[i])));
+        cross.setAttribute('visibility', 'visible');
+        c.show(e, `${fmt(k.km[i], 1)} km, ${p.cable}\nCurrent: ${fmt(k.current_a[i], 0)} A\nCharging current in it: ${fmt(k.charging_a[i], 0)} A\nIt may carry: ${fmt(p.rating_a, 0)} A`);
+    });
+    area.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); c.hide(); });
+    c.svg.append(cross, area);
+    c.figure.append(legend([['Current', SERIES[0], 'line'], ['Charging current in it', SERIES[1], 'line'], ['The cable may carry', MUTED, 'line dash']]), c.svg, c.tip);
+    return c.figure;
+}
+
+/** Reactive capability of one turbine. rows: [[P MW, Q min, Q max]] */
+export function turbineChart({ rows, pMw }) {
+    const sorted = [...rows].sort((a, b) => a[0] - b[0]);
+    const x = ticks(Math.min(0, ...sorted.map((r) => r[1])), Math.max(0, ...sorted.map((r) => r[2])), 7);
+    const y = ticks(0, Math.max(...sorted.map((r) => r[0])) * 1.02, 5);
+    const c = frame(`Reactive capability of one turbine of ${fmt(pMw, Number.isInteger(pMw) ? 0 : 1)} MW`, x, y, 'Reactive power (Mvar), + = supplied', 'Active power (MW)');
+    const outline = [...sorted.map((r) => [r[2], r[0]]), ...[...sorted].reverse().map((r) => [r[1], r[0]])];
+    c.svg.append(s('line', { x1: c.X(0), x2: c.X(0), y1: BOX.top, y2: H - BOX.bottom, stroke: '#c4c4c4' }),
+        s('path', { d: 'M' + outline.map(([q, p]) => `${c.X(q).toFixed(1)} ${c.Y(p).toFixed(1)}`).join('L') + 'Z', fill: SERIES[0], 'fill-opacity': 0.12, stroke: SERIES[0], 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    outline.forEach(([q, p]) => {
+        const hit = s('circle', { cx: c.X(q), cy: c.Y(p), r: 11, fill: 'transparent' });
+        hit.addEventListener('mousemove', (e) => c.show(e, `${fmt(p, 1)} MW: ${fmt(q, 2)} Mvar`));
+        hit.addEventListener('mouseleave', c.hide);
+        c.svg.append(s('circle', { cx: c.X(q), cy: c.Y(p), r: 4, fill: SERIES[0], stroke: '#fff', 'stroke-width': 2 }), hit);
+    });
+    c.figure.append(c.svg, c.tip);
+    return c.figure;
+}
+
 /** Curves over time with a crosshair; limits: [[value, name]]. */
-export function timeChart({ title, time, series, xLabel, yLabel, limits = [] }) {
+export function timeChart({ title, time, series, xLabel, yLabel, limits = [], digits = 3, xDigits = null, limitDigits = null }) {
     const values = series.flatMap((r) => r.values).filter(Number.isFinite);
     const y = ticks(Math.min(0, ...values), Math.max(...values, ...limits.map((l) => l[0])), 6);
     const x = ticks(time[0], time[time.length - 1], 6);
@@ -125,7 +172,7 @@ export function timeChart({ title, time, series, xLabel, yLabel, limits = [] }) 
     x.hi = time[time.length - 1];
     const c = frame(title, x, y, xLabel, yLabel);
     limits.forEach(([v, name]) => c.svg.append(s('line', { x1: BOX.left, x2: W - BOX.right, y1: c.Y(v), y2: c.Y(v), stroke: MUTED, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
-        s('text', { x: W - BOX.right, y: c.Y(v) - 4, 'text-anchor': 'end', fill: MUTED }, `${name} ${fmt(v, 2)}`)));
+        s('text', { x: W - BOX.right, y: c.Y(v) - 4, 'text-anchor': 'end', fill: MUTED }, `${name} ${fmt(v, limitDigits ?? (digits && 2))}`)));
     series.forEach((r, i) => c.svg.append(s('path', {
         d: 'M' + r.values.map((v, k) => `${c.X(time[k]).toFixed(1)} ${c.Y(v).toFixed(1)}`).join('L'),
         fill: 'none', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linejoin': 'round'
@@ -140,12 +187,64 @@ export function timeChart({ title, time, series, xLabel, yLabel, limits = [] }) 
         cross.setAttribute('x1', c.X(time[k]));
         cross.setAttribute('x2', c.X(time[k]));
         cross.setAttribute('visibility', 'visible');
-        c.show(e, [`${fmt(time[k], 3)} s`, ...series.map((q) => `${q.name}: ${fmt(q.values[k], 3)}`)].join('\n'));
+        c.show(e, [`${xLabel}: ${fmt(time[k], xDigits ?? (digits === 3 ? 3 : 0))}`, ...series.map((q) => `${q.name}: ${fmt(q.values[k], digits)}`)].join('\n'));
     });
     area.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); c.hide(); });
     c.svg.append(cross, area);
     c.figure.append(legend(series.map((r, i) => [r.name, SERIES[i], 'line'])), c.svg, c.tip);
     return c.figure;
+}
+
+/**
+ * One column per cable: loading at full power, and a mark at the highest loading of the grid code. rows as in cable_loading of the result.
+ * onPick(row): a column was clicked.
+ */
+export function cableChart({ title, rows, chosen = null, onPick = null }) {
+    const [w, h] = [1080, 324];
+    const box = { left: 58, right: 14, top: 14, bottom: 58 };
+    const y = ticks(0, Math.max(100, ...rows.map((r) => r.worst_pct)) * 1.02, 5);
+    y.digits = 0;
+    const Y = (v) => h - box.bottom - (v - y.lo) / (y.hi - y.lo) * (h - box.top - box.bottom);
+    const svg = s('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': title });
+    y.values.forEach((v) => svg.append(s('line', { x1: box.left, x2: w - box.right, y1: Y(v), y2: Y(v), stroke: GRID }), s('text', { x: box.left - 6, y: Y(v) + 4, 'text-anchor': 'end', fill: MUTED }, fmt(v, y.digits))));
+    svg.append(s('text', { x: 14, y: h / 2 - 10, 'text-anchor': 'middle', fill: INK, transform: `rotate(-90 14 ${h / 2 - 10})` }, 'Loading (% of max_i_ka)'));
+    const tip = el('div', { class: 'owf-tip' });
+    const figure = el('figure', { class: 'owf-chart', style: 'max-width:1080px' }, [el('figcaption', { text: title })]);
+    const groups = [...new Set(rows.map((r) => r.group))];
+    const gap = 14;
+    const slot = (w - box.left - box.right - gap * (groups.length - 1)) / rows.length;
+    let x = box.left;
+    let line = 0;
+    groups.forEach((g) => {
+        const own = rows.filter((r) => r.group === g);
+        const from = x;
+        own.forEach((r) => {
+            const width = Math.min(26, Math.max(2, slot - 2));
+            const at = x + (slot - width) / 2;
+            svg.append(s('rect', { x: at, y: Y(r.loading_pct), width, height: Math.max(0, Y(0) - Y(r.loading_pct)), fill: SERIES[0], 'fill-opacity': !chosen || chosen === r ? 1 : 0.35, rx: Math.min(2, width / 3) }),
+                s('line', { x1: at - 1, x2: at + width + 1, y1: Y(r.worst_pct), y2: Y(r.worst_pct), stroke: r.worst_pct > 100 ? '#b3261e' : INK, 'stroke-width': 2 }));
+            const hit = s('rect', { x, y: box.top, width: slot, height: h - box.top - box.bottom, fill: 'transparent', style: onPick ? 'cursor:pointer' : '' });
+            hit.addEventListener('mousemove', (e) => {
+                const b = figure.getBoundingClientRect();
+                tip.textContent = `${r.label}\nmax_i_ka: ${fmt(1000 * r.max_i_ka, 0)} A\nFull power: ${fmt(1000 * r.i_ka, 0)} A, ${fmt(r.loading_pct, 1)} %\nGrid code: ${fmt(1000 * r.worst_i_ka, 0)} A, ${fmt(r.worst_pct, 1)} %`;
+                tip.style.display = 'block';
+                const left = e.clientX - b.left + 14;
+                tip.style.left = `${Math.max(0, left + tip.offsetWidth > b.width ? left - tip.offsetWidth - 28 : left)}px`;
+                tip.style.top = `${e.clientY - b.top + 12}px`;
+            });
+            hit.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+            if (onPick) hit.addEventListener('click', () => onPick(r));
+            svg.append(hit);
+            x += slot;
+        });
+        // the names of narrow groups take turns on four lines
+        line = x - from < 90 ? line % 4 + 1 : 1;
+        svg.append(s('text', { x: Math.min(w - box.right - 44, (from + x) / 2), y: h - box.bottom + 2 + 13 * line, 'text-anchor': 'middle', fill: INK }, g));
+        x += gap;
+    });
+    svg.append(s('line', { x1: box.left, x2: w - box.right, y1: Y(0), y2: Y(0), stroke: '#9a9a9a' }), s('line', { x1: box.left, x2: w - box.right, y1: Y(100), y2: Y(100), stroke: MUTED, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    figure.append(legend([['Full power, Q = 0', SERIES[0]], ['Highest at the corners of the grid code', INK, 'line'], ['max_i_ka', MUTED, 'line dash']]), svg, tip);
+    return figure;
 }
 
 /** One column per harmonic order with its limit as a mark. rows: [{ order, value, limit }] */
@@ -170,6 +269,29 @@ export function harmonicChart({ title, rows, valueName, limitName, yLabel }) {
     });
     c.figure.append(legend([[valueName, SERIES[0]], [limitName, INK, 'line']]), c.svg, c.tip);
     return c.figure;
+}
+
+/** The same bars as a drawing, for the report. */
+export function barsChart({ title, rows, names = [], unit = '', digits = 0 }) {
+    const sum = (r) => r.parts.reduce((a, b) => a + Math.max(0, b || 0), 0);
+    const top = Math.max(...rows.map(sum), 1e-9);
+    const left = Math.min(330, 14 + 6.6 * Math.max(...rows.map((r) => r.label.length)));
+    const [w, step] = [760, 26];
+    const svg = s('svg', { viewBox: `0 0 ${w} ${rows.length * step + 10}`, role: 'img', 'aria-label': title });
+    rows.forEach((r, i) => {
+        const y = 6 + i * step;
+        const text = { fill: INK, 'font-weight': r.best ? 'bold' : 'normal' };
+        svg.append(s('text', { x: left - 10, y: y + 13, 'text-anchor': 'end', ...text }, r.label));
+        let x = left;
+        r.parts.forEach((v, k) => {
+            if (!(v > 0)) return;
+            const width = Math.max(1, v / top * (w - left - 90));
+            svg.append(s('rect', { x, y, width, height: 17, fill: SERIES[k] }));
+            x += width + 1;
+        });
+        svg.append(s('text', { x: x + 6, y: y + 13, ...text }, `${fmt(sum(r), digits)}${unit ? ' ' + unit : ''}`));
+    });
+    return el('figure', { class: 'owf-chart' }, [names.length > 1 ? legend(names.map((name, i) => [name, SERIES[i]])) : null, svg]);
 }
 
 /**

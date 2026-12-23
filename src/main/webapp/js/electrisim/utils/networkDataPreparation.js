@@ -23,7 +23,7 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=b4f9cd04f5';
+} from '../loadFlow.js?v=aa843e1647';
 import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=78f112d2d4';
 import { resolveStorageFixedPf } from '../storageDialog.js?v=511e92883f';
 import { resolveStorageQSetpoint } from './storageQCapability.js?v=21d5f9656f';
@@ -806,6 +806,18 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                     dyn_wt_H: { name: 'dyn_wt_H', optional: true },
                     dyn_wt_DAMP: { name: 'dyn_wt_DAMP', optional: true },
                     dyn_dg_Tg: { name: 'dyn_dg_Tg', optional: true },
+                    // response to a voltage dip, set by the Offshore Wind Farm Design
+                    dyn_reg_Lvplsw: { name: 'dyn_reg_Lvplsw', optional: true },
+                    dyn_reg_Lvpl1: { name: 'dyn_reg_Lvpl1', optional: true },
+                    dyn_reg_Brkpt: { name: 'dyn_reg_Brkpt', optional: true },
+                    dyn_reg_Zerox: { name: 'dyn_reg_Zerox', optional: true },
+                    dyn_ree_Vdip: { name: 'dyn_ree_Vdip', optional: true },
+                    dyn_ree_Vup: { name: 'dyn_ree_Vup', optional: true },
+                    dyn_ree_Kqv: { name: 'dyn_ree_Kqv', optional: true },
+                    dyn_ree_Iqh1: { name: 'dyn_ree_Iqh1', optional: true },
+                    dyn_ree_Iql1: { name: 'dyn_ree_Iql1', optional: true },
+                    dyn_ree_dbd1: { name: 'dyn_ree_dbd1', optional: true },
+                    dyn_ree_dbd2: { name: 'dyn_ree_dbd2', optional: true },
                 });
                 // Same defaults the Wind Turbine dialog shows when these attributes
                 // were never written (Components Data displays them too). Without this,
