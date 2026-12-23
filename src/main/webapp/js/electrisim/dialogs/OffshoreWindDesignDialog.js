@@ -9,15 +9,15 @@ import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
 import { cableStyle } from '../map/arrayCables.js?v=7768f04b10';
 import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e206492a5f';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=b3c99a192b';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=29fca9f564';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=1620d31d2c';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=2410318cb7';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=1344a5c0bb';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
-} from './RPCDialog.js?v=c93c1afcb5';
-import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
+} from './RPCDialog.js?v=7db2a34603';
+import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import {
     CUSTOM, EXAMPLE_SETTINGS, STEPS, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, defaultSettings, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
     mergeResults, mergeSettings, readSeries, resultOverlay, siteSummary
@@ -26,16 +26,16 @@ import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=d060a1b168';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=5ed2b294a2';
 import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=8cbbf41e8b';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=596717b492';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=d5f282cabf';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=11f9b754da';
-import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=4d39e7deff';
+import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=18161d8563';
 import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f62130193f';
 import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d22ec94e5d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=22e9df36bc';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=2b30857d77';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';
@@ -1123,7 +1123,7 @@ export class OffshoreWindDesignDialog {
     }
 
     async _report(report) {
-        const { ExportAvailabilityResultsDialog } = await import('./ExportAvailabilityResultsDialog.js?v=cc52dd6a06');
+        const { ExportAvailabilityResultsDialog } = await import('./ExportAvailabilityResultsDialog.js?v=0e1643d65a');
         const dialog = new ExportAvailabilityResultsDialog(report, this.ui);
         dialog.show();
         if (dialog._overlay) dialog._overlay.style.zIndex = '10004'; // above this window

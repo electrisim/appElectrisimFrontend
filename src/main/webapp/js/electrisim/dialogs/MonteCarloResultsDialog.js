@@ -1,5 +1,5 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 /** Displays the statistical results returned by native OpenDSS M1/M2/M3 solves. */
 export class MonteCarloResultsDialog {

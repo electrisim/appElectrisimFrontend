@@ -1,7 +1,7 @@
 // transientStability.js - ANDES time-domain (transient stability) engine
-import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=8c0ded278e';
+import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=9b069957b9';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e2e737945e';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=737de3b564';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -64,7 +64,7 @@ async function processResults(url, obj, simProgress) {
         if (window.TransientStabilityResultsDialog) {
             new window.TransientStabilityResultsDialog(dataJson).show();
         } else {
-            await import('./dialogs/TransientStabilityResultsDialog.js?v=7b77c951d6');
+            await import('./dialogs/TransientStabilityResultsDialog.js?v=a5fa8e6431');
             new window.TransientStabilityResultsDialog(dataJson).show();
         }
     } catch (err) {

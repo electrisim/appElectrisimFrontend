@@ -10,7 +10,7 @@ import {
     formatProfileValues,
     normalizeProfileLength
 } from '../utils/timeSeriesProfiles.js?v=f87150760c';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const LOAD_TYPES = new Set(['Load', 'Asymmetric Load']);
 const GEN_TYPES = new Set(['Generator', 'Static Generator', 'Wind Turbine', 'Asymmetric Static Generator', 'PV System', 'PVSystem']);

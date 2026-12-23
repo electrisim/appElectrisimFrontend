@@ -1,5 +1,5 @@
 // CableAmpacityResultsDialog.js - cable current rating after IEC 60287 and its check against CIGRE TB 880
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import { currentCableLibrary } from '../cableLibrary.js?v=4d76f68cd0';
 
 const GREEN = '#198754';

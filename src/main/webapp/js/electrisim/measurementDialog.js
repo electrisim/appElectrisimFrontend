@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=5fa3f2c1a1';
+import { Dialog } from './Dialog.js?v=9e1ed5877d';
 
 // Default values for Measurement parameters (based on pandapower documentation)
 export const defaultMeasurementData = {

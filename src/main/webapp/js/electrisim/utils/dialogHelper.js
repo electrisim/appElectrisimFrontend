@@ -4,7 +4,7 @@ import { devLog } from './devLog.js?v=d72973e05e';
 
 import { domCache } from './domCache.js?v=4f00b64461';
 import { batchDOM } from './batchDOM.js?v=2a6b81210e';
-import { attachBackdropCloseHandler, preventAccidentalFormSubmit } from './dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler, preventAccidentalFormSubmit } from './dialogStyles.js?v=bf7e8bca51';
 
 class DialogHelper {
     constructor() {

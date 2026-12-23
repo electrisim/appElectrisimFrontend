@@ -1,7 +1,7 @@
 // ExportAvailabilityResultsDialog.js - design availability of an offshore wind export system: the TSO matrix
 // (count, FR, MTBF, MTTR, AOD, CDF, EOD, FCU), both criteria of the TSO procedure, the loss after a single
 // outage (section 24 of Dz.U. 2022 poz. 1257) and the expected operational availability Dp (section 21).
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import { mtbfYears, aodHours, fcuPercent, expectedDp } from '../exportAvailabilityMath.js?v=00193793ea';
 
 const GREEN = '#198754';

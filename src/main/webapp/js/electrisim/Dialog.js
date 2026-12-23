@@ -14,7 +14,7 @@ import {
     SIMULATION_INFO_BANNER_STYLE,
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
-} from './utils/dialogStyles.js?v=32279381c1';
+} from './utils/dialogStyles.js?v=bf7e8bca51';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available

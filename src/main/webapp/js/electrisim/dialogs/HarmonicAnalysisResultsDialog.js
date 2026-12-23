@@ -7,7 +7,7 @@
  */
 
 import { createDialogNameResolver } from '../utils/attributeUtils.js?v=7e12db0907';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import { HARMONIC_LIMIT_STANDARDS, harmonicVoltageLimits, rateBusHarmonics } from '../utils/harmonicLimits.js?v=b082b410ea';
 
 const NS = 'http://www.w3.org/2000/svg';

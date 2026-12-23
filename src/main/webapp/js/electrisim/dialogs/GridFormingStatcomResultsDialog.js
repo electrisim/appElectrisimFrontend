@@ -1,5 +1,5 @@
 // GridFormingStatcomResultsDialog.js - converter check, supercapacitor bank and the simulated frequency events
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const SERIES = [
     { key: 'p_total', label: 'Total', colour: '#12263a', width: 2.6 },
