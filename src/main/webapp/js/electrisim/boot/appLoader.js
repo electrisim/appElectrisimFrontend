@@ -339,7 +339,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=1207e64d9e',
+					'js/electrisim/lazy-loader.js?v=9cacfd1615',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -422,7 +422,7 @@
 					'js/electrisim/configureAttributes.js?v=426f6d59ac',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
 					'js/electrisim/map/mapInitializer.js?v=4dab602e41',
-					'js/electrisim/supportingFunctions.js?v=5369b87e60',
+					'js/electrisim/supportingFunctions.js?v=efb7a5bc70',
 					'js/electrisim/loadFlow.js?v=6926a7f0e4',
 					'js/electrisim/loadflowOpenDss.js?v=f490725a91',
 					'js/electrisim/optimalPowerFlow.js?v=c56201ceae',
