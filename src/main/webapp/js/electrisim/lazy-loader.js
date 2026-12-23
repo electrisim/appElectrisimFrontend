@@ -36,7 +36,7 @@
         'bessPlantBuilder': 'b04a8a359c',
         'bessPreliminaryDesign': '770154ac72',
         'bessSizing': 'a16039c3fb',
-        'boot/appLoader': '47189f2687',
+        'boot/appLoader': 'e8c65608e2',
         'boot/headScripts': 'ff2e51f762',
         'busDialog': 'edbca751e4',
         'cableAmpacity': '32e05ef7d0',
