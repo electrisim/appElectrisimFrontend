@@ -30,8 +30,8 @@ const STUDY_KEYS = {
     ExportAvailabilityDialog: 'exportAvailability',
     ArcFlashDialog: 'arcFlash',
     MotorStartingDialog: 'motorStarting',
-    TransientStabilityDialog: 'transientStability',
     EigenvalueAnalysisDialog: 'eigenvalueAnalysis',
+    TransientAnalysisDialog: 'transientAnalysis',
     EconomicAnalysisDialog: 'economicAnalysis'
 };
 

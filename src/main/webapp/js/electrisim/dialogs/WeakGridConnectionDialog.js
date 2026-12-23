@@ -1,7 +1,7 @@
 // WeakGridConnectionDialog.js - settings for the weak grid connection assessment of CIGRE TB 671
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=647b4dea31';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=c73db72449';
+import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=a79f3b5042';
 
 export const NEARBY_PLANT_ROWS = 3;
 
