@@ -40,7 +40,8 @@
 
 # Caching. Pages serves index.html with "revalidate every time", so a deploy reaches everyone at once.
 # The app's own scripts carry a version stamp in their URL (?v=..., scripts/stamp-module-imports.js) and
-# get a new URL when they change, so browsers may keep them for a year: a returning visitor starts the
+# get a new URL when they change (models/example_simple.json: raise its ?v= by hand in
+# supportingFunctions.js), so browsers may keep them for a year: a returning visitor starts the
 # editor without asking the server about 170 files. Files without a stamp are used from the cache at once
 # and refreshed in the background (stale-while-revalidate).
 # Cloudflare joins the values when two rules set the same header, so these paths must not overlap.

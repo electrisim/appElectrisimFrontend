@@ -639,7 +639,7 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
         };
         let row;
         let storage;
-        let modulePath;
+        let loadLibrary;
         let rowsExport;
         if (mode === '3w') {
             const name = vals.name || /\d\s*(MVA|kVA)/i.test(baseName) ? baseName
@@ -657,7 +657,7 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
                 ['vk0_hv_percent', 'vk0_mv_percent', 'vk0_lv_percent', 'vkr0_hv_percent', 'vkr0_mv_percent', 'vkr0_lv_percent'].forEach((k) => { row[k] = vals[k] ?? 0; });
             }
             storage = USER_TRAFO3W_TYPES_STORAGE;
-            modulePath = '../threeWindingTransformerLibraryDialog.js';
+            loadLibrary = () => import('../threeWindingTransformerLibraryDialog.js?v=d0283606d3');
             rowsExport = 'rowDefsThreeWindingTransformerLibrary';
         } else {
             const name = vals.name ? baseName : `${baseName}${/\d\s*(kVA|MVA)/i.test(baseName) ? '' : ` ${vals.sn_mva < 1 ? `${sig(vals.sn_mva * 1000, 4)} kVA` : `${vals.sn_mva} MVA`}`}`.trim();
@@ -669,14 +669,15 @@ export function openTransformerDatasheetImport({ ui, dialog, cell, windings = 2 
                 ...tap,
             };
             storage = USER_TRAFO_TYPES_STORAGE;
-            modulePath = '../transformerLibraryDialog.js';
+            loadLibrary = () => import('../transformerLibraryDialog.js?v=0177a198d9');
             rowsExport = 'rowDefsTransformerLibrary';
         }
         if (state.project.frequencyHz !== 50) row.name += ` (${state.project.frequencyHz} Hz)`;
         row.source = 'datasheet';
         try {
             saveUserType(storage, row);
-            import(modulePath).then((m) => {
+            // Literal imports: they carry the version stamp, so this is the library the dialogs use, not a second copy
+            loadLibrary().then((m) => {
                 const lib = m[rowsExport];
                 if (Array.isArray(lib)) {
                     const i = lib.findIndex(r => r.name === row.name);

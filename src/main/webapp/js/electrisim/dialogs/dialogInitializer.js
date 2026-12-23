@@ -2,7 +2,7 @@ import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
 import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=d56dd34130';
 import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=5a5adf21cc';
+import { EditDataDialog } from './EditDataDialog.js?v=3b4da4e902';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=9e23886a1a';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=393e90b802';
 import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=1b9d4c9aad';
