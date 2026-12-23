@@ -1,6 +1,6 @@
 // ArcFlashDialog.js - Dialog for IEEE 1584-2018 Arc Flash parameters
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { Dialog } from '../Dialog.js?v=5fa3f2c1a1';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 export class ArcFlashDialog extends Dialog {
     constructor(editorUi) {

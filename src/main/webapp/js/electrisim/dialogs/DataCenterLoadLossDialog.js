@@ -1,6 +1,6 @@
 // DataCenterLoadLossDialog.js - settings of the Data Center Load Loss study (pandapower)
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import { Dialog } from '../Dialog.js?v=5fa3f2c1a1';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 const CURVE_HELP =
     'What the sites tolerate at their connection point. ITIC is what IT power supplies stand without a UPS; ' +

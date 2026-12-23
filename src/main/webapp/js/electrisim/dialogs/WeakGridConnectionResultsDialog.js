@@ -1,5 +1,5 @@
 // WeakGridConnectionResultsDialog.js - grid strength, short-circuit ratios and the study plan of CIGRE TB 671
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=32279381c1';
 
 const CATEGORY = {
     strong: { text: 'Strong', colour: '#198754', tint: '#e8f5ee' },

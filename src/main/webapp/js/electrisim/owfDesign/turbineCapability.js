@@ -2,8 +2,8 @@
  * Reactive capability of one turbine for the Offshore Wind Farm Design: the curves of the Static Generator and Wind Turbine
  * dialogs, scaled to the rated power the user enters. No DOM access; checked by scripts/owf-design.test.js.
  */
-import { qCapabilityCurve15MwOffshoreWt1UnChartPoints, qCapabilityCurve15MwOffshoreWtgPoints, scaleQCapabilityPointsForPlantRating } from '../staticGeneratorDialog.js?v=509fa14ad8';
-import { DEFAULT_QCAP_P_PU, DEFAULT_QCAP_QMAX_PU, DEFAULT_QCAP_QMIN_PU, DEFAULT_QCAP_U_PU } from '../utils/qCapabilityVoltageDependent.js?v=b8ffa5a529';
+import { qCapabilityCurve15MwOffshoreWt1UnChartPoints, qCapabilityCurve15MwOffshoreWtgPoints, scaleQCapabilityPointsForPlantRating } from '../staticGeneratorDialog.js?v=25e69e6861';
+import { DEFAULT_QCAP_P_PU, DEFAULT_QCAP_QMAX_PU, DEFAULT_QCAP_QMIN_PU, DEFAULT_QCAP_U_PU } from '../utils/qCapabilityVoltageDependent.js?v=012c8ab2db';
 
 export const OWN_CURVE = 'own';
 const FRC_MVA_PER_MW = 1 / 0.9;            // the 2.5 MW class has a power factor of 0.9 at rated power

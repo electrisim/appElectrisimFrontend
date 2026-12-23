@@ -1,5 +1,5 @@
 /** The steps of a running design: all of them from the start, with a mark for the one in work and what was found so far. */
-import { el } from '../map/mapDom.js?v=7fcf2447d5';
+import { el } from '../map/mapDom.js?v=f81fa3089c';
 
 export const PROGRESS_CSS = `
 .owf-steps{list-style:none;margin:14px 0;padding:0;max-width:860px}

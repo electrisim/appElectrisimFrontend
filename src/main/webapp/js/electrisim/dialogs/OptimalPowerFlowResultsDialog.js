@@ -701,7 +701,7 @@
             overlay.appendChild(shell);
             document.body.appendChild(overlay);
 
-            import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+            import('../utils/dialogStyles.js?v=32279381c1').then(({ attachBackdropCloseHandler }) => {
                 attachBackdropCloseHandler(overlay, shell, () => overlay.remove());
             });
         }

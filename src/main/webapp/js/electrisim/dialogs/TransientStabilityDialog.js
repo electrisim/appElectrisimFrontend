@@ -1,5 +1,5 @@
 // TransientStabilityDialog.js - ANDES time-domain simulation parameters
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=5fa3f2c1a1';
 
 function parseCellStyle(style) {
     if (!style) return {};

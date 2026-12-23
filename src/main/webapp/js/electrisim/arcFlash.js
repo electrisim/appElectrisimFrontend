@@ -1,15 +1,15 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
-import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=c73a52d30d';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=3a7e46f96d';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=6b3486a3a5';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6870c5e81a';
+import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=6ecd4c6ad8';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=5431069c5b';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=0d481e7e38';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=15351947af';
+} from './utils/simulationProgressOverlay.js?v=1620d31d2c';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;

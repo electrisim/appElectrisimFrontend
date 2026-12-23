@@ -32,6 +32,10 @@ npm run stamp-modules
 
 `npm run stamp-modules` (scripts/stamp-module-imports.js) puts a version stamp, `?v=<hash>`, on every literal import of a local module: the hash covers that module and everything it imports. A module that changed, or imports one that changed, then gets a new URL, so browsers with the old copy in their 4 h cache, or still loaded in an open page, fetch the new one instead of failing with "does not provide an export named ...". Run it after any change to a module and after `npm run minify`; `npm test` fails when a stamp is out of date.
 
+The same command writes the preload block of `index.html`: one link for every script the editor runs at startup (the lists in `js/electrisim/boot/appLoader.js`) and every module they import, so the browser fetches them all at once. To load another module at startup, add it to `electrisimScripts` in the loader and run the command.
+
+Stamped files are cached for a year (`_headers`), because a changed file gets a new URL. A file without a stamp must not get such a rule.
+
 ### Step 2: Commit & Push Frontend
 
 ```bash

@@ -2,8 +2,8 @@
  * Panel with public offshore wind farm areas: search, list, outlines on the map, and "use this area".
  * Shared by the Offshore Wind Farm Design window and the Map Editor.
  */
-import { el, selectField } from '../map/mapDom.js?v=7fcf2447d5';
-import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=677c6cb384';
+import { el, selectField } from '../map/mapDom.js?v=f81fa3089c';
+import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=4da136a534';
 
 const ROWS_SHOWN = 120;
 const PANE = 'public-areas';

@@ -1,11 +1,11 @@
 # Content-Security-Policy of the web build, report-only for now: browsers report violations in
 # the console and block nothing. Every origin below is one the app really uses:
-#   script-src  unpkg.com: AG Grid, xlsx-style, Leaflet, web-vitals (?inpLog=1), jsPDF fallback
+#   script-src  unpkg.com: Leaflet, xlsx-style (lazy-loader.js), web-vitals (?inpLog=1), jsPDF fallback
 #               cdn.jsdelivr.net: pdf.js (datasheet imports), Plotly, Chart.js, jsPDF/svg2pdf, Bootstrap (subscription.html)
 #               cdnjs.cloudflare.com: jsPDF + autotable (engineering report)
 #               cdn.sheetjs.com: SheetJS (time series Excel export)
 #               ppete2.github.io: Leaflet.PolylineMeasure (Map Editor)
-#               js.stripe.com: Stripe.js (subscription checkout)
+#               js.stripe.com: Stripe.js (lazy-loader.js; the checkout itself is a redirect)
 #               (the Anthropic SDK is bundled in js/vendor/anthropic-sdk.js, so it needs no CDN)
 #   style-src   'unsafe-inline': mxGraph/draw.io, AG Grid, MathJax and the dialogs set inline styles;
 #               unpkg.com: leaflet.css; cdn.jsdelivr.net: bootstrap.css; ppete2.github.io: PolylineMeasure css
@@ -38,6 +38,48 @@
 /robots.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+
+# Caching. Pages serves index.html with "revalidate every time", so a deploy reaches everyone at once.
+# The app's own scripts carry a version stamp in their URL (?v=..., scripts/stamp-module-imports.js) and
+# get a new URL when they change, so browsers may keep them for a year: a returning visitor starts the
+# editor without asking the server about 170 files. Files without a stamp are used from the cache at once
+# and refreshed in the background (stale-while-revalidate).
+# Cloudflare joins the values when two rules set the same header, so these paths must not overlap.
+/js/electrisim/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/app.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/vendor/ag-grid-community-31.3.2.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/img/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/mxgraph/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/shapes/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/stencils/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/styles/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/resources/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/templates/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
+
+/math/*
+  Cache-Control: public, max-age=14400, stale-while-revalidate=604800
 
 /*.js
   Content-Type: application/javascript
