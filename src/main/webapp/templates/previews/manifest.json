@@ -178,7 +178,7 @@
       "image": "transmission/substation_220_110_20kV_3w.webp"
     },
     "transmission/case4gs.drawio": {
-      "bytes": 5640,
+      "bytes": 5440,
       "pages": 1,
       "stats": {
         "buses": 4,
@@ -197,7 +197,7 @@
       "image": "transmission/case4gs.webp"
     },
     "transmission/case5.drawio": {
-      "bytes": 6888,
+      "bytes": 6568,
       "pages": 1,
       "stats": {
         "buses": 5,
@@ -216,7 +216,7 @@
       "image": "transmission/case5.webp"
     },
     "transmission/case6.drawio": {
-      "bytes": 7156,
+      "bytes": 6824,
       "pages": 1,
       "stats": {
         "buses": 6,
@@ -235,7 +235,7 @@
       "image": "transmission/case6.webp"
     },
     "transmission/case9.drawio": {
-      "bytes": 7336,
+      "bytes": 6952,
       "pages": 1,
       "stats": {
         "buses": 9,
@@ -254,7 +254,7 @@
       "image": "transmission/case9.webp"
     },
     "transmission/case14.drawio": {
-      "bytes": 13532,
+      "bytes": 12632,
       "pages": 1,
       "stats": {
         "buses": 14,
@@ -276,7 +276,7 @@
       "image": "transmission/case14.webp"
     },
     "transmission/case24_ieee_rts.drawio": {
-      "bytes": 23088,
+      "bytes": 21348,
       "pages": 1,
       "stats": {
         "buses": 24,
@@ -296,7 +296,7 @@
       "image": "transmission/case24_ieee_rts.webp"
     },
     "transmission/case30.drawio": {
-      "bytes": 18652,
+      "bytes": 17380,
       "pages": 1,
       "stats": {
         "buses": 30,
@@ -315,7 +315,7 @@
       "image": "transmission/case30.webp"
     },
     "transmission/IEEE_30.drawio": {
-      "bytes": 21376,
+      "bytes": 19900,
       "pages": 1,
       "stats": {
         "buses": 30,
@@ -337,7 +337,7 @@
       "image": "transmission/IEEE_30.webp"
     },
     "transmission/case39.drawio": {
-      "bytes": 25352,
+      "bytes": 23656,
       "pages": 1,
       "stats": {
         "buses": 39,
@@ -356,7 +356,7 @@
       "image": "transmission/case39.webp"
     },
     "transmission/case57.drawio": {
-      "bytes": 34388,
+      "bytes": 31256,
       "pages": 1,
       "stats": {
         "buses": 57,
@@ -401,7 +401,7 @@
       "image": "transmission/case89pegase.webp"
     },
     "transmission/IEEE_118bus.drawio": {
-      "bytes": 79168,
+      "bytes": 79224,
       "pages": 1,
       "stats": {
         "buses": 118,
@@ -422,7 +422,7 @@
       "image": "transmission/IEEE_118bus.webp"
     },
     "transmission/case145.drawio": {
-      "bytes": 63596,
+      "bytes": 63664,
       "pages": 1,
       "stats": {
         "buses": 145,
@@ -447,7 +447,7 @@
       "image": "transmission/case145.webp"
     },
     "transmission/illinois_200.drawio": {
-      "bytes": 98684,
+      "bytes": 88060,
       "pages": 1,
       "stats": {
         "buses": 200,
@@ -468,7 +468,7 @@
       "image": "transmission/illinois_200.webp"
     },
     "transmission/case300.drawio": {
-      "bytes": 91656,
+      "bytes": 81732,
       "pages": 1,
       "stats": {
         "buses": 300,
@@ -1207,7 +1207,7 @@
       "image": "tutorials/OPF_basic_final.webp"
     },
     "tutorials/case9_contingency.drawio": {
-      "bytes": 6398,
+      "bytes": 6098,
       "pages": 1,
       "stats": {
         "buses": 9,

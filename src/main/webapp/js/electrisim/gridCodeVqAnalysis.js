@@ -383,7 +383,7 @@ function gridCodeVqAnalysis(a, b, c) {
             console.error('Grid Code Compliance (V-Q) failed:', error);
             const msg = String(error && error.message ? error.message : error).toLowerCase();
             const lost = isConnectionLostError(error);
-            const text = describeRequestError(error);
+            const text = (/status: \d/.test(error?.message) && await window.electrisimRefusalReason) || describeRequestError(error);
             let hint = '';
             if (msg.includes('504') || msg.includes('gateway timeout')) {
                 hint = ' The backend took too long. Reduce voltage levels or run on localhost.';
