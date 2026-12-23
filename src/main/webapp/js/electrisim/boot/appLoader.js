@@ -343,7 +343,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=d4b43015a3',
+					'js/electrisim/lazy-loader.js?v=c352ea6572',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -431,7 +431,7 @@
 					'js/electrisim/loadflowOpenDss.js?v=d257c1de46',
 					'js/electrisim/optimalPowerFlow.js?v=8eed5817ae',
 					'js/electrisim/timeSeriesSimulation.js?v=7883cb4cbd',
-					'js/electrisim/contingencyAnalysis.js?v=ec71bde50b',
+					'js/electrisim/contingencyAnalysis.js?v=9fbbcac2aa',
 					'js/electrisim/dataCenterSiteScreening.js?v=f13ae016bf'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
