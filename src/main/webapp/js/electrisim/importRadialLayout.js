@@ -147,17 +147,3 @@ export function layoutRadialSld(busRows, lineRows, trafoRows, extRows, originX, 
     return positions;
 }
 
-export function suggestImportSystem(model) {
-    try {
-        const buses = JSON.parse(model._object.bus._object).data || [];
-        const lines = JSON.parse(model._object.line._object).data || [];
-        const trafos = model._object.trafo ? (JSON.parse(model._object.trafo._object).data || []) : [];
-        const n = buses.length;
-        const m = lines.length + trafos.length;
-        const extra = m - Math.max(0, n - 1);
-        if (n > 60 || extra > Math.max(4, Math.round(n * 0.12))) return 'vertical';
-        return 'radial';
-    } catch (e) {
-        return 'vertical';
-    }
-}

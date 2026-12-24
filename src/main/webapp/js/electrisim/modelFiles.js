@@ -112,7 +112,11 @@ export async function importModelFile(ui, name, content, file) {
         ui.spinner?.stop?.();
         // asks for the layout first, unless the file brings its own diagram; false: cancelled
         const drawn = await window.buildDiagramFromModelJson(ui.editor.graph, model);
-        if (drawn !== false) showImportReport(model?._object?.electrisim_import_report);
+        if (drawn !== false) {
+            ui.editor.graph.clearSelection?.();
+            window.electrisimShowWholeNetwork?.(ui);
+            showImportReport(model?._object?.electrisim_import_report);
+        }
         return drawn !== false;
     } catch (error) {
         say(`${name} was not imported.\n\n${/failed to fetch|networkerror|load failed/i.test(error.message) ? 'The server cannot be reached. Check the internet connection and try again.' : error.message}`);

@@ -475,6 +475,21 @@ export function arrangeNetwork(graph, cells) {
     return network.buses.length;
 }
 
+/** The whole drawing in the window, but no larger than 100 %: after an import the network was often outside the visible part. */
+export function showWholeNetwork(ui) {
+    const graph = ui.editor.graph;
+    ui.actions.get('fitWindow')?.funct();
+    if (graph.view.scale > 1) {
+        const factor = 1 / graph.view.scale;
+        const bounds = graph.getGraphBounds();
+        const centre = [(bounds.x + bounds.width / 2) * factor, (bounds.y + bounds.height / 2) * factor];
+        graph.zoomTo(1);
+        const { container } = graph;
+        container.scrollLeft = centre[0] - container.clientWidth / 2;
+        container.scrollTop = centre[1] - container.clientHeight / 2;
+    }
+}
+
 /** Arrange > Tidy up network. */
 export function tidyUpNetwork(ui) {
     const graph = ui.editor.graph;
@@ -483,8 +498,8 @@ export function tidyUpNetwork(ui) {
         return;
     }
     graph.clearSelection();
-    ui.actions.get('fitWindow')?.funct();
+    showWholeNetwork(ui);
     ui.editor.setStatus?.('Network arranged. Undo (Ctrl+Z) brings your drawing back.');
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { electrisimArrangeNetwork: arrangeNetwork, electrisimTidyUpNetwork: tidyUpNetwork });
+if (typeof window !== 'undefined') Object.assign(window, { electrisimArrangeNetwork: arrangeNetwork, electrisimTidyUpNetwork: tidyUpNetwork, electrisimShowWholeNetwork: showWholeNetwork });
