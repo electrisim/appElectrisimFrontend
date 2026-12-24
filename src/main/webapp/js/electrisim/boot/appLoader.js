@@ -347,7 +347,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=c65838cdb2',
+					'js/electrisim/lazy-loader.js?v=24424516c0',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -381,7 +381,7 @@
 					'js/electrisim/dialogs/GridCodePqResultsDialog.js?v=0e2f961dca',
 					'js/electrisim/dialogs/GridCodeVqDialog.js?v=6069ee0826',
 					'js/electrisim/dialogs/GridCodeVqResultsDialog.js?v=5fbeea4d93',
-					'js/electrisim/dialogs/DiagnosticReportDialog.js?v=61e1dd6bff',
+					'js/electrisim/dialogs/DiagnosticReportDialog.js?v=f440f2ca40',
 					'js/electrisim/dialogs/OptimalPowerFlowDialog.js?v=b6a62fd6ba',
 					'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=a54260b452',
 					'js/electrisim/dialogs/TimeSeriesSimulationDialog.js?v=919b3d0f97',
