@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=afb8216304';
+import { Dialog } from './Dialog.js?v=07a59f78d0';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import ENV from './config/environment.js?v=d8318d17a9';
 

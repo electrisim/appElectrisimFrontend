@@ -79,6 +79,8 @@ function _writeRoot(graph, attributes) {
     const model = graph?.getModel?.();
     const root = model?.getRoot?.();
     if (!root) return false;
+    // The same study with the same settings again: nothing to save, no redraw of the whole diagram, no undo step
+    if (Object.entries(attributes).every(([key, value]) => root.value?.getAttribute?.(key) === String(value))) return true;
     let node;
     if (root.value && typeof root.value.cloneNode === 'function') {
         node = root.value.cloneNode(true);

@@ -14,9 +14,18 @@ const TYPE_ATTRS = {
 };
 const shapeOf = (cell) => /(?:^|;)shapeELXXX=([^;]+)/.exec(cell?.style || '')?.[1]?.trim() || '';
 
-function attributesOf(cell) {
+/** Only what the rules look at: all attributes of 6000 elements took 0.14 s before every study. */
+const LOOKED_AT = Object.fromEntries([...Object.keys(REQUIRED_VALUES), ...Object.keys(USEFUL_VALUES), 'Switch'].map((shape) => [shape,
+    ['name', 'in_service', ...(REQUIRED_VALUES[shape] || []).map((f) => f.attr), ...(USEFUL_VALUES[shape] || []).map((f) => f.attr)]]));
+
+function attributesOf(cell, shape) {
     const out = {};
-    for (const a of cell?.value?.attributes || []) out[a.nodeName] = a.nodeValue;
+    const value = cell?.value;
+    if (typeof value?.getAttribute !== 'function') return out;
+    for (const name of LOOKED_AT[shape]) {
+        const text = value.getAttribute(name);
+        if (text !== null && text !== undefined) out[name] = text;
+    }
     return out;
 }
 
@@ -50,7 +59,7 @@ export function readElements(graph) {
     for (const cell of Object.values(graph.getModel().cells || {})) {
         const shape = shapeOf(cell);
         if (!REQUIRED_VALUES[shape] && !USEFUL_VALUES[shape] && shape !== 'Switch') continue;
-        const attrs = attributesOf(cell);
+        const attrs = attributesOf(cell, shape);
         const name = String(attrs.name || '').trim();
         out.push({ id: cell.id, shape, name: name && name !== '-' ? name : shape, attrs, ends: endsOf(cell, shape) });
     }

@@ -1,4 +1,4 @@
-import { Dialog } from './Dialog.js?v=afb8216304';
+import { Dialog } from './Dialog.js?v=07a59f78d0';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import {
     mountHarmonicSpectrumTriState,
