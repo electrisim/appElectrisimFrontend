@@ -7,7 +7,7 @@ import {
 } from './dialogs/RPCDialog.js?v=95d03d948a';
 import { GridCodeVqDialog } from './dialogs/GridCodeVqDialog.js?v=4e306c1723';
 import { GridCodeVqResultsDialog } from './dialogs/GridCodeVqResultsDialog.js?v=60095bf916';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=5412ffafd7';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=cf985bb762';
 import {
     createSimulationProgressOverlay,
     isAbortError,

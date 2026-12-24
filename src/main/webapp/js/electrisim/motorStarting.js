@@ -3,7 +3,7 @@ import { devLog } from './utils/devLog.js?v=d72973e05e';
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
 import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=c4daa16da8';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=5412ffafd7';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=cf985bb762';
 import {
     startSimulationProgress,
     settleSimulationProgress,

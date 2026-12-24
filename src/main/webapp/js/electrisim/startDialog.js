@@ -81,7 +81,7 @@ export function StartDialog(ui) {
         ui.actions.get('new').funct();
     };
     const open = el('button', { type: 'button', className: 'eStart-open', textContent: 'Open a file…' });
-    open.title = 'An Electrisim diagram, a pandapower .py script or an OpenDSS .dss file';
+    open.title = 'An Electrisim diagram, a pandapower .py script, an OpenDSS .dss or a PowerFactory .dgs file';
     open.onclick = () => ui.actions.get('open').funct();
 
     const examples = el('div', { className: 'eStart-examples' });
