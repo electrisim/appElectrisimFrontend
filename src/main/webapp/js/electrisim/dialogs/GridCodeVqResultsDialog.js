@@ -3,7 +3,7 @@ import {
     GridCodePqResultsDialog,
     _aggregateContribution, _chartOperatingQ, _contributionLabel, _operatingWords, _pccQDirection, _fmt,
     PQ_Q_TYPE_ORDER, PQ_Q_TYPE_COLOR, PQ_Q_TYPE_PALETTE
-} from './GridCodePqResultsDialog.js?v=0e2f961dca';
+} from './GridCodePqResultsDialog.js?v=953f6fc800';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 devLog('GridCodeVqResultsDialog.js LOADED');

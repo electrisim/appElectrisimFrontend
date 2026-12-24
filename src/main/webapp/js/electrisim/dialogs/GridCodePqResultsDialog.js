@@ -2809,20 +2809,24 @@ export class GridCodePqResultsDialog extends RPCResultsDialog {
     _loadPlotly() {
         if (window.Plotly) return Promise.resolve();
         if (this._plotlyLoading) return this._plotlyLoading;
-        this._plotlyLoading = new Promise((resolve, reject) => {
+        // The 3D part of Plotly from this site (a third of the whole library); the CDN if that fails
+        const load = (src) => new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js';
-            script.crossOrigin = 'anonymous';  // readable error messages instead of "Script error."
+            script.src = src;
+            if (/^https:/.test(src)) script.crossOrigin = 'anonymous';  // readable error messages instead of "Script error."
             script.onload = () => {
                 _pqGuardPlotlyErrors();
                 resolve();
             };
-            script.onerror = () => {
-                this._plotlyLoading = null;
-                reject(new Error('Could not load the 3D chart library. Check the internet connection and try again.'));
-            };
+            script.onerror = () => reject(new Error('Could not load the 3D chart library. Check the internet connection and try again.'));
             document.head.appendChild(script);
         });
+        this._plotlyLoading = load('js/vendor/plotly-gl3d-2.35.2.min.js')
+            .catch(() => load('https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js'))
+            .catch((error) => {
+                this._plotlyLoading = null;
+                throw error;
+            });
         return this._plotlyLoading;
     }
 
