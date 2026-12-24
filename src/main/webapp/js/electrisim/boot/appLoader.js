@@ -348,11 +348,12 @@
 					'js/electrisim/templateGallery.js?v=9ea758563c',
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/importLayoutDialog.js?v=645214e7fb',
-					'js/electrisim/networkLayout.js?v=98910131e5',
+					'js/electrisim/networkLayout.js?v=1f98011da1',
+					'js/electrisim/singlePhaseImport.js?v=b57d61e006',
 					'js/electrisim/modelFiles.js?v=bb5998addc',
 					'js/electrisim/startDialog.js?v=7db6e3e25c',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=a2febb0a77',
+					'js/electrisim/lazy-loader.js?v=ff1a5533c0',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -435,7 +436,7 @@
 					'js/electrisim/configureAttributes.js?v=06856eb0ef',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
 					'js/electrisim/map/mapInitializer.js?v=46bb6b940b',
-					'js/electrisim/supportingFunctions.js?v=2d5ffd5954',
+					'js/electrisim/supportingFunctions.js?v=497769546a',
 					'js/electrisim/loadFlow.js?v=125a4809af',
 					'js/electrisim/loadflowOpenDss.js?v=73ad7cb08f',
 					'js/electrisim/optimalPowerFlow.js?v=521312adb1',
@@ -549,7 +550,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=28decef6f0', false, function(ok)
+						addScript('js/app.min.js?v=ff0516ba6d', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

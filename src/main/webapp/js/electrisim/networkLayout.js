@@ -18,7 +18,7 @@ const SWEEPS = 10;
 /** Room of the attachments, incl. the result box next to the symbol. */
 const ROOM = {
     'Transformer': 176, 'Three Winding Transformer': 230, 'External Grid': 140, 'Generator': 130, 'Static Generator': 130, 'Asymmetric Static Generator': 130,
-    'Wind Turbine': 130, 'PVSystem': 130, 'Storage': 130, 'Impedance': 160, 'Switch': 130, 'Line': 130, 'Load': 112, 'Motor': 120
+    'Transformer 1ph': 176, 'Source 1ph': 140, 'Generator 1ph': 130, 'Load 1ph': 112, 'Wind Turbine': 130, 'PVSystem': 130, 'Storage': 130, 'Impedance': 160, 'Switch': 130, 'Line': 130, 'Load': 112, 'Motor': 120
 };
 /** Where the lines of a three-winding transformer leave: beside the symbol (HV left, MV right) or below it (LV). */
 const BESIDE = { hv: -50, mv: 50, lv: 0 };
@@ -236,7 +236,7 @@ const kindOf = (cell) => KIND.exec(cell?.style || '')?.[1] || '';
 const isBus = (cell) => /^(DC )?Bus(bar)?$/.test(kindOf(cell));
 const voltageOf = (bus) => parseFloat(bus?.value?.getAttribute?.('vn_kv'));
 /** Sources stand above their busbar, everything else hangs below it. */
-const SOURCE = /^(External Grid|Generator|Static Generator|Asymmetric Static Generator|Wind Turbine|PVSystem|PV System)$/;
+const SOURCE = /^(External Grid|Generator|Static Generator|Asymmetric Static Generator|Wind Turbine|PVSystem|PV System|Source 1ph|Generator 1ph)$/;
 
 /** The network of the given cells: busbars, and what is connected to them as units of one or more symbols. */
 export function readNetwork(graph, cells) {
@@ -280,7 +280,7 @@ export function readNetwork(graph, cells) {
             ends: links.map((l) => l.bus.id), links, up: ordered.some((c) => SOURCE.test(kindOf(c))), ...(ports ? { ports } : {})
         });
     }
-    const roots = units.filter((u) => u.ends.length === 1 && u.symbols.some((s) => s.kind === 'External Grid')).map((u) => u.ends[0]);
+    const roots = units.filter((u) => u.ends.length === 1 && u.symbols.some((s) => /^(External Grid|Source 1ph)$/.test(s.kind))).map((u) => u.ends[0]);
     if (!roots.length) {
         const slack = [...mine].find((c) => String(c.value?.getAttribute?.('slack')) === 'true');
         const unit = slack && units.find((u) => u.symbols.some((s) => s.id === slack.id));
@@ -365,7 +365,10 @@ function orient(model, unit, index, cell, edges) {
     } else if (symbol.lying) {
         const [a, b] = edges;
         const [xa] = pinOn(a, cell), [xb] = pinOn(b, cell);
-        const left = xa > xb ? b : a;
+        let left = xa > xb ? b : a;
+        // a single-phase transformer that was only connected somewhere: HV is the left side of its symbol
+        const kv = unit.links.map((l) => voltageOf(l.bus));
+        if (symbol.kind === 'Transformer 1ph' && !(Math.abs(xa - xb) > 0.5) && !single && Math.abs(kv[0] - kv[1]) > 1e-9) left = (kv[0] > kv[1]) === (endOf(a) === 0) ? a : b;
         model.setStyle(cell, setStyle(cell.style, { rotation: isUpper(left) ? 90 : 270 }));
         pinTo(model, left, cell, 0, 0.5);
         pinTo(model, left === a ? b : a, cell, 1, 0.5);
@@ -480,13 +483,11 @@ export function showWholeNetwork(ui) {
     const graph = ui.editor.graph;
     ui.actions.get('fitWindow')?.funct();
     if (graph.view.scale > 1) {
-        const factor = 1 / graph.view.scale;
-        const bounds = graph.getGraphBounds();
-        const centre = [(bounds.x + bounds.width / 2) * factor, (bounds.y + bounds.height / 2) * factor];
         graph.zoomTo(1);
+        const bounds = graph.getGraphBounds();      // after zooming: the origin of the page moves with it
         const { container } = graph;
-        container.scrollLeft = centre[0] - container.clientWidth / 2;
-        container.scrollTop = centre[1] - container.clientHeight / 2;
+        container.scrollLeft = bounds.x + bounds.width / 2 - container.clientWidth / 2;
+        container.scrollTop = bounds.y + bounds.height / 2 - container.clientHeight / 2;
     }
 }
 

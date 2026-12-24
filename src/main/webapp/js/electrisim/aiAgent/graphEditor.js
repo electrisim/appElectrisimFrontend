@@ -13,7 +13,8 @@ import {
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
 } from './elementCatalog.js?v=c8aec95e9e';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=2da5cf6b89';
+import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=1f98011da1';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=d5c7d9d624';
 
 export class AgentToolError extends Error {}
 
@@ -1052,6 +1053,15 @@ export class DiagramEditor {
         };
     }
 
+    tidyNetwork() {
+        let busbars = 0;
+        this.update(() => { busbars = arrangeNetwork(this.graph); });
+        if (!busbars) fail('There are no busbars on this page.');
+        const ui = typeof window !== 'undefined' ? window.App?._editorUi : null;
+        if (ui?.editor?.graph === this.graph) showWholeNetwork(ui);
+        return { ok: true, arranged_busbars: busbars };
+    }
+
     moveElements({ moves }) {
         const plans = moves.map(m => ({ m, cell: this.resolve(m.element) }));
         for (const { m, cell } of plans) {
@@ -1195,6 +1205,7 @@ export class DiagramEditor {
             case 'set_parameters': return this.setParameters(input);
             case 'delete_elements': return this.deleteElements(input);
             case 'move_elements': return this.moveElements(input);
+            case 'tidy_network': return this.tidyNetwork();
             case 'check_network': return this.checkNetwork(input);
             case 'focus_elements': return this.focusElements(input);
             default: fail(`Unknown tool ${name}.`);
