@@ -131,6 +131,8 @@
                             import('../results/closeResultPanels.js?v=9908aefdb0')
                                 .then(function (m) { m.closeResultPanelsOnDiagramChange(app); })
                                 .catch(function (e) { console.warn('Result panels stay open on a page change:', e); });
+                            // Tabs of the dialogs: reachable with the keyboard
+                            import('../utils/tabKeyboard.js?v=96e7c9d84e').then(function (m) { m.installTabKeyboard(); }).catch(function (e) { console.warn('Tab keyboard:', e); });
                             // A study that has nothing to work on says so before its dialog opens
                             import('../studyNeeds.js?v=2f1fda98a6')
                                 .then(function (m) { m.installStudyNeeds(app); })
@@ -343,7 +345,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=fa60c6e1c5',
+					'js/electrisim/lazy-loader.js?v=1fb3d7e9da',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
