@@ -1,6 +1,6 @@
 /**
- * Network models of other programs: pandapower scripts (.py), OpenDSS circuits (.dss) and PowerFactory exchange
- * files (.dgs). The backend converts them, supportingFunctions.js draws them.
+ * Network models of other programs: pandapower scripts and networks (.py, .json), OpenDSS circuits (.dss), PowerFactory
+ * exchange files (.dgs), PSS/E cases (.raw, .rawx) and MATPOWER cases (.m). The backend converts them, supportingFunctions.js draws them.
  *
  * app.min.js calls this wherever a file comes in: File > Import, Open a file, and a file dropped on the page.
  */
@@ -9,19 +9,26 @@ import { escapeHtml } from './utils/htmlEscape.js?v=82651b2fd5';
 const KINDS = {
     py: { route: '/import-pandapower', name: 'pandapower' },
     dss: { route: '/import-opendss', name: 'OpenDSS' },
-    dgs: { route: '/import-powerfactory', name: 'PowerFactory' }
+    dgs: { route: '/import-network', name: 'PowerFactory', format: 'powerfactory' },
+    raw: { route: '/import-network', name: 'PSS/E', format: 'psse' },
+    rawx: { route: '/import-network', name: 'PSS/E', format: 'psse' },
+    m: { route: '/import-network', name: 'MATPOWER', format: 'matpower' },
+    json: { route: '/import-network', name: 'pandapower', format: 'pandapower-json' }
 };
 /** Files people try that cannot be read, and what to do instead. */
 const ADVICE = {
     pfd: 'A PowerFactory project (.pfd) can only be read by PowerFactory itself.\n\nIn PowerFactory, choose File > Export > DGS Format, '
-        + 'file type "ASCII File (*.dgs)", and import that file here.'
+        + 'file type "ASCII File (*.dgs)", and import that file here.',
+    sav: 'A PSS/E saved case (.sav) can only be read by PSS/E itself.\n\nIn PSS/E, save the case as "Power Flow Raw Data" (.raw or .rawx), and import that file here.',
+    mat: 'A MATLAB data file (.mat) cannot be read.\n\nSave the case in MATPOWER with savecase(\'case.m\', mpc), and import that file here.'
 };
 
 const extensionOf = (name) => (/\.([a-z0-9]+)$/i.exec(String(name || '').trim())?.[1] || '').toLowerCase();
 
-/** True for a file this module takes care of. */
-export function isModelFile(name) {
+/** True for a file this module takes care of. Many things are called .json: `content` has to say that it is a network. */
+export function isModelFile(name, content) {
     const extension = extensionOf(name);
+    if (extension === 'json') return typeof content === 'string' && content.slice(0, 4000).includes('"pandapowerNet"');
     return extension in KINDS || extension in ADVICE;
 }
 
@@ -99,7 +106,7 @@ export async function importModelFile(ui, name, content, file) {
         const response = await fetch((window.ENV?.backendUrl || 'http://localhost:5000') + kind.route, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-            body: JSON.stringify({ content: await readText(content, file), format: kind.name.toLowerCase() })
+            body: JSON.stringify({ content: await readText(content, file), format: kind.format || kind.name.toLowerCase() })
         });
         const text = await response.text();
         if (!response.ok) {

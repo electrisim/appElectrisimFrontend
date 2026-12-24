@@ -33,7 +33,10 @@ const ui = (file, empty) => ({
 
 (async () => {
     const { isModelFile, decodeText, importModelFile, openModelFile } = await import(pathToFileURL(path.join(tmp, 'modelFiles.mjs')).href);
-    for (const name of ['Grid.dgs', 'GRID.DGS', 'net.py', 'feeder.dss', 'project.pfd']) assert(isModelFile(name), name);
+    for (const name of ['Grid.dgs', 'GRID.DGS', 'net.py', 'feeder.dss', 'project.pfd', 'case.raw', 'case.RAWX', 'case9.m', 'case.sav', 'case9.mat']) assert(isModelFile(name), name);
+    // many things are called .json
+    assert(isModelFile('net.json', '{"_module": "pandapower.auxiliary", "_class": "pandapowerNet"'));
+    for (const content of ['{"a": 1}', undefined, null, {}]) assert(!isModelFile('net.json', content));
     for (const name of ['net.drawio', 'pfd', 'x.pyc', 'dgs.xml', '', null]) assert(!isModelFile(name), String(name));
 
     // PowerFactory writes the code page of the computer
@@ -46,7 +49,7 @@ const ui = (file, empty) => ({
     window.buildDiagramFromModelJson = async () => { drawn++; return true; };
     const file = { arrayBuffer: async () => new Uint8Array([0x24, 0x24, 0xfc]).buffer };
     assert.strictEqual(await importModelFile(ui({}, false), 'München.dgs', '$$?', file), true);
-    assert.deepStrictEqual(sent.pop(), ['http://backend/import-powerfactory', { content: '$$ü', format: 'powerfactory' }]);
+    assert.deepStrictEqual(sent.pop(), ['http://backend/import-network', { content: '$$ü', format: 'powerfactory' }]);
     assert(drawn === 1 && shown.length === 1);
     assert(shown[0].includes('Imported &lt;b&gt;') && shown[0].includes('2 busbars') && shown[0].includes('class="check"'), shown[0]);
     assert(/<li class="important">ENTER/.test(shown[0]) && /<li>Just a note/.test(shown[0]));
@@ -62,6 +65,11 @@ const ui = (file, empty) => ({
     await importModelFile(ui({}, false), 'a.dss', 'New Circuit.a');
     assert.deepStrictEqual(sent.slice(-2).map(([url]) => url), ['http://backend/import-pandapower', 'http://backend/import-opendss']);
 
+    for (const [name, format] of [['a.raw', 'psse'], ['a.rawx', 'psse'], ['a.m', 'matpower'], ['a.json', 'pandapower-json']]) {
+        await importModelFile(ui({}, false), name, 'text');
+        assert.deepStrictEqual(sent.pop(), ['http://backend/import-network', { content: 'text', format }]);
+    }
+
     // what is wrong with a file is said in the words of the backend; a project file never leaves the computer
     const before = sent.length;
     answer = { status: 400, body: { error: 'The file has no busbars.' } };
@@ -69,6 +77,8 @@ const ui = (file, empty) => ({
     assert(said.pop().includes('The file has no busbars.'));
     assert.strictEqual(await importModelFile(ui({}, false), 'a.pfd', 'binary'), false);
     assert(/File > Export > DGS/.test(said.pop()));
+    await importModelFile(ui({}, false), 'a.sav', 'binary');
+    assert(/Power Flow Raw Data/.test(said.pop()));
     assert.strictEqual(sent.length, before + 1);
 
     // "Open a file": a diagram of its own, or a page of the one that is open

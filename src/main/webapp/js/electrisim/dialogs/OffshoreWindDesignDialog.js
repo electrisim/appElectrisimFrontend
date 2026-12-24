@@ -13,7 +13,7 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=29fca9f564';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=0dd7d29706';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=2eee155450';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=d5b8c7ecce';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=95d03d948a';
@@ -26,7 +26,7 @@ import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=d060a1b168';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=5ed2b294a2';
 import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=8cbbf41e8b';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=982af76a5e';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=b74302d23d';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
@@ -35,7 +35,7 @@ import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleR
 import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f62130193f';
 import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d22ec94e5d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=99c266aa22';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=6dba15e6f1';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

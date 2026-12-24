@@ -4,7 +4,7 @@ import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils
 import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=8828df6256';
 import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e6bb22f9b9';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=cf985bb762';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=550ea113eb';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -88,7 +88,7 @@ window.arcFlashPandaPower = function (a, b, c) {
             const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
             const insertFn = typeof window !== 'undefined' && window.insertResultBox;
             const fallbackStyle = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3';
+                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;elxxxAutoPos=1';
 
             data.forEach((cell) => {
                 const resultCell = resolveCell(cell, graph, cellIdMap);

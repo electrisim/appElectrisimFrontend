@@ -855,6 +855,34 @@ function boxOverlaps(F) {
     assert(!resultRectsOverlap(na, resultBoxDrawnRect(G.graph, bb), 0), 'and off the neighbouring box');
 }
 
+// A busbar whose underside is full of leads: its box goes to the free side above the bar. A box inserted by a study may move.
+{
+    const G = makeGraph();
+    G.model.setValue = function (c, v) { c.value = v; };
+    G.model.setStyle = function (c, s) { c.style = s; };
+    G.graph.insertVertex = function (parent, id, value, x, y, w, h, style) {
+        const c = G.cell({ style, geometry: makeGeo(x, y, w, h), value });
+        c.geometry.relative = true;
+        G.model.add(parent, c);
+        return c;
+    };
+    const bus = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, 240, 400, 12) }));
+    for (let x = 90; x <= 510; x += 20) {
+        const load = G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(x - 8, 600, 16, 16) }));
+        const lead = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
+        lead.absolutePoints = [{ x, y: 246 }, { x, y: 600 }];
+        G.link(lead, load, bus);
+    }
+    // straight above is taken, too: further than an ordinary move reaches
+    G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(250, 130, 150, 100) }));
+    const box = insertResultBox(G.graph, bus, 'Bus\n U[pu]: 1.0', {});
+    assert(/elxxxAutoPos=1/.test(box.style), 'a box made by a study is marked');
+    setResultBoxGeometry(G.model, box, 0.5, 1, 70, 82, 4, 4);
+    clearAutoPlacedResultBoxes(G.graph, [box]);
+    const r = resultBoxDrawnRect(G.graph, box);
+    assert(r.y + r.h <= 246, 'the box is above the bar, clear of the leads (got y ' + r.y + ')');
+}
+
 // A box of a turned symbol moves where it is drawn: the move is turned back into the offset.
 {
     const G = makeGraph();

@@ -459,6 +459,12 @@ export function arrangeNetwork(graph, cells) {
             // connections between the symbols of one unit run straight
             u.symbols.forEach((s) => (cellOf(s.id).edges || []).forEach((e) => { if (e.source && e.target && !isBus(e.source) && !isBus(e.target)) route(model, e, [], 0, 0); }));
         });
+        // the places of the result boxes belong to the old drawing: they look for new ones after the next study
+        [...Object.keys(plan.buses), ...Object.keys(plan.symbols), ...network.units.flatMap((u) => u.links.map((l) => l.edge.id))].forEach((id) => {
+            (cellOf(id)?.children || []).forEach((c) => {
+                if (/shapeELXXX=Result/.test(c.style || '') && !/elxxxAutoPos=1/.test(c.style)) model.setStyle(c, setStyle(c.style, { elxxxAutoPos: 1 }));
+            });
+        });
         // a caption stays where it was beside its symbol; other texts go to the right of the network, as they stand to each other
         captions.beside.forEach(({ cell, anchor, dx, dy }) => {
             const g = cell.geometry.clone();

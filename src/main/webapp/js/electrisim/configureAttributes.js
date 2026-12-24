@@ -78,7 +78,7 @@ export function configureExternalGridAttributes(grafka, vertex, options = {}) {
     
     
     //podpisz external grid
-    grafka.insertVertex(vertex, null, 'External Grid', 0.5, -0.25, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'External Grid'), 0.5, -0.25, 0, 0, null, true);
             
 }
 
@@ -171,7 +171,7 @@ export function configureGeneratorAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'Generator', 0.5, 1.1, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Generator'), 0.5, 1.1, 0, 0, null, true);
 }
 
 export function configureStaticGeneratorAttributes(grafka, vertex, options = {}) {
@@ -242,7 +242,7 @@ export function configureStaticGeneratorAttributes(grafka, vertex, options = {})
     grafka.getModel().setValue(vertex, g)
 
     //podpisz 
-    grafka.insertVertex(vertex, null, 'Static Generator', 0.5, 1.1, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Static Generator'), 0.5, 1.1, 0, 0, null, true);
     
 }
 
@@ -339,7 +339,7 @@ export function configureWindTurbineAttributes(grafka, vertex, options = {}) {
 export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, options = {}) {
     
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Asymmetric Static Generator");
+    g.setAttribute("name", importValueOr(options.name, "Asymmetric Static Generator"));
     g.setAttribute("Load_flow_parameters", "");
     g.setAttribute("p_a_mw", options.p_a_mw || "0");
     g.setAttribute("p_b_mw", options.p_b_mw || "0");
@@ -359,7 +359,7 @@ export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, opt
     grafka.getModel().setValue(vertex, g)
 
     //podpisz 
-    grafka.insertVertex(vertex, null, 'Asymmetric Static Generator', 0.5, 1.1, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Asymmetric Static Generator'), 0.5, 1.1, 0, 0, null, true);
 
 }
 
@@ -402,7 +402,7 @@ export function configureTransformerAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
 
-    g.setAttribute("name", "Transformer");
+    g.setAttribute("name", importValueOr(options.name, "Transformer"));
 
     g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
     g.setAttribute("name", options.name ||"-");
@@ -472,7 +472,7 @@ export function configureTransformerAttributes(grafka, vertex, options = {}) {
 
 export function configureThreeWindingTransformerAttributes(grafka, vertex, options = {}) {
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Three winding transformer");
+    g.setAttribute("name", importValueOr(options.name, "Three winding transformer"));
 
     g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
 
@@ -547,7 +547,7 @@ export function configureThreeWindingTransformerAttributes(grafka, vertex, optio
 export function configureShuntReactorAttributes(grafka, vertex, options = {}) {
   
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Shunt Reactor");
+    g.setAttribute("name", importValueOr(options.name, "Shunt Reactor"));
 
     //INPUT
     g.setAttribute("Load_flow_parameters", "");
@@ -581,7 +581,7 @@ export function configureShuntReactorAttributes(grafka, vertex, options = {}) {
 export function configureCapacitorAttributes(grafka, vertex, options = {}) {            
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Capacitor");
+    g.setAttribute("name", importValueOr(options.name, "Capacitor"));
 
     //INPUT     
     g.setAttribute("Load_flow_parameters", "");
@@ -669,7 +669,7 @@ export function configureAsymmetricLoadAttributes(grafka, vertex, options = {}) 
     var parametry = grafka.getModel().getValue(vertex);
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Asymmetric Load");
+    g.setAttribute("name", importValueOr(options.name, "Asymmetric Load"));
 
     //OPTIONAL
     g.setAttribute("Load_flow_parameters", "");
@@ -712,12 +712,12 @@ export function configureImpedanceAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'Impedance', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Impedance'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureWardAttributes(grafka, vertex, options = {}) {
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Ward");
+    g.setAttribute("name", importValueOr(options.name, "Ward"));
 
     //INPUT
     g.setAttribute("Load_flow_parameters", "");  
@@ -732,13 +732,13 @@ export function configureWardAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'Ward', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Ward'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
     
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Extended Ward");
+    g.setAttribute("name", importValueOr(options.name, "Extended Ward"));
 
     //INPUT
     g.setAttribute("Load_flow_parameters", "");
@@ -760,13 +760,13 @@ export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'ExtendedWard', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'ExtendedWard'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureMotorAttributes(grafka, vertex, options = {}) {
    
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Motor");
+    g.setAttribute("name", importValueOr(options.name, "Motor"));
 
     //g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
 
@@ -1194,7 +1194,7 @@ export function configurePlantSupervisoryControllerAttributes(grafka, vertex, op
 export function configureSVCAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "SVC");
+    g.setAttribute("name", importValueOr(options.name, "SVC"));
 
     //INPUT                
     g.setAttribute("x_l_ohm", options.x_l_ohm || "0");
@@ -1213,13 +1213,13 @@ export function configureSVCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'SVC', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'SVC'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureTCSCAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "TCSC");
+    g.setAttribute("name", importValueOr(options.name, "TCSC"));
 
     //INPUT                
     g.setAttribute("x_l_ohm", options.x_l_ohm ||"0");
@@ -1238,14 +1238,14 @@ export function configureTCSCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'TCSC', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'TCSC'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureSSCAttributes(grafka, vertex, options = {}) {
     var parametry = grafka.getModel().getValue(vertex);
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "SSC");
+    g.setAttribute("name", importValueOr(options.name, "SSC"));
 
     //INPUT                
     g.setAttribute("r_ohm", options.r_ohm || "0");
@@ -1273,14 +1273,14 @@ export function configureSSCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'SSC', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, importValueOr(options.name, 'SSC'), 0.5, 1.5, 0, 0, null, true);
 }
 
 export function configureDCLineAttributes(grafka, vertex, options = {}) {
     var parametry = grafka.getModel().getValue(vertex);
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "DC Line");
+    g.setAttribute("name", importValueOr(options.name, "DC Line"));
     //INPUT
     g.setAttribute("Load_flow_parameters", "");  
     g.setAttribute("p_mw", options.p_mw || "0");
@@ -1371,7 +1371,7 @@ export function configureDcBusAttributes(grafka, vertex, options = {}) {
 
 export function configureLoadDcAttributes(grafka, vertex, options = {}) {
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Load DC");
+    g.setAttribute("name", importValueOr(options.name, "Load DC"));
     
     g.setAttribute("Load_flow_parameters", "");
     g.setAttribute("p_mw", options.p_mw || "0");

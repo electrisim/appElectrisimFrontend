@@ -47,11 +47,11 @@ export function rdssOhmFromPu(rdssPu, vnKv, snMva) {
     return r * vn * vn / sn;
 }
 
-/** Table of the import -> element kind of its cells. */
+/** Table of the import -> element kind (or kinds) of its cells. */
 const KIND_OF_TABLE = {
     bus: 'Bus', line: 'Line', trafo: 'Transformer', trafo3w: 'Three Winding Transformer', load: 'Load', gen: 'Generator',
     sgen: 'Static Generator', ext_grid: 'External Grid', storage: 'Storage', motor: 'Motor', ward: 'Ward',
-    xward: 'Extended Ward', impedance: 'Impedance'
+    xward: 'Extended Ward', impedance: 'Impedance', shunt: 'Shunt Reactor|Capacitor'
 };
 
 /**
@@ -65,7 +65,7 @@ const KIND_OF_TABLE = {
 export function applyImportRows(cells, rows) {
     Object.entries(rows || {}).forEach(([table, list]) => {
         const kind = KIND_OF_TABLE[table];
-        const own = cells.filter((c) => new RegExp(`(^|;)shapeELXXX=${kind}(;|$)`).test(c?.getStyle?.() || ''));
+        const own = cells.filter((c) => new RegExp(`(^|;)shapeELXXX=(${kind})(;|$)`).test(c?.getStyle?.() || ''));
         const imported = own.slice(-list.length);
         const matches = imported.length === list.length && list.every(([name], i) => {
             if (!name) return true;

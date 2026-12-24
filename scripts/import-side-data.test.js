@@ -42,6 +42,14 @@ const cell = (kind, attributes) => ({ value: element(attributes), getStyle: () =
     const warn = console.warn;
     let warned = 0;
     console.warn = () => { warned++; };
+    // One table, two kinds of elements: a capacitor that was switched off was calculated in service
+    const shunts = [cell('Capacitor', { name: 'Bank 1' }), cell('Shunt Reactor', { name: 'Choke' }), cell('Capacitor', { name: 'Bank 2' })];
+    side.applyImportRows(shunts, { shunt: [['Bank 1', { in_service: 'false' }], ['Choke', {}], ['Bank 2', { in_service: 'false' }]] });
+    assert.deepStrictEqual(shunts.map((c) => c.value.getAttribute('in_service')), ['false', null, 'false']);
+    // The names decide whether the rows belong to the cells, so every kind of element has to keep the name of the file
+    const configure = read('configureAttributes.js');
+    const fixed = [...configure.matchAll(/g\.setAttribute\("name",\s*"([^"]+)"\)/g)].map((m) => m[1]);
+    assert.deepStrictEqual(fixed, [], `these elements forget their name: ${fixed}`);
     side.applyImportRows([cell('Load', { name: 'A' })], { load: [['B', { in_service: 'false' }]] });
     side.applyImportRows([cell('Load', { name: 'A' })], { load: [['A', {}], ['A', { in_service: 'false' }]] });
     console.warn = warn;

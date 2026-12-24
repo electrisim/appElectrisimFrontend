@@ -5,7 +5,7 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import * as configure from '../configureAttributes.js?v=06856eb0ef';
+import * as configure from '../configureAttributes.js?v=803a42cda1';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=c4d8763e44';
 import {
@@ -13,7 +13,7 @@ import {
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
 } from './elementCatalog.js?v=c8aec95e9e';
-import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=1f98011da1';
+import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=f7df802334';
 import { coerceParameters, closest, searchRows } from './agentTools.js?v=d5c7d9d624';
 
 export class AgentToolError extends Error {}

@@ -350,7 +350,7 @@ function softCost(rect, soft) {
  * soft: segments {x1, y1, x2, y2} (conductors) or rectangles it should rather not cover.
  * axis: 'x' slides along a busbar or a horizontal line, 'y' along a riser or beside a symbol.
  * Returns {dx, dy} from the rule position: {0, 0} when that spot is clear (or nothing near is
- * better), null when it is covered and nothing within reach is clear.
+ * better), null when it is covered and nothing within reach is clear. cost: how far it moves, and what it still covers.
  */
 function nudgeResultRect(rect, hard, soft, axis) {
     hard = hard || [];
@@ -362,7 +362,7 @@ function nudgeResultRect(rect, hard, soft, axis) {
     }
     // A clear spot with a conductor through it moves only if a short slide clears the conductor.
     var stayCost = blocked ? Infinity : softCost(rect, soft);
-    if (!stayCost) return { dx: 0, dy: 0 };
+    if (!stayCost) return { dx: 0, dy: 0, cost: 0 };
     var margin = RESULT_NUDGE_REACH + RESULT_NUDGE_GAP;
     var zone = { x: rect.x - margin, y: rect.y - margin, w: rect.w + 2 * margin, h: rect.h + 2 * margin };
     var nearHard = [];
@@ -401,8 +401,8 @@ function nudgeResultRect(rect, hard, soft, axis) {
             best = o;
         }
     }
-    if (best) return { dx: best.dx, dy: best.dy };
-    return blocked ? null : { dx: 0, dy: 0 };
+    if (best) return { dx: best.dx, dy: best.dy, cost: bestCost };
+    return blocked ? null : { dx: 0, dy: 0, cost: stayCost };
 }
 // END_PLACEMENT_PURE
 
@@ -1775,6 +1775,17 @@ function resultBoxScene(graph) {
 }
 
 /** A line's own name sits where its box goes; every other name is kept clear. */
+/** How far a busbar's box moves to stand on the other side of the bar, or 0 when it is not above or below it. */
+function otherSideOfBus(model, box, rect) {
+    var bus = model.getParent(box);
+    var g = bus && bus.geometry;
+    if (!g || g.relative || g.width < g.height) return 0;
+    var middle = parentOrigin(model, bus).y + g.y + g.height / 2;
+    if (rect.y + rect.h <= middle + 1) return 2 * (middle - rect.y) - rect.h;
+    if (rect.y >= middle - 1) return -(2 * (rect.y - middle) + rect.h);
+    return 0;
+}
+
 function resultBoxLabelSkip(graph, box) {
     var model = graph.getModel();
     var parent = model.getParent(box);
@@ -1886,7 +1897,7 @@ function rectKey(r) {
 }
 
 /**
- * After the placement rules: a box the editor made for a new element (elxxxAutoPos=1) that
+ * After the placement rules: a box the editor or a study made (elxxxAutoPos=1) that
  * covers another result box, a symbol or a name moves to the nearest clear spot. Boxes from
  * templates, boxes dragged in this session and BESS layouts never move; they are obstacles.
  */
@@ -1903,7 +1914,7 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         if (!rect) continue;
         if (resultBoxMayNudge(graph, box)) {
             var slide = resultBoxSlideAxis(graph, box);
-            items.push({ box: box, rect: rect, kind: slide.kind, axis: slide.axis, skip: resultBoxLabelSkip(graph, box) });
+            items.push({ box: box, rect: rect, kind: slide.kind, axis: slide.axis, skip: resultBoxLabelSkip(graph, box), flip: slide.kind === 0 ? otherSideOfBus(model, box, rect) : 0 });
         } else {
             fixed.push(rect);
         }
@@ -1941,9 +1952,11 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         else placed.add(a.rect);
         memo[a.box.id] = { spot: rectKey(a.rect), dx: 0, dy: 0 };
     }
-    // Busbar boxes keep their spot first, then symbol boxes; line boxes slide along the line.
+    // A symbol's box belongs beside its symbol and chooses first; a busbar's box fits anywhere along the bar, on
+    // both sides; line boxes slide along the line.
+    function turn(item) { return item.kind === 1 ? 0 : item.kind === 0 ? 1 : 2; }
     crowded.sort(function (p, q) {
-        return p.kind - q.kind || p.rect.y - q.rect.y || p.rect.x - q.rect.x;
+        return turn(p) - turn(q) || p.rect.y - q.rect.y || p.rect.x - q.rect.x;
     });
     var margin = RESULT_NUDGE_REACH + RESULT_NUDGE_GAP;
     for (i = 0; i < crowded.length; i++) {
@@ -1952,6 +1965,13 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         var zone = { x: r0.x - margin, y: r0.y - margin, w: r0.w + 2 * margin, h: r0.h + 2 * margin };
         var hard = placed.query(zone).concat(labelsNear(zone, item.skip));
         var move = nudgeResultRect(r0, hard, wires.query(zone), item.axis);
+        if (item.flip && !(move && move.cost < 20)) {
+            // the other side of the busbar is as good a place for its box
+            var r1 = { x: r0.x, y: r0.y + item.flip, w: r0.w, h: r0.h };
+            var zone1 = { x: zone.x, y: zone.y + item.flip, w: zone.w, h: zone.h };
+            var other = nudgeResultRect(r1, placed.query(zone1).concat(labelsNear(zone1, item.skip)), wires.query(zone1), item.axis);
+            if (other && !(move && move.cost <= other.cost + 10)) move = { dx: other.dx, dy: other.dy + item.flip, cost: other.cost + 10 };
+        }
         if (move && (move.dx || move.dy)) {
             shiftResultBox(model, item.box, move.dx, move.dy);
             memo[item.box.id].dx = move.dx;
@@ -2048,7 +2068,8 @@ function insertResultBox(graph, parent, resultString, opts) {
     var isLine = (opts && opts.isLine) || (px === 0.5 || px === 0.2);
     var offsetY = isLine ? -h / 2 - 10 + offsetYDelta : -h / 2 - 5 + offsetYDelta;
     var offsetX = -w / 2 + offsetXDelta;
-    var boxStyle = RESULT_BOX_STYLE;
+    // made by a study, not placed by anybody: it may move out of the way (clearAutoPlacedResultBoxes)
+    var boxStyle = RESULT_BOX_STYLE + ';elxxxAutoPos=1';
     if (opts && opts.connectedToId != null && opts.connectedToId !== '') {
         boxStyle = typeof mxUtils !== 'undefined' && mxUtils.setStyle
             ? mxUtils.setStyle(boxStyle, 'connectedTo', String(opts.connectedToId))
