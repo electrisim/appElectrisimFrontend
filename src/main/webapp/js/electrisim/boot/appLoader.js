@@ -124,17 +124,19 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=94c9c50e9c')
+                            import('../connectionLock.js?v=47a9237d75')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                             // Results belong to the diagram they were calculated for: close them when another opens
                             import('../results/closeResultPanels.js?v=9908aefdb0')
                                 .then(function (m) { m.closeResultPanelsOnDiagramChange(app); })
                                 .catch(function (e) { console.warn('Result panels stay open on a page change:', e); });
+                            // New symbols are called "Bus 1", "Bus 2", ...
+                            import('../utils/elementNames.js?v=87cea3f800').catch(function (e) { console.warn('Element names:', e); });
                             // Tabs of the dialogs: reachable with the keyboard
                             import('../utils/tabKeyboard.js?v=96e7c9d84e').then(function (m) { m.installTabKeyboard(); }).catch(function (e) { console.warn('Tab keyboard:', e); });
                             // A study that has nothing to work on says so before its dialog opens
-                            import('../studyNeeds.js?v=2f1fda98a6')
+                            import('../studyNeeds.js?v=66e562b375')
                                 .then(function (m) { m.installStudyNeeds(app); })
                                 .catch(function (e) { console.warn('Studies check the diagram themselves:', e); });
                         });
@@ -341,11 +343,11 @@
 					// Load SAFE performance optimizer FIRST
 					'js/electrisim/safe-performance-optimizer.js?v=ededd5aa02',
 					'js/electrisim/resizableDialogs.js?v=32679fc7a9',
-					'js/electrisim/templateGallery.js?v=4246cf948d',
+					'js/electrisim/templateGallery.js?v=9ea758563c',
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=1fb3d7e9da',
+					'js/electrisim/lazy-loader.js?v=c65838cdb2',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -356,7 +358,7 @@
 					'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 					// Then load other utilities and dialogs
 					'js/electrisim/dialogs/EditDataDialog.js?v=89483e5c79',
-					'js/electrisim/results/resultBoxes.js?v=d32a33dcf6',
+					'js/electrisim/results/resultBoxes.js?v=226fe52c18',
 					'js/electrisim/results/flowDirectionVisualization.js?v=520b9ca52a',
 					'js/electrisim/results/loadFlowAnimation.js?v=cf6a5bf8d5',
 					'js/electrisim/results/loadFlowColouring.js?v=16dc6170ed',
@@ -542,7 +544,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=486e9cbe7a', false, function(ok)
+						addScript('js/app.min.js?v=eaca9677e3', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

@@ -5,8 +5,12 @@
  * runs when a study is chosen in the menu, before its dialog opens. It only looks for the kind of element:
  * whether the elements are connected and in service is still checked by the study.
  *
+ * Then the values a study cannot do without are asked for (missingValuesDialog.js).
+ *
  * missingForStudy() has no DOM access and is checked by scripts/study-needs.test.js.
  */
+
+import { valuesComplete, askMissingValues } from './missingValuesDialog.js?v=e24466ee68';
 
 const BUS = ['Bus', 'Busbar', 'DC Bus'];
 const PLANT = { any: ['Static Generator', 'Asymmetric Static Generator', 'Wind Turbine'], one: 'Static Generator or Wind Turbine' };
@@ -92,7 +96,19 @@ export function installStudyNeeds(editorUi) {
                 alert(message);
                 return undefined;
             }
-            return start.apply(this, args);
+            const open = () => start.apply(this, args);
+            let complete = true;
+            try {
+                complete = valuesComplete(editor.graph);
+            } catch (e) {
+                console.warn('Check for missing values skipped:', e);
+            }
+            if (complete) return open();
+            askMissingValues(editorUi, STUDY_NEEDS[name].study, open).catch((e) => {
+                console.warn('Missing values could not be asked for:', e);
+                open();
+            });
+            return undefined;
         };
     });
 }

@@ -4,6 +4,8 @@
  *  - Auto-connect: an end of a line or connection released near a busbar (or, for a connection
  *    from a busbar, near an element) is connected to it. While dragging, the shape it will
  *    connect to is outlined in green.
+ *  - Docking: a symbol dropped on a busbar, or with its terminal next to one, is connected to it
+ *    (elementDocking.js).
  *  - Lock: dropping the connected end of a line in empty space keeps the connection, and moving
  *    a line or a selection does not disconnect it from the busbars that stay in place.
  *  - Markers: free ends of lines and connections get a red dot, elements without a connection a
@@ -27,7 +29,8 @@ import {
     indexModel,
     checkConnections,
     summariseModel
-} from './utils/connectionRules.js?v=04e3300b55';
+} from './utils/connectionRules.js?v=c4d8763e44';
+import { installDocking } from './elementDocking.js?v=3061348c8e';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it
@@ -143,6 +146,7 @@ function findSnap(graph, edge, fixed, kind, pt) {
     if (!pt || !isElectricalEdgeKind(kind)) return null;
     const fixedKind = fixed ? kindOfVertex(graph, fixed) : null;
     const kinds = snapKinds(kind, fixedKind);
+    if (!edge && fixedKind === 'bus') kinds.push('bus'); // a new line between two busbars
     if (!kinds.length) return null;
     const exclude = new Set([fixed, edge].filter(Boolean));
     const cands = snapCandidates(graph, exclude);
@@ -295,6 +299,15 @@ function toScreen(graph, edge, point) {
 }
 
 function patchGraph(graph) {
+    // Labels and result boxes belong to their symbol. A line released on the result box of a busbar was attached
+    // to the box: it looked connected, and the busbar was not.
+    const connectable = graph.isCellConnectable;
+    graph.isCellConnectable = function (cell) {
+        const parent = cell && this.model.getParent(cell);
+        if (/^Result/.test(shapeOf(cell)) || (parent && kindOfVertex(this, parent) !== 'other' && kindOfVertex(this, parent))) return false;
+        return connectable.apply(this, arguments);
+    };
+
     // A new connection released near a busbar is connected to it.
     const ch = graph.connectionHandler;
     if (ch && !ch.__esimConnLock) {
@@ -315,6 +328,12 @@ function patchGraph(graph) {
                             showToast(`Connected to ${displayName(snap.cell)}.`);
                         }
                     }
+                }
+                // Released on the label or between two points of a busbar: connect there, not in its middle
+                const kindT = target && kindOfVertex(graph, target);
+                if ((kindT === 'bus' || kindT === 'dcbus') && this.currentPoint && !this.constraintHandler.currentConstraint) {
+                    const st = graph.view.getState(target);
+                    if (st) this.constraintHandler.currentConstraint = constraintFor(graph, { kind: kindT, x: st.x, y: st.y, width: st.width, height: st.height, state: st }, this.currentPoint);
                 }
             } catch (e) {
                 console.warn('Connection Lock: auto-connect skipped', e);
@@ -383,6 +402,9 @@ function wrongConnectionMessage(graph, edge, source, target) {
     if (!moving) return null;
     const fixedKind = fixed ? kindOfVertex(graph, fixed) : null;
     const movingKind = kindOfVertex(graph, moving);
+    // A connection drawn from busbar to busbar becomes a Line (resultBoxes.js). It must not be refused:
+    // it is the way to draw a line, there is no symbol for it in the palette.
+    if (!edge && fixedKind === 'bus' && movingKind === 'bus') return null;
     const kind = edgeKind(shapeFromStyle(style), fixedKind, movingKind);
     const what = shapeOf(moving) || 'shape';
     if (kind === 'line') {
@@ -398,6 +420,8 @@ function wrongConnectionMessage(graph, edge, source, target) {
             return `${displayName(fixed)} cannot connect directly to ${displayName(moving)}: connect both to a busbar.`;
         }
         if ((fixedKind === 'bus' || fixedKind === 'dcbus') && (movingKind === 'bus' || movingKind === 'dcbus')) {
+            if (fixedKind !== movingKind) return 'An AC and a DC busbar are joined by a converter (VSC).';
+            if (fixedKind === 'dcbus') return 'Join two DC busbars with the DC Line symbol from the panel on the left.';
             return 'Join two busbars with a Line, a Switch or an Impedance, not a plain connection.';
         }
     }
@@ -541,6 +565,13 @@ export function installConnectionLock(ui) {
     installSnapPreview(graph);
     const markers = installMarkers(graph);
     graph.__esimConnLock = { refreshMarkers: force => markers.refresh(force) };
+    installDocking(graph, {
+        enabled: isConnectionLockEnabled,
+        say: showToast,
+        flash: cell => flash(graph, cell),
+        nameOf: displayName,
+        snap: () => Math.min(SNAP_PX / graph.view.scale, SNAP_MODEL_MAX)
+    });
     installedGraphs.add(graph);
     window.ElectrisimConnectionLock = {
         isEnabled: isConnectionLockEnabled,

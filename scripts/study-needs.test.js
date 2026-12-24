@@ -10,7 +10,10 @@ const assert = require('assert');
 const WEBAPP = path.join(__dirname, '../src/main/webapp');
 
 (async () => {
-    const source = fs.readFileSync(path.join(WEBAPP, 'js/electrisim/studyNeeds.js'), 'utf8');
+    // The question for missing values has its own test (first-network.test.js)
+    const dialog = 'data:text/javascript,export const valuesComplete = () => true; export const askMissingValues = async () => {};';
+    const source = fs.readFileSync(path.join(WEBAPP, 'js/electrisim/studyNeeds.js'), 'utf8')
+        .replace(/'\.\/missingValuesDialog\.js[^']*'/, `'${dialog}'`);
     const m = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
     const kinds = (...k) => new Set(k);
 

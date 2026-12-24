@@ -7,7 +7,7 @@
 
 import * as configure from '../configureAttributes.js?v=9a687ab387';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
-import { checkConnections } from '../utils/connectionRules.js?v=04e3300b55';
+import { checkConnections } from '../utils/connectionRules.js?v=c4d8763e44';
 import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,

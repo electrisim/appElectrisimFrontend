@@ -3301,7 +3301,17 @@ function applyResultBoxesHook() {
     //rysowanie linii łączącej obiekty
     //e - mxGraphModel 
     //g - mxCell - finalne połączenie z atrybutami source i target
-    mxConnectionHandler.prototype.connect = function (a, b, c, d) {
+    mxConnectionHandler.prototype.connect = function () {
+        // One undo step: the connection, its values and its result box
+        var model = this.graph.getModel();
+        model.beginUpdate();
+        try {
+            return connectElectrisim.apply(this, arguments);
+        } finally {
+            model.endUpdate();
+        }
+    };
+    var connectElectrisim = function (a, b, c, d) {
 
     //console.log('connect tutaj')
     if (null != b || this.isCreateTarget(c) || this.graph.allowDanglingEdges) {
@@ -3404,7 +3414,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("to_bus", g.target.mxObjectId);
 
             //INPUT
-            listaParametry.setAttribute("length_km", "0");
+            listaParametry.setAttribute("length_km", "1");
 
             listaParametry.setAttribute("parallel", "1");
             listaParametry.setAttribute("df", "1");
@@ -3429,7 +3439,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("r0_ohm_per_km", 0.0); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("x0_ohm_per_km", "0"); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("c0_nf_per_km", "0"); //w specyfikacji PandaPower jako nan
-            listaParametry.setAttribute("endtemp_degree", "0");                   
+            listaParametry.setAttribute("endtemp_degree", "250");
 
            
             //listaParametry.setAttribute("max_loading_percent", "0"); //w specyfikacji PandaPower jako nan
@@ -3438,7 +3448,8 @@ function applyResultBoxesHook() {
 
             e.setValue(g, listaParametry)
 
-            g.setStyle(g.getStyle() + ";shapeELXXX=Line")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=Line")
+            window.electrisimNumberNames && window.electrisimNumberNames(this.graph, [g]);
 
             // Create result placeholder for Line - as child of edge with relative positioning
             try {
@@ -3460,7 +3471,7 @@ function applyResultBoxesHook() {
             }
 
         }else{
-            g.setStyle(g.getStyle() + ";shapeELXXX=NotEditableLine")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=NotEditableLine")
         }
 
         this.select && this.selectCells(g, f ? b : null)
