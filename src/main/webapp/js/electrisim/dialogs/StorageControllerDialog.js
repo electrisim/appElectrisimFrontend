@@ -1,69 +1,31 @@
-import { Dialog } from '../Dialog.js?v=afb8216304';
+import { OpenDssControlDialog } from './openDssControlDialog.js?v=5f0ea92e66';
 
-export class StorageControllerDialog extends Dialog {
+const HINT = {
+    PeakShave: 'Discharges as much as needed to keep the watched power at or below the target.',
+    LoadFollow: 'From the discharge hour on, keeps the watched power at what it was then.',
+    Time: 'Discharges from the discharge hour on, at the storage\'s rate.',
+    Support: 'Discharges to keep power flowing back at or above the target.'
+};
+
+export class StorageControllerDialog extends OpenDssControlDialog {
     constructor(editorUi) {
-        super('StorageController Parameters', 'Apply');
-        this.ui = editorUi || window.App?.main?.editor?.editorUi;
-        this.fields = [
-            ['name', 'Control name', 'text', 'StorageController'],
-            ['element', 'Storage name(s), comma-separated', 'text', ''],
-            ['mode', 'Dispatch mode', 'select', 'PeakShave', ['PeakShave', 'LoadFollow', 'Time', 'Support']],
-            ['kwtarget', 'kW target', 'number', '0'],
-            ['pct_reserve', 'Minimum reserve (%)', 'number', '20'],
-            ['enabled', 'Enabled', 'checkbox', true]
-        ];
-    }
-
-    populateDialog(cellData) {
-        for (const attribute of cellData?.attributes || []) {
-            const field = this.fields.find(([id]) => id === attribute.name);
-            if (field) field[3] = field[2] === 'checkbox'
-                ? attribute.value === true || attribute.value === 'true'
-                : attribute.value;
-        }
-    }
-
-    show(callback) {
-        const container = document.createElement('div');
-        container.style.cssText = 'padding:12px;font:14px Arial;min-width:420px';
-        const intro = document.createElement('p');
-        intro.textContent = 'Controlled storage is exported with DispMode=EXTERNAL automatically.';
-        container.appendChild(intro);
-        const inputs = new Map();
-        for (const [id, label, type, value, options] of this.fields) {
-            const row = document.createElement('label');
-            row.style.cssText = 'display:grid;grid-template-columns:1fr 180px;gap:12px;align-items:center;margin:9px 0';
-            row.textContent = label;
-            const input = type === 'select' ? document.createElement('select') : document.createElement('input');
-            if (type === 'select') {
-                for (const option of options) input.add(new Option(option, option, false, option === value));
-            } else {
-                input.type = type;
-                if (type === 'checkbox') input.checked = Boolean(value);
-                else input.value = value;
-            }
-            input.style.padding = '6px';
-            row.appendChild(input);
-            inputs.set(id, input);
-            container.appendChild(row);
-        }
-        const buttons = document.createElement('div');
-        buttons.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;margin-top:16px';
-        buttons.append(
-            mxUtils.button('Cancel', () => this.closeDialog()),
-            mxUtils.button('Apply', () => {
-                const values = {};
-                for (const [id, , type] of this.fields) {
-                    const input = inputs.get(id);
-                    values[id] = type === 'checkbox' ? input.checked : input.value;
-                }
-                callback?.(values);
-                this.closeDialog();
-            })
-        );
-        container.appendChild(buttons);
-        if (this.ui?.showDialog) this.ui.showDialog(container, 560, 380, true, false);
-        else this.showModalFallback(container);
+        const mode = (...modes) => (v) => modes.includes(v.mode);
+        super('StorageController Parameters', editorUi,
+            'Charges and discharges storages in the OpenDSS load flow. The solution mode Daily shows it over 24 hours.', [
+                { id: 'name', label: 'Control name', type: 'text', value: 'StorageController' },
+                { id: 'element', label: 'Controlled storages', type: 'elements', of: ['Storage'], value: '' },
+                { id: 'monitor', label: 'Watched line or transformer', type: 'element', of: ['Line', 'Transformer', 'Three Winding Transformer'], value: '',
+                    empty: 'automatic', hint: 'Automatic: the one at the external grid.' },
+                { id: 'mode', label: 'Discharging', type: 'select', value: 'PeakShave', hint: (v) => HINT[v.mode],
+                    options: [['PeakShave', 'Peak shaving'], ['LoadFollow', 'Load following'], ['Time', 'By time'], ['Support', 'Support']] },
+                { id: 'kwtarget', label: 'Target (kW)', type: 'number', value: '0', when: mode('PeakShave', 'Support') },
+                { id: 'kwtarget_low', label: 'Charge while below (kW)', type: 'number', value: '', placeholder: 'charge by time',
+                    hint: 'Empty: charging starts at the charging hour.', when: mode('PeakShave') },
+                { id: 'discharge_hour', label: 'Discharge from (hour)', type: 'number', value: '17', when: mode('LoadFollow', 'Time') },
+                { id: 'charge_hour', label: 'Charge from (hour)', type: 'number', value: '2', when: (v) => v.mode !== 'PeakShave' || !(parseFloat(v.kwtarget_low) > 0) },
+                { id: 'pct_reserve', label: 'Minimum reserve (%)', type: 'number', value: '20' },
+                { id: 'enabled', label: 'Enabled', type: 'checkbox', value: true }
+            ]);
     }
 }
 

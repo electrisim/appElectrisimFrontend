@@ -1050,7 +1050,7 @@ export function configureRegControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("winding", String(options.winding ?? 2));
     g.setAttribute("vreg", String(options.vreg ?? 120));
     g.setAttribute("band", String(options.band ?? 3));
-    g.setAttribute("ptratio", String(options.ptratio ?? 60));
+    g.setAttribute("ptratio", String(options.ptratio ?? ""));  // empty: from the nominal voltage
     g.setAttribute("ctprim", String(options.ctprim ?? 300));
     g.setAttribute("delaying", String(options.delaying ?? options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
@@ -1067,7 +1067,7 @@ export function configureCapControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("on_setting", String(options.on_setting ?? 115));
     g.setAttribute("off_setting", String(options.off_setting ?? 125));
     g.setAttribute("ctratio", String(options.ctratio ?? 1));
-    g.setAttribute("ptratio", String(options.ptratio ?? 1));
+    g.setAttribute("ptratio", String(options.ptratio ?? ""));  // empty: from the nominal voltage
     g.setAttribute("delay", String(options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
     grafka.getModel().setValue(vertex, g);

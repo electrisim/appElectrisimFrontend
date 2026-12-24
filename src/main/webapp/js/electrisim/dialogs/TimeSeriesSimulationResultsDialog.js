@@ -462,9 +462,11 @@ function escapeHtmlText(value) {
                 ['sgens', 'p_mw', 'Static generator active power', 'P (MW)', '#7b1fa2'],
                 ['gens', 'p_mw', 'Generator active power', 'P (MW)', '#7b1fa2'],
                 ['storages', 'p_mw', 'Battery active power (positive = charging)', 'P (MW)', '#00838f'],
+                ['storages', 'soc_percent', 'State of charge', 'SoC (%)', '#00838f'],
+                ['tap_changers', 'tap', 'Tap position (RegControl)', 'Tap', '#5d4037'],
                 ['externalgrids', 'p_mw', 'External grid active power (positive = import)', 'P (MW)', '#455a64']
             ].forEach(([kind, field, title, unit, color]) => {
-                if (!this.results[kind]?.length) return;
+                if (!this.results[kind]?.some(row => row[field] != null)) return;
                 const { names } = this.rowsByName(kind);
                 this.addLineChart(container, title, unit, steps, [...names].map(([name, byStep]) => ({
                     label: name,
