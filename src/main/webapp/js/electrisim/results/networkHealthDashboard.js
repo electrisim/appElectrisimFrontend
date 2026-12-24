@@ -1359,7 +1359,8 @@
             const scoreLabel = isSc ? 'Study status' : 'System status';
             const scoreDetail = isSc
                 ? `${metrics.counts.buses} buses · ${metrics.engine}${metrics.studyParams.fault_type ? ' · ' + metrics.studyParams.fault_type : ''}`
-                : `${metrics.counts.buses} buses · ${metrics.counts.lines} lines · ${metrics.counts.transformers} transformers`;
+                : [['bus', 'buses', metrics.counts.buses], ['line', 'lines', metrics.counts.lines], ['transformer', 'transformers', metrics.counts.transformers]]
+                    .map(([one, many, n]) => `${n} ${n === 1 ? one : many}`).join(' · ');
             const hideLfOnly = isSc ? 'display:none;' : '';
 
             // Console breakdown so users can audit the totals when something

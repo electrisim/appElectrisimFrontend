@@ -354,6 +354,12 @@ div.mxWindow .geButton {
 	position:absolute;
 	overflow:auto;
 }
+/* The Map button lies over the lower end of the symbol panel: room to scroll the last symbols past it */
+.geSidebarContainer:not(.geFormatContainer):not(.geSidebarFooter)::after {
+	content:'';
+	display:block;
+	height:60px;
+}
 .geTabContainer {
 	border-top:1px solid #e5e5e5;
 	background-color:#f1f3f4;

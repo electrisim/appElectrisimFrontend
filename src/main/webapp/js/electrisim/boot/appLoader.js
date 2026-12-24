@@ -133,6 +133,8 @@
                                 .catch(function (e) { console.warn('Result panels stay open on a page change:', e); });
                             // New symbols are called "Bus 1", "Bus 2", ...
                             import('../utils/elementNames.js?v=87cea3f800').catch(function (e) { console.warn('Element names:', e); });
+                            // How to begin, on an empty sheet
+                            import('../emptySheetHint.js?v=737a1b713e').then(function (m) { m.installEmptySheetHint(app); }).catch(function (e) { console.warn('Hint on the empty sheet:', e); });
                             // Tabs of the dialogs: reachable with the keyboard
                             import('../utils/tabKeyboard.js?v=96e7c9d84e').then(function (m) { m.installTabKeyboard(); }).catch(function (e) { console.warn('Tab keyboard:', e); });
                             // A study that has nothing to work on says so before its dialog opens
@@ -347,7 +349,7 @@
 					'js/electrisim/menuSearch.js?v=dcfa615d7d',
 					'js/electrisim/startDialog.js?v=2d4d0a9325',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=24424516c0',
+					'js/electrisim/lazy-loader.js?v=dc079471b4',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -364,7 +366,7 @@
 					'js/electrisim/results/loadFlowColouring.js?v=16dc6170ed',
 					'js/electrisim/results/timeSeriesPlayback.js?v=c63b44749d',
 					'js/electrisim/results/faultCurrentWaveform.js?v=fa052e6cea',
-					'js/electrisim/results/networkHealthDashboard.js?v=bf268e23e6',
+					'js/electrisim/results/networkHealthDashboard.js?v=7584dcffb5',
 					'js/electrisim/utils/snapshotStore.js?v=3451b31487',
 					'js/electrisim/results/scenarioCompare.js?v=8928eade7d',
 					'js/electrisim/results/lineCurrentCharacteristic.js?v=82b572f191',
@@ -544,7 +546,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=eaca9677e3', false, function(ok)
+						addScript('js/app.min.js?v=1eacc757e4', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{
