@@ -8,6 +8,6 @@
     "stamp-modules": "node scripts/stamp-module-imports.js"
   },
   "devDependencies": {
-    "terser": "^5.36.0"
+    "terser": "^5.51.4"
   }
 }
