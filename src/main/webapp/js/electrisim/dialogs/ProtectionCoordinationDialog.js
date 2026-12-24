@@ -4,7 +4,7 @@
 import { Dialog } from '../Dialog.js?v=07a59f78d0';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { getDrawioStudyDialogHeight, getDrawioStudyDialogWidth, SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js?v=bf7e8bca51';
-import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=448875a70f';
+import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=ab97fd0441';
 
 export class ProtectionCoordinationDialog extends Dialog {
     constructor(editorUi) {

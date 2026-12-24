@@ -1,7 +1,7 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
 import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=f3b9cb3537';
 import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=c2aab50d94';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=550ea113eb';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3a81dcaadc';
 import { findBessPlantElements } from './bessPlantBuilder.js?v=68233215b9';
 import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=b03212cc3f';
 import { getBackendUrlCandidates } from './config/environment.js?v=d8318d17a9';

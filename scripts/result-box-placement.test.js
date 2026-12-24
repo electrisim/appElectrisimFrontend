@@ -428,11 +428,10 @@ function drawnAbs(parent, box) {
     box.geometry.relative = true;
     box.geometry.offset = new mxPoint(-80, -10);
     G.model.add(gen, box);
-    G.graph._elxxxUserMovedIds = {};
-    G.graph._elxxxUserMovedIds[box.id] = 1;
+    box.style += ';elxxxHandPos=1';
     repositionAllResultBoxes(G.graph);
-    assertNear(box.geometry.x, 0, 'a drag in this session keeps its anchor');
-    assertNear(box.geometry.offset.x, -80, 'a drag in this session keeps its offset');
+    assertNear(box.geometry.x, 0, 'a box moved by hand keeps its anchor');
+    assertNear(box.geometry.offset.x, -80, 'a box moved by hand keeps its offset');
 }
 
 // Line box sits at the middle of the route and clears the conductor. A bus lookup must not steal it.
@@ -816,12 +815,11 @@ function boxOverlaps(F) {
     const second = Object.keys(after.boxes).map(function (n) { const g = after.boxes[n].geometry; return [g.x, g.y, g.offset.x, g.offset.y].join(','); }).join(' ');
     assert(first === second, 'a second load flow keeps the same layout');
 
-    // A box the user dragged in this session is not nudged, even if it is a new one.
+    // A box the user dragged is not nudged, even if it is a new one.
     const dragged = buildFeederEnd(true);
     dragged.boxes.cable.geometry.offset = new mxPoint(-60, -40);
     dragged.boxes.cable.geometry.x = 0;
-    dragged.G.graph._elxxxUserMovedIds = {};
-    dragged.G.graph._elxxxUserMovedIds[dragged.boxes.cable.id] = 1;
+    dragged.boxes.cable.style += ';elxxxHandPos=1';
     repositionAllResultBoxes(dragged.G.graph);
     assertNear(dragged.boxes.cable.geometry.offset.x, -60, 'a dragged new box keeps its offset');
     assertNear(dragged.boxes.cable.geometry.offset.y, -40, 'a dragged new box keeps its vertical offset');
@@ -881,6 +879,44 @@ function boxOverlaps(F) {
     clearAutoPlacedResultBoxes(G.graph, [box]);
     const r = resultBoxDrawnRect(G.graph, box);
     assert(r.y + r.h <= 246, 'the box is above the bar, clear of the leads (got y ' + r.y + ')');
+}
+
+// A box dragged by hand is marked in the diagram, so it also stays after the file has been opened again; a drag takes
+// the box and not the busbar under it; and a click on the + arrives although the graph consumes pointerdown.
+{
+    const G = makeGraph();
+    G.model.setStyle = function (c, s) { c.style = s; };
+    const bus = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 200, 12) }));
+    const box = G.cell({ style: 'shapeELXXX=Result;elxxxAutoPos=1', geometry: makeGeo(0, 1, 60, 50), value: 'x' });
+    G.model.add(bus, box);
+    let moves = 0;
+    global.mxGraph = function () {};
+    mxGraph.prototype.cellsMoved = function () { moves++; };
+    installResultBoxMoveMemory();
+    installResultBoxMoveMemory();
+    G.graph.cellsMoved = mxGraph.prototype.cellsMoved;
+    G.graph._elxxxPlacingResults = true;
+    G.graph.cellsMoved([box, bus]);
+    assert(!resultBoxUserMoved(G.graph, box), 'a move by a study is not a move by hand');
+    G.graph._elxxxPlacingResults = false;
+    G.graph.cellsMoved([box, bus]);
+    assert(moves === 2 && resultBoxUserMoved(G.graph, box), 'a drag marks the box');
+    assert(!/HandPos/.test(bus.style), 'and nothing else');
+    assert(!resultBoxMayNudge(G.graph, box), 'a marked box does not make way');
+
+    global.mxGraphHandler = function () {};
+    mxGraphHandler.prototype.isPropagateSelectionCell = function () { return true; };
+    installResultBoxGrab();
+    const handler = Object.assign(new mxGraphHandler(), { graph: G.graph });
+    assert(handler.isPropagateSelectionCell(box, true) === false, 'a drag takes the box itself');
+    assert(handler.isPropagateSelectionCell(bus, true) === true, 'other parts of a group as before');
+
+    const heard = [];
+    document.addEventListener = function (name) { heard.push(name); };
+    installResultBoxToggle();
+    assert(heard.includes('pointerdown'), 'the + listens to pointerdown');
+    delete global.mxGraph;
+    delete global.mxGraphHandler;
 }
 
 // A box of a turned symbol moves where it is drawn: the move is turned back into the offset.

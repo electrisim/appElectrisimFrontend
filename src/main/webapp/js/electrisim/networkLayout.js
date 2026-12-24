@@ -462,7 +462,7 @@ export function arrangeNetwork(graph, cells) {
         // the places of the result boxes belong to the old drawing: they look for new ones after the next study
         [...Object.keys(plan.buses), ...Object.keys(plan.symbols), ...network.units.flatMap((u) => u.links.map((l) => l.edge.id))].forEach((id) => {
             (cellOf(id)?.children || []).forEach((c) => {
-                if (/shapeELXXX=Result/.test(c.style || '') && !/elxxxAutoPos=1/.test(c.style)) model.setStyle(c, setStyle(c.style, { elxxxAutoPos: 1 }));
+                if (/shapeELXXX=Result/.test(c.style || '') && (!/elxxxAutoPos=1/.test(c.style) || /elxxxHandPos=1/.test(c.style))) model.setStyle(c, setStyle(c.style, { elxxxAutoPos: 1, elxxxHandPos: 0 }));
             });
         });
         // a caption stays where it was beside its symbol; other texts go to the right of the network, as they stand to each other

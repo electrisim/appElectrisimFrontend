@@ -10,7 +10,7 @@ import {
     PQ_TO_UQ_TEMPLATE
 } from './dialogs/RPCDialog.js?v=95d03d948a';
 import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=4a9a135837';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=550ea113eb';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3a81dcaadc';
 import {
     createSimulationProgressOverlay,
     isAbortError,

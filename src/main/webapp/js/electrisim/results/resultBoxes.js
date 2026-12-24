@@ -733,7 +733,7 @@ function resultWrittenSeq(box) {
     return (resultWrittenAt && box && resultWrittenAt.get(box)) || 0;
 }
 
-var RESULT_STYLE_KEEP_KEYS = ['connectedTo', 'placeholderId', 'elxxxFull', 'elxxxOpen', 'elxxxUserPos', 'elxxxAutoPos'];
+var RESULT_STYLE_KEEP_KEYS = ['connectedTo', 'placeholderId', 'elxxxFull', 'elxxxOpen', 'elxxxUserPos', 'elxxxAutoPos', 'elxxxHandPos'];
 
 /**
  * Older diagrams and templates carry result labels with no fill or border (fontSize=6 text,
@@ -963,9 +963,12 @@ function fullBoxSize(text) {
     };
 }
 
+/**
+ * Somebody moved this box by hand: it stays there, also in a diagram that is opened again. elxxxUserPos, which means
+ * the same, is in files of earlier versions for boxes that nobody moved; it does not count.
+ */
 function resultBoxUserMoved(graph, box) {
-    var moved = graph && graph._elxxxUserMovedIds;
-    return !!(moved && box && moved[String(box.id)]);
+    return !!box && styleKeyValue(styleOf(graph.getModel(), box), 'elxxxHandPos') === '1';
 }
 
 function looksLikeTransformerResult(text) {
@@ -1142,6 +1145,7 @@ function placeTransformerResultsBeside(graph) {
     if (!trafos.length || !boxes.length) return;
     for (i = 0; i < boxes.length; i++) {
         var box = boxes[i];
+        if (resultBoxUserMoved(graph, box)) continue;
         var owner = resolveResultOwner(graph, box);
         var trafo = (owner && isTransformerStyle(styleOf(model, owner))) ? owner : null;
         if (!trafo && owner) trafo = transformerOwnerForResult(graph, owner, box);
@@ -1171,18 +1175,36 @@ function placeTransformerResultsBeside(graph) {
     }
 }
 
-function installResultBoxMoveMemory(graph) {
-    if (!graph || graph._elxxxResultMoveMem || !graph.addListener || typeof mxEvent === 'undefined') return;
-    graph._elxxxResultMoveMem = true;
-    graph.addListener(mxEvent.CELLS_MOVED, function (sender, evt) {
-        if (graph._elxxxPlacingResults) return;
-        var cells = evt.getProperty('cells') || [];
-        if (!graph._elxxxUserMovedIds) graph._elxxxUserMovedIds = Object.create(null);
-        var i;
-        for (i = 0; i < cells.length; i++) {
-            var st = graph.getModel().getStyle(cells[i]) || '';
-            if (isResultPlaceholderStyle(st)) graph._elxxxUserMovedIds[String(cells[i].id)] = 1;
-        }
+/**
+ * A click on the box of a busbar or a symbol took hold of the busbar or the symbol first, as with any part of a group:
+ * who dragged the box away moved the element. The box is taken itself.
+ */
+function installResultBoxGrab() {
+    if (typeof mxGraphHandler === 'undefined' || mxGraphHandler.prototype._elxxxGrab) return;
+    mxGraphHandler.prototype._elxxxGrab = true;
+    var propagate = mxGraphHandler.prototype.isPropagateSelectionCell;
+    mxGraphHandler.prototype.isPropagateSelectionCell = function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(this.graph.getModel(), cell))) return false;
+        return propagate.apply(this, arguments);
+    };
+}
+
+/** Marks the result boxes among the cells that a drag or the arrow keys have just moved, in the same undo step. */
+function installResultBoxMoveMemory() {
+    if (mxGraph.prototype._elxxxMoveMemory) return;
+    mxGraph.prototype._elxxxMoveMemory = true;
+    var cellsMoved = mxGraph.prototype.cellsMoved;
+    mxGraph.prototype.cellsMoved = function (cells) {
+        var result = cellsMoved.apply(this, arguments);
+        if (!this._elxxxPlacingResults) markHandPlacedResultBoxes(this, cells);
+        return result;
+    };
+}
+
+function markHandPlacedResultBoxes(graph, cells) {
+    var model = graph.getModel();
+    (cells || []).forEach(function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(model, cell))) writeResultBoxStyle(model, cell, 'elxxxHandPos', '1');
     });
 }
 
@@ -1262,13 +1284,18 @@ function installResultBoxToggle() {
             graph.container.style.cursor = 'pointer';
         }
     }, false);
-    document.addEventListener('mousedown', function (evt) {
-        if (!evt || evt.button !== 0) return;
-        var graph = resultBoxGraph();
-        if (!activateMarker(graph, evt, null)) return;
-        if (typeof mxEvent !== 'undefined' && mxEvent.consume) mxEvent.consume(evt);
-        if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
-    }, true);
+    // The graph consumes pointerdown, and then the browser sends no mousedown: listening to that alone, a click on the
+    // + did nothing. activateMarker ignores the second of the two events.
+    ['pointerdown', 'mousedown'].forEach(function (name) {
+        document.addEventListener(name, function (evt) {
+            if (!evt || evt.button !== 0) return;
+            var graph = resultBoxGraph();
+            if (!graph || !graph.container || !graph.container.contains(evt.target)) return;
+            if (!activateMarker(graph, evt, null)) return;
+            if (typeof mxEvent !== 'undefined' && mxEvent.consume) mxEvent.consume(evt);
+            if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
+        }, true);
+    });
 }
 
 function resultBoxPlainText(model, box) {
@@ -1341,19 +1368,16 @@ function applyResultBoxPlacement(graph, box, owner, opts) {
     }
 
     if (resultBoxUserMoved(graph, box) && !(opts && opts.forcePlace)) {
-        var parkedBeside = isTransformerStyle(style) && transformerBoxIsBesideSymbol(owner, box);
-        if (!isTransformerStyle(style) || parkedBeside) {
-            if (opts && opts.fromToggle) {
-                var kept = model.getGeometry(box);
-                if (kept) {
-                    var resized = kept.clone();
-                    resized.width = w;
-                    resized.height = h;
-                    model.setGeometry(box, resized);
-                }
+        if (opts && opts.fromToggle) {
+            var kept = model.getGeometry(box);
+            if (kept) {
+                var resized = kept.clone();
+                resized.width = w;
+                resized.height = h;
+                model.setGeometry(box, resized);
             }
-            return;
         }
+        return;
     }
 
     if (isBusStyle(style)) {
@@ -1543,7 +1567,6 @@ function repositionAllResultBoxes(graph) {
     }
     if (!boxes.length) return;
     installResultBoxToggle();
-    installResultBoxMoveMemory(graph);
 
     graph._elxxxPlacingResults = true;
     model.beginUpdate();
@@ -3505,6 +3528,8 @@ function waitForMxGraphAndApply() {
     if (typeof mxGraph !== 'undefined' && typeof mxConnectionHandler !== 'undefined') {
         applyResultBoxesHook();
         installResultBoxToggle();
+        installResultBoxMoveMemory();
+        installResultBoxGrab();
         // Upgrade existing placeholders when diagram is loaded (e.g. from file)
         setTimeout(function tryUpgradeOnLoad() {
             var graph = null;

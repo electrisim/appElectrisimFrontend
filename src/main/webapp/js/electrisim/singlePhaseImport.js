@@ -7,7 +7,7 @@ import {
     configureTransformer1phAttributes
 } from './configureAttributes.js?v=803a42cda1';
 import { vertexStyleFromElectrisimSymbol, vertexStyleImportedBusbar } from './electricalSymbols.js?v=929da86033';
-import { arrangeNetwork } from './networkLayout.js?v=f7df802334';
+import { arrangeNetwork } from './networkLayout.js?v=c78d12497c';
 
 const WIRE = 'edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;jettySize=0;';
 

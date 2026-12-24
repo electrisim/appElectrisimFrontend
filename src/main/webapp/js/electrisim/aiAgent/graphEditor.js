@@ -13,7 +13,7 @@ import {
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
 } from './elementCatalog.js?v=c8aec95e9e';
-import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=f7df802334';
+import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=c78d12497c';
 import { coerceParameters, closest, searchRows } from './agentTools.js?v=d5c7d9d624';
 
 export class AgentToolError extends Error {}
