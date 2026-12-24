@@ -23,7 +23,7 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=b1a96efb80';
+} from '../loadFlow.js?v=5c90adcf1d';
 import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=145b8e9239';
 import { resolveStorageFixedPf } from '../storageDialog.js?v=577652b735';
 import { resolveStorageQSetpoint } from './storageQCapability.js?v=334d61e42c';

@@ -67,7 +67,7 @@ function dgInterconnectionOpenDss(a, b, c) {
 
             // The network of the OpenDSS load flow: it has the elements only OpenDSS solves (PV systems,
             // single-phase loads and lines, regulator controls). The pandapower collector leaves them out.
-            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=3296536ec3');
+            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=bc4c6167ed');
             const in_data = { dg_interconnection_params: studyParams };
             collectNetworkDataStructured(graph).forEach((element, i) => { in_data[i + 1] = element; });
 

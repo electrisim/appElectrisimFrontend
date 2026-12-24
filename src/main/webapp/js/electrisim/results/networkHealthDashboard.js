@@ -301,11 +301,14 @@
 
         // Critical issues
         const issues = [];
+        // "Bus 6", not "Bus Bus 6", for an element that has its kind in its name
+        const named = (kind, name) => (String(name).toLowerCase().startsWith(kind.toLowerCase()) ? `${name}` : `${kind} ${name}`);
+        const band = (vm) => `${vm.toFixed(3)} pu, ${vm < 1 ? `below ${VOLTAGE_OK_LOW}` : `above ${VOLTAGE_OK_HIGH}`} pu`;
         for (const e of loadEntities) {
             if (e.loading_percent > LOADING_DANGER) {
                 issues.push({
                     severity: 'danger',
-                    title: `${e.kind} ${e.dialogName || e.name || e.id} overloaded`,
+                    title: `${named(e.kind, e.dialogName || e.name || e.id)} overloaded`,
                     detail: `${e.loading_percent.toFixed(1)} % loading`,
                     cellId: e.id || null,
                     cellName: e.name || null,
@@ -314,7 +317,7 @@
             } else if (e.loading_percent > LOADING_WARNING) {
                 issues.push({
                     severity: 'warn',
-                    title: `${e.kind} ${e.dialogName || e.name || e.id} highly loaded`,
+                    title: `${named(e.kind, e.dialogName || e.name || e.id)} highly loaded`,
                     detail: `${e.loading_percent.toFixed(1)} % loading`,
                     cellId: e.id || null,
                     cellName: e.name || null,
@@ -326,8 +329,8 @@
             if (b.vm_pu >= VOLTAGE_DANGER_HIGH || b.vm_pu <= VOLTAGE_DANGER_LOW) {
                 issues.push({
                     severity: 'danger',
-                    title: `Bus ${b.dialogName || b.name} voltage out of range`,
-                    detail: `${b.vm_pu.toFixed(3)} pu`,
+                    title: `${named('Bus', b.dialogName || b.name)}: voltage far too ${b.vm_pu < 1 ? 'low' : 'high'}`,
+                    detail: band(b.vm_pu),
                     cellId: b.id || null,
                     cellName: b.name || null,
                     type: 'voltage',
@@ -335,8 +338,8 @@
             } else if (b.vm_pu > VOLTAGE_OK_HIGH || b.vm_pu < VOLTAGE_OK_LOW) {
                 issues.push({
                     severity: 'warn',
-                    title: `Bus ${b.dialogName || b.name} voltage drift`,
-                    detail: `${b.vm_pu.toFixed(3)} pu`,
+                    title: `${named('Bus', b.dialogName || b.name)}: voltage ${b.vm_pu < 1 ? 'low' : 'high'}`,
+                    detail: band(b.vm_pu),
                     cellId: b.id || null,
                     cellName: b.name || null,
                     type: 'voltage',

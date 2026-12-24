@@ -55,6 +55,15 @@
 /js/vendor/leaflet-1.9.4/*
   Cache-Control: public, max-age=31536000, immutable
 
+/js/vendor/jspdf-2.5.1.umd.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/vendor/jspdf-autotable-3.8.2.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/vendor/svg2pdf-2.2.4.umd.min.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /js/vendor/leaflet-polylinemeasure-3.0.0/*
   Cache-Control: public, max-age=31536000, immutable
 

@@ -19,15 +19,18 @@
 
     /* ---------------------------------------------------------------------
      *  CDN sources for jsPDF + autoTable + svg2pdf (optional, for vector SLD).
-     *  Loaded lazily on first click. Multiple mirrors so a blocked CDN
-     *  doesn't kill the feature.
+     *  Loaded lazily on first click, from this site (js/vendor): a company network that blocks the
+     *  CDNs, or no network at all, still gives a report. The CDNs remain as mirrors.
      * ------------------------------------------------------------------- */
+    const VENDOR = 'js/vendor/';
     const JSPDF_SOURCES = [
+        VENDOR + 'jspdf-2.5.1.umd.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
         'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
         'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
     ];
     const AUTOTABLE_SOURCES = [
+        VENDOR + 'jspdf-autotable-3.8.2.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
         'https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',
         'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',
@@ -36,6 +39,7 @@
     // PDF vector graphics (selectable text, infinite zoom). When the load
     // fails we automatically fall back to a high-DPI rasterisation.
     const SVG2PDF_SOURCES = [
+        VENDOR + 'svg2pdf-2.2.4.umd.min.js',
         'https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js',
         'https://unpkg.com/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.4/svg2pdf.umd.min.js',
@@ -84,14 +88,14 @@
     function loadScriptOnce(srcs) {
         return new Promise((resolve, reject) => {
             const tryNext = (i) => {
-                if (i >= srcs.length) return reject(new Error('All CDN sources failed: ' + srcs.join(', ')));
+                if (i >= srcs.length) return reject(new Error('All sources failed: ' + srcs.join(', ')));
                 const src = srcs[i];
-                if (Array.from(document.scripts).some(s => s.src === src)) return resolve();
+                if (Array.from(document.scripts).some(s => s.src === src || s.getAttribute('src') === src)) return resolve();
                 const s = document.createElement('script');
                 s.src = src;
                 s.async = true;
                 s.onload  = () => resolve();
-                s.onerror = () => { console.warn('[Report] CDN failed, trying next:', src); tryNext(i + 1); };
+                s.onerror = () => { console.warn('[Report] source failed, trying next:', src); tryNext(i + 1); };
                 document.head.appendChild(s);
             };
             tryNext(0);
@@ -509,7 +513,6 @@
                     return {
                         kind:    'canvas',
                         canvas:  canvas,
-                        dataUrl: canvas.toDataURL('image/png'),
                         w:       canvas.width,
                         h:       canvas.height,
                     };
@@ -571,21 +574,23 @@
         return null;
     }
 
-    /**
-     * Crop a sub-region (in source pixels) of an HTMLCanvasElement and return
-     * a fresh canvas containing just that region. Used for tile pages.
-     */
-    function cropCanvas(sourceCanvas, sx, sy, sw, sh) {
+    // Resolution of the diagram on paper. The capture of a tall diagram has 80 million pixels, 1600 dpi
+    // on its page; jsPDF takes every PNG apart pixel by pixel, which made such a report take 40 s.
+    const PRINT_DPI = 450;
+
+    /** Put a region (in source pixels) of a canvas onto the page, at print resolution. */
+    function addCanvasForPrint(doc, source, sx, sy, sw, sh, target) {
+        const shrink = Math.min(1, (target.w / 25.4) * PRINT_DPI / sw);
         const out = document.createElement('canvas');
-        out.width  = Math.max(1, Math.ceil(sw));
-        out.height = Math.max(1, Math.ceil(sh));
+        out.width  = Math.max(1, Math.ceil(sw * shrink));
+        out.height = Math.max(1, Math.ceil(sh * shrink));
         const ctx = out.getContext('2d');
-        if ('imageSmoothingEnabled'  in ctx) ctx.imageSmoothingEnabled  = true;
-        if ('imageSmoothingQuality'  in ctx) ctx.imageSmoothingQuality  = 'high';
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, out.width, out.height);
-        ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
-        return out;
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        doc.addImage(out.toDataURL('image/png'), 'PNG', target.x, target.y, target.w, target.h, undefined, 'FAST');
     }
 
     /**
@@ -605,9 +610,8 @@
         };
 
         // ----- Primary path: high-DPI canvas from drawio's own pipeline -----
-        if (sld.kind === 'canvas' && sld.dataUrl) {
-            const target = fit(sld.w, sld.h);
-            doc.addImage(sld.dataUrl, 'PNG', target.x, target.y, target.w, target.h);
+        if (sld.kind === 'canvas' && sld.canvas) {
+            addCanvasForPrint(doc, sld.canvas, 0, 0, sld.w, sld.h, fit(sld.w, sld.h));
             return true;
         }
 
@@ -731,9 +735,7 @@
         // shapes are correctly rendered. We just slice and re-encode.
         if (sourceSld.kind === 'canvas' && sourceSld.canvas) {
             try {
-                const sub = cropCanvas(sourceSld.canvas, vbX, vbY, vbW, vbH);
-                doc.addImage(sub.toDataURL('image/png'), 'PNG',
-                    target.x, target.y, target.w, target.h);
+                addCanvasForPrint(doc, sourceSld.canvas, vbX, vbY, vbW, vbH, target);
                 return true;
             } catch (e) {
                 console.warn(`[Report] canvas tile (${col},${row}) crop failed:`, e);
@@ -972,8 +974,13 @@
             ctx.fillStyle = COLOR.TEXT;
             ctx.font = '14px Helvetica, Arial, sans-serif';
             ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-            const label = (e.dialogName || e.name || e.id || e.kind || '—').toString().slice(0, 36);
-            ctx.fillText(`${e.kind}: ${label}`, padL - 10, y + h / 2);
+            // The end of a long name gives way; it used to run off the left edge
+            let label = `${e.kind}: ${e.dialogName || e.name || e.id || '—'}`;
+            if (ctx.measureText(label).width > padL - 14) {
+                while (label.length > 4 && ctx.measureText(label + '…').width > padL - 14) label = label.slice(0, -1);
+                label = label.trimEnd() + '…';
+            }
+            ctx.fillText(label, padL - 10, y + h / 2);
 
             // Value
             ctx.fillStyle = cls;
@@ -1866,8 +1873,8 @@
             ? window.createDialogNameResolver(graph)
             : (() => '');
 
-        const engine = (dataJson && (dataJson.engine || dataJson.solver)) ||
-                       (Array.isArray(dataJson?.opendss_commands) ? 'OpenDSS' : 'Pandapower');
+        const engine = (dataJson && (dataJson.engine || dataJson.solver)) || opts?.engine ||
+                       (dataJson?.opendss_commands ? 'OpenDSS' : 'Pandapower');
 
         // ---------- helpers scoped to the document ----------
         const setFill = (hex) => doc.setFillColor.apply(doc, hexToRgb(hex));
@@ -2451,6 +2458,21 @@
                     if (v === 'DANGER') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); }
                     else if (v === 'WARN') { d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN); }
                 },
+            });
+        }
+
+        // What the calculation itself has to say: a clamped battery, an element that was left out ...
+        const remarks = [...new Set((Array.isArray(dataJson?.warnings) ? dataJson.warnings : [])
+            .map((w) => String(w?.message || w || '').trim()).filter(Boolean))];
+        if (remarks.length && doc.autoTable) {
+            doc.autoTable({
+                startY: metrics.issues.length ? (doc.lastAutoTable?.finalY || 30) + 8 : 66,
+                margin: { left: PAGE.margin, right: PAGE.margin },
+                head: [['Notes from the calculation']],
+                body: remarks.map((w) => [w]),
+                theme: 'grid',
+                styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.4, overflow: 'linebreak' },
+                headStyles: { fillColor: hexToRgb(COLOR.TEXT), textColor: [255, 255, 255] },
             });
         }
 
