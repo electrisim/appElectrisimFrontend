@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=cdd278f471' },
+            { src: 'js/app.min.js?v=d9795acb3e' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=4394f73ff1', type: 'module', async: true },
@@ -183,8 +183,8 @@
             { src: 'js/electrisim/loadDialog.js?v=2af3eeb304', type: 'module', async: true },
             { src: 'js/electrisim/asymmetricLoadDialog.js?v=1e1853ed5f', type: 'module', async: true },
             { src: 'js/electrisim/shortCircuit.js?v=e701c0bc54', type: 'module', async: true },
-            { src: 'js/electrisim/arcFlash.js?v=4493110b10', type: 'module', async: true },
-            { src: 'js/electrisim/motorStarting.js?v=e80560f063', type: 'module', async: true },
+            { src: 'js/electrisim/arcFlash.js?v=b9f2732d0e', type: 'module', async: true },
+            { src: 'js/electrisim/motorStarting.js?v=b7ad30f912', type: 'module', async: true },
             { src: 'js/electrisim/transientStability.js?v=f04e1b9101', type: 'module', async: true },
             { src: 'js/electrisim/eigenvalueAnalysis.js?v=d2a2eae710', type: 'module', async: true },
             { src: 'js/electrisim/impedanceDialog.js?v=f8580f7c6d', type: 'module', async: true },
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=cdd278f471';
+							appScript.src = 'js/app.min.js?v=d9795acb3e';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=d9b86af906',
 								'js/electrisim/navigatorMap.js?v=c7bbbf6f4b',
-								'js/electrisim/lazy-loader.js?v=1f6ba2e469',
+								'js/electrisim/lazy-loader.js?v=57769a55d0',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -576,7 +576,9 @@
 								'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 								// Then load other utilities and dialogs
 								'js/electrisim/dialogs/EditDataDialog.js?v=4394f73ff1',
-                                'js/electrisim/results/resultBoxes.js?v=bc3187b4b0',
+                                'js/electrisim/results/resultFigures.js?v=a4a110ce95',
+                                'js/electrisim/results/resultLayout.js?v=9ded2cd127',
+                                'js/electrisim/results/resultBoxes.js?v=6e0039dc36',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=efb56818d2',
                                 'js/electrisim/results/loadFlowAnimation.js?v=a12cd03db2',
                                 'js/electrisim/results/loadFlowColouring.js?v=8007ab2e0b',
@@ -591,7 +593,7 @@
 								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=03f8288b4e',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=a128657c9a',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=c07f81a91e',
 								'js/electrisim/dialogs/RPCDialog.js?v=e68f554b9e',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=fc11ea9485',

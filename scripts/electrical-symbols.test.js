@@ -4,6 +4,7 @@
  * Wires end at fixed places of a symbol, given as parts of its cell. Saved diagrams, templates, the importer and
  * the studies rely on them, so whoever changes the artwork has to keep a line, circle or frame there. Checked:
  * - each terminal lies on the artwork, at the size of the catalogue and at the size of the palette;
+ * - the results know the empty margins of the symbols that have some;
  * - one ink, letters in a group that the painter can turn back;
  * - the transformer files equal the symbol the painter draws with labels and vector group;
  * - the switch symbols for each type and position, and every referenced file, exist.
@@ -142,6 +143,21 @@ function distance({ box, lines, circles }, [fx, fy], w, h) {
     }
     assert(!off.length, `${count} terminals lie on the artwork${off.length ? `, but not ${off.join('; ')}` : ''}`);
     for (const name of Object.keys(TERMINALS)) if (!symbols[name]) assert(false, `${name}.svg is missing`);
+
+    // Results stand beside what a symbol draws, not beside its cell: the margins that resultBoxes.js knows are those of the files.
+    const ink = Function(`return ${/var SYMBOL_INK = (\{[\s\S]*?\n\});/.exec(js('results/resultBoxes.js'))[1]}`)();
+    const drawnParts = (name) => {
+        const { box, lines, circles } = readSymbol(symbols[name]);
+        const xs = [...lines.flatMap(([x1, , x2]) => [x1, x2]), ...circles.flatMap(([x, , r]) => [x - r, x + r])].map((x) => (x - box[0]) / box[2]);
+        const ys = [...lines.flatMap(([, y1, , y2]) => [y1, y2]), ...circles.flatMap(([, y, r]) => [y - r, y + r])].map((y) => (y - box[1]) / box[3]);
+        return [box[2] / box[3], Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    };
+    const unknown = Object.keys(symbols).filter((name) => {
+        const parts = drawnParts(name);
+        if (ink[name]) return parts.some((v, i) => Math.abs(v - ink[name][i]) > 0.04);
+        return parts[1] > 0.18 && parts[3] < 0.82;
+    });
+    assert(!unknown.length && Object.keys(ink).every((n) => symbols[n]), `margins of ${Object.keys(ink).length} symbols are known to the results${unknown.length ? `, but not of ${unknown.map((n) => `${n} [${drawnParts(n).map((v) => v.toFixed(2)).join(', ')}]`).join('; ')}` : ''}`);
 
     // 3. Transformers: file and painter show the same.
     const shape = (svg) => {

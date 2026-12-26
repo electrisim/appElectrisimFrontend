@@ -126,7 +126,7 @@ function openEditDataForCell(ui, graph, cell, evt) {
 /**
  * Draw.io dumps every XML attribute into the hover tooltip. That grey box sits
  * above parameter dialogs (tooltip z-index 10005). For Electrisim cells show
- * only name + type; while a dialog is open show nothing.
+ * only name + type, for results all the study wrote; while a dialog is open show nothing.
  */
 function installElectricalCellTooltips() {
     const GraphCtor = window.Graph;
@@ -144,9 +144,8 @@ function installElectricalCellTooltips() {
         if (match) {
             const type = match[1];
             if (type === 'FaultMarker') return 'Fault location';
-            if (type.indexOf('Result') === 0 || type === 'FlowArrow' || type === 'NotEditableLine') {
-                return '';
-            }
+            if (type.indexOf('Result') === 0) return window.resultFigures ? window.resultFigures.tooltip(cell) : '';
+            if (type === 'FlowArrow' || type === 'NotEditableLine') return '';
             let name = '';
             try {
                 name = cell.value && cell.value.getAttribute ? (cell.value.getAttribute('name') || '') : '';
@@ -230,12 +229,6 @@ function installDoubleClickEditData(retryCount) {
             const y = me.getGraphY();
             const sameSpot = Math.abs(x - lastClick.x) <= TOLERANCE && Math.abs(y - lastClick.y) <= TOLERANCE;
             if (isResultBoxCell(cell)) {
-                if (typeof window.expandResultMarkerAtEvent === 'function' && window.expandResultMarkerAtEvent(graph, evt, cell)) {
-                    me.consume();
-                    if (graph.isCellSelected(cell)) graph.removeSelectionCell(cell);
-                    lastClick = { time: 0, cell: null, x: 0, y: 0, opened: true };
-                    return;
-                }
                 if (lastClick.cell === cell && sameSpot && now - lastClick.time > 0 && now - lastClick.time <= DOUBLE_MS) {
                     if (typeof window.toggleResultBox === 'function') {
                         window.toggleResultBox(graph, cell);
