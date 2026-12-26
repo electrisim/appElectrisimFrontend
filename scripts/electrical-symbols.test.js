@@ -107,12 +107,17 @@ function distance({ box, lines, circles }, [fx, fy], w, h) {
     const files = fs.readdirSync(images).filter((f) => /^sym-.*\.svg$/.test(f));
     const symbols = Object.fromEntries(files.map((f) => [f.slice(0, -4), fs.readFileSync(path.join(images, f), 'utf8')]));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'el-symbols-'));
+    /** Copies a module and the modules of the same folder that it imports. */
     const load = (name) => {
-        const text = js(name).replace(/(from\s*'\.\/[\w]+)\.js(?:\?v=\w+)?'/g, "$1.mjs'");
-        fs.writeFileSync(path.join(dir, path.basename(name, '.js') + '.mjs'), text);
-        return pathToFileURL(path.join(dir, path.basename(name, '.js') + '.mjs')).href;
+        const copy = path.join(dir, path.basename(name, '.js') + '.mjs');
+        if (!fs.existsSync(copy)) {
+            const text = js(name);
+            const imports = /from\s*'\.\/(\w+)\.js(?:\?v=\w+)?'/g;
+            fs.writeFileSync(copy, text.replace(imports, "from './$1.mjs'"));
+            [...text.matchAll(imports)].forEach((m) => load(path.posix.join(path.posix.dirname(name), `${m[1]}.js`)));
+        }
+        return pathToFileURL(copy).href;
     };
-    ['utils/voltageLevels.js', 'utils/studyColours.js', 'utils/diagramColours.js', 'utils/drawingFrame.js', 'utils/nameplates.js'].forEach(load);
     const hrefs = ['utils/transformerVectorGroupSymbol.js', 'utils/symbolImage.js', 'utils/transformerTerminalLabels.js', 'electricalSymbols.js'].map(load);
     const [, { switchImage, shapeTurn, isSymbolFile, adaptedImage }, { renderTransformerSymbolSvg }, { ELECTRICAL_SYMBOLS }] = await Promise.all(hrefs.map((h) => import(h)));
     fs.rmSync(dir, { recursive: true });
