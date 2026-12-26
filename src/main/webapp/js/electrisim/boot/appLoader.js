@@ -151,10 +151,10 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=9b632be1fc' },
+            { src: 'js/app.min.js?v=348072fe3c' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
-            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=bc58cbfa2e', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/EditDataDialog.js?v=f756bdb53e', type: 'module', async: true },
             { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=849ddc475a', type: 'module', async: true },
             { src: 'js/electrisim/utils/cellUtils.js?v=d7433109b7', type: 'module', async: true },
             { src: 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a', type: 'module', async: true },
@@ -174,9 +174,9 @@
             { src: 'js/electrisim/windTurbineDialog.js?v=a1b3d3c37c', type: 'module', async: true },
             { src: 'js/electrisim/asymmetricStaticGeneratorDialog.js?v=0d721d343e', type: 'module', async: true },
             { src: 'js/electrisim/busDialog.js?v=15b7a331a5', type: 'module', async: true },
-            { src: 'js/electrisim/transformerBaseDialog.js?v=1bc80b04aa', type: 'module', async: true },
+            { src: 'js/electrisim/transformerBaseDialog.js?v=eef197e756', type: 'module', async: true },
             { src: 'js/electrisim/transformerLibraryDialog.js?v=0177a198d9', type: 'module', async: true },
-            { src: 'js/electrisim/threeWindingTransformerBaseDialog.js?v=8b595a843c', type: 'module', async: true },
+            { src: 'js/electrisim/threeWindingTransformerBaseDialog.js?v=4e4cff0417', type: 'module', async: true },
             { src: 'js/electrisim/threeWindingTransformerLibraryDialog.js?v=d0283606d3', type: 'module', async: true },
             { src: 'js/electrisim/shuntReactorDialog.js?v=bf6a83e25f', type: 'module', async: true },
             { src: 'js/electrisim/capacitorDialog.js?v=ac47fd023c', type: 'module', async: true },
@@ -460,7 +460,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=9b632be1fc';
+							appScript.src = 'js/app.min.js?v=348072fe3c';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=d9b86af906',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=1f80a55e78',
+								'js/electrisim/lazy-loader.js?v=1f2b052a5a',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -575,7 +575,7 @@
 								'js/electrisim/utils/performanceMonitor.js?v=e40e4d3839',
 								'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 								// Then load other utilities and dialogs
-								'js/electrisim/dialogs/EditDataDialog.js?v=bc58cbfa2e',
+								'js/electrisim/dialogs/EditDataDialog.js?v=f756bdb53e',
                                 'js/electrisim/results/resultBoxes.js?v=c02142609c',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=efb56818d2',
                                 'js/electrisim/results/loadFlowAnimation.js?v=a12cd03db2',
@@ -591,7 +591,7 @@
 								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=3d9af2cfda',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=c846636085',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=c07f81a91e',
 								'js/electrisim/dialogs/RPCDialog.js?v=e68f554b9e',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=fc11ea9485',
@@ -619,9 +619,9 @@
 								'js/electrisim/windTurbineDialog.js?v=a1b3d3c37c',
 								'js/electrisim/asymmetricStaticGeneratorDialog.js?v=0d721d343e',
 								'js/electrisim/busDialog.js?v=15b7a331a5',
-								'js/electrisim/transformerBaseDialog.js?v=1bc80b04aa',
+								'js/electrisim/transformerBaseDialog.js?v=eef197e756',
 								'js/electrisim/transformerLibraryDialog.js?v=0177a198d9',
-								'js/electrisim/threeWindingTransformerBaseDialog.js?v=8b595a843c',
+								'js/electrisim/threeWindingTransformerBaseDialog.js?v=4e4cff0417',
 								'js/electrisim/threeWindingTransformerLibraryDialog.js?v=d0283606d3',
 								'js/electrisim/shuntReactorDialog.js?v=bf6a83e25f',
 								'js/electrisim/capacitorDialog.js?v=ac47fd023c',

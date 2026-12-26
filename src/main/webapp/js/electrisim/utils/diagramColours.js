@@ -7,8 +7,8 @@
  * and a wire or busbar that somebody gave a colour of its own keeps that. The same goes for the connection points of the
  * wires on the busbars.
  */
-import { elementType, isBusbar, levelColour, voltagesOf } from './voltageLevels.js?v=a25dcbf8f5';
-import { isAnalysisStroke } from './studyColours.js?v=4643376743';
+import { elementType, isBusbar, legendOf, levelColour, voltagesOf } from './voltageLevels.js?v=a25dcbf8f5';
+import { dutyColor, isAnalysisStroke } from './studyColours.js?v=4643376743';
 
 export const COLOUR_MODES = {
     auto: 'Voltage Levels, Results after a Study',
@@ -43,9 +43,12 @@ export function canvasInk(graph) {
 
 const strokeOf = (cell) => (/(?:^|;)strokeColor=([^;]*)/.exec(cell.style || '') || [])[1] || '';
 
-/** A study has coloured this diagram: every load flow colours the busbars, a short circuit marks what it colours. */
-const hasStudyColours = (model) => Object.values(model.cells || {}).some((cell) =>
-    /(?:^|;)elStudyColour=1/.test(cell.style || '') || (/^(?:green|orange|red)$/.test(strokeOf(cell)) && isBusbar(cell)));
+/** The study that has coloured this diagram: a short circuit marks what it colours, every load flow colours the busbars. */
+function studyOf(model) {
+    const cells = Object.values(model.cells || {});
+    if (cells.some((cell) => /(?:^|;)elStudyColour=1/.test(cell.style || ''))) return 'short circuit';
+    return cells.some((cell) => /^(?:green|orange|red)$/.test(strokeOf(cell)) && isBusbar(cell)) ? 'load flow' : '';
+}
 
 const known = new WeakMap(); // model -> its voltages, until it changes
 
@@ -59,7 +62,7 @@ function voltagesIn(model) {
             model.addListener(mxEvent.CHANGE, forget); // undo and redo
         }
         v = voltagesOf(model);
-        v.studied = hasStudyColours(model);
+        v.studied = studyOf(model);
         known.set(model, v);
     }
     return v;
@@ -82,6 +85,33 @@ export function levelInk(graph, cell) {
 export function windingInks(graph, cell) {
     const v = shownVoltages(graph);
     return ((v && v.windings.get(cell)) || []).map(([wire, kv]) => [wire, levelColour(kv, !!canvasInk(graph))]);
+}
+
+/**
+ * What the colours on the diagram mean now: { title, rows: [{ colour, label, area }] }, or null when it is black.
+ * area: the colour of a state, not of a line.
+ */
+export function diagramLegend(graph) {
+    if (!graph || !graph.model) return null;
+    const v = shownVoltages(graph);
+    if (v) {
+        const dark = !!canvasInk(graph);
+        const rows = legendOf([...v.kv].filter(([cell]) => isBusbar(cell)).map(([, kv]) => kv)).map((e) => ({ colour: dark ? e.dark : e.color, label: e.label }));
+        return rows.length ? { title: 'Voltage levels', rows } : null;
+    }
+    const { studied } = voltagesIn(graph.model);
+    if (!studied) return null;
+    const loading = (of) => [0, 60, 85, 100].map((p) => ({ colour: dutyColor(p), label: `${p} % ${p ? '' : of}`.trim() }));
+    if (studied === 'short circuit') return { title: 'Short circuit', rows: loading('of the highest fault current, branches: of the rated current') };
+    return {
+        title: 'Load flow',
+        rows: [
+            { colour: 'green', label: '0.95 to 1.05 p.u.', area: true },
+            { colour: 'orange', label: '0.90 to 0.95, 1.05 to 1.10 p.u.', area: true },
+            { colour: 'red', label: 'below 0.90, above 1.10 p.u.', area: true },
+            ...loading('loading')
+        ]
+    };
 }
 
 const analysis = new Map();

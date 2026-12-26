@@ -7,7 +7,8 @@
  * (symbolImage.js) and the colours of the voltage levels (diagramColours.js) get there the same way.
  */
 
-import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=b86d1b5233';
+import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=ec5f45e060';
+import { installLegend, refreshLegend } from './drawingFrame.js?v=61663e0eac';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
 import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js?v=9e718c9c3c';
 
@@ -611,6 +612,7 @@ function installTrafoValidateSweepHook() {
                 view.states.visit(function (_id, st) {
                     if (st && st.shape) {
                         fn(st);
+                        refreshLegend(st);
                     }
                 });
             } catch (err) {
@@ -676,6 +678,7 @@ export function installTransformerTerminalLabelOverlay() {
     }
     installStrokeInk(resolveDrawioClass('mxShape'));
     installConnectionPoints(resolveDrawioClass('mxConnector'));
+    installLegend(resolveDrawioClass('Graph'));
     installSymbolImageHook();
     installShuntTapArrowHook();
     installTrafoValidateSweepHook();
