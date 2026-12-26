@@ -17,7 +17,7 @@ import {
     configureThreeWindingTransformerAttributes,
     configureDcBusAttributes,
     configureSourceDcAttributes,
-} from './configureAttributes.js?v=ea8bda14a5';
+} from './configureAttributes.js?v=8c403e8877';
 import {
     vertexStyleFromElectrisimSymbol,
     vertexSizeFromElectrisimSymbol,

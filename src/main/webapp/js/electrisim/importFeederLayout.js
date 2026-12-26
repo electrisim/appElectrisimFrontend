@@ -11,10 +11,12 @@
  * moves the imported cells there and wires them. drawPlacedNetwork does the wiring alone, for a
  * network whose busbars have coordinates.
  */
+import { busText } from './utils/nameplates.js?v=aa616f4458';
+
 const ROW = 200; // from one row of busbars to the next
 const COLUMN = 170; // least room for a busbar
 const DEVICE = 104; // a load, generator or shunt with its result box beside it
-const PARALLEL = 104; // between parallel transformers or lines
+const PARALLEL = 104; // between parallel lines
 const SUPPLY = 76; // from the middle of the bar to a supply beside the incoming feeder
 const END = 45; // bar beyond its outer taps
 const LEAST_BAR = 110;
@@ -22,13 +24,14 @@ const MARGIN = 16; // free on both sides of a bar inside its room: loops run dow
 const LANE = 142; // height above a row of busbars where a loop may cross: only straight wires are there
 const SWITCH = { w: 56, h: 29, axis: 22 / 40 }; // the contacts sit a little below the middle of the symbol
 const TRANSFORMER = { long: 72, wide: 48 };
+const PLATE = 64; // the ratings beside a transformer, its results on the other side
 const THREE_WINDING = { w: 69, h: 72 };
 
 /** Width of a 12 px label, near enough to keep names apart. */
 const textWidth = (text) => String(text == null ? '' : text).length * 6.4;
 
 /** Positions of n parallel taps around x. */
-const spread = (x, n) => Array.from({ length: n }, (_, i) => x + (i - (n - 1) / 2) * PARALLEL);
+const spread = (x, n, apart = PARALLEL) => Array.from({ length: n }, (_, i) => x + (i - (n - 1) / 2) * apart);
 
 /** Length of a piece of wire with a body (transformer, line body, coupler) and switches in it. */
 const roomFor = (body, switches) => body + switches * (SWITCH.w + 14) + 24;
@@ -41,8 +44,9 @@ const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
  * @param {object} net
  * @param {number} net.count      number of buses
  * @param {number[]} net.roots    buses to start from, best first: every island gets its own tree
- * @param {number[][]} net.links  [busA, busB, length] of every line, transformer and bus coupler, parallel ones
- *                                repeated; length is what the symbols in the link need, 0 for a plain line
+ * @param {number[][]} net.links  [busA, busB, length, wide] of every line, transformer and bus coupler, parallel ones
+ *                                repeated; length is what the symbols in the link need, 0 for a plain line, wide the
+ *                                room for a symbol with its name and results
  * @param {string[]} net.names    bus names; they stand above the left end of the bar
  * @param {string[][]} net.devices  names of the loads, generators, shunts, ... of every bus
  * @param {number[]} net.supplies external grids per bus
@@ -62,11 +66,13 @@ export function layoutFeederTree(net, centreX, topY) {
     const valid = (b) => Number.isInteger(b) && b >= 0 && b < count;
     const around = Array.from({ length: count }, () => new Map()); // neighbour -> parallel links
     const need = new Map(); // pair of buses -> length of the symbols in their longest link
-    (net.links || []).forEach(([a, b, length]) => {
+    const wide = new Map(); // pair of buses -> room for the widest link between them
+    (net.links || []).forEach(([a, b, length, width]) => {
         if (!valid(a) || !valid(b) || a === b) return;
         around[a].set(b, (around[a].get(b) || 0) + 1);
         around[b].set(a, (around[b].get(a) || 0) + 1);
         need.set(pairKey(a, b), Math.max(need.get(pairKey(a, b)) || 0, length || 0));
+        wide.set(pairKey(a, b), Math.max(wide.get(pairKey(a, b)) || 0, width || 0));
     });
 
     const parent = new Array(count).fill(-1);
@@ -93,11 +99,13 @@ export function layoutFeederTree(net, centreX, topY) {
     if (!count || order.length < count) return null;
 
     const incoming = (b) => (parent[b] < 0 ? 1 : around[b].get(parent[b]));
+    const widthOf = (b) => (parent[b] < 0 ? 0 : wide.get(pairKey(b, parent[b])));
+    const apart = (b) => Math.max(PARALLEL, widthOf(b)); // between the parallel feeders of a bus
     const size = new Array(count);
     // From the far ends towards the supply: how much room a bus needs with everything below it.
     for (let i = order.length - 1; i >= 0; i--) {
         const b = order[i];
-        const below = feeds[b].map((n) => ({ bus: n, room: size[n].room, tap: size[n].middle, n: incoming(n), before: 0 }));
+        const below = feeds[b].map((n) => ({ bus: n, room: size[n].room, tap: size[n].middle, n: incoming(n), apart: apart(n), before: 0 }));
         for (let k = 1; k < below.length; k++) {
             // Two busbars side by side with a tie between them: the tie fits into the gap.
             const [p, q] = [size[below[k - 1].bus], size[below[k].bus]];
@@ -112,17 +120,17 @@ export function layoutFeederTree(net, centreX, topY) {
         const least = Math.max(
             LEAST_BAR,
             2 * (textWidth(net.names && net.names[b]) + 10),
-            (incoming(b) - 1) * PARALLEL + 2 * END,
+            (incoming(b) - 1) * apart(b) + 2 * END,
             beside > 0 ? 2 * (beside * SUPPLY + END) : 0,
         );
         const used = below.reduce((sum, item) => sum + item.before + item.room, 0);
-        let room = Math.max(COLUMN, used, least + 2 * MARGIN);
+        let room = Math.max(COLUMN, used, least + 2 * MARGIN, incoming(b) * widthOf(b));
         let at = (room - used) / 2;
         const taps = [];
         below.forEach((item) => {
             item.at = at + item.before;
             at = item.at + item.room;
-            taps.push(...spread(item.at + item.tap, item.n));
+            taps.push(...spread(item.at + item.tap, item.n, item.apart));
         });
         let from = taps.length ? Math.min(...taps) - END : room / 2;
         let to = taps.length ? Math.max(...taps) + END : room / 2;
@@ -213,7 +221,7 @@ export function layoutFeederTree(net, centreX, topY) {
             if (!valid(a) || !valid(b)) return null;
             const child = parent[b] === a ? b : parent[a] === b ? a : -1;
             if (child < 0) return null;
-            const places = spread(middle(child), incoming(child));
+            const places = spread(middle(child), incoming(child), apart(child));
             const n = next(`link ${child}`);
             return n < places.length ? places[n] : null;
         },
@@ -236,7 +244,7 @@ export function layoutFeederTree(net, centreX, topY) {
 export function planFeeders(tables, centreX, topY) {
     const rows = (table) => ((table && table.data) || []).filter(Array.isArray);
     const buses = rows(tables.bus);
-    const names = buses.map((r) => String(r[0]));
+    const names = buses.map((r) => busText(String(r[0]), r[1]));
     const supplies = buses.map(() => 0);
     const devices = buses.map(() => []);
     const indexIn = (list, ref) => {
@@ -262,7 +270,8 @@ export function planFeeders(tables, centreX, topY) {
         }
     });
     rows(tables.line).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), gates.l.has(i) ? roomFor(LINE_BODY, gates.l.get(i)) : 0]));
-    rows(tables.trafo).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), roomFor(TRANSFORMER.long, gates.t.get(i) || 0)]));
+    const wide = (name) => Math.max(textWidth(name), PLATE) + TRANSFORMER.wide + PLATE;
+    rows(tables.trafo).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), roomFor(TRANSFORMER.long, gates.t.get(i) || 0), wide(r[0])]));
     rows(tables.trafo3w).forEach((r) => links.push([Number(r[2]), Number(r[3]), 0], [Number(r[2]), Number(r[4]), 0]));
     // An island starts at its external grid, else at a generator, else at its highest voltage.
     const byVoltage = buses.map((_, i) => i).sort((a, b) => Number(buses[b][1]) - Number(buses[a][1]));
@@ -590,8 +599,8 @@ export function drawPlacedNetwork(graph, parent, buses) {
 
     /** The name of a bar stands above its left end, in the way of wires from above. */
     const nameEnd = (bus) => {
-        const name = bus.value && bus.value.getAttribute ? bus.value.getAttribute('name') : '';
-        return Math.min(bus.geometry.x + textWidth(name) + 12, bus.geometry.x + bus.geometry.width - 20);
+        const get = (name) => (bus.value && bus.value.getAttribute ? bus.value.getAttribute(name) : '');
+        return Math.min(bus.geometry.x + textWidth(busText(get('name'), get('vn_kv'))) + 12, bus.geometry.x + bus.geometry.width - 20);
     };
     /** The place between from and to that is farthest from the taps already on these bars. lower: bar reached from above. */
     const freeTap = (bars, from, to, lower) => {

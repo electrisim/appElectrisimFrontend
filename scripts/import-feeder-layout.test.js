@@ -167,10 +167,16 @@ const isStraight = (edge) => {
 };
 
 (async () => {
-    const tmp = path.join(os.tmpdir(), `el-feeder-${process.pid}.mjs`);
-    fs.writeFileSync(tmp, js('importFeederLayout.js'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'el-feeder-'));
     let mod;
-    try { mod = await import(pathToFileURL(tmp).href); } finally { fs.unlinkSync(tmp); }
+    try {
+        fs.mkdirSync(path.join(tmp, 'utils'));
+        fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+        ['importFeederLayout.js', 'utils/nameplates.js'].forEach((file) => fs.writeFileSync(path.join(tmp, file), js(file)));
+        mod = await import(pathToFileURL(path.join(tmp, 'importFeederLayout.js')).href);
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
     const { layoutFeederTree, planFeeders, drawFeederTree, drawPlacedNetwork } = mod;
     globalThis.mxPoint = class { constructor(x, y) { this.x = x; this.y = y; } };
 

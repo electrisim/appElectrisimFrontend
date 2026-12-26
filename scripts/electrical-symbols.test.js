@@ -112,7 +112,7 @@ function distance({ box, lines, circles }, [fx, fy], w, h) {
         fs.writeFileSync(path.join(dir, path.basename(name, '.js') + '.mjs'), text);
         return pathToFileURL(path.join(dir, path.basename(name, '.js') + '.mjs')).href;
     };
-    ['utils/voltageLevels.js', 'utils/studyColours.js', 'utils/diagramColours.js', 'utils/drawingFrame.js'].forEach(load);
+    ['utils/voltageLevels.js', 'utils/studyColours.js', 'utils/diagramColours.js', 'utils/drawingFrame.js', 'utils/nameplates.js'].forEach(load);
     const hrefs = ['utils/transformerVectorGroupSymbol.js', 'utils/symbolImage.js', 'utils/transformerTerminalLabels.js', 'electricalSymbols.js'].map(load);
     const [, { switchImage, shapeTurn, isSymbolFile, adaptedImage }, { renderTransformerSymbolSvg }, { ELECTRICAL_SYMBOLS }] = await Promise.all(hrefs.map((h) => import(h)));
     fs.rmSync(dir, { recursive: true });
