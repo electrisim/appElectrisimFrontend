@@ -89,7 +89,7 @@ function displayName(cell) {
 }
 
 /** The whole diagram as the light model used by connectionRules.js. */
-function lightModel(graph) {
+export function lightModel(graph) {
     const m = graph.model;
     const out = [];
     const ATTRS = ['vn_kv', 'vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv'];

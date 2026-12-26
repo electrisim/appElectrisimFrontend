@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=e98ba9a581' },
+            { src: 'js/app.min.js?v=f9c148d5bb' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=aa045b906a', type: 'module', async: true },
@@ -241,9 +241,13 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=ed7c41e35d')
+                            import('../connectionLock.js?v=91d15c7f3e')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
+                            // Data, connections and results of the selected element in the panel at the right.
+                            import('../elementPanel/elementPanel.js?v=befb86a276')
+                                .then(function (m) { m.installElementPanel(app); })
+                                .catch(function (e) { console.warn('Element panel not installed:', e); });
                         });
                     }
                 } catch (e) {
@@ -460,7 +464,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=e98ba9a581';
+							appScript.src = 'js/app.min.js?v=f9c148d5bb';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -565,7 +569,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=27e7f0f6d3',
+								'js/electrisim/lazy-loader.js?v=ad2cb5ed89',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
