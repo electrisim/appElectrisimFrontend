@@ -11,7 +11,7 @@ import {
 } from '../utils/networkCells.js?v=26063fe5fe';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { lightModel } from '../connectionLock.js?v=63f20fa06d';
-import { dock, isDocked } from './dashboardDock.js?v=bb43ef69c3';
+import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
 import { FIELDS, SIDES, isTrue, numberText, shown, yesText } from './fields.js?v=8dc6c71a59';
 import { isSupplied, labelsOf, missingIn } from './missing.js?v=998160f329';
