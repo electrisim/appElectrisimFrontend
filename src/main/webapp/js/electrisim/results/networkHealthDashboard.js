@@ -776,7 +776,7 @@
                 position: relative;
             }
             #${PANEL_ID} .ehd-bar-fill {
-                height: 100%; border-radius: 4px;
+                display: block; height: 100%; border-radius: 4px;
                 transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             }
             #${PANEL_ID} .ehd-bar-value { flex: 0 0 50px; text-align: right; font-weight: 600; }
@@ -822,7 +822,7 @@
             }
 
             #${PANEL_ID} .ehd-hist {
-                width: 100%; height: 70px; display: block;
+                width: 100%; height: 76px; display: block; box-sizing: border-box;
                 border: 1px solid ${COLOR_BORDER}; border-radius: 6px; background: #f8fafc;
             }
 
@@ -910,12 +910,17 @@
         `;
     }
 
+    /** "1 line", "3 lines" */
+    function counted(count, one, many) {
+        return `${count} ${count === 1 ? one : many || one + 's'}`;
+    }
+
     /* ---------------------------------------------------------------------
      *  SVG: voltage histogram (mini bar chart with green/yellow/red banding)
      * ------------------------------------------------------------------- */
     function buildHistogram(metrics) {
         const { histogram, histLabels, histMin, histMax } = metrics;
-        const w = 348, h = 70, padL = 22, padR = 6, padT = 8, padB = 18;
+        const w = 348, h = 76, padL = 6, padR = 6, padT = 14, padB = 18; // the counts stand above the bars
         const innerW = w - padL - padR;
         const innerH = h - padT - padB;
         const bars = histogram.length;
@@ -955,7 +960,7 @@
                           fill="${color}" rx="2" ry="2"
                           opacity="0">
                         <animate attributeName="opacity" from="0" to="0.9" dur="0.5s" begin="${i * 0.05}s" fill="freeze"/>
-                        <title>${count} bus(es) in [${lo.toFixed(2)}, ${hi.toFixed(2)}] pu</title>
+                        <title>${counted(count, 'bus', 'buses')} in [${lo.toFixed(2)}, ${hi.toFixed(2)}] pu</title>
                     </rect>`;
             if (count > 0) {
                 svg += `<text x="${(x + (barW - 4) / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}"
@@ -972,8 +977,6 @@
             svg += `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" fill="${COLOR_MUTED}"
                           font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">${t.toFixed(2)}</text>`;
         }
-        svg += `<text x="2" y="${padT + 8}" font-size="9" fill="${COLOR_MUTED}"
-                      font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">buses</text>`;
         svg += `<text x="${w - 28}" y="${h - 4}" font-size="9" fill="${COLOR_MUTED}"
                       font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">U [pu]</text>`;
         svg += `</svg>`;
@@ -1113,7 +1116,7 @@
 
     function buildScHistogram(metrics) {
         const { histogram, histMin, histMax } = metrics;
-        const w = 348, h = 70, padL = 22, padR = 6, padT = 8, padB = 18;
+        const w = 348, h = 76, padL = 6, padR = 6, padT = 14, padB = 18;
         const innerW = w - padL - padR;
         const innerH = h - padT - padB;
         const bars = histogram.length;
@@ -1130,7 +1133,7 @@
             const hi = histMin + (histMax - histMin) * ((i + 1) / bars);
             svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(barW - 4).toFixed(1)}" height="${bh.toFixed(1)}"
                           fill="${COLOR_INFO}" rx="2" ry="2" opacity="0.85">
-                        <title>${count} bus(es) in [${lo.toFixed(2)}, ${hi.toFixed(2)}] kA</title>
+                        <title>${counted(count, 'bus', 'buses')} in [${lo.toFixed(2)}, ${hi.toFixed(2)}] kA</title>
                     </rect>`;
         }
         svg += `<text x="${w - 36}" y="${h - 4}" font-size="9" fill="${COLOR_MUTED}"
@@ -1160,13 +1163,13 @@
             {
                 label: 'Total Generation ⓘ', cls: 'info',
                 value: fmt(m.totalGen, 2), unit: 'MW',
-                sub: `${m.counts.generators} sources · hover for breakdown`,
+                sub: `${counted(m.counts.generators, 'source')} · hover for breakdown`,
                 tooltip: genTooltip,
             },
             {
                 label: 'Total Load ⓘ', cls: 'info',
                 value: fmt(m.totalLoad, 2), unit: 'MW',
-                sub: `${m.counts.loads} loads/motors · hover for breakdown`,
+                sub: `${counted(m.counts.loads, 'load/motor', 'loads/motors')} · hover for breakdown`,
                 tooltip: loadTooltip,
             },
             {
@@ -1355,8 +1358,8 @@
             const histBlock = isSc ? buildScHistogram(metrics) : buildHistogram(metrics);
             const scoreLabel = isSc ? 'Study status' : 'System status';
             const scoreDetail = isSc
-                ? `${metrics.counts.buses} buses · ${metrics.engine}${metrics.studyParams.fault_type ? ' · ' + metrics.studyParams.fault_type : ''}`
-                : `${metrics.counts.buses} buses · ${metrics.counts.lines} lines · ${metrics.counts.transformers} transformers`;
+                ? `${counted(metrics.counts.buses, 'bus', 'buses')} · ${metrics.engine}${metrics.studyParams.fault_type ? ' · ' + metrics.studyParams.fault_type : ''}`
+                : [counted(metrics.counts.buses, 'bus', 'buses'), counted(metrics.counts.lines, 'line'), counted(metrics.counts.transformers, 'transformer')].join(' · ');
             const hideLfOnly = isSc ? 'display:none;' : '';
 
             // Console breakdown so users can audit the totals when something
@@ -1413,7 +1416,7 @@
                     <div class="ehd-section">
                         <div class="ehd-section-title">
                             <span>${top5Title}</span>
-                            <span class="ehd-count">click → focus on diagram</span>
+                            <span class="ehd-count" title="Shows it in the diagram">click → focus</span>
                         </div>
                         <div class="ehd-top5">${buildTop5(metrics, targets)}</div>
                     </div>
@@ -1421,7 +1424,7 @@
                     <div class="ehd-section">
                         <div class="ehd-section-title">
                             <span>${histTitle}</span>
-                            <span class="ehd-count">${metrics.busBuckets.total} buses</span>
+                            <span class="ehd-count">${counted(metrics.busBuckets.total, 'bus', 'buses')}</span>
                         </div>
                         ${histBlock}
                     </div>
