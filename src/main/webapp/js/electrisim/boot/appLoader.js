@@ -565,7 +565,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=0f0030263f',
+								'js/electrisim/lazy-loader.js?v=8bf1722a0e',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -591,7 +591,7 @@
 								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=1e4c0feae0',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=1c03a27350',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=c07f81a91e',
 								'js/electrisim/dialogs/RPCDialog.js?v=e68f554b9e',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=fc11ea9485',

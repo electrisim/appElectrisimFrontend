@@ -2,7 +2,7 @@ import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
 import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=e8a3328784';
 import { installFrameAction } from '../utils/drawingFrame.js?v=90211da89f';
-import { installRatingsAction } from '../utils/nameplates.js?v=3003cc5fc9';
+import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
 import { installColourMenu } from '../utils/diagramColours.js?v=e677a6dfc1';
 import '../utils/inServiceCellStyle.js?v=594274239c';
 import { EditDataDialog } from './EditDataDialog.js?v=8d8e08c5c3';
@@ -142,6 +142,7 @@ function installElectricalCellTooltips() {
         if (!cell) {
             return typeof original === 'function' ? original.apply(this, arguments) : '';
         }
+        if (isNameplate(cell)) return this.getTooltipForCell(cell.parent);
         const style = getCellStyleString(cell);
         const match = style.match(/shapeELXXX=([^;]+)/);
         if (match) {

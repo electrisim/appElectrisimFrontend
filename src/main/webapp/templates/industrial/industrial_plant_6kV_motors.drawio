@@ -178,7 +178,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="-DPXh-h7QqhF4jSscgDO-44" value="Compressor M1 2.5 MW" style="text;html=1;align=center;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#333333;" vertex="1" parent="-DPXh-h7QqhF4jSscgDO-1">
-          <mxGeometry x="462" y="752" width="116" height="30" as="geometry" />
+          <mxGeometry x="440" y="752" width="160" height="30" as="geometry" />
         </mxCell>
         <object name="Pump M2 1.2 MW" Load_flow_parameters="" pn_mech_mw="1.2" cos_phi="0.87" Short_circuit_parameters="" cos_phi_n="0.87" efficiency_n_percent="96" lrc_pu="5.8" rx="0.1" vn_kv="6" Dynamics_parameters="" Hm="0.5" tm_c1="0" tm_c2="0" tm_c3="1" Optional_parameters="" efficiency_percent="96" loading_percent="90" scaling="1" Economic_parameters="" cost_per_unit_by_currency="{}" placeholderId="-DPXh-h7QqhF4jSscgDO-48" id="-DPXh-h7QqhF4jSscgDO-45">
           <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;shape=image;image=images/electrical/sym-motor.svg;shapeELXXX=Motor" vertex="1" parent="-DPXh-h7QqhF4jSscgDO-1">

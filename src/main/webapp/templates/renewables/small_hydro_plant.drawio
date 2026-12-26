@@ -150,7 +150,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="-DPXh-h7QqhF4jSscgDO-38" value="Cooling water pump 45 kW" style="text;html=1;align=center;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#333333;" vertex="1" parent="-DPXh-h7QqhF4jSscgDO-1">
-          <mxGeometry x="852" y="1212" width="116" height="30" as="geometry" />
+          <mxGeometry x="830" y="1212" width="160" height="30" as="geometry" />
         </mxCell>
         <object name="GSU" parameters="true" term_label_0="HV" term_label_1="LV" Load_flow_parameters="" sn_mva="10" vn_hv_kv="20" vn_lv_kv="6.3" Short_circuit_parameters="" vkr_percent="0.7" vk_percent="8" pfe_kw="9" i0_percent="0.15" vector_group="YNd" vk0_percent="8" vkr0_percent="0.7" mag0_percent="100" si0_hv_partial="0.9" rn_ohm="0" xn_ohm="0" Optional_parameters="" parallel="1" shift_degree="150" tap_side="hv" tap_pos="0" tap_neutral="0" tap_max="2" tap_min="-2" tap_step_percent="2.5" tap_step_degree="0" tap_phase_shifter="false" tap_changer_type="Ratio" OPF_parameters="" max_loading_percent="0" Harmonic_parameters="" XRConst="No" Economic_parameters="" cost_per_unit_by_currency="{}" placeholderId="-DPXh-h7QqhF4jSscgDO-41" id="-DPXh-h7QqhF4jSscgDO-39">
           <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;shape=image;image=images/electrical/sym-transformer-v.svg;shapeELXXX=Transformer" vertex="1" parent="-DPXh-h7QqhF4jSscgDO-1">
