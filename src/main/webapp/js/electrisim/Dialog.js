@@ -15,6 +15,7 @@ import {
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
 } from './utils/dialogStyles.js?v=bf7e8bca51';
+import { useDialogKeys } from './utils/dialogKeyboard.js?v=e5f8591b2a';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available
@@ -467,6 +468,7 @@ export class Dialog {
         preventAccidentalFormSubmitOnTree(this.container);
         hideMxGraphTooltip();
         attachBackdropCloseHandler(this.modalOverlay, dialogBox, () => this.destroy());
+        useDialogKeys(this.modalOverlay);
     }
 
     parkStudyModal(restoreLabel) {
@@ -689,6 +691,7 @@ export class Dialog {
 
         overlay.appendChild(dialogContainer);
         document.body.appendChild(overlay);
+        useDialogKeys(overlay);
         this.modalOverlay = overlay;
         hideMxGraphTooltip();
         attachBackdropCloseHandler(overlay, dialogContainer, () => {
@@ -1022,7 +1025,9 @@ function patchEditorUiShowDialogFormGuard() {
         proto.showDialog = function(elt, ...args) {
             hideMxGraphTooltip();
             preventAccidentalFormSubmitOnTree(elt);
-            return original.call(this, elt, ...args);
+            const shown = original.call(this, elt, ...args);
+            useDialogKeys(elt);
+            return shown;
         };
         proto._electrisimFormGuardPatched = true;
         return true;

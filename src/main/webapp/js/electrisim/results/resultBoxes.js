@@ -2056,6 +2056,24 @@ function clearNewResultBox(graph, box) {
     clearAutoPlacedResultBox(graph, box);
 }
 
+/** Boxes that a new symbol covers make way for it, in the same undo step (mxDragSource.prototype.placeElement). */
+function clearResultBoxesUnder(graph, cells) {
+    var model = graph.getModel();
+    var boxes = collectResultBoxes(model);
+    if (boxes.length > 400) return;             // the next study places all of them
+    var symbols = (cells || []).filter(function (c) {
+        return c && c.vertex && c.geometry && !c.geometry.relative;
+    }).map(function (c) {
+        var rect = absoluteResultRect(c, c);
+        var origin = parentOrigin(model, c);
+        return rect && { x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h };
+    }).filter(Boolean);
+    boxes.forEach(function (box) {
+        var rect = cellShown(model, box) && resultBoxDrawnRect(graph, box);
+        if (rect && symbols.some(function (s) { return resultRectsOverlap(rect, s, 0); })) clearAutoPlacedResultBox(graph, box);
+    });
+}
+
 /**
  * A box put back on its rule spot after repositionAllResultBoxes (the transformer pass in
  * loadFlow.js) gets the move the batch gave it; on any other spot it is cleared on its own.
@@ -2489,6 +2507,7 @@ if (typeof window !== 'undefined') {
     window.repositionAllResultBoxes = repositionAllResultBoxes;
     window.placeTransformerResultsBeside = placeTransformerResultsBeside;
     window.toggleResultBox = toggleResultBox;
+    window.electrisimClearResultBoxesUnder = clearResultBoxesUnder;
 }
 
 //=============================================================================
@@ -2980,6 +2999,7 @@ function processClonedCellsForPlaceholders(graph, cells) {
             updateClonedComponentPlaceholder(graph, cell);
         }
     }
+    if (typeof window !== 'undefined' && window.electrisimRenameCopies) window.electrisimRenameCopies(graph, cells);
 }
 
 // Keep the old function name for backward compatibility

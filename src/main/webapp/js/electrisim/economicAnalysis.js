@@ -1,7 +1,7 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=3a81dcaadc';
-import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=95d33da50f';
-import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=6aebd43dde';
+import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=6ac3a8613d';
+import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=b0a8346407';
+import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=1aac909936';
 import {
     startSimulationProgress,
     settleSimulationProgress,

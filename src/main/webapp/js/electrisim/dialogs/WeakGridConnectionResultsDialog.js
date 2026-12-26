@@ -337,11 +337,11 @@ export class WeakGridConnectionResultsDialog {
             { key: 'rms', cat: 'weak', y: 112, lines: ['Weak', `PoC ${t.poc_very_weak} to ${t.poc_weak}, MV ${t.mv_very_weak} to ${t.mv_weak}`, 'Manufacturer + model provider,', 'detailed RMS models'] },
             { key: 'emt', cat: 'very_weak', y: 210, lines: ['Very weak', `PoC < ${t.poc_very_weak}, MV < ${t.mv_very_weak}`, 'Manufacturer models, EMT,', 'control tuning, mitigation'] }
         ];
-        const nOut = outages.enabled ? `${outages.considered ?? 0} outages checked` : 'outages not checked';
+        const nOut = outages.enabled ? `intact and ${outages.considered ?? 0} outages` : 'intact, no outages';
         let svg = `<svg viewBox="0 0 980 300" style="width:100%;height:auto;display:block;margin-bottom:12px;font-family:-apple-system,'Segoe UI',Arial,sans-serif;" role="img" aria-label="Planning flowchart of CIGRE TB 671 with the result of this study">` +
             `<defs><marker id="wg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#495057"/></marker>` +
             `<marker id="wg-arrow-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b5ed7"/></marker></defs>`;
-        svg += box(6, 104, 168, 92, ['1. Fault levels', 'converters left out,', `system intact, ${nOut}`, `PoC S"k min ${num(intact.poc_sk_mva, 0)} MVA`], { stroke: '#0b5ed7', bold: true });
+        svg += box(6, 104, 168, 92, ['1. Fault levels', 'converters left out,', nOut, `PoC S"k min ${num(intact.poc_sk_mva, 0)} MVA`], { stroke: '#0b5ed7', bold: true });
         svg += arrow(174, 150, 198, 150, '#0b5ed7', true);
         svg += box(200, 104, 168, 92, ['2. Short-circuit ratios', 'SCR, ESCR, CSCR, WSCR', `PoC ${num(c.poc_lowest, 2)}, MV ${num(c.mv_lowest, 2)}`, `turbines ${num(c.wtg_lowest, 2)} (min ${num(c.wtg_min, 1)})`], { stroke: '#0b5ed7', bold: true });
         svg += arrow(368, 150, 392, 150, '#0b5ed7', true);

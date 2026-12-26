@@ -4,8 +4,8 @@
  */
 const CLOSED = 'electrisim.emptySheetHint';
 const STEPS = [
-    ['Drag a bus', 'from the panel on the left onto the sheet.'],
-    ['Drop a source or a load on it', '(External Grid, Load, Transformer …): it connects itself.'],
+    ['Click a bus', 'in the panel on the left, or drag it onto the sheet.'],
+    ['Click a source or a load', '(External Grid, Load, Transformer …) while the bus is selected, or drop it on the bus: it connects itself.'],
     ['Drag from bus to bus', 'to draw a line.'],
     ['Simulate > Load Flow', 'asks for the missing values and calculates.']
 ];

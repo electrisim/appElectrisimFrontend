@@ -7,7 +7,7 @@ import {
     getUqGridTemplateRequirementsMw,
     getUqGridTemplateDisplayName,
     resolveUqTemplateKeyFromRpcResults
-} from './RPCDialog.js?v=95d03d948a';
+} from './RPCDialog.js?v=ff047a33e9';
 
 devLog('RPCResultsDialog.js LOADED');
 

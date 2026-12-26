@@ -1,7 +1,7 @@
 // transientStability.js - ANDES time-domain (transient stability) engine
-import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=76c5552eb7';
+import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=b230012eed';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3a81dcaadc';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ac3a8613d';
 import {
     startSimulationProgress,
     settleSimulationProgress,

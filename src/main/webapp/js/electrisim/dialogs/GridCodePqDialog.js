@@ -1,11 +1,11 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import { createDialogBracketGroup } from '../utils/dialogBracketGroup.js?v=6393ad5de0';
-import { ParkControllerDialog } from './ParkControllerDialog.js?v=4ace1ff4a8';
+import { ParkControllerDialog } from './ParkControllerDialog.js?v=f59b768501';
 import {
     RPCDialog,
     estimateRpcInstalledMw
-} from './RPCDialog.js?v=95d03d948a';
+} from './RPCDialog.js?v=ff047a33e9';
 
 devLog('GridCodePqDialog.js LOADED');
 

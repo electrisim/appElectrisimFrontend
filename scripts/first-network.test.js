@@ -57,6 +57,26 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     assert.deepStrictEqual(fresh.map((c) => c.value.getAttribute('name')), ['Bus 3', 'Transformer 1', 'BESS BUSBAR 1']);
     assert.strictEqual(fresh[0].children[0].value, 'Bus 3', 'the label follows');
 
+    // Copies: a name of their own, unless nothing else has it
+    const { copyName, renameCopies } = await load('electrisim/utils/elementNames.js');
+    assert.strictEqual(copyName('Load 3', 'Load', ['Load 3', 'Load 7']), 'Load 8');
+    assert.strictEqual(copyName('Cable 240', 'Line', ['Cable 240']), 'Cable 240 (2)', 'a number in a name of one\'s own is no counter');
+    assert.strictEqual(copyName('T1 110/20 (2)', 'Transformer', ['T1 110/20', 'T1 110/20 (2)']), 'T1 110/20 (3)');
+    const original = cell('Feeder', 'shapeELXXX=Load', [{ value: 'Feeder' }]);
+    const twins = [cell('Feeder', 'shapeELXXX=Load;x=1', [{ value: 'Feeder' }]), cell('Feeder', 'shapeELXXX=Load'), cell('Only here', 'shapeELXXX=Load')];
+    const group = { style: 'group', children: [cell('Feeder', 'shapeELXXX=Load')] };
+    const pasted = { original, ...twins, g: group, h: group.children[0] };
+    renameCopies({ getModel: () => ({ cells: pasted, beginUpdate() {}, endUpdate() {}, setValue: (c, v) => { c.value = v; } }) }, [...twins, group]);
+    assert.deepStrictEqual([...twins, group.children[0]].map((c) => c.value.getAttribute('name')), ['Feeder (2)', 'Feeder (3)', 'Only here', 'Feeder (4)']);
+    assert.strictEqual(twins[0].children[0].value, 'Feeder (2)');
+    assert.strictEqual(original.value.getAttribute('name'), 'Feeder');
+    assert.ok(/pasteElements = function[\s\S]{0,600}processClonedCellsForPlaceholders/.test(read('app.min.js')), 'Ctrl+V, too');
+
+    const { okButton } = await load('electrisim/utils/dialogKeyboard.js');
+    const button = (textContent, more) => ({ textContent, disabled: false, classList: { contains: () => false }, ...more });
+    const row = [button('Import'), button('Run all tests'), button('Cancel'), button(' ▶ Calculate '), button('Apply', { disabled: true }), button('OK', { classList: { contains: () => true } })];
+    assert.strictEqual(okButton(row), row[3], 'the last one that can be pressed; draw.io\'s own dialogs are left alone');
+
     const mv = await load('electrisim/utils/missingValues.js');
     const el = (id, shape, attrs, ends) => ({ id, shape, name: id, attrs, ends });
     const net = [
@@ -82,6 +102,47 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     const types = [{ name: 'a', vn_hv_kv: 110, vn_lv_kv: 20 }, { name: 'b', vn_hv_kv: 20, vn_lv_kv: 0.4 }, { name: 'c', vn_hv_kv: 110, vn_lv_kv: 21 }];
     assert.deepStrictEqual(mv.fittingTransformers(types, 110, 20).map((t) => t.name), ['a', 'c']);
     assert.strictEqual(mv.fittingTransformers(types, 500, 3).length, 3, 'nothing fits: all of them');
+
+    // A click on a symbol in the panel: at the selected busbar, which grows when it is full, or in free space
+    const shared = 'data:text/javascript;base64,' + Buffer.from(read('electrisim/utils/connectionRules.js')).toString('base64');
+    const code = read('electrisim/sidebarInsert.js').replace(/import [^;]*connectionRules[^;]*;/, `import { shapeFromStyle, vertexKind } from '${shared}';`)
+        .replace(/import [^;]*elementDocking[^;]*;/, 'const terminalsOf = () => [];');
+    const { freeSpot, spotAtBus } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+    const view = { x: 0, y: 0, width: 1000, height: 600 };
+    assert.deepStrictEqual(freeSpot({ width: 60, height: 40 }, [], view), { x: 470, y: 280 }, 'the middle of the view');
+    const second = freeSpot({ width: 60, height: 40 }, [{ x: 470, y: 280, width: 60, height: 40 }], view);
+    assert.ok(second.y >= 280 + 40 + 20 || Math.abs(second.x - 470) >= 80, 'beside the first one');
+    const bar = { x: 100, y: 200, width: 160, height: 10 };
+    const size = { width: 44, height: 56 };
+    let spot = spotAtBus(size, bar, [], 1);
+    assert.deepStrictEqual([spot.x, spot.extend], [160, 0], 'the middle of the busbar');
+    spot = spotAtBus(size, bar, [{ x: 160, y: 120, width: 56, height: 56 }], 1);
+    assert.deepStrictEqual([spot.x, spot.extend], [160, 0], 'a source above the bar does not take the place below');
+    spot = spotAtBus(size, bar, [{ x: 160, y: 240, width: 44, height: 56 }], 1);
+    assert.ok(spot.x >= 160 + 44 + 62 && spot.extend > 0 && spot.x + 22 < 260 + spot.extend, 'full: the busbar gets longer and reaches the new symbol');
+
+    // A longer or shorter busbar does not move its leads
+    const docking = read('electrisim/elementDocking.js').replace(/^import .*$/gm, '').replace(/ELEMENT_TYPES\[/g, '({})[')
+        + '\n;export const nothing = 0;';
+    const { keepLeads } = await import('data:text/javascript;base64,' + Buffer.from(docking).toString('base64'));
+    const busbar = { geometry: { x: 50, y: 0, width: 400, height: 10 } };
+    const lead = { source: {}, target: busbar, style: 'entryX=0.25;entryY=0.5;exitX=0.5' };
+    const out = { source: busbar, target: {}, style: 'exitX=1;exitY=0.5' };
+    busbar.edges = [lead, out];
+    keepLeads({ model: { setStyle: (c, st) => { c.style = st; } } }, busbar, { x: 100, y: 0, width: 200, height: 10 });
+    assert.strictEqual(lead.style, 'entryX=0.25;entryY=0.5;exitX=0.5', '100 + 0.25 * 200 = 50 + 0.25 * 400; the other end stays');
+    assert.strictEqual(out.style, 'exitX=0.625;exitY=0.5', '300 = 50 + 0.625 * 400');
+    busbar.geometry = { x: 50, y: 0, width: 100, height: 10 };
+    keepLeads({ model: { setStyle: (c, st) => { c.style = st; } } }, busbar, { x: 50, y: 0, width: 400, height: 10 });
+    assert.strictEqual(out.style, 'exitX=1;exitY=0.5', 'beyond the end of a shorter bar: at the end');
+    // Leads go with a deleted element; lines, which have data, stay
+    const { leadsOf } = await import('data:text/javascript;base64,' + Buffer.from(docking
+        + '\nconst shapeFromStyle = (s) => /shapeELXXX=([^;]+)/.exec(s || "")?.[1];').toString('base64'));
+    const cable = { style: 'shapeELXXX=Line' }, wire = { style: 'shapeELXXX=NotEditableLine' }, chosen = { style: 'shapeELXXX=NotEditableLine' };
+    assert.deepStrictEqual(leadsOf([{ edges: [cable, wire, chosen] }, chosen, { edges: [wire] }]), [wire]);
+    // Dragged or clicked, a symbol gets its parameters in one place
+    assert.strictEqual(read('app.min.js').split('configureExternalGridAttributes(graph, cell)').length, 2);
+    assert.ok(/dragSource\.placeElement\(/.test(read('electrisim/sidebarInsert.js')) && /this\.placeElement\(a, this\.currentGraph/.test(read('app.min.js')));
 
     // The save dialog of the operating system does not stand between a new user and the first symbol
     const gallery = read('electrisim/templateGallery.js');
