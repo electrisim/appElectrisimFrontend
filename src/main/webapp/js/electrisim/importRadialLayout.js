@@ -2,7 +2,9 @@
  * Radial single-line layout for distribution / plant imports.
  * Grid and collector sit at the top. Each feeder chain runs horizontally
  * (left and right). Step-up LV buses hang under the MV bus they belong to.
- * Returns {x, y, w, leaf} per bus index. x/y are the busbar cell origin.
+ * Returns {x, y, w, leaf} per bus index. x/y are the busbar cell origin. A bus that does not fit
+ * this pattern is put below the others and marked `stacked`; the importer then draws the whole
+ * network as a feeder tree instead (importFeederLayout.js).
  */
 export function layoutRadialSld(busRows, lineRows, trafoRows, extRows, originX, originY) {
     const n = busRows.length;
@@ -140,7 +142,7 @@ export function layoutRadialSld(busRows, lineRows, trafoRows, extRows, originX, 
     let uy = rowY + DROP + 280;
     for (let i = 0; i < n; i++) {
         if (!positions[i]) {
-            positions[i] = { x: cx - 100, y: uy, w: 200, leaf: true };
+            positions[i] = { x: cx - 100, y: uy, w: 200, leaf: true, stacked: true };
             uy += 180;
         }
     }
