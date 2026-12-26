@@ -39,7 +39,7 @@ export class BessSizingDialog extends Dialog {
             },
             {
                 id: 'targetP',
-                label: 'Target Active Power at POC (MW)',
+                label: 'Target Active Power at POC (MW, + to the grid, − from the grid)',
                 type: 'number',
                 value: '10.0',
                 placeholder: '10.0',
@@ -47,7 +47,7 @@ export class BessSizingDialog extends Dialog {
             },
             {
                 id: 'targetQ',
-                label: 'Target Reactive Power at POC (Mvar)',
+                label: 'Target Reactive Power at POC (Mvar, + to the grid, − from the grid)',
                 type: 'number',
                 value: '5.0',
                 placeholder: '5.0',
@@ -331,7 +331,7 @@ export class BessSizingDialog extends Dialog {
         scenariosSection.appendChild(title);
 
         const description = document.createElement('p');
-        description.textContent = 'Set target P and Q values for each scenario:';
+        description.textContent = 'Set target P and Q at the POC for each scenario (+ to the grid, − from the grid):';
         Object.assign(description.style, {
             margin: '0 0 12px 0',
             fontSize: '12px',
@@ -342,9 +342,9 @@ export class BessSizingDialog extends Dialog {
         // Default scenarios (can be edited)
         const defaultScenarios = [
             { name: 'Load Supply', p: 15.0, q: 8.0 },
-            { name: 'Power Export', p: -20.0, q: -5.0 },
+            { name: 'Charging', p: -20.0, q: -5.0 },
             { name: 'Reactive Support', p: 0.0, q: 10.0 },
-            { name: 'Capacitive Support', p: 5.0, q: -8.0 },
+            { name: 'Reactive Absorption', p: 5.0, q: -8.0 },
             { name: 'Balanced', p: 10.0, q: 5.0 }
         ];
 

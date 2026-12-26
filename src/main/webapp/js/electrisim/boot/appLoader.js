@@ -355,7 +355,7 @@
 					'js/electrisim/sidebarInsert.js?v=dbc585bd6e',
 					'js/electrisim/startDialog.js?v=eaed0aba42',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=0f032fff32',
+					'js/electrisim/lazy-loader.js?v=e4cdca748e',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -382,7 +382,7 @@
 					'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
 					'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
 					'js/electrisim/dialogs/dialogInitializer.js?v=e1503f456a',
-					'js/electrisim/dialogs/BessSizingDialog.js?v=940ab6afe5',
+					'js/electrisim/dialogs/BessSizingDialog.js?v=6678f2c4ec',
 					'js/electrisim/dialogs/RPCDialog.js?v=ff047a33e9',
 					'js/electrisim/dialogs/RPCResultsDialog.js?v=f1aec7e609',
 					'js/electrisim/dialogs/GridCodePqDialog.js?v=100b302685',
@@ -469,7 +469,7 @@
 					'js/electrisim/transientStability.js?v=5303210c35',
 					'js/electrisim/eigenvalueAnalysis.js?v=66b1922bb5',
 					'js/electrisim/protectionCoordination.js?v=c4259fd0ba',
-					'js/electrisim/dgInterconnection.js?v=d80e0e0c09',
+					'js/electrisim/dgInterconnection.js?v=0f1068d97f',
 					'js/electrisim/bessDispatchReversal.js?v=61ceaba69e'
 				];
 
@@ -552,7 +552,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=ae4bd39973', false, function(ok)
+						addScript('js/app.min.js?v=fc550fc492', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

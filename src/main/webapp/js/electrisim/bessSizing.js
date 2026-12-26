@@ -1,6 +1,7 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // bessSizing.js - BESS Sizing calculation function
-import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=940ab6afe5';
+import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=6678f2c4ec';
+import { escapeHtml } from './utils/htmlEscape.js?v=82651b2fd5';
 import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ac3a8613d';
 import {
     startSimulationProgress,
@@ -512,6 +513,41 @@ function drawScatterPlot(canvas, scenarios, plotType) {
 /**
  * Process and display BESS sizing results
  */
+const fixed = (value, digits = 3) => (Number.isFinite(value) ? (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toFixed(digits) : '–');
+
+/** The answer in words. @returns {{kind: 'good'|'warn'|'bad', text: string}} */
+export function sizingConclusion(r) {
+    const battery = r.storage_name || 'The battery';
+    if (r.error) return { kind: 'bad', text: String(r.error) };
+    if (!r.converged) {
+        return { kind: 'bad', text: `The target was not reached within ${r.iterations} iterations. Raise Max Iterations or the gains and run the study again; the values below are those of the last step.` };
+    }
+    const p = Math.abs(r.bess_p_mw) < 5e-4 ? 'exchanges no active power' : `${r.bess_p_mw < 0 ? 'discharges' : 'charges with'} ${fixed(Math.abs(r.bess_p_mw))} MW`;
+    const q = Math.abs(r.bess_q_mvar) < 5e-4 ? 'no reactive power' : `${r.bess_q_mvar < 0 ? 'supplies' : 'absorbs'} ${fixed(Math.abs(r.bess_q_mvar))} Mvar`;
+    const work = `${battery} ${p} and ${q}: ${fixed(r.bess_s_mva)} MVA.`;
+    if (r.rating_enough === false) return { kind: 'warn', text: `${work} That is more than its rating of ${fixed(r.rated_mva, 2)} MVA, so a larger battery is needed.` };
+    if (r.rating_enough) return { kind: 'good', text: `${work} Its rating of ${fixed(r.rated_mva, 2)} MVA is enough.` };
+    return { kind: 'good', text: `${work} It has no rated power in the diagram to compare with.` };
+}
+
+function sizingCard(target, r) {
+    const { kind, text } = sizingConclusion(r);
+    const colour = { good: ['#d4edda', '#c3e6cb', '#155724'], warn: ['#fff3cd', '#ffeaa7', '#856404'], bad: ['#f8d7da', '#f5c6cb', '#721c24'] }[kind];
+    const verdict = `<div style="padding: 12px 14px; border-radius: 6px; background: ${colour[0]}; border: 1px solid ${colour[1]}; color: ${colour[2]};">${escapeHtml(text)}</div>`;
+    if (r.error) return verdict;
+    const cell = 'padding: 7px 10px; border-bottom: 1px solid #e9ecef; text-align: right;';
+    const row = (name, p, q, bold) => `<tr style="${bold ? 'font-weight: 600;' : ''}"><td style="${cell} text-align: left;">${name}</td><td style="${cell}">${fixed(p)}</td><td style="${cell}">${fixed(q)}</td></tr>`;
+    return `${verdict}
+        <table style="width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px;">
+            <tr style="color: #495057; background: #f8f9fa;"><th style="${cell} text-align: left;">At the POC${r.poc_name ? `, ${escapeHtml(r.poc_name)}` : ''}</th><th style="${cell}">P [MW]</th><th style="${cell}">Q [Mvar]</th></tr>
+            ${row('Target', target.p, target.q)}
+            ${Number.isFinite(r.without_p_mw) ? row('Without the battery', r.without_p_mw, r.without_q_mvar) : ''}
+            ${row('With the battery', r.achieved_p_mw, r.achieved_q_mvar)}
+            ${row('Battery (negative: discharging, supplying)', r.bess_p_mw, r.bess_q_mvar, true)}
+        </table>
+        <p style="margin: 8px 0 0; color: #6c757d; font-size: 12px;">${r.iterations} iteration${r.iterations === 1 ? '' : 's'}, remaining error ${fixed(r.error_p_mw, 6)} MW and ${fixed(r.error_q_mvar, 6)} Mvar.</p>`;
+}
+
 function processBessSizingResults(dataJson, graph, editorUi, values) {
     devLog('Processing BESS sizing results:', dataJson);
 
@@ -573,79 +609,14 @@ function processBessSizingResults(dataJson, graph, editorUi, values) {
         `;
 
         scenarios.forEach((scenario, index) => {
-            const bessS = Math.sqrt(Math.pow(scenario.bess_p_mw || 0, 2) + Math.pow(scenario.bess_q_mvar || 0, 2));
-            resultsHtml += `
-                <div style="margin-bottom: 20px; padding: 15px; background-color: ${index % 2 === 0 ? '#ffffff' : '#f8f9fa'}; border: 1px solid #dee2e6; border-radius: 4px;">
-                    <h3 style="margin-top: 0; color: #007bff; border-bottom: 2px solid #007bff; padding-bottom: 8px;">${scenario.scenario_name || `Scenario ${index + 1}`}</h3>
-                    
-                    <div style="margin-bottom: 15px; padding: 10px; background-color: #f8f9fa; border-radius: 4px;">
-                        <h4 style="margin-top: 0; margin-bottom: 8px; color: #495057; font-size: 13px;">Target at POC</h4>
-                        <p style="margin: 3px 0;"><strong>Active Power (P):</strong> ${scenario.scenario_p?.toFixed(1) || 'N/A'} MW</p>
-                        <p style="margin: 3px 0;"><strong>Reactive Power (Q):</strong> ${scenario.scenario_q?.toFixed(1) || 'N/A'} Mvar</p>
-                    </div>
-
-                    <div style="margin-bottom: 15px; padding: 10px; background-color: #d4edda; border-radius: 4px; border: 1px solid #c3e6cb;">
-                        <h4 style="margin-top: 0; margin-bottom: 8px; color: #155724; font-size: 13px;">Required BESS Power</h4>
-                        <p style="margin: 3px 0;"><strong>Active Power (P):</strong> ${scenario.bess_p_mw?.toFixed(4) || 'N/A'} MW</p>
-                        <p style="margin: 3px 0;"><strong>Reactive Power (Q):</strong> ${scenario.bess_q_mvar?.toFixed(4) || 'N/A'} Mvar</p>
-                        <p style="margin: 3px 0;"><strong>Apparent Power (S):</strong> ${bessS.toFixed(4)} MVA</p>
-                    </div>
-
-                    <div style="margin-bottom: 15px; padding: 10px; background-color: #e7f3ff; border-radius: 4px; border: 1px solid #b3d9ff;">
-                        <h4 style="margin-top: 0; margin-bottom: 8px; color: #004085; font-size: 13px;">Achieved at POC</h4>
-                        <p style="margin: 3px 0;"><strong>Active Power (P):</strong> ${scenario.achieved_p_mw?.toFixed(4) || 'N/A'} MW</p>
-                        <p style="margin: 3px 0;"><strong>Reactive Power (Q):</strong> ${scenario.achieved_q_mvar?.toFixed(4) || 'N/A'} Mvar</p>
-                    </div>
-
-                    <div style="margin-bottom: 15px; padding: 10px; background-color: #fff3cd; border-radius: 4px; border: 1px solid #ffeaa7;">
-                        <h4 style="margin-top: 0; margin-bottom: 8px; color: #856404; font-size: 13px;">Errors</h4>
-                        <p style="margin: 3px 0;"><strong>Active Power Error:</strong> ${scenario.error_p_mw?.toFixed(6) || 'N/A'} MW</p>
-                        <p style="margin: 3px 0;"><strong>Reactive Power Error:</strong> ${scenario.error_q_mvar?.toFixed(6) || 'N/A'} Mvar</p>
-                    </div>
-
-                    <div style="padding: 10px; background-color: ${scenario.converged ? '#d4edda' : '#f8d7da'}; border-radius: 4px; border: 1px solid ${scenario.converged ? '#c3e6cb' : '#f5c6cb'};">
-                        <p style="margin: 3px 0;"><strong>Converged:</strong> ${scenario.converged ? '✓ Yes' : '✗ No'}</p>
-                        <p style="margin: 3px 0;"><strong>Iterations:</strong> ${scenario.iterations || 'N/A'}</p>
-                    </div>
-                </div>
-            `;
+            resultsHtml += `<h3 style="margin: 24px 0 8px; color: #007bff; font-size: 16px;">${escapeHtml(scenario.scenario_name || `Scenario ${index + 1}`)}</h3>`
+                + sizingCard({ p: scenario.scenario_p, q: scenario.scenario_q }, scenario);
         });
     } else {
-        // Single target display (existing logic)
-        resultsHtml = `
-            <h2 style="margin-top: 0; color: #007bff; margin-bottom: 20px;">BESS Sizing Results</h2>
-            
-            <div style="margin-bottom: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 4px;">
-                <h3 style="margin-top: 0; color: #495057;">Target at POC</h3>
-                <p style="margin: 5px 0;"><strong>Active Power (P):</strong> ${values.targetP} MW</p>
-                <p style="margin: 5px 0;"><strong>Reactive Power (Q):</strong> ${values.targetQ} Mvar</p>
-            </div>
-
-            <div style="margin-bottom: 20px; padding: 15px; background-color: #d4edda; border-radius: 4px; border: 1px solid #c3e6cb;">
-                <h3 style="margin-top: 0; color: #155724;">Required BESS Power</h3>
-                <p style="margin: 5px 0;"><strong>Active Power (P):</strong> ${dataJson.bess_p_mw?.toFixed(4) || 'N/A'} MW</p>
-                <p style="margin: 5px 0;"><strong>Reactive Power (Q):</strong> ${dataJson.bess_q_mvar?.toFixed(4) || 'N/A'} Mvar</p>
-                <p style="margin: 5px 0;"><strong>Apparent Power (S):</strong> ${dataJson.bess_s_mva?.toFixed(4) || 'N/A'} MVA</p>
-            </div>
-
-            <div style="margin-bottom: 20px; padding: 15px; background-color: #e7f3ff; border-radius: 4px; border: 1px solid #b3d9ff;">
-                <h3 style="margin-top: 0; color: #004085;">Achieved at POC</h3>
-                <p style="margin: 5px 0;"><strong>Active Power (P):</strong> ${dataJson.achieved_p_mw?.toFixed(4) || 'N/A'} MW</p>
-                <p style="margin: 5px 0;"><strong>Reactive Power (Q):</strong> ${dataJson.achieved_q_mvar?.toFixed(4) || 'N/A'} Mvar</p>
-            </div>
-
-            <div style="margin-bottom: 20px; padding: 15px; background-color: #fff3cd; border-radius: 4px; border: 1px solid #ffeaa7;">
-                <h3 style="margin-top: 0; color: #856404;">Errors</h3>
-                <p style="margin: 5px 0;"><strong>Active Power Error:</strong> ${dataJson.error_p_mw?.toFixed(6) || 'N/A'} MW</p>
-                <p style="margin: 5px 0;"><strong>Reactive Power Error:</strong> ${dataJson.error_q_mvar?.toFixed(6) || 'N/A'} Mvar</p>
-            </div>
-
-            <div style="padding: 15px; background-color: ${dataJson.converged ? '#d4edda' : '#f8d7da'}; border-radius: 4px; border: 1px solid ${dataJson.converged ? '#c3e6cb' : '#f5c6cb'};">
-                <p style="margin: 5px 0;"><strong>Converged:</strong> ${dataJson.converged ? '✓ Yes' : '✗ No'}</p>
-                <p style="margin: 5px 0;"><strong>Iterations:</strong> ${dataJson.iterations || 'N/A'}</p>
-            </div>
-        `;
+        resultsHtml = '<h2 style="margin-top: 0; color: #007bff; margin-bottom: 16px;">BESS Sizing Results</h2>'
+            + sizingCard({ p: Number(values.targetP), q: Number(values.targetQ) }, dataJson);
     }
+    resultsHtml += '<p style="margin: 18px 0 0; color: #6c757d; font-size: 12px;">At the POC, positive values are delivered to the grid and negative values are taken from it.</p>';
 
     contentArea.innerHTML = resultsHtml;
     container.appendChild(contentArea);
@@ -713,8 +684,7 @@ function processBessSizingResults(dataJson, graph, editorUi, values) {
     if (editorUi && typeof editorUi.showDialog === 'function') {
         // Use dynamic sizing based on window size, with increased height to show all content
         const screenWidth = Math.min(800, window.innerWidth - 100);
-        // Increased height to show all content without scrolling (use more of available height)
-        const screenHeight = Math.min(window.innerHeight - 40, 1000);
+        const screenHeight = Math.min(window.innerHeight - 40, isMultiple ? 1000 : 520);
         
         // showDialog(container, width, height, resizable, modal, closeCallback)
         editorUi.showDialog(container, screenWidth, screenHeight, true, false, () => {

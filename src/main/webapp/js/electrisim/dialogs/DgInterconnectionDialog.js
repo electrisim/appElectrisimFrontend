@@ -26,20 +26,25 @@ export class DgInterconnectionDialog extends Dialog {
         const ders = [];
         try {
             const model = this.graph.getModel();
-            const parent = this.graph.getDefaultParent();
-            const cells = model.getChildren(parent) || [];
-            cells.forEach((cell) => {
-                if (!cell || cell.isEdge?.()) return;
+            // all of them: elements in a group or on another layer were missing
+            Object.values(model.cells).forEach((cell) => {
+                if (!cell || cell.edge) return;
                 const shape = _shapeOf(cell);
                 const id = cell.mxObjectId || cell.id;
                 const label = _cellLabel(cell, id);
                 if (shape === 'Bus' || shape === 'Busbar') {
-                    buses.push({ value: String(id), label: `${label} (${id})` });
+                    buses.push({ value: String(id), label });
                 }
                 if (shape === 'PVSystem' || shape === 'Storage' || shape === 'Generator' || shape === 'Static Generator' || shape === 'Wind Turbine') {
                     ders.push({ value: String(id), label: `${shape}: ${label}`, derType: (shape === 'Static Generator' || shape === 'Wind Turbine') ? 'Generator' : shape });
                 }
             });
+            // the internal id only where two have the same name
+            for (const list of [buses, ders]) {
+                const count = new Map();
+                list.forEach((o) => count.set(o.label, (count.get(o.label) || 0) + 1));
+                list.forEach((o) => { if (count.get(o.label) > 1) o.label += ` (${o.value})`; });
+            }
         } catch (e) {
             console.warn('DgInterconnectionDialog: failed to scan graph', e);
         }
