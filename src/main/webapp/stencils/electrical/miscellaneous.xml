@@ -891,16 +891,8 @@
       
         <rect h="60" w="60" x="0" y="0"/>
         <fillstroke/>
-        <!-- 
-        <path>
-            <move x="10" y="10"/>
-            <line x="15" y="50"/>
-            <line x="30" y="15"/>
-            <line x="45" y="50"/> 
-            <line x="50" y="10"/>          
-        </path>
-        -->
-        <stroke/>
+        <fontsize size="28"/>
+        <text str="W" x="30" y="30" align="center" valign="middle" align-shape="0"/>
     </foreground>
 </shape>
 
@@ -917,17 +909,8 @@
       
         <rect h="60" w="60" x="0" y="0"/>
         <fillstroke/>
-        <!-- 
-        <path>
-            <move x="50" y="10"/>
-            <line x="10" y="10"/>
-            <line x="10" y="50"/>
-            <line x="50" y="50"/>
-            <move x="10" y="30"/> 
-            <line x="40" y="30"/>        
-        </path>
-        -->
-        <stroke/>
+        <fontsize size="28"/>
+        <text str="XW" x="30" y="30" align="center" valign="middle" align-shape="0"/>
     </foreground>
 </shape>
 
@@ -944,10 +927,9 @@
     
     <foreground>      
         <rect h="60" w="60" x="0" y="0"/>
-        <fillstroke/>  
-        <stroke/>        
-
-         
+        <fillstroke/>
+        <fontsize size="22"/>
+        <text str="SVC" x="30" y="30" align="center" valign="middle" align-shape="0"/>
     </foreground>
  
 </shape>
@@ -965,8 +947,9 @@
     <foreground>
       
         <rect h="60" w="60" x="0" y="0"/>
-        <fillstroke/>        
-        <stroke/>
+        <fillstroke/>
+        <fontsize size="18"/>
+        <text str="TCSC" x="30" y="30" align="center" valign="middle" align-shape="0"/>
     </foreground>
 </shape>
 
@@ -983,7 +966,8 @@
       
         <rect h="60" w="60" x="0" y="0"/>
         <fillstroke/>
-        <stroke/>
+        <fontsize size="22"/>
+        <text str="SSC" x="30" y="30" align="center" valign="middle" align-shape="0"/>
     </foreground>
 </shape>
 

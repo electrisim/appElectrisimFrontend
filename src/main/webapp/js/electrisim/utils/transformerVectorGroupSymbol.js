@@ -10,9 +10,10 @@
  * HV is the reference and stays at 12 o'clock. Each clock hour is 30°.
  */
 
-const INK = '#1a1a2e';
-const WINDING_STROKE = 1.4;
-const EARTH_STROKE = 1.15;
+/** Colour of the symbols, that of the wires. */
+export const INK = '#000';
+const WINDING_STROKE = 1.2;
+const EARTH_STROKE = 1;
 
 const STAR_ARM = 6.05;
 const DELTA_R = 6.85;

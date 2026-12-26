@@ -1,8 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -44 50 64" width="50" height="64">
-  <g>
-    <line x1="0" y1="-46" x2="0" y2="-12" stroke="#1a1a2e" stroke-width="2" stroke-linecap="butt"/>
-    <polygon points="0,16 -18,-12 18,-12" fill="none" stroke="#1a1a2e" stroke-width="2" stroke-linejoin="round"/>
-    <line x1="0" y1="-12" x2="-7" y2="16" stroke="#1a1a2e" stroke-width="1.5" stroke-dasharray="4,3" stroke-linecap="round"/>
-  </g>
+  <!-- Load with a different power in each phase. Terminal: top centre. -->
+  <path fill="none" stroke="#000" stroke-width="1.2" d="M0 -44V6M-14 -12V-22H14V-7"/>
+  <path fill="#000" d="M-14 -3L-18.6 -13H-9.4ZM0 17L-4.6 7H4.6ZM14 6L9.4 -4H18.6Z"/>
 </svg>

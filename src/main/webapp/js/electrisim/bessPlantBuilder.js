@@ -51,7 +51,7 @@ const TRAFO3W_STYLE = vertexStyleFromElectrisimSymbol('sym-3w-transformer-v', 'T
 const BUSBAR_BASE = vertexStyleImportedBusbar('Bus');
 const BUSBAR_STYLE = `${BUSBAR_BASE};verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=10`;
 const BUSBAR_STYLE_POC = `${BUSBAR_BASE};verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=11;fontStyle=1`;
-const BUSBAR_STYLE_MV = `${BUSBAR_BASE};strokeWidth=3;verticalLabelPosition=top;verticalAlign=bottom;align=left;spacingLeft=8;fontSize=11;fontStyle=1`;
+const BUSBAR_STYLE_MV = `${BUSBAR_BASE};strokeWidth=4;verticalLabelPosition=top;verticalAlign=bottom;align=left;spacingLeft=8;fontSize=11;fontStyle=1`;
 const BUSBAR_STYLE_DC = `${vertexStyleImportedBusbar('DC Bus')};strokeWidth=2;strokeColor=#c2410c;verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=9`;
 const STRAIGHT_EDGE = 'edgeStyle=none;endArrow=none;startArrow=none;html=1;rounded=0;curved=0;';
 const EXT_GRID_STYLE = `${vertexStyleFromElectrisimSymbol('sym-ext-grid', 'External Grid')};verticalLabelPosition=top;verticalAlign=bottom`;
@@ -261,11 +261,12 @@ function edgeStyleTrafo3wWinding(trafo, bus, winding) {
     const stubX = dg.x + exitX * dg.width;
     const innerX = winding === 'lvA' ? bg.x + bg.width * 0.88 : bg.x + bg.width * 0.12;
     const onBus = stubX >= bg.x && stubX <= bg.x + bg.width;
-    const entryWorld = onBus ? stubX : innerX;
+    // Straight down when the terminal is over the bus, however close to its end.
+    const entryX = onBus ? (stubX - bg.x) / bg.width : pinXOnBus(bus, innerX);
     return 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;' +
         'endArrow=none;startArrow=none;' +
         `exitX=${exitX};exitY=0.96;exitDx=0;exitDy=0;exitPerimeter=0;` +
-        `entryX=${pinXOnBus(bus, entryWorld)};entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;` +
+        `entryX=${entryX};entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;` +
         'shapeELXXX=NotEditableLine';
 }
 

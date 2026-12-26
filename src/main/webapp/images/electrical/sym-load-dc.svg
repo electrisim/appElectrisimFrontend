@@ -1,8 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -44 50 64">
-    <line x1="0" y1="-36" x2="0" y2="-12" stroke="#1a1a2e" stroke-width="2"/>
-    <polygon points="0,-12 -18,16 18,16" fill="none" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="-18" y1="20" x2="18" y2="20" stroke="#1a1a2e" stroke-width="2"/>
-    <text x="0" y="12" text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold" fill="#c0392b">DC</text>
-    <line x1="0" y1="-36" x2="0" y2="-42" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24.5 -44 49 64" width="49" height="64">
+  <!-- DC load. Terminal: top centre. -->
+  <path fill="none" stroke="#000" stroke-width="1.2" d="M0 -44V0M7 -27H20M7 -22H10.5M11.75 -22H15.25M16.5 -22H20"/>
+  <path fill="#000" d="M0 17L-9.5 -4H9.5Z"/>
 </svg>

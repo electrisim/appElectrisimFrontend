@@ -1,13 +1,14 @@
 /**
- * Cosmetic terminal labels and IEC vector-group marks for 2W / 3W transformers.
+ * Cosmetic terminal labels, IEC vector-group marks and tap changer of 2W / 3W transformers.
  * Port order matches grid export: edges[0]=hv, edges[1]=lv (2W); edges[0..2]=hv,mv,lv (3W).
- * Vector-group glyphs are baked into the same SVG, in the HV / MV / LV circle.
  *
- * Labels are attached to shape.node (local cell coordinates). Do not use ownerSVGElement —
- * that is the diagram root; coordinates would be wrong and labels would not appear on the symbol.
+ * They are drawn into the symbol's own SVG, which takes the place of the plain image whenever the shape is painted
+ * (installSymbolImageHook): on the screen, in exports and in print. The symbols of switches and of rotated elements
+ * (symbolImage.js) get there the same way.
  */
 
-import { clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=d00476f390';
+import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=d00476f390';
+import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js';
 
 export const TERM_LABEL_ATTRS = ['term_label_0', 'term_label_1', 'term_label_2'];
 
@@ -204,129 +205,82 @@ function resolveElectrisimTransformerKind(state, mxUtils) {
     return k;
 }
 
-function removeOldLayers(host) {
-    if (!host || !host.querySelectorAll) {
-        return;
-    }
-    host.querySelectorAll('[data-electrisim-term-labels]').forEach((el) => {
-        if (el.parentNode) {
-            el.parentNode.removeChild(el);
-        }
-    });
-}
+const LABEL_SIZE = 9;
 
 /**
- * Impedance-style approach: bake terminal labels into the SVG image itself via data URI.
- * The text is part of the rasterized image, so it scales identically with the symbol — no zoom issues.
+ * The four transformer symbols, the same artwork as images/electrical/sym-transformer.svg (2h), sym-transformer-v.svg (2v),
+ * sym-3w-transformer.svg (3h) and sym-3w-transformer-v.svg (3v); scripts/electrical-symbols.test.js compares them.
+ * centers: windings [HV, LV] or [HV, MV, LV]. leads: x1, y1, x2, y2 in the same order.
+ * sides: where the label of each lead stands, seen from the middle of the lead.
  */
-const SVG_2W_TEMPLATE =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 -30 90 58">' +
-    '<circle cx="-10" cy="0" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<circle cx="10" cy="0" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '%%S0%%%%S1%%' +
-    '<line x1="-35" y1="0" x2="-24" y2="0" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="24" y1="0" x2="35" y2="0" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="-35" y1="0" x2="-41" y2="0" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<line x1="35" y1="0" x2="41" y2="0" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<text x="-35" y="-5" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%0%%</text>' +
-    '<text x="35" y="-5" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%1%%</text>' +
-    '</svg>';
-
-/** Vertical SLD / sym-transformer-v: HV top, LV bottom (matches import cell 72×108). */
-const SVG_2W_TEMPLATE_VERTICAL =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -45 60 90">' +
-    '<circle cx="0" cy="-12" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<circle cx="0" cy="12" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '%%S0%%%%S1%%' +
-    '<line x1="0" y1="-26" x2="0" y2="-36" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="0" y1="26" x2="0" y2="36" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="0" y1="-36" x2="0" y2="-41" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<line x1="0" y1="36" x2="0" y2="41" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<text x="16" y="-9" text-anchor="start" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%0%%</text>' +
-    '<text x="16" y="16" text-anchor="start" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%1%%</text>' +
-    '</svg>';
-
-const SVG_3W_TEMPLATE =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 -45 90 95">' +
-    '<circle cx="-10" cy="-8" r="14" fill="none" stroke="#1a1a2e" stroke-width="2"/>' +
-    '<circle cx="10" cy="-8" r="14" fill="none" stroke="#1a1a2e" stroke-width="2"/>' +
-    '<circle cx="0" cy="12" r="14" fill="none" stroke="#1a1a2e" stroke-width="2"/>' +
-    '%%S0%%%%S1%%%%S2%%' +
-    '<line x1="-36" y1="-8" x2="-24" y2="-8" stroke="#1a1a2e" stroke-width="2"/>' +
-    '<line x1="24" y1="-8" x2="36" y2="-8" stroke="#1a1a2e" stroke-width="2"/>' +
-    '<line x1="0" y1="36" x2="0" y2="26" stroke="#1a1a2e" stroke-width="2"/>' +
-    '<line x1="-36" y1="-8" x2="-42" y2="-8" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>' +
-    '<line x1="36" y1="-8" x2="42" y2="-8" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>' +
-    '<line x1="0" y1="36" x2="0" y2="42" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>' +
-    '<text x="-34" y="-18" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%0%%</text>' +
-    '<text x="34" y="-18" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%1%%</text>' +
-    '<text x="10" y="38" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%2%%</text>' +
-    '</svg>';
-
-/** Vertical plant SLD: HV up, two LV windings down (BESS three-winding skid). */
-const SVG_3W_TEMPLATE_VERTICAL =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -48 96 100">' +
-    '<circle cx="0" cy="-8" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<circle cx="-12" cy="12" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<circle cx="12" cy="12" r="14" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '%%S0%%%%S1%%%%S2%%' +
-    '<line x1="0" y1="-22" x2="0" y2="-40" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="0" y1="-40" x2="0" y2="-44" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<line x1="-12" y1="26" x2="-12" y2="42" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="-12" y1="42" x2="-12" y2="46" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<line x1="12" y1="26" x2="12" y2="42" stroke="#1a1a2e" stroke-width="1.5"/>' +
-    '<line x1="12" y1="42" x2="12" y2="46" stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="square"/>' +
-    '<text x="16" y="-6" text-anchor="start" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%0%%</text>' +
-    '<text x="-28" y="16" text-anchor="end" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%1%%</text>' +
-    '<text x="28" y="16" text-anchor="start" font-family="sans-serif" font-weight="bold" font-size="9" fill="#1a1a2e">%%2%%</text>' +
-    '</svg>';
+const TRAFO_LAYOUTS = {
+    '2h': {
+        box: [-45, -30, 90, 58], r: 15.5, stroke: 1.4, lead: 1.2,
+        centers: [{ x: -11.5, y: 0 }, { x: 11.5, y: 0 }],
+        leads: [[-45, 0, -27, 0], [27, 0, 45, 0]],
+        sides: [[0, -1], [0, -1]]
+    },
+    '2v': {
+        box: [-30, -45, 60, 90], r: 15.5, stroke: 1.4, lead: 1.2,
+        centers: [{ x: 0, y: -11.5 }, { x: 0, y: 11.5 }],
+        leads: [[0, -45, 0, -27], [0, 27, 0, 45]],
+        sides: [[1, 0], [1, 0]]
+    },
+    '3h': {
+        box: [-47.5, -45, 95, 95], r: 15, stroke: 1.6, lead: 1.4,
+        centers: [{ x: -10.5, y: -8 }, { x: 10.5, y: -8 }, { x: 0, y: 10 }],
+        leads: [[-47.5, -8, -25.5, -8], [25.5, -8, 47.5, -8], [0, 25, 0, 50]],
+        sides: [[0, -1], [0, -1], [1, 0]]
+    },
+    '3v': {
+        box: [-48, -48, 96, 100], r: 15, stroke: 1.4, lead: 1.2,
+        centers: [{ x: 0, y: -9 }, { x: -12, y: 11 }, { x: 12, y: 11 }],
+        leads: [[0, -48, 0, -24], [-12, 26, -12, 52], [12, 26, 12, 52]],
+        sides: [[1, 0], [-1, 0], [1, 0]]
+    }
+};
+/** sym-transformer-ct.svg: the horizontal symbol with an earthed centre tap on the LV winding. */
+TRAFO_LAYOUTS['2ct'] = { ...TRAFO_LAYOUTS['2h'], tap: 'M11.5 15.5V20.5M5 20.5h13M7.41 23.1h8.19M9.74 25.7h3.51' };
 
 function escapeXml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** Circle centers match the templates above: [HV, LV] or [HV, MV, LV]. */
-const TRAFO_LAYOUTS = {
-    '2h': { centers: [{ x: -10, y: 0 }, { x: 10, y: 0 }] },
-    '2v': { centers: [{ x: 0, y: -12 }, { x: 0, y: 12 }] },
-    '3h': { centers: [{ x: -10, y: -8 }, { x: 10, y: -8 }, { x: 0, y: 12 }] },
-    '3v': { centers: [{ x: 0, y: -8 }, { x: -12, y: 12 }, { x: 12, y: 12 }] }
-};
+const round = (v) => String(+v.toFixed(2));
 
-function layoutTemplate(key) {
-    if (key === '2v') return SVG_2W_TEMPLATE_VERTICAL;
-    if (key === '3h') return SVG_3W_TEMPLATE;
-    if (key === '3v') return SVG_3W_TEMPLATE_VERTICAL;
-    return SVG_2W_TEMPLATE;
+/** Turns a mark back around its own middle, so that it stays upright when the cell is rotated or flipped. */
+function upright(markup, x, y, { undo }) {
+    return markup && undo ? `<g transform="translate(${round(x)} ${round(y)})${undo}translate(${round(-x)} ${round(-y)})">${markup}</g>` : markup;
 }
 
-/**
- * IEC 60617 tap-changer mark: a diagonal arrow through the tapped winding's circle (r = 14),
- * pointing up-right.
- */
-function renderTapArrow(center, centers) {
-    // Nudge the arrow toward the winding's outer edge so it clears the vector-group sign
-    // and the neighbouring circles.
-    const cx = centers.reduce((s, c) => s + c.x, 0) / centers.length;
-    const cy = centers.reduce((s, c) => s + c.y, 0) / centers.length;
-    const len = Math.hypot(center.x - cx, center.y - cy) || 1;
-    const shift = 5;
-    const ox = center.x + ((center.x - cx) / len) * shift;
-    const oy = center.y + ((center.y - cy) / len) * shift;
-    const k = 10;
-    const x1 = +(ox - k).toFixed(2), y1 = +(oy + k).toFixed(2);
-    const x2 = ox + k, y2 = oy - k;
-    const d = Math.SQRT1_2;
-    const head = 5, half = 2.5;
-    const bx = x2 - head * d, by = y2 + head * d;
-    const pts = [
-        [x2, y2],
-        [bx + half * d, by + half * d],
-        [bx - half * d, by - half * d]
-    ].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-    return `<g class="electrisim-tap-arrow"><line x1="${x1}" y1="${y1}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}" ` +
-        'stroke="#1a1a2e" stroke-width="1.25" stroke-linecap="round"/>' +
-        `<polygon points="${pts}" fill="#1a1a2e"/></g>`;
+/** The direction from the middle of the symbol to a winding. */
+function outward(center, centers) {
+    const x = center.x - centers.reduce((s, c) => s + c.x, 0) / centers.length;
+    const y = center.y - centers.reduce((s, c) => s + c.y, 0) / centers.length;
+    const len = Math.hypot(x, y) || 1;
+    return { x: x / len, y: y / len };
+}
+
+/** Text of a terminal beside its lead, clear of the lead at any rotation of the cell. */
+function terminalLabel(text, [x1, y1, x2, y2], [sx, sy], turn) {
+    if (!text) {
+        return '';
+    }
+    const onScreen = Math.atan2(sy, sx) + turn.angle * Math.PI / 180;
+    const halfWidth = 0.31 * LABEL_SIZE * text.length;
+    const gap = Math.abs(Math.cos(onScreen)) * halfWidth + Math.abs(Math.sin(onScreen)) * 0.36 * LABEL_SIZE + 3;
+    const x = (x1 + x2) / 2 + sx * gap;
+    const y = (y1 + y2) / 2 + sy * gap;
+    return upright(`<text x="${round(x)}" y="${round(y + 0.36 * LABEL_SIZE)}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" ` +
+        `font-size="${LABEL_SIZE}" fill="${INK}">${escapeXml(text)}</text>`, x, y, turn);
+}
+
+/** IEC 60617 tap-changer mark: a thin arrow across the tapped winding, pointing up-right. */
+function renderTapArrow(center, r) {
+    const [x1, y1] = [center.x - 0.95 * r, center.y + 0.95 * r];
+    const [x2, y2] = [center.x + 1.08 * r, center.y - 1.08 * r];
+    return `<path class="electrisim-tap-arrow" fill="none" stroke="${INK}" stroke-width="1.1" ` +
+        `d="M${round(x1)} ${round(y1)}L${round(x2)} ${round(y2)}M${round(x2 - 5.2)} ${round(y2 + 1.6)}L${round(x2)} ${round(y2)}L${round(x2 - 1.6)} ${round(y2 + 5.2)}"/>`;
 }
 
 /**
@@ -349,21 +303,6 @@ export function getTapWindingIndex(cell, threeWinding) {
     return sides.indexOf(side);
 }
 
-function fillTransformerTemplate(template, labels, symbols, tapCenter, centers) {
-    let svg = template;
-    if (tapCenter) {
-        svg = svg.replace('</svg>', renderTapArrow(tapCenter, centers || [tapCenter]) + '</svg>');
-    }
-    for (let i = 0; i < labels.length; i++) {
-        svg = svg.split('%%' + i + '%%').join(escapeXml(labels[i]));
-    }
-    const syms = symbols || [];
-    for (let i = 0; i < 3; i++) {
-        svg = svg.split('%%S' + i + '%%').join(syms[i] || '');
-    }
-    return svg;
-}
-
 function getCellAttr(cell, name) {
     if (!cell || !cell.value || typeof cell.value.getAttribute !== 'function') {
         return '';
@@ -374,17 +313,40 @@ function getCellAttr(cell, name) {
 
 /**
  * Full transformer SVG (circles, leads, terminal labels, vector-group marks).
- * `which` is 2h, 2v, 3h, or 3v. Used by the canvas painter and by visual checks.
+ * `which` is 2h, 2v, 2ct, 3h, or 3v; `turn` that of the shape (shapeTurn). Used by the canvas painter and by visual checks.
  */
-export function renderTransformerSymbolSvg(which, labels, vectorGroup, fallbackClocks, tapIndex = -1) {
-    const layout = TRAFO_LAYOUTS[which] || TRAFO_LAYOUTS['2h'];
-    const symbols = renderVectorGroupSymbols(vectorGroup, layout.centers, fallbackClocks);
-    return fillTransformerTemplate(layoutTemplate(which), labels, symbols, layout.centers[tapIndex], layout.centers);
+export function renderTransformerSymbolSvg(which, labels, vectorGroup, fallbackClocks, tapIndex = -1, turn = { angle: 0, undo: '' }) {
+    const { box, r, stroke, lead, centers, leads, sides, tap = '' } = TRAFO_LAYOUTS[which] || TRAFO_LAYOUTS['2h'];
+    // The marks stand in the part of the circle that the other windings leave free.
+    const marks = centers.map((c) => {
+        const out = outward(c, centers);
+        return { x: c.x + 4 * out.x, y: c.y + 4 * out.y };
+    });
+    const symbols = renderVectorGroupSymbols(vectorGroup, marks, fallbackClocks);
+    const tapped = centers[tapIndex];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${box[2]}" height="${box[3]}">` +
+        `<g fill="none" stroke="${INK}" stroke-width="${stroke}">` +
+        centers.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="${r}"/>`).join('') +
+        `<path stroke-width="${lead}" d="${leads.map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join('')}${tap}"/></g>` +
+        symbols.map((s, i) => upright(s, marks[i].x, marks[i].y, turn)).join('') +
+        (tapped ? upright(renderTapArrow(tapped, r), tapped.x, tapped.y, turn) : '') +
+        leads.map((l, i) => terminalLabel(labels[i], l, sides[i], turn)).join('') + '</svg>';
 }
 
-function buildLabeledSvgUri(template, labels, symbols, tapCenter, centers) {
-    return 'data:image/svg+xml;charset=utf-8,' +
-        encodeURIComponent(fillTransformerTemplate(template, labels, symbols, tapCenter, centers));
+const imageCache = new Map();
+
+/** The symbol of a transformer as a data URI. Large networks repeat a few variants, so they are kept. */
+function transformerSvgUri(ink, ...args) {
+    const key = JSON.stringify([ink, args]);
+    let uri = imageCache.get(key);
+    if (!uri) {
+        if (imageCache.size > 500) {
+            imageCache.clear();
+        }
+        uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(inInk(renderTransformerSymbolSvg(...args), ink));
+        imageCache.set(key, uri);
+    }
+    return uri;
 }
 
 /** True when the cell uses the vertical winding asset (not merely rotation on a horizontal SVG). */
@@ -400,6 +362,11 @@ function isVerticalTwoWindingTrafo(state, mxUtils) {
         && !/sym-3w-transformer/i.test(img);
 }
 
+/** The split-phase transformer with an earthed centre tap (OpenDSS). */
+function isCentreTapTrafo(state, mxUtils) {
+    return /sym-transformer-ct/i.test(String(mxUtils.getValue(state.style, 'image', '') || ''));
+}
+
 function isVerticalThreeWindingTrafo(state, mxUtils) {
     const styleStr = state.cell && typeof state.cell.getStyle === 'function'
         ? String(state.cell.getStyle() || '')
@@ -408,7 +375,7 @@ function isVerticalThreeWindingTrafo(state, mxUtils) {
     return /sym-3w-transformer-v/i.test(styleStr) || /sym-3w-transformer-v/i.test(img);
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
 const TRUE_VALUES = ['true', '1', 'yes', 'on'];
 
 /** True when a shunt reactor has a step controller (DiscreteShuntController or Line P → step). */
@@ -418,57 +385,94 @@ export function isShuntTapControlled(cell) {
 }
 
 /**
- * Shunt reactors use draw.io's choke stencil, so the tap arrow cannot be baked into an image.
- * Draw it as an SVG overlay across the shape bounds; shape.redraw() rebuilds the node, so the
- * overlay is re-added on every repaint and disappears when control is switched off.
+ * The same arrow across a shunt reactor whose steps are controlled. Shunt reactors use the choke stencil, so it is
+ * drawn together with the stencil.
  */
-function paintShuntTapArrow(state) {
-    const host = state.shape.node;
-    if (!host || !host.querySelectorAll || isHtmlShapeNode(host)) {
+function installShuntTapArrowHook() {
+    const Stencil = resolveDrawioClass('mxStencil');
+    if (!Stencil || Stencil.prototype.__electrisimShuntTapArrow) {
         return;
     }
-    host.querySelectorAll('[data-electrisim-shunt-tap]').forEach((el) => el.parentNode && el.parentNode.removeChild(el));
-    if (!isShuntTapControlled(state.cell)) {
-        return;
-    }
-    const b = state.shape.bounds || state;
-    if (!b || !(b.width > 0) || !(b.height > 0)) {
-        return;
-    }
-    const scale = (state.view && state.view.scale) || 1;
-    const cx = b.x + b.width / 2;
-    const cy = b.y + b.height * 0.58;
-    const k = 0.42 * Math.min(b.width, b.height);
-    const d = Math.SQRT1_2;
-    const head = Math.min(6 * scale, k * 0.6);
-    const half = head / 2;
-    const x2 = cx + k, y2 = cy - k;
-    const bx = x2 - head * d, by = y2 + head * d;
-    const color = state.shape.stroke && state.shape.stroke !== 'none' ? state.shape.stroke : '#1a1a2e';
-
-    const g = document.createElementNS(SVG_NS, 'g');
-    g.setAttribute('data-electrisim-shunt-tap', '1');
-    g.setAttribute('pointer-events', 'none');
-    const line = document.createElementNS(SVG_NS, 'line');
-    line.setAttribute('x1', cx - k);
-    line.setAttribute('y1', cy + k);
-    line.setAttribute('x2', bx);
-    line.setAttribute('y2', by);
-    line.setAttribute('stroke', color);
-    line.setAttribute('stroke-width', Math.max(1, 1.25 * scale));
-    line.setAttribute('stroke-linecap', 'round');
-    const poly = document.createElementNS(SVG_NS, 'polygon');
-    poly.setAttribute('points', [
-        [x2, y2],
-        [bx + half * d, by + half * d],
-        [bx - half * d, by - half * d]
-    ].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' '));
-    poly.setAttribute('fill', color);
-    g.appendChild(line);
-    g.appendChild(poly);
-    host.appendChild(g);
+    Stencil.prototype.__electrisimShuntTapArrow = true;
+    const drawShape = Stencil.prototype.drawShape;
+    Stencil.prototype.drawShape = function (canvas, shape, x, y, w, h) {
+        drawShape.apply(this, arguments);
+        const cell = shape && shape.state && shape.state.cell;
+        if (!cell || !shape.style || shape.style.shapeELXXX !== 'Shunt Reactor') {
+            return;
+        }
+        shape.tapArrow = isShuntTapControlled(cell);
+        if (shape.tapArrow) {
+            const k = 0.55 * Math.min(w, h / 2);
+            const [tipX, tipY] = [x + w / 2 + k, y + 0.46 * h - k];     // the arc is around 0.46 h
+            canvas.begin();
+            canvas.moveTo(tipX - 2 * k, tipY + 2 * k);
+            canvas.lineTo(tipX, tipY);
+            canvas.moveTo(tipX - 0.34 * k, tipY + 0.1 * k);
+            canvas.lineTo(tipX, tipY);
+            canvas.lineTo(tipX - 0.1 * k, tipY + 0.34 * k);
+            canvas.stroke();
+        }
+    };
 }
 
+/** The symbol of a transformer with its labels, winding marks and tap changer as a data URI, or null for other cells. */
+function transformerImage(state, mxUtils, turn, ink) {
+    const trafoKind = resolveElectrisimTransformerKind(state, mxUtils);
+    if (trafoKind !== 'Transformer' && trafoKind !== 'Three Winding Transformer') {
+        return null;
+    }
+    const cell = state.cell;
+    const threeWinding = trafoKind === 'Three Winding Transformer';
+    let which, labels, fallbackClocks;
+    if (threeWinding) {
+        which = isVerticalThreeWindingTrafo(state, mxUtils) ? '3v' : '3h';
+        labels = [getTermLabel(cell, 0, 'HV'), getTermLabel(cell, 1, 'MV'), getTermLabel(cell, 2, 'LV')];
+        fallbackClocks = [
+            0,
+            clockHourFromDegrees(getCellAttr(cell, 'shift_mv_degree')),
+            clockHourFromDegrees(getCellAttr(cell, 'shift_lv_degree'))
+        ];
+    } else {
+        which = isVerticalTwoWindingTrafo(state, mxUtils) ? '2v' : isCentreTapTrafo(state, mxUtils) ? '2ct' : '2h';
+        labels = [getTermLabel(cell, 0, 'HV'), getTermLabel(cell, 1, 'LV')];
+        fallbackClocks = [0, clockHourFromDegrees(getCellAttr(cell, 'shift_degree'))];
+    }
+    return transformerSvgUri(ink, which, labels, getCellAttr(cell, 'vector_group'), fallbackClocks, getTapWindingIndex(cell, threeWinding), turn);
+}
+
+/**
+ * On the dark canvas of the Dark theme the symbols take the light colour of its wires; '' keeps the black of the files.
+ * The palette, exports and print have a light ground.
+ */
+function canvasInk(graph) {
+    const canvas = graph && graph.container;
+    const wire = canvas && canvas.classList && canvas.classList.contains('geDiagramContainer') && graph.getStylesheet().getDefaultEdgeStyle().strokeColor;
+    const light = /^#([c-f][0-9a-f]){3}$/i.test(wire || '');
+    return light ? wire : '';
+}
+
+/** What to paint instead of the plain image of a shape, or null to keep it. */
+function symbolImage(shape) {
+    const mxUtils = typeof window !== 'undefined' && window.mxUtils;
+    const state = shape.state;
+    if (!state || !state.cell || !state.cell.vertex || !state.style || !mxUtils || !mxUtils.getValue) {
+        return null;
+    }
+    if (state.style.previewSymbol) {
+        return null; // drawn for the small scale of the gallery (boldSymbolStyle in templateGallery.js)
+    }
+    const turn = shapeTurn(shape);
+    const ink = canvasInk(state.view && state.view.graph);
+    const transformer = transformerImage(state, mxUtils, turn, ink);
+    if (transformer) {
+        return transformer;
+    }
+    const file = switchImage(state.cell, shape.image);
+    return adaptedImage(file || shape.image, { undo: turn.undo, ink }, () => shape.node && shape.redraw()) || file;
+}
+
+/** Brings the image of a painted shape up to date: values of the cell can change without a new paint. */
 function paintTransformerTerminalLabels(state) {
     if (!state || !state.cell || !state.shape) {
         return;
@@ -482,60 +486,69 @@ function paintTransformerTerminalLabels(state) {
         return;
     }
     if (getShapeELXXXFromState(state, mxUtils) === 'Shunt Reactor') {
-        paintShuntTapArrow(state);
+        // The arrow comes and goes with the control of the steps (tapArrow: as painted, see installShuntTapArrowHook).
+        const painted = state.shape.tapArrow;
+        if (painted !== undefined && painted !== isShuntTapControlled(state.cell)) {
+            state.shape.redraw();
+        }
         return;
     }
-    const trafoKind = resolveElectrisimTransformerKind(state, mxUtils);
-    if (trafoKind !== 'Transformer' && trafoKind !== 'Three Winding Transformer') {
-        return;
-    }
-
     const host = state.shape.node;
-    if (!host) {
+    const src = host && symbolImage(state.shape);
+    if (!src) {
         return;
     }
-
-    removeOldLayers(host);
-
-    const cell = state.cell;
-    let which, labels, fallbackClocks;
-    const vectorGroup = getCellAttr(cell, 'vector_group');
-    if (trafoKind === 'Transformer') {
-        which = isVerticalTwoWindingTrafo(state, mxUtils) ? '2v' : '2h';
-        labels = [getTermLabel(cell, 0, 'HV'), getTermLabel(cell, 1, 'LV')];
-        fallbackClocks = [0, clockHourFromDegrees(getCellAttr(cell, 'shift_degree'))];
-    } else {
-        which = isVerticalThreeWindingTrafo(state, mxUtils) ? '3v' : '3h';
-        labels = [getTermLabel(cell, 0, 'HV'), getTermLabel(cell, 1, 'MV'), getTermLabel(cell, 2, 'LV')];
-        fallbackClocks = [
-            0,
-            clockHourFromDegrees(getCellAttr(cell, 'shift_mv_degree')),
-            clockHourFromDegrees(getCellAttr(cell, 'shift_lv_degree'))
-        ];
-    }
-
-    const tapIndex = getTapWindingIndex(cell, trafoKind === 'Three Winding Transformer');
-    const dataUri = buildLabeledSvgUri(
-        layoutTemplate(which),
-        labels,
-        renderVectorGroupSymbols(vectorGroup, TRAFO_LAYOUTS[which].centers, fallbackClocks),
-        TRAFO_LAYOUTS[which].centers[tapIndex],
-        TRAFO_LAYOUTS[which].centers
-    );
 
     if (isHtmlShapeNode(host)) {
         const img = host.querySelector('img');
-        if (img && img.getAttribute('data-electrisim-src') !== dataUri) {
-            img.setAttribute('data-electrisim-src', dataUri);
-            img.src = dataUri;
+        if (img && img.getAttribute('src') !== src) {
+            img.src = src;
         }
     } else {
         const img = host.querySelector('image');
-        if (img && img.getAttribute('href') !== dataUri) {
-            img.setAttribute('href', dataUri);
-            try { img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', dataUri); } catch (_) {}
+        const now = img && (img.getAttribute('href') || img.getAttributeNS(XLINK_NS, 'href') || '');
+        if (img && !now.endsWith(src)) {
+            img.setAttribute('href', src);
+            try { img.setAttributeNS(XLINK_NS, 'xlink:href', src); } catch (_) {}
         }
     }
+}
+
+/**
+ * Paints symbolImage() instead of the image in the cell style, for the screen, exports and print alike, and puts the
+ * symbols on the same half pixel as the wires, so that leads and wires are one line.
+ */
+function installSymbolImageHook() {
+    const Shape = resolveDrawioClass('mxShape');
+    const Image = resolveDrawioClass('mxImageShape');
+    if (!Shape || !Image || Image.prototype.__electrisimSymbols) {
+        return;
+    }
+    const proto = Image.prototype;
+    proto.__electrisimSymbols = true;
+    const screenOffset = proto.getSvgScreenOffset;
+    proto.getSvgScreenOffset = function () {
+        return (isSymbolFile(this.image) ? Shape.prototype.getSvgScreenOffset : screenOffset).call(this);
+    };
+    ['paintVertexShape', 'redrawHtmlShape'].forEach((name) => {
+        const paint = proto[name];
+        proto[name] = function (canvas) {
+            const plain = this.image;
+            const offset = canvas && isSymbolFile(plain) ? canvas.imageOffset : 0;
+            this.image = symbolImage(this) || plain;
+            if (offset) {
+                canvas.imageOffset = 0;
+            }
+            try {
+                return paint.apply(this, arguments);
+            } finally {
+                this.image = plain;
+                if (offset) {
+                    canvas.imageOffset = offset;
+                }
+            }
+        };
+    });
 }
 
 let installed = false;
@@ -637,6 +650,8 @@ export function installTransformerTerminalLabelOverlay() {
     if (typeof window !== 'undefined') {
         window.__electrisimPaintTrafoLabels = paintTransformerTerminalLabels;
     }
+    installSymbolImageHook();
+    installShuntTapArrowHook();
     installTrafoValidateSweepHook();
     if (installed) {
         return;

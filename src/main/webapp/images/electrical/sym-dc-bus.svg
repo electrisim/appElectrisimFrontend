@@ -1,5 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -12 60 24">
-<line x1="-28" y1="-4" x2="28" y2="-4" stroke="#1a1a2e" stroke-width="5" stroke-linecap="round"/>
-    <line x1="-28" y1="5" x2="28" y2="5" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -9.1 60 18.2" width="60" height="18.2">
+  <!-- DC busbar: thick and thin bar. Connections at the middle of the thick bar. -->
+  <g fill="none" stroke="#000" stroke-width="1.6">
+    <path stroke-width="4" d="M-30 0H30"/>
+    <path d="M-30 5.5H30"/>
+  </g>
 </svg>

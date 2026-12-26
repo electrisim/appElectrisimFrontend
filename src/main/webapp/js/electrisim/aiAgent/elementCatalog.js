@@ -9,13 +9,13 @@ const IMG = 'images/electrical/';
 const IMAGE_BASE = 'pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;' +
     'verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;shape=image;image=' + IMG;
 
-/** Palette busbar: a thin line with a connection point every 5 %. */
+/** Palette busbar: a bar three times as thick as a wire, with a connection point every 5 %. */
 export function busbarStyle(shape = 'Bus') {
     const pts = [[0, 0.5]];
     for (let x = 5; x < 100; x += 5) pts.push([x / 100, 0.5, 0]);
     pts.push([1, 0.5]);
     const extra = shape === 'DC Bus' ? ';strokeColor=#c2410c' : '';
-    return `shape=line;strokeWidth=2;html=1;shapeELXXX=${shape};points=${JSON.stringify(pts)}${extra}`;
+    return `shape=line;strokeWidth=3;html=1;shapeELXXX=${shape};points=${JSON.stringify(pts)}${extra}`;
 }
 
 function img(symbol, shape) {
@@ -86,7 +86,7 @@ export const ELEMENT_TYPES = {
     },
     'Motor': {
         kind: 'device', configure: 'configureMotorAttributes', style: img('sym-motor.svg', 'Motor'), w: 56, h: 56,
-        terminals: { bus: BOTTOM }, side: 'above',
+        terminals: { bus: [0.5, 12 / 64] }, side: 'below',
         keyParams: ['pn_mech_mw', 'cos_phi', 'cos_phi_n', 'efficiency_n_percent', 'lrc_pu', 'vn_kv', 'loading_percent'],
         summary: 'Induction motor: pn_mech_mw, cos_phi, efficiency, lrc_pu (locked-rotor current), vn_kv.',
     },
@@ -128,7 +128,7 @@ export const ELEMENT_TYPES = {
         summary: 'Static var compensator (voltage control).',
     },
     'SSC': {
-        kind: 'device', configure: 'configureSSCAttributes', style: img('sym-ssc.svg', 'SSC'), w: 52, h: 56,
+        kind: 'device', configure: 'configureSSCAttributes', style: img('sym-ssc.svg', 'SSC'), w: 50, h: 84,
         terminals: { bus: TOP }, side: 'below',
         keyParams: ['r_ohm', 'x_ohm', 'set_vm_pu', 'controllable'],
         summary: 'STATCOM (static synchronous compensator, voltage control).',
@@ -146,13 +146,13 @@ export const ELEMENT_TYPES = {
         summary: 'DC voltage source on a DC Bus: vm_pu.',
     },
     'Transformer': {
-        kind: 'branch', configure: 'configureTransformerAttributes', style: img('sym-transformer-v.svg', 'Transformer'), w: 37, h: 56,
+        kind: 'branch', configure: 'configureTransformerAttributes', style: img('sym-transformer-v.svg', 'Transformer'), w: 48, h: 72,
         terminals: { hv_bus: [0.5, 4 / 90], lv_bus: [0.5, 86 / 90] },
         keyParams: ['sn_mva', 'vn_hv_kv', 'vn_lv_kv', 'vk_percent', 'vkr_percent', 'vector_group', 'tap_pos', 'parallel'],
         summary: 'Two-winding transformer between hv_bus and lv_bus: sn_mva, vn_hv_kv, vn_lv_kv, vk_percent, vkr_percent, pfe_kw, i0_percent, vector_group (e.g. Dyn11 -> "Dyn", shift_degree 150). Winding voltages should match the busbars.',
     },
     'Three Winding Transformer': {
-        kind: 'trafo3w', configure: 'configureThreeWindingTransformerAttributes', style: img('sym-3w-transformer.svg', 'Three Winding Transformer'), w: 56, h: 56,
+        kind: 'trafo3w', configure: 'configureThreeWindingTransformerAttributes', style: img('sym-3w-transformer.svg', 'Three Winding Transformer'), w: 72, h: 72,
         terminals: { hv_bus: [3 / 90, 37 / 95], mv_bus: [87 / 90, 37 / 95], lv_bus: [0.5, 87 / 95] },
         keyParams: ['sn_hv_mva', 'sn_mv_mva', 'sn_lv_mva', 'vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv', 'vk_hv_percent', 'vk_mv_percent', 'vk_lv_percent', 'vector_group'],
         summary: 'Three-winding transformer between hv_bus, mv_bus and lv_bus.',
@@ -164,7 +164,7 @@ export const ELEMENT_TYPES = {
         summary: 'Series impedance between from_bus and to_bus (per unit on sn_mva).',
     },
     'TCSC': {
-        kind: 'branch', configure: 'configureTCSCAttributes', style: img('sym-tcsc.svg', 'TCSC'), w: 56, h: 28,
+        kind: 'branch', configure: 'configureTCSCAttributes', style: img('sym-tcsc.svg', 'TCSC'), w: 80, h: 40,
         terminals: { from_bus: [0, 28 / 48], to_bus: [1, 28 / 48] },
         keyParams: ['x_l_ohm', 'x_cvar_ohm', 'set_p_to_mw', 'controllable'],
         summary: 'Thyristor-controlled series capacitor between from_bus and to_bus.',
@@ -176,20 +176,20 @@ export const ELEMENT_TYPES = {
         summary: 'Switch / circuit breaker. Between two busbars (bus coupler), or on a line end: connect from_bus only, then add_line between two such switches. closed = "true"/"false", type CB/LS/LBS/DS.',
     },
     'VSC': {
-        kind: 'branch', configure: 'configureVscAttributes', style: img('sym-vsc.svg', 'VSC'), w: 56, h: 36,
+        kind: 'branch', configure: 'configureVscAttributes', style: img('sym-vsc.svg', 'VSC'), w: 70, h: 42,
         terminals: { from_bus: [0, 0.5], to_bus: [1, 0.5] },
         keyParams: ['r_ohm', 'x_ohm', 'r_dc_ohm', 'control_mode_ac', 'control_value_ac', 'control_mode_dc', 'control_value_dc'],
         summary: 'Voltage source converter: from_bus = AC busbar, to_bus = DC Bus.',
     },
     'B2B VSC': {
-        kind: 'branch', configure: 'configureB2bVscAttributes', style: img('sym-b2b-vsc.svg', 'B2B VSC'), w: 56, h: 25,
+        kind: 'branch', configure: 'configureB2bVscAttributes', style: img('sym-b2b-vsc.svg', 'B2B VSC'), w: 100, h: 37,
         terminals: { from_bus: [0, 0.5], to_bus: [1, 0.5] },
         keyParams: ['r_ohm', 'x_ohm', 'control_mode_ac', 'control_value_ac', 'control_mode_dc', 'control_value_dc'],
         summary: 'Back-to-back VSC between two AC busbars.',
     },
     'DC Line': {
         kind: 'branch', configure: 'configureDCLineAttributes', style: img('sym-dc-line.svg', 'DC Line'), w: 56, h: 36,
-        terminals: { from_bus: [2 / 70, 12 / 48], to_bus: [68 / 70, 12 / 48] },
+        terminals: { from_bus: [2 / 70, 0.5], to_bus: [68 / 70, 0.5] },
         keyParams: ['p_mw', 'loss_percent', 'loss_mw', 'vm_from_pu', 'vm_to_pu'],
         summary: 'pandapower DC line (HVDC link modelled as P transfer) between two AC busbars.',
     },

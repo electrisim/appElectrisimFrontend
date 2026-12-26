@@ -1,6 +1,7 @@
 /**
- * Electrical symbol image URLs from website/electrical_symbols.svg
- * Used for map-to-electrical conversion, data import, and palette
+ * Electrical symbols of the diagrams (images/electrical), drawn after IEC 60617 for single-line diagrams.
+ * Used for map-to-electrical conversion, data import, and palette. Wires end at fixed places of a symbol;
+ * scripts/electrical-symbols.test.js checks that the artwork and the sizes below keep them.
  */
 const BASE = 'images/electrical/';
 
@@ -87,11 +88,14 @@ export function vertexSizeFromElectrisimSymbol(symbolKey, fallbackW = 56, fallba
   return [sym.w, sym.h];
 }
 
+/** Busbars are three times as thick as wires, as in the report drawings (owfDesign/singleLine.js). */
+export const BUSBAR_WIDTH = 3;
+
 /**
  * Horizontal bus for Pandapower / map import and any long busbar cell.
  *
  * Matches the palette sidebar bus from ``app.min.js`` (electricalBusbars → "Bus"):
- *   ``line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0], …, [1,0.5]]``
+ *   ``line;strokeWidth=3;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0], …, [1,0.5]]``
  * — ``shape=line`` (thin horizontal stroke at cell centre) plus a connection-point grid every
  * 5 % so edges can dock anywhere along the bar.
  */
@@ -103,6 +107,6 @@ export function vertexStyleImportedBusbar(shapeELXXX = 'Bus') {
   pts.push([1, 0.5]);
   const pointsJson = JSON.stringify(pts);
   return (
-    `shape=line;strokeWidth=2;html=1;shapeELXXX=${shapeELXXX};points=${pointsJson}`
+    `shape=line;strokeWidth=${BUSBAR_WIDTH};html=1;shapeELXXX=${shapeELXXX};points=${pointsJson}`
   );
 }

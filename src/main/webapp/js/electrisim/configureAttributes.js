@@ -242,7 +242,9 @@ export function configureStaticGeneratorAttributes(grafka, vertex, options = {})
     grafka.getModel().setValue(vertex, g)
 
     //podpisz 
-    grafka.insertVertex(vertex, null, 'Static Generator', 0.5, 1.1, 0, 0, null, true);
+    // The symbol with its terminal at the bottom has the name above, clear of the wire.
+    var terminalBelow = /sym-static-gen-down/.test(vertex.style || "");
+    grafka.insertVertex(vertex, null, 'Static Generator', 0.5, terminalBelow ? -0.18 : 1.1, 0, 0, null, true);
     
 }
 
@@ -363,6 +365,9 @@ export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, opt
 
 }
 
+/** From the middle of a busbar to the middle of its name. */
+const BUS_LABEL_DISTANCE = 10;
+
 export function configureBusAttributes(grafka, vertex, options = {}) {
     // Create XML document
     var g = mxUtils.createXmlDocument().createElement("object");
@@ -394,7 +399,10 @@ export function configureBusAttributes(grafka, vertex, options = {}) {
     // Set the new value for the vertex
     grafka.getModel().setValue(vertex, g);
     //set label (labelY: -0.5 = above, 1.1 = below; default above). Label on left (x=0, align=left)
+    // labelY is a part of the height: imported busbars are only 2 high, where the name would lie on the bar.
+    var h = (vertex.geometry && vertex.geometry.height) || 10;
     var ly = options.labelY != null ? options.labelY : -0.5;
+    if (Math.abs(ly - 0.5) * h < BUS_LABEL_DISTANCE) ly = 0.5 + (ly < 0.5 ? -1 : 1) * BUS_LABEL_DISTANCE / h;
     grafka.insertVertex(vertex, null, options.name || "Bus" , 0, ly, 0, 0, "align=left", true);   
 }
 
@@ -901,7 +909,7 @@ export function configureStorageAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, options.name || 'Storage', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, options.name || 'Storage', 0.5, 1.1, 0, 0, null, true);
 }
 
 export function configureLoad1phAttributes(grafka, vertex, options = {}) {
@@ -971,7 +979,12 @@ export function configureTransformer1phAttributes(grafka, vertex, options = {}) 
     g.setAttribute("vkr_half_percent", String(options.vkr_half_percent ?? 0));
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
+    // Below the horizontal symbol; beside the one turned by 90 degrees, whose leads go up and down.
+    if (/(^|;)rotation=-?(90|270)(;|$)/.test(vertex.style || "")) {
+        grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.88, 0.5, 0, 0, "align=left", true);
+    } else {
+        grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
+    }
 }
 
 export function configureLine1phAttributes(grafka, edge, options = {}) {
@@ -1039,7 +1052,7 @@ export function configurePVSystemAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "0");
 
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'PVSystem', 0.5, 1.1, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, options.name || 'PVSystem', 0.5, -0.1, 0, 0, null, true); // terminal at the bottom
 }
 
 export function configureRegControlAttributes(grafka, vertex, options = {}) {
@@ -1213,7 +1226,7 @@ export function configureSVCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'SVC', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, 'SVC', 0.5, 1.15, 0, 0, null, true);
 }
 
 export function configureTCSCAttributes(grafka, vertex, options = {}) {
@@ -1273,7 +1286,7 @@ export function configureSSCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, 'SSC', 0.5, 1.5, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, 'SSC', 0.5, 1.1, 0, 0, null, true);
 }
 
 export function configureDCLineAttributes(grafka, vertex, options = {}) {
@@ -1396,7 +1409,7 @@ export function configureSourceDcAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Source DC', 0.5, -0.25, 0, 0, null, true);
+    grafka.insertVertex(vertex, null, options.name || 'Source DC', 0.9, 0.5, 0, 0, "align=left", true); // terminals at top and bottom
 }
 
 /** Update Switch cell style to show closed or open symbol based on closed attribute */
