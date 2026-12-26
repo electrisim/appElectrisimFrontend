@@ -34,13 +34,19 @@ function vectorGroup(group, shift) {
     return `${group}${((Math.round(number(shift) / 30) || 0) % 12 + 12) % 12}`;
 }
 
+/** Whether a name says a value already, however it is spaced: "T1 160 MVA 220/66 kV" says 160 MVA, not 60 MVA. */
+function says(name, value) {
+    const pattern = value.replace(/\s/g, '').replace(/[^\w]/g, '\\$&');
+    return new RegExp(`(?:^|[^\\d.])${pattern}`, 'i').test(String(name || '').replace(/[\s_]/g, ' ').replace(/(\d) (?=[a-z])/gi, '$1'));
+}
+
 /**
- * The lines under the name of an element.
+ * The lines under the name of an element: what the name does not say.
  * @param {string} type shapeELXXX
  * @param {(name: string) => string|null} get its data
  */
 export function ratingOf(type, get) {
-    const lines = (...rows) => rows.map((row) => [].concat(row).filter(Boolean).join(', ')).filter(Boolean);
+    const lines = (...rows) => rows.map((row) => [].concat(row).filter((part) => part && !says(get('name'), part)).join(', ')).filter(Boolean);
     const thousandth = (name) => number(get(name)) / 1000;
     const uk = number(get('vk_percent')) > 0 ? `uk ${short(number(get('vk_percent')))} %` : '';
     switch (type) {
@@ -78,7 +84,8 @@ export function ratingOf(type, get) {
         case 'Motor':
             return lines([power(get('pn_mech_mw'), 'W'), several([get('vn_kv')], 'kV')]);
         case 'Storage':
-            return lines([power(get('p_mw'), 'W'), power(get('max_e_mwh'), 'Wh')].filter(Boolean).join(' / '));
+            // The power is what it gives or takes at the moment, so its size comes first.
+            return lines([power(get('sn_mva'), 'VA') || power(get('p_mw'), 'W'), power(get('max_e_mwh'), 'Wh')].filter(Boolean).join(' / '));
         case 'Capacitor':
         case 'Shunt Reactor':
             return lines(power(number(get('q_mvar')) * (number(get('max_step')) || 1), 'var'));
@@ -95,23 +102,36 @@ const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 function levelBeside(name, vnKv) {
     const kv = number(vnKv);
     if (!(kv > 0)) return '';
-    const said = new RegExp(`(?:^|[^\\d.])(?:${short(kv).replace('.', '\\.')}[\\s_]*kV|${Math.round(kv * 1000)}[\\s_]*V)`, 'i');
-    return said.test(name) ? '' : `${short(kv)} kV`;
+    const level = `${short(kv)} kV`;
+    return says(name, level) || says(name, `${Math.round(kv * 1000)} V`) ? '' : level;
 }
 
 /** The nameplate of a busbar as plain text. */
 export const busText = (name, vnKv) => [name, levelBeside(name, vnKv)].filter(Boolean).join('  ');
 
-/** The text of the nameplate of an element. */
-export function nameplateHtml(cell) {
+/** The longest line of a name that does not stand at a busbar. */
+export const NAME_LENGTH = 24;
+
+/** A long name in several lines, broken between words but not between a number and its unit. */
+const inLines = (name) => name.split(/\s+(?!(?:[kMG]?(?:W|Wh|Wp|VA|var|V|A)|km|%)(?:[\s,]|$))/).reduce((lines, word) => {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + 1 + word.length <= NAME_LENGTH) lines[last] += ` ${word}`;
+    else lines.push(word);
+    return lines;
+}, []);
+
+/** The text of the nameplate of an element. beside: it stands left of a busbar, not over it. */
+export function nameplateHtml(cell, beside = false) {
     const get = dataOf(cell);
     const type = typeOf(cell);
     const given = (get('name') || '').trim();
     // "-" is the name a new transformer gets.
     const name = given && given !== '-' ? given : type;
-    if (!ratings) return escapeHtml(name);
-    const level = /^(?:DC )?Bus$/.test(type) ? levelBeside(name, get('vn_kv')) : '';
-    return escapeHtml(name) + (level && `&nbsp;&nbsp;${level}`) + ratingOf(type, get).map((line) => `<br><font style="font-size: 75%">${escapeHtml(line)}</font>`).join('');
+    const isBar = /^(?:DC )?Bus$/.test(type);
+    const title = isBar && !beside ? escapeHtml(name) : inLines(name).map(escapeHtml).join('<br>');
+    if (!ratings) return title;
+    const level = isBar ? levelBeside(name, get('vn_kv')) : '';
+    return title + (level && `&nbsp;&nbsp;${level}`) + ratingOf(type, get).map((line) => `<br><font style="font-size: 75%">${escapeHtml(line)}</font>`).join('');
 }
 
 export const isNameplate = (cell) => !!(cell && cell.vertex && cell.value && cell.value.getAttribute && cell.value.getAttribute(MARK) === '1');
@@ -119,14 +139,36 @@ export const isNameplate = (cell) => !!(cell && cell.vertex && cell.value && cel
 /** Where names stand: under or over what the picture of the element shows (y as a part of its height), or left of it. */
 export const below = (y = 1) => [0.5, y, 'align=center;verticalAlign=top;spacingTop=-4;'];
 export const above = (y = 0) => [0.5, y, 'align=center;verticalAlign=bottom;spacingBottom=4;'];
-export const left = [0, 0.5, 'align=right;verticalAlign=middle;'];
+export const left = [0, 0.5, 'align=right;verticalAlign=middle;spacingRight=4;'];
 
-/** Gives a new element its nameplate. */
-export function addNameplate(graph, vertex, [x, y, style]) {
+const styleAt = (place) => `html=1;connectable=0;editable=0;${place[2]}`;
+
+/** Gives an element its nameplate, once. */
+export function addNameplate(graph, vertex, place) {
+    const plate = (vertex.children || []).find(isNameplate);
+    if (plate) return plate;
     const value = mxUtils.createXmlDocument().createElement('object');
     value.setAttribute('label', nameplateHtml(vertex));
     value.setAttribute(MARK, '1');
-    return graph.insertVertex(vertex, null, value, x, y, 0, 0, `html=1;connectable=0;editable=0;${style}`, true);
+    return graph.insertVertex(vertex, null, value, place[0], place[1], 0, 0, styleAt(place), true);
+}
+
+/** Puts the nameplate of an element somewhere else. */
+export function placeNameplate(graph, vertex, place) {
+    const plate = (vertex.children || []).find(isNameplate);
+    if (!plate) return;
+    const { model } = graph;
+    const geometry = plate.geometry.clone();
+    geometry.offset = null;
+    [geometry.x, geometry.y] = place;
+    model.setGeometry(plate, geometry);
+    model.setStyle(plate, styleAt(place));
+}
+
+/** The name of a short busbar stands left of it: over the bar it would lie on the wire from above. */
+export function nameShortBar(graph, bus) {
+    const text = busText(bus.value.getAttribute('name'), bus.value.getAttribute('vn_kv'));
+    if (bus.geometry.width < 2 * (text.length * 6.4 + 10)) placeNameplate(graph, bus, left);
 }
 
 /** The view turns the place of a child with its element; the text stays level and still runs away from the element. */
@@ -175,7 +217,7 @@ export function installNameplates(Graph) {
     const { getLabel, getCellStyle, processChange } = proto;
     proto.getLabel = function (cell) {
         if (!isNameplate(cell) || !cell.parent) return getLabel.apply(this, arguments);
-        const text = nameplateHtml(cell.parent);
+        const text = nameplateHtml(cell.parent, /align=right/.test(cell.style));
         // What is saved follows what is shown; it is no change of its own.
         cell.value.setAttribute('label', text);
         return text;

@@ -3,11 +3,12 @@ import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=9ee781dfca';
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=fe28b2ce4f';
+} from '../map/mapToElectricalModel.js?v=5609c78b8c';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
-} from '../configureAttributes.js?v=8c403e8877';
+} from '../configureAttributes.js?v=98cc673577';
+import { nameShortBar } from '../utils/nameplates.js?v=984daa75e3';
 import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { layoutDesign } from './designLayout.js?v=3916655bda';
 
@@ -123,6 +124,9 @@ export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
             edge.value.setAttribute('from_bus', elements.get(l.from).userFriendlyName);
             edge.value.setAttribute('to_bus', elements.get(l.to).userFriendlyName);
         });
+        // The name of a short bar goes left of it where no cable leaves.
+        const cableAtLeft = new Set(plan.lines.flatMap((l) => [l.exit[0] < 0.05 && l.from, l.entry[0] < 0.05 && l.to]));
+        plan.vertices.filter((v) => buses.includes(cells.get(v.name)) && !cableAtLeft.has(v.name)).forEach((v) => nameShortBar(graph, cells.get(v.name)));
         buses.forEach((bus) => window.createBusResultPlaceholder?.(graph, bus));
     } finally {
         model.endUpdate();

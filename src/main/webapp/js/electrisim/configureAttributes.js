@@ -8,7 +8,7 @@ import {
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
 } from './windTurbineDialog.js?v=a1b3d3c37c';
-import { above, addNameplate, below, left } from './utils/nameplates.js?v=aa616f4458';
+import { above, addNameplate, below, left } from './utils/nameplates.js?v=984daa75e3';
 import {
     defaultQCap2dState,
     serializeQCap2d,
@@ -28,6 +28,16 @@ export function importValueOr(value, fallback) {
 
 /** An upright transformer has its wires above and below: its name stands on the left. Results go to the right. */
 const beside = (vertex, lying) => (/sym-(?:3w-)?transformer-v/.test(vertex.style || '') ? left : lying);
+
+/**
+ * The name of a busbar stands over its left end. labelY: -0.5 = above, 1.1 = below, as a part of the height. Imported
+ * busbars are only 2 high, where the name would lie on the bar.
+ */
+function atBar(vertex, labelY = -0.5) {
+    const { height } = { height: 10, ...vertex.geometry };
+    const lies = Math.abs(labelY - 0.5) * height < BUS_LABEL_DISTANCE;
+    return [0, lies ? 0.5 + (labelY < 0.5 ? -1 : 1) * BUS_LABEL_DISTANCE / height : labelY, "align=left;"];
+}
 
 /** Default scaling for load/gen/sgen etc.: use "1" when value is "0", null, undefined, or empty */
 function defaultScaling(value) {
@@ -401,12 +411,7 @@ export function configureBusAttributes(grafka, vertex, options = {}) {
 
     // Set the new value for the vertex
     grafka.getModel().setValue(vertex, g);
-    //set label (labelY: -0.5 = above, 1.1 = below; default above). Label on left (x=0, align=left)
-    // labelY is a part of the height: imported busbars are only 2 high, where the name would lie on the bar.
-    var h = (vertex.geometry && vertex.geometry.height) || 10;
-    var ly = options.labelY != null ? options.labelY : -0.5;
-    if (Math.abs(ly - 0.5) * h < BUS_LABEL_DISTANCE) ly = 0.5 + (ly < 0.5 ? -1 : 1) * BUS_LABEL_DISTANCE / h;
-    addNameplate(grafka, vertex, [0, ly, "align=left;"]);
+    addNameplate(grafka, vertex, atBar(vertex, options.labelY));
 }
 
 export function configureTransformerAttributes(grafka, vertex, options = {}) {
@@ -1380,7 +1385,7 @@ export function configureDcBusAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    addNameplate(grafka, vertex, [0, -0.5, "align=left;"]);
+    addNameplate(grafka, vertex, atBar(vertex, options.labelY));
 }
 
 export function configureLoadDcAttributes(grafka, vertex, options = {}) {

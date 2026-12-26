@@ -23,7 +23,8 @@ global.mxRectangle = class { constructor(x, y, width, height) { Object.assign(th
 
 class Graph {
     constructor() {
-        this.model = { setValue: (cell, value) => { cell.value = value; this.processChange({ cell }); } };
+        const set = (key) => (cell, value) => { cell[key] = value; this.processChange({ cell }); };
+        this.model = { setValue: set('value'), setStyle: set('style'), setGeometry: set('geometry') };
         this.view = { invalid: [], states: new Map(), invalidate: (cell) => this.view.invalid.push(cell), getState: (cell) => this.view.states.get(cell) };
     }
     insertVertex(parent, id, value, x, y, width, height, style, relative) {
@@ -65,11 +66,18 @@ class Graph {
     assert.deepStrictEqual(rating('Static Generator', { sn_mva: 'NaN', p_mw: '-6.371' }), ['6.371 MW']);
     assert.deepStrictEqual(rating('Motor', { pn_mech_mw: '0.075', vn_kv: '0.4' }), ['75 kW, 0.4 kV']);
     assert.deepStrictEqual(rating('Storage', { p_mw: '5', max_e_mwh: '20' }), ['5 MW / 20 MWh']);
+    assert.deepStrictEqual(rating('Storage', { p_mw: '-1', sn_mva: '6', max_e_mwh: '20' }), ['6 MVA / 20 MWh'], 'its size, not what it does at the moment');
     assert.deepStrictEqual(rating('Capacitor', { q_mvar: '-1.2', max_step: '3' }), ['3.6 Mvar']);
     assert.deepStrictEqual(rating('PVSystem', { pmpp: '100' }), ['100 kWp']);
     assert.deepStrictEqual(rating('External Grid', { s_sc_max_mva: '5000' }), ['S″k 5000 MVA']);
     assert.deepStrictEqual(rating('External Grid', { s_sc_max_mva: '1000000.0' }), [], 'an unlimited grid');
     assert.deepStrictEqual(rating('SVC', {}), []);
+    const plate160 = { sn_mva: '160', vn_hv_kv: '220', vn_lv_kv: '66', vector_group: 'YNd11', vk_percent: '12' };
+    assert.deepStrictEqual(rating('Transformer', { name: 'Offshore 1a 160 MVA 220/66 kV', ...plate160 }), ['YNd11, uk 12 %'], 'what the name says is not repeated');
+    assert.deepStrictEqual(rating('Transformer', { name: 'T_160MVA', ...plate160 }), ['220/66 kV', 'YNd11, uk 12 %']);
+    assert.deepStrictEqual(rating('Transformer', { name: 'T1 1160 MVA', ...plate160 })[0], '160 MVA');
+    assert.deepStrictEqual(rating('Load', { name: 'Chiller 250 kW', p_mw: '0.25', q_mvar: '0.1' }), ['cos φ 0.93']);
+    assert.deepStrictEqual(rating('Load', { name: 'Chiller 1250 kW', p_mw: '0.25' }), ['250 kW']);
 
     // ----- the text follows the data
     N.installNameplates(Graph);
@@ -90,12 +98,26 @@ class Graph {
     assert(graph.view.invalid.includes(plate) && state.invalidStyle, 'and is drawn again');
     assert.strictEqual(plate.value.getAttribute('label'), graph.getLabel(plate), 'other programs find it as the label');
 
-    const named = (type, data) => text(N.addNameplate(graph, element(type, data), N.left));
+    const named = (type, data, place = N.below()) => text(N.addNameplate(graph, element(type, data), place));
     assert.strictEqual(named('Transformer', { name: '-' }), 'Transformer', 'without a name the type');
     assert.strictEqual(named('Bus', { name: 'MV 1', vn_kv: '20' }), 'MV 1  20 kV');
     ['MV 20 kV', 'SS_20kV', '20kV-A', 'Bus 20000 V'].forEach((name) => assert.strictEqual(named('Bus', { name, vn_kv: '20' }), name, 'the name says the voltage'));
     assert.strictEqual(named('Bus', { name: 'TS_1_800V', vn_kv: '0.8' }), 'TS_1_800V');
     assert.strictEqual(named('Bus', { name: 'SS 120 kV', vn_kv: '20' }), 'SS 120 kV  20 kV');
+    assert.strictEqual(named('Load', { name: 'Earthing and auxiliary transformer 1a 66/0.4 kV' }), 'Earthing and auxiliary | transformer 1a 66/0.4 kV', 'a long name in lines');
+    assert.strictEqual(named('Load', { name: 'Grid transformer 1 290 MVA 400/220 kV' }), 'Grid transformer 1 | 290 MVA 400/220 kV', 'a number stays with its unit');
+    assert.strictEqual(named('Load', { name: 'Supermarket_refrigeration_compressors 2' }), 'Supermarket_refrigeration_compressors | 2');
+    assert.strictEqual(named('Bus', { name: 'Auxiliary busbar of the offshore substation', vn_kv: '0.4' }), 'Auxiliary busbar of the offshore substation  0.4 kV', 'but not along a busbar');
+    assert.strictEqual(named('Bus', { name: 'Auxiliary busbar 1a', vn_kv: '0.4' }, N.left), 'Auxiliary busbar 1a  0.4 kV');
+    const bar = (width) => {
+        const bus = { ...element('Bus', { name: 'Auxiliary busbar 1a 0.4 kV', vn_kv: '0.4' }), geometry: { width } };
+        const cell = N.addNameplate(graph, bus, [0, -0.5, 'align=left;']);
+        cell.geometry.clone = () => ({ ...cell.geometry });
+        N.nameShortBar(graph, bus);
+        return `${cell.geometry.x}/${cell.geometry.y} ${text(cell)}`;
+    };
+    assert.strictEqual(bar(400), '0/-0.5 Auxiliary busbar 1a 0.4 kV', 'over a long bar');
+    assert.strictEqual(bar(120), '0/0.5 Auxiliary busbar 1a | 0.4 kV', 'left of a short one, and there in lines');
     assert.strictEqual(N.busText('MV 1', 20), 'MV 1  20 kV');
     assert.strictEqual(N.busText('MV 1', 0), 'MV 1');
 

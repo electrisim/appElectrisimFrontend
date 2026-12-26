@@ -11,7 +11,7 @@
  * moves the imported cells there and wires them. drawPlacedNetwork does the wiring alone, for a
  * network whose busbars have coordinates.
  */
-import { busText } from './utils/nameplates.js?v=aa616f4458';
+import { busText, NAME_LENGTH } from './utils/nameplates.js?v=984daa75e3';
 
 const ROW = 200; // from one row of busbars to the next
 const COLUMN = 170; // least room for a busbar
@@ -29,6 +29,9 @@ const THREE_WINDING = { w: 69, h: 72 };
 
 /** Width of a 12 px label, near enough to keep names apart. */
 const textWidth = (text) => String(text == null ? '' : text).length * 6.4;
+
+/** Width of the name of another element: long ones are broken into lines. */
+const nameWidth = (name) => Math.min(textWidth(name), 6.4 * NAME_LENGTH);
 
 /** Positions of n parallel taps around x. */
 const spread = (x, n, apart = PARALLEL) => Array.from({ length: n }, (_, i) => x + (i - (n - 1) / 2) * apart);
@@ -113,7 +116,7 @@ export function layoutFeederTree(net, centreX, topY) {
             if (tie) below[k].before = Math.max(0, tie - (p.room - p.to + q.from));
         }
         ((net.devices && net.devices[b]) || []).forEach((name) => {
-            const room = Math.max(DEVICE, textWidth(name) + 14);
+            const room = Math.max(DEVICE, nameWidth(name) + 14);
             below.push({ room, tap: room / 2, n: 1, before: 0 });
         });
         const beside = Math.max(0, Number(net.supplies && net.supplies[b]) || 0) - (parent[b] < 0 ? 1 : 0);
@@ -270,7 +273,7 @@ export function planFeeders(tables, centreX, topY) {
         }
     });
     rows(tables.line).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), gates.l.has(i) ? roomFor(LINE_BODY, gates.l.get(i)) : 0]));
-    const wide = (name) => Math.max(textWidth(name), PLATE) + TRANSFORMER.wide + PLATE;
+    const wide = (name) => Math.max(nameWidth(name), PLATE) + TRANSFORMER.wide + PLATE;
     rows(tables.trafo).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), roomFor(TRANSFORMER.long, gates.t.get(i) || 0), wide(r[0])]));
     rows(tables.trafo3w).forEach((r) => links.push([Number(r[2]), Number(r[3]), 0], [Number(r[2]), Number(r[4]), 0]));
     // An island starts at its external grid, else at a generator, else at its highest voltage.

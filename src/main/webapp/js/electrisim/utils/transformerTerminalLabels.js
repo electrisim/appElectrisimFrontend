@@ -9,8 +9,8 @@
 
 import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=ec5f45e060';
 import { installLegend, refreshLegend } from './drawingFrame.js?v=61663e0eac';
-import { installLabelSizes } from './labelSizes.js?v=bf7de7b250';
-import { installNameplates } from './nameplates.js?v=aa616f4458';
+import { installLabelSizes } from './labelSizes.js?v=37f1d0ce2a';
+import { installNameplates } from './nameplates.js?v=984daa75e3';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
 import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js?v=9e718c9c3c';
 
