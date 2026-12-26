@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog.js?v=b32b99e93b';
+import { Dialog } from '../Dialog.js?v=5039510947';
 
 /**
  * The window of the OpenDSS controllers (RegControl, CapControl, StorageController).

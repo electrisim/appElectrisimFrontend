@@ -1,6 +1,6 @@
 // powerFactoryExport.js - the diagram as a model for DIgSILENT PowerFactory, PSS/E or MATPOWER (File > Export as)
-import { PowerFactoryExportDialog, TARGETS } from './dialogs/PowerFactoryExportDialog.js?v=d12f18ceeb';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ac3a8613d';
+import { PowerFactoryExportDialog, TARGETS } from './dialogs/PowerFactoryExportDialog.js?v=bfb65d92cc';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3578b151a3';
 import { showConfirmDialog } from './utils/confirmDialog.js?v=29fca9f564';
 
 /** The elements of the diagram as the studies send them, without the row of the study. */

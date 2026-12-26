@@ -97,6 +97,13 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     assert.deepStrictEqual([p.T.vn_hv_kv.value, p.T.vn_lv_kv.value, p.B3.vn_kv.value, p.B3.vn_kv.from, p.S.vn_kv.value], [110, 20, 20, 'B2', 20]);
     p = mv.proposeVoltages(net, { B1: { vn_kv: '20' }, B2: { vn_kv: '110' } });
     assert.deepStrictEqual([p.T.vn_hv_kv.value, p.T.vn_lv_kv.value], [110, 20], 'drawn upside down: HV stays the higher one');
+    // FACTS and DC lines from the palette: every zero here ended the load flow in "divide by zero"
+    const facts = [el('S', 'SVC', { set_vm_pu: '0', x_l_ohm: '0', x_cvar_ohm: '0' }, { bus: 'B1' }), el('D', 'DC Line', { vm_from_pu: '1', vm_to_pu: '0' }, {}),
+        el('Q', 'SSC', { set_vm_pu: '1.02' }, {}), el('X', 'TCSC', { x_l_ohm: '1', x_cvar_ohm: '-10' }, {})];
+    assert.deepStrictEqual(mv.findMissingValues(facts).map((m) => `${m.id}:${m.fields.map((f) => f.attr)}`),
+        ['S:set_vm_pu,x_l_ohm,x_cvar_ohm', 'D:vm_to_pu']);
+    p = mv.proposeVoltages(facts);
+    assert.deepStrictEqual([p.S, p.D, p.Q], [{ set_vm_pu: { value: 1, from: 'usual' } }, { vm_to_pu: { value: 1, from: 'usual' } }, undefined]);
     p = mv.proposeVoltages(net, { T: { vn_hv_kv: '10', vn_lv_kv: '0,4' } });
     assert.deepStrictEqual([p.B1.vn_kv.value, p.B2.vn_kv.value, p.B3.vn_kv.value], [10, 0.4, 0.4], 'from the transformer to its busbars');
     const types = [{ name: 'a', vn_hv_kv: 110, vn_lv_kv: 20 }, { name: 'b', vn_hv_kv: 20, vn_lv_kv: 0.4 }, { name: 'c', vn_hv_kv: 110, vn_lv_kv: 21 }];

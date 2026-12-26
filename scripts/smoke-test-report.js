@@ -274,4 +274,25 @@ const totalGenCard = k3.find(c => c.label === 'Total Generation');
 assert(Math.abs(parseFloat(totalGenCard.value) - 580) < 1e-3,
     'Total generation card sums every category (gross 580 MW)');
 
+// ---------- Test 11: wards, FACTS and DC elements -----------------------
+console.log('\nTest 11: wards and DC loads are consumption, not losses; FACTS and DC elements have tables');
+const dcNet = {
+    busbars: [{ id: 'b1', name: 'b1', vm_pu: 1.0 }],
+    externalgrids: [{ id: 'g', name: 'g', p_mw: 32.1, q_mvar: 0 }],
+    wards: [{ id: 'w', name: 'w', p_mw: 5, q_mvar: 1, vm_pu: 1 }], extendedwards: [{ id: 'x', name: 'x', p_mw: 2, q_mvar: 0, vm_pu: 1 }],
+    loadsdc: [{ id: 'l', name: 'l', p_mw: 40 }], sourcesdc: [{ id: 's', name: 's', p_mw: 15, vm_pu: 1 }],
+    vscs: [{ id: 'v', name: 'v', p_mw: 25.1, q_mvar: -2, vm_pu: 1, p_dc_mw: -25, vm_dc_pu: 1 }],
+    svcs: [{ id: 'c', name: 'c', q_mvar: -17.1, x_ohm: -700, thyristor_firing_angle_degree: 180, vm_pu: 0.994 }],
+    dclines: [{ id: 'd', name: 'd', p_from_mw: 25, q_from_mvar: 0, p_to_mw: -24, q_to_mvar: 0, pl_mw: 1 }],
+};
+const dcMetrics = win.computeNetworkHealthMetrics(dcNet);
+assert(Math.abs(dcMetrics.totalGen - 47.1) < 1e-6 && Math.abs(dcMetrics.totalLoad - 47) < 1e-6 && Math.abs(dcMetrics.totalLosses - 0.1) < 1e-6,
+    `balance: ${dcMetrics.totalGen} MW in, ${dcMetrics.totalLoad} MW out, ${dcMetrics.totalLosses} MW lost`);
+const dcTables = I.buildDetailedSections(dcNet).map((t) => t.title);
+for (const title of ['Wards', 'Extended wards', 'DC loads', 'DC sources', 'Converters (VSC)', 'Static var compensators (SVC)', 'DC lines']) {
+    assert(dcTables.includes(title), `table "${title}"`);
+}
+const svcTable = I.buildDetailedSections(dcNet).find((t) => /SVC/.test(t.title));
+assert(svcTable.rows[0].length === svcTable.head.length && svcTable.rows[0].includes('-17.100') && svcTable.rows[0].includes('180.0'), 'SVC row matches its headings');
+
 console.log('\nAll engineering report smoke tests passed.');

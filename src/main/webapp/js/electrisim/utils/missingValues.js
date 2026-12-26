@@ -13,6 +13,11 @@
 
 const kv = (attr, label) => ({ attr, label, unit: 'kV' });
 const mva = (attr, label) => ({ attr, label, unit: 'MVA' });
+/** A voltage set point: 1 is proposed. */
+const setPoint = (attr, label) => ({ attr, label, unit: 'pu', usual: 1 });
+/** A capacitor counts negative; the size alone can only mean the same. */
+const thyristorReactances = [{ attr: 'x_l_ohm', label: 'X of the reactor', unit: 'Ω' },
+    { attr: 'x_cvar_ohm', label: 'X of the capacitor', unit: 'Ω', negative: true }];
 
 /** Fields per shape. `either`: a pair of which one must not be 0. */
 export const REQUIRED_VALUES = {
@@ -30,7 +35,12 @@ export const REQUIRED_VALUES = {
     'Impedance': [mva('sn_mva', 'Reference power'), { attr: 'r_pu', label: 'R', unit: 'pu', either: 'z' },
         { attr: 'x_pu', label: 'X', unit: 'pu', either: 'z' }],
     'Shunt Reactor': [kv('vn_kv', 'Rated voltage')],
-    'Capacitor': [kv('vn_kv', 'Rated voltage')]
+    'Capacitor': [kv('vn_kv', 'Rated voltage')],
+    'SVC': [setPoint('set_vm_pu', 'Voltage set point'), ...thyristorReactances],
+    'TCSC': thyristorReactances,
+    'SSC': [setPoint('set_vm_pu', 'Voltage set point')],
+    'DC Line': [setPoint('vm_from_pu', 'Voltage at start'), setPoint('vm_to_pu', 'Voltage at end')],
+    'Extended Ward': [setPoint('vm_pu', 'Voltage of its source')]
 };
 
 /** Not needed for a calculation, but a network whose loads are all 0 says little: offered along with the others. */
@@ -94,6 +104,7 @@ export function proposeVoltages(elements, typed = {}) {
         return true;
     };
     const bus = (id) => byId.get(id);
+    for (const e of elements) for (const f of REQUIRED_VALUES[e.shape] || []) if (f.usual) propose(e, f.attr, f.usual, 'usual');
     for (let changed = true, round = 0; changed && round < 200; round++) {
         changed = false;
         for (const e of elements) {

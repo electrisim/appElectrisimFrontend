@@ -1,5 +1,5 @@
 // DataCenterLoadLossDialog.js - settings of the Data Center Load Loss study (pandapower)
-import { Dialog } from '../Dialog.js?v=b32b99e93b';
+import { Dialog } from '../Dialog.js?v=5039510947';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 const CURVE_HELP =
@@ -208,12 +208,12 @@ export class DataCenterLoadLossDialog extends Dialog {
                 alert('Unable to verify subscription status. Please try again.');
                 return;
             }
-            if (!String(values.load_ids || '').trim()) {
-                alert('Select at least one data center.');
-                return;
-            }
             callback?.(values);
         });
+    }
+
+    problemWith(values) {
+        return String(values.load_ids || '').trim() ? '' : 'Select at least one data center.';
     }
 
     async checkSubscriptionStatus() {

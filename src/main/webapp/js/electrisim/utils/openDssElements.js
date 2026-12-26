@@ -1,11 +1,13 @@
 // openDssElements.js - Elements of the diagram that the OpenDSS data collection does not know or
 // reads with the wrong field names, taken from the builder every pandapower study uses.
-import { prepareNetworkData } from './networkDataPreparation.js?v=6ac3a8613d';
-import { buildHarmonicOperatingPointNetwork } from './harmonicOperatingPoint.js?v=d6485ec63f';
+import { prepareNetworkData } from './networkDataPreparation.js?v=3578b151a3';
+import { buildHarmonicOperatingPointNetwork } from './harmonicOperatingPoint.js?v=2894983f53';
 
 /** An impedance needs its two buses, an extended ward its voltage, a motor its mechanical power,
  * a STATCOM the voltage it holds. */
-const FROM_SHARED_BUILDER = new Set(['Asymmetric Load', 'Ward', 'Extended Ward', 'Impedance', 'Motor', 'SSC']);
+const FROM_SHARED_BUILDER = new Set(['Asymmetric Load', 'Ward', 'Extended Ward', 'Impedance', 'Motor', 'SSC',
+    // OpenDSS has no DC side: sent so that the results name what is missing
+    'VSC', 'B2B VSC', 'DC Bus', 'Load DC', 'Source DC']);
 
 /** Single values the collection leaves out or replaces with a default of its own. */
 const MISSING_FIELDS = {

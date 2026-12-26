@@ -5,7 +5,7 @@
 import {
     configureBusAttributes, configureGenerator1phAttributes, configureLine1phAttributes, configureLoad1phAttributes, configureSource1phAttributes,
     configureTransformer1phAttributes
-} from './configureAttributes.js?v=a8820709f7';
+} from './configureAttributes.js?v=084bbcda00';
 import { vertexStyleFromElectrisimSymbol, vertexStyleImportedBusbar } from './electricalSymbols.js?v=929da86033';
 import { arrangeNetwork } from './networkLayout.js?v=c78d12497c';
 

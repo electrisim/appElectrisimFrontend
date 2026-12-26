@@ -5,7 +5,7 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import * as configure from '../configureAttributes.js?v=a8820709f7';
+import * as configure from '../configureAttributes.js?v=084bbcda00';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=c4d8763e44';
 import {
@@ -805,7 +805,7 @@ export class DiagramEditor {
         const b = this.resolve(to_bus, { want: 'busOrSwitch', role: 'busbar' });
         if (a === b) fail('A line needs two different ends.');
         if (isBusCell(a) !== isBusCell(b)) fail('A line runs between two busbars, or between two Switches (one at each line end). Put a Switch on the busbar side too, or connect both ends to busbars.');
-        if (isBusCell(a) && (isDcBus(a) || isDcBus(b))) fail('Lines are AC: connect DC busbars with a DC Line element or a VSC.');
+        if (isBusCell(a) && isDcBus(a) !== isDcBus(b)) fail('A line cannot join an AC and a DC busbar: use a VSC between them. (Between two DC busbars a Line is a DC cable: length and r_ohm_per_km count.)');
         if (!(length_km > 0)) fail('length_km must be positive.');
         const kvA = num(attrOf(a, 'vn_kv')), kvB = num(attrOf(b, 'vn_kv'));
         if (isBusCell(a) && kvA && kvB && Math.abs(kvA - kvB) / Math.max(kvA, kvB) > 0.05) {

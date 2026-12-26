@@ -566,6 +566,18 @@
                 },
             ];
 
+            const limitSpec = { key: 'max_loading_percent', header: 'Limit [%]', align: 'right', format: num(0), ifPresent: true };
+            const transformerSpec = (title, sides) => [
+                { key: 'name', header: title, format: (v) => stripTechnicalSuffix(v) },
+                { key: 'loading_percent', header: 'Loading [%]', align: 'right', format: num(2) },
+                limitSpec,
+                ...sides.flatMap((side) => [
+                    { key: `p_${side}_mw`, header: `P ${side.toUpperCase()} [MW]`, align: 'right', format: num(3) },
+                    { key: `q_${side}_mvar`, header: `Q ${side.toUpperCase()} [MVAr]`, align: 'right', format: num(3) },
+                ]),
+                { key: 'pl_mw', header: 'Losses [MW]', align: 'right', format: num(4) },
+            ];
+
             const lineSpec = [
                 { key: 'name', header: 'Line', format: (v) => stripTechnicalSuffix(v) },
                 {
@@ -574,6 +586,7 @@
                     align: 'right',
                     format: num(2),
                 },
+                limitSpec,
                 { key: 'p_from_mw', header: 'P from [MW]', align: 'right', format: num(3) },
                 { key: 'p_to_mw', header: 'P to [MW]', align: 'right', format: num(3) },
                 { key: 'q_from_mvar', header: 'Q from [MVAr]', align: 'right', format: num(3) },
@@ -656,6 +669,18 @@
                     'Branch flows and thermal loading. Shadow prices μ apply when a maximum-current constraint is binding.',
                     this.results.lines,
                     lineSpec,
+                ),
+                renderTable(
+                    'Transformers',
+                    'Loading and flows of the two-winding transformers. The limit is Max. loading in the transformer dialog.',
+                    this.results.transformers || [],
+                    transformerSpec('Transformer', ['hv', 'lv']),
+                ),
+                renderTable(
+                    'Three-winding transformers',
+                    'Loading and flows at the three windings.',
+                    this.results.transformers3W || [],
+                    transformerSpec('Transformer', ['hv', 'mv', 'lv']),
                 ),
             ];
 

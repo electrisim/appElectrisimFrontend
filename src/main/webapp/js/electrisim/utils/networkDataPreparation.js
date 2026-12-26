@@ -23,15 +23,15 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=e4d88fd39c';
-import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=957c2bb93e';
-import { resolveStorageFixedPf } from '../storageDialog.js?v=d41ee7d349';
-import { resolveStorageQSetpoint } from './storageQCapability.js?v=d15257ac7b';
+} from '../loadFlow.js?v=95c84af8c4';
+import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=ca53da882d';
+import { resolveStorageFixedPf } from '../storageDialog.js?v=4378197d98';
+import { resolveStorageQSetpoint } from './storageQCapability.js?v=fb6154cf79';
 import {
     collectWindTurbineControllers,
     collectWindTurbineControllersForPayload,
     applyWindTurbineControllerPrefs
-} from './windTurbineControllerApply.js?v=34decd6a82';
+} from './windTurbineControllerApply.js?v=d41471cc43';
 import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=7d88c08193';
 import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=621bd34936';
 
@@ -641,6 +641,7 @@ function collectNetworkData(graph, simulationParameters, options) {
                         // Enforce Q Limits is ticked (0/0 = no limit).
                         min_q_mvar: { name: 'min_q_mvar', optional: true },
                         max_q_mvar: { name: 'max_q_mvar', optional: true },
+                        controllable: { name: 'controllable', optional: true },
                         ansi_machine_type: { name: 'ansi_machine_type', optional: true },
                         spectrum: { name: 'spectrum', optional: true },
                         spectrum_csv: { name: 'spectrum_csv', optional: true },
@@ -892,7 +893,8 @@ function collectNetworkData(graph, simulationParameters, options) {
                         sn_mva: 'sn_mva',
                         scaling: 'scaling',
                         type: 'type',
-                        in_service: { name: 'in_service', optional: true }
+                        in_service: { name: 'in_service', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true }
                     })
                 };
                 componentArrays.asymmetricGenerator.push(asymmetricGenerator);
@@ -903,11 +905,13 @@ function collectNetworkData(graph, simulationParameters, options) {
                     typ: `Bus${counters.busbar++}`,
                     name: cell.mxObjectId.replace('#', '_'),
                     id: cell.id,
-                    vn_kv: cell.value.attributes[2].nodeValue,
+                    vn_kv: cell.value.getAttribute('vn_kv') ?? cell.value.attributes[2].nodeValue,
                     userFriendlyName: baseData.userFriendlyName,
                     ...getAttributesAsObject(cell, {
                         min_vm_pu: { name: 'min_vm_pu', optional: true },
                         max_vm_pu: { name: 'max_vm_pu', optional: true },
+                        in_service: { name: 'in_service', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true },
                     }),
                 };
                 componentArrays.busbar.push(busbar);
@@ -943,6 +947,7 @@ function collectNetworkData(graph, simulationParameters, options) {
                         vk0_percent: { name: 'vk0_percent', optional: true },
                         vkr0_percent: { name: 'vkr0_percent', optional: true },
                         mag0_percent: { name: 'mag0_percent', optional: true },
+                        mag0_rx: { name: 'mag0_rx', optional: true },
                         si0_hv_partial: { name: 'si0_hv_partial', optional: true },
                         rn_ohm: { name: 'rn_ohm', optional: true },
                         xn_ohm: { name: 'xn_ohm', optional: true },
@@ -1028,7 +1033,9 @@ function collectNetworkData(graph, simulationParameters, options) {
                         discrete_tap_control: { name: 'discrete_tap_control', optional: true },
                         control_side: { name: 'control_side', optional: true },
                         vm_lower_pu: { name: 'vm_lower_pu', optional: true },
-                        vm_upper_pu: { name: 'vm_upper_pu', optional: true }
+                        vm_upper_pu: { name: 'vm_upper_pu', optional: true },
+                        max_loading_percent: { name: 'max_loading_percent', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true }
                     })
                 };
                 componentArrays.threeWindingTransformer.push(threeWindingTransformer);
@@ -1459,7 +1466,7 @@ function collectNetworkData(graph, simulationParameters, options) {
                         }
                         return cell.mxObjectId.replace('#', '_');
                     })(),
-                    bus: getConnectedBusId(cell),
+                    ...getImpedanceConnections(cell),
                     ...getAttributesAsObject(cell, {
                         x_l_ohm: 'x_l_ohm',
                         x_cvar_ohm: 'x_cvar_ohm',

@@ -1,5 +1,5 @@
 // DataCenterSiteScreeningDialog.js — site screening parameters (pandapower)
-import { Dialog } from '../Dialog.js?v=b32b99e93b';
+import { Dialog } from '../Dialog.js?v=5039510947';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 function loadDisplayName(graph, cell) {
@@ -249,6 +249,7 @@ export class DataCenterSiteScreeningDialog extends Dialog {
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.value = load.value;
+            cb.checked = loads.length === 1;
             Object.assign(cb.style, { width: '15px', height: '15px', accentColor: '#0066cc' });
             const name = document.createElement('span');
             name.textContent = load.label;
@@ -344,6 +345,10 @@ export class DataCenterSiteScreeningDialog extends Dialog {
         );
     }
 
+    problemWith(values) {
+        return String(values.site_load_ids || '').trim() ? '' : 'Select at least one load.';
+    }
+
     show(callback) {
         super.show(async (values) => {
             try {
@@ -353,12 +358,7 @@ export class DataCenterSiteScreeningDialog extends Dialog {
                     else alert('A subscription is required for Data Center Site Screening.');
                     return;
                 }
-                const siteIds = String(values.site_load_ids || '').trim();
-                if (!siteIds) {
-                    alert('Select at least one load.');
-                    return;
-                }
-                if (callback) callback({ ...values, site_load_ids: siteIds });
+                if (callback) callback({ ...values, site_load_ids: String(values.site_load_ids).trim() });
             } catch (e) {
                 alert('Unable to verify subscription status.');
             }

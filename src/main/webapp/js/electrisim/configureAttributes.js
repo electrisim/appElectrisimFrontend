@@ -1,13 +1,13 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=c68107732e';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=d15257ac7b';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=958c8305ab';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=fb6154cf79';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=957c2bb93e';
+} from './windTurbineDialog.js?v=ca53da882d';
 import {
     defaultQCap2dState,
     serializeQCap2d,
@@ -749,7 +749,7 @@ export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
 
     g.setAttribute("r_ohm", options.r_ohm || "0");
     g.setAttribute("x_ohm", options.x_ohm || "0");
-    g.setAttribute("vm_pu", options.vm_pu || "0");
+    g.setAttribute("vm_pu", options.vm_pu || "1");
 
     // Economic parameters
     g.setAttribute("Economic_parameters", "");
@@ -1199,8 +1199,8 @@ export function configureSVCAttributes(grafka, vertex, options = {}) {
     //INPUT                
     g.setAttribute("x_l_ohm", options.x_l_ohm || "0");
     g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
-    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
-    g.setAttribute("thyristor_firing_angle_degree",  options.thyristor_firing_angle_degree ||"0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "1");
+    g.setAttribute("thyristor_firing_angle_degree",  options.thyristor_firing_angle_degree ||"140");
 
     //OPTIONAL                
     g.setAttribute("controllable", options.controllable || "True");
@@ -1225,7 +1225,7 @@ export function configureTCSCAttributes(grafka, vertex, options = {}) {
     g.setAttribute("x_l_ohm", options.x_l_ohm ||"0");
     g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
     g.setAttribute("set_p_to_mw", options.set_p_to_mw || "0");
-    g.setAttribute("thyristor_firing_angle_degree", options.thyristor_firing_angle_degree || "0");
+    g.setAttribute("thyristor_firing_angle_degree", options.thyristor_firing_angle_degree || "140");
 
     //OPTIONAL                
     g.setAttribute("controllable", options.controllable || "True");
@@ -1250,7 +1250,7 @@ export function configureSSCAttributes(grafka, vertex, options = {}) {
     //INPUT                
     g.setAttribute("r_ohm", options.r_ohm || "0");
     g.setAttribute("x_ohm", options.x_ohm || "0");
-    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "1");
     g.setAttribute("vm_internal_pu", options.vm_internal_pu || "0");
     g.setAttribute("va_internal_degree", options.va_internal_degree || "0");
 
@@ -1286,8 +1286,8 @@ export function configureDCLineAttributes(grafka, vertex, options = {}) {
     g.setAttribute("p_mw", options.p_mw || "0");
     g.setAttribute("loss_percent", options.loss_percent || "0");
     g.setAttribute("loss_mw", options.loss_mw || "0");
-    g.setAttribute("vm_from_pu", options.vm_from_pu || "0");
-    g.setAttribute("vm_to_pu", options.vm_to_pu || "0");
+    g.setAttribute("vm_from_pu", options.vm_from_pu || "1");
+    g.setAttribute("vm_to_pu", options.vm_to_pu || "1");
 
     // OPF (pandapower dcline — https://pandapower.readthedocs.io/en/latest/opf/pypower_run.html)
     g.setAttribute("OPF_parameters", "");

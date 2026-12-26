@@ -71,6 +71,11 @@ export class Dialog {
         }
     }
 
+    /** What is missing before the study can start. With a text the dialog stays open, so nothing entered is lost. */
+    problemWith(values) {
+        return '';
+    }
+
     show(callback, parameters = []) {
         callback = rememberStudySettings(this, callback);
         // Store callback for potential use in fallback
@@ -359,6 +364,12 @@ export class Dialog {
 
             const values = this.getFormValues();
             devLog(`${this.title} values:`, values);
+
+            const problem = this.problemWith(values);
+            if (problem) {
+                alert(problem);
+                return;
+            }
             
             if (this.callback) {
                 this.callback(values);

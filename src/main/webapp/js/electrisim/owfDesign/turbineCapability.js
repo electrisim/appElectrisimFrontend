@@ -2,7 +2,7 @@
  * Reactive capability of one turbine for the Offshore Wind Farm Design: the curves of the Static Generator and Wind Turbine
  * dialogs, scaled to the rated power the user enters. No DOM access; checked by scripts/owf-design.test.js.
  */
-import { qCapabilityCurve15MwOffshoreWt1UnChartPoints, qCapabilityCurve15MwOffshoreWtgPoints, scaleQCapabilityPointsForPlantRating } from '../staticGeneratorDialog.js?v=c68107732e';
+import { qCapabilityCurve15MwOffshoreWt1UnChartPoints, qCapabilityCurve15MwOffshoreWtgPoints, scaleQCapabilityPointsForPlantRating } from '../staticGeneratorDialog.js?v=958c8305ab';
 import { DEFAULT_QCAP_P_PU, DEFAULT_QCAP_QMAX_PU, DEFAULT_QCAP_QMIN_PU, DEFAULT_QCAP_U_PU } from '../utils/qCapabilityVoltageDependent.js?v=012c8ab2db';
 
 export const OWN_CURVE = 'own';

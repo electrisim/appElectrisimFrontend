@@ -1059,6 +1059,23 @@
         return row.id != null ? String(row.id) : (fallback || '—');
     }
 
+    const BRANCH = [['P_from [MW]', 'p_from_mw'], ['Q_from [MVAr]', 'q_from_mvar'], ['P_to [MW]', 'p_to_mw'], ['Q_to [MVAr]', 'q_to_mvar']];
+    /** Tables of plain columns: result key -> [title, fallback name, [[heading, field, digits], ...]] */
+    const MORE_TABLES = {
+        impedances: ['Impedances', 'Impedance', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
+        wards: ['Wards', 'Ward', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu']]],
+        extendedwards: ['Extended wards', 'Ext. ward', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu']]],
+        svcs: ['Static var compensators (SVC)', 'SVC', [['Q [MVAr]', 'q_mvar'], ['X [ohm]', 'x_ohm', 1], ['Firing angle [deg]', 'thyristor_firing_angle_degree', 1], ['U [pu]', 'vm_pu']]],
+        sscs: ['STATCOMs (SSC)', 'SSC', [['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu'], ['Set point [pu]', 'set_vm_pu']]],
+        tcscs: ['Series capacitors (TCSC)', 'TCSC', [...BRANCH, ['X [ohm]', 'x_ohm', 2], ['Firing angle [deg]', 'thyristor_firing_angle_degree', 1]]],
+        dclines: ['DC lines', 'DC line', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
+        vscs: ['Converters (VSC)', 'VSC', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu'], ['P_dc [MW]', 'p_dc_mw'], ['U_dc [pu]', 'vm_dc_pu']]],
+        dcbuses: ['DC busbars', 'DC bus', [['U [pu]', 'vm_pu', 4]]],
+        linedcs: ['DC cables', 'DC cable', [['P_from [MW]', 'p_from_mw'], ['P_to [MW]', 'p_to_mw'], ['Loss [MW]', 'pl_mw'], ['Loading [%]', 'loading_percent', 1]]],
+        loadsdc: ['DC loads', 'DC load', [['P [MW]', 'p_mw']]],
+        sourcesdc: ['DC sources', 'DC source', [['P [MW]', 'p_mw'], ['U [pu]', 'vm_pu']]],
+    };
+
     function tableForCategory(key, rows, dialogNameFor) {
         if (!Array.isArray(rows) || rows.length === 0) return null;
         const dn = dialogNameFor || ((r) => '');
@@ -1174,7 +1191,12 @@
                 rows: rows.map(c => [nameOf(c, 'Cap'), dn(c) || '—', numF(c.p_mw), numF(c.q_mvar), numF(c.vm_pu, 3)]),
             };
         }
-        return null;
+        const more = MORE_TABLES[key];
+        return more ? {
+            title: more[0],
+            head: ['Object id', 'Dialog name', ...more[2].map((c) => c[0])],
+            rows: rows.map((r) => [nameOf(r, more[1]), dn(r) || '—', ...more[2].map(([, field, digits]) => numF(r[field], digits))]),
+        } : null;
     }
 
     function buildDetailedSections(dataJson, graph) {
@@ -1187,7 +1209,7 @@
             'generators', 'staticgenerators', 'asymmetricstaticgenerators',
             'loads', 'asymmetricloads', 'motors', 'storages',
             'pvsystems', 'pvSystems',
-            'shunts', 'capacitors',
+            'shunts', 'capacitors', ...Object.keys(MORE_TABLES),
         ];
         const seen = new Set();
         const out = [];

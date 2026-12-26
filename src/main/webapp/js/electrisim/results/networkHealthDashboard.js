@@ -174,6 +174,9 @@
         const capacitors   = arr('capacitors');
         const impedances   = arr('impedances');
         const dclines      = arr('dclines', 'dcline');
+        const wards        = [...arr('wards'), ...arr('extendedwards')];
+        const loadsDc      = arr('loadsdc');
+        const sourcesDc    = arr('sourcesdc');
 
         // Generation accounting — gross output of every injecting element.
         // pandapower / OpenDSS sign conventions:
@@ -184,6 +187,8 @@
         //   storage:            +p_mw → charging (load), −p_mw → discharging (gen)
         const extSplit  = splitBySign(extGrids);
         const stoSplit  = splitBySign(storages);
+        const wardSplit = splitBySign(wards);
+        const sourceDcSplit = splitBySign(sourcesDc);
 
         const genInjectMw  = sumBusInject(generators);
         const sgenInjectMw = sumBusInject(sgens);
@@ -214,6 +219,8 @@
             { label: 'PV systems',                 value: pvInjectMw,    count: pvSystems.length },
             { label: 'Storage (discharge)',        value: stoSplit.neg,  count: storages.length },
             { label: 'Asymmetric loads (gen)',     value: asymLoadGen,   count: asymLoads.length },
+            { label: 'Wards (feeding in)',         value: wardSplit.neg, count: wardSplit.neg > 0 ? wards.length : 0 },
+            { label: 'DC sources',                 value: sourceDcSplit.pos, count: sourcesDc.length },
         ].filter(x => x.count > 0 || x.value > 0.0001);
 
         const breakdownLoad = [
@@ -223,6 +230,9 @@
             { label: 'Storage (charge)',           value: stoSplit.pos,          count: storages.length },
             { label: 'Shunt reactors',             value: shuntLoadMw,           count: shunts.length },
             { label: 'Capacitors',                 value: capacitorLoadMw,     count: capacitors.length },
+            { label: 'Wards',                      value: wardSplit.pos,         count: wards.length },
+            { label: 'DC loads',                   value: sumOf(loadsDc, 'p_mw'), count: loadsDc.length },
+            { label: 'DC sources (charging)',      value: sourceDcSplit.neg,     count: sourceDcSplit.neg > 0 ? sourcesDc.length : 0 },
         ].filter(x => x.count > 0 || x.value > 0.0001);
 
         const totalGen  = breakdownGen .reduce((s, r) => s + r.value, 0);
@@ -239,7 +249,7 @@
         // System losses from active-power balance (injections − withdrawals incl. grid export).
         const totalInjections =
             extSplit.pos + genInjectMw + sgenInjectMw + pvInjectMw +
-            asymSgenGen + asymLoadGen + stoSplit.neg;
+            asymSgenGen + asymLoadGen + stoSplit.neg + wardSplit.neg + sourceDcSplit.pos;
         const totalWithdrawals = totalLoad + extSplit.neg;
 
         let totalLosses = 0;

@@ -1107,6 +1107,7 @@
     /** Recolor a line cell stroke using the smooth loading gradient (overrides 3-bucket color). */
     function applyLoadingLineColor(graph, lineCell, loadingPercent) {
         if (!graph || !lineCell) return;
+        if (loadingPercent == null || loadingPercent === '') return;   // no rating, or dead: not 0 %, which is green
         var p = Number(loadingPercent);
         if (isNaN(p)) return;
         var color = loadingToColor(p);

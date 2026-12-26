@@ -2,7 +2,7 @@
  * "A few values are missing": asks for the values a study cannot do without, before the study opens.
  * The rules and the proposals are in utils/missingValues.js.
  */
-import { REQUIRED_VALUES, USEFUL_VALUES, findMissingValues, findUsefulValues, proposeVoltages, fittingTransformers, numberOf } from './utils/missingValues.js?v=985e74142e';
+import { REQUIRED_VALUES, USEFUL_VALUES, findMissingValues, findUsefulValues, proposeVoltages, fittingTransformers, numberOf } from './utils/missingValues.js?v=d1ec5cfa27';
 
 const BUS = /^(DC )?Bus$/;
 /** Values of a library type that go into the element besides the fields shown. */
@@ -181,7 +181,7 @@ export async function askMissingValues(editorUi, study, proceed) {
             const p = proposals[id]?.[attr];
             input.value = p ? show(p.value) : '';
             input.classList.toggle('proposed', !!p);
-            hint.textContent = p ? `as ${p.from}` : '';
+            hint.textContent = !p ? '' : p.from === 'usual' ? 'usual value' : `as ${p.from}`;
         }
         for (const s of rows.querySelectorAll('select[data-transformer]')) {
             const id = s.dataset.transformer;
@@ -263,7 +263,10 @@ export async function askMissingValues(editorUi, study, proceed) {
                 const cell = model.getCell(m.id);
                 const value = cell.value.cloneNode(true);
                 Object.entries(extras[m.id] || {}).forEach(([a, v]) => value.setAttribute(a, String(v)));
-                inputs.filter((i) => i.id === m.id && i.input.value.trim()).forEach((i) => value.setAttribute(i.attr, show(numberOf(i.input.value))));
+                inputs.filter((i) => i.id === m.id && i.input.value.trim()).forEach((i) => {
+                    const n = numberOf(i.input.value);
+                    value.setAttribute(i.attr, show(i.field.negative ? -Math.abs(n) : n));
+                });
                 model.setValue(cell, value);
             }
         } finally {

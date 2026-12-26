@@ -3,7 +3,7 @@
  */
 import { buildGraphCellLookupMap, resolveGraphCellForResult, formatResultNameHeader } from './attributeUtils.js?v=7e12db0907';
 
-const COLOR_STATES = { DANGER: 'red', WARNING: 'orange', GOOD: 'green' };
+const COLOR_STATES = { DANGER: 'red', WARNING: 'orange', GOOD: 'green', DEAD: '#9E9E9E' };
 const LARGE_LOAD_FLOW_BUS_COUNT = 200;
 const SELECTION_PANEL_ID = 'electrisim-lf-selection-panel';
 
@@ -46,6 +46,8 @@ function updateCellColor(grafka, cell, color) {
 
 function processVoltageColor(grafka, cell, vmPu) {
     const n = Number(vmPu);
+    // switched off or without a source: grey, not the red of a voltage out of its limits
+    if (!n) return void updateCellColor(grafka, cell, COLOR_STATES.DEAD);
     if (!Number.isFinite(n)) return;
     const voltage = parseFloat(n.toFixed(2));
     let color = null;
