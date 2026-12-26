@@ -1,6 +1,6 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=3578b151a3';
-import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=bdacf6ea7d';
+import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=7ebbc2da1c';
+import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=43f113ca74';
 import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=cc1b45b963';
 import {
     startSimulationProgress,

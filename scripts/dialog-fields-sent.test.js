@@ -74,6 +74,24 @@ assert.ok(kinds.size > 35, 'palette symbols found');
 assert.deepStrictEqual([...kinds].filter((k) => !NO_PARAMETERS.has(k) && !place.includes(`shapeELXXX == "${k}"`)), [], 'symbols without parameters');
 
 // Branch elements have two busbars; a TCSC was sent with one, and the server refused the whole network
-for (const type of ['IMPEDANCE', 'TCSC']) assert.ok(collector(type).includes('getImpedanceConnections('), `${type}: two busbars`);
+assert.ok(collector('IMPEDANCE').includes('getImpedanceConnections('), 'IMPEDANCE: two busbars');
+for (const type of ['TCSC', 'DC_LINE', 'B2B_VSC']) assert.ok(collector(type).includes('busesByTerminal('), `${type}: two busbars`);
+
+// ... from the left terminal to the right one, whichever was drawn first: the sign of the set power depends on it
+const code = read('electrisim/utils/twoTerminals.js').replace(/export function/, 'module.exports = function');
+const holder = { exports: null };
+new Function('module', code)(holder);
+const busesByTerminal = holder.exports;
+const bus = (id, dc) => ({ mxObjectId: id, style: `shape=line;shapeELXXX=${dc ? 'DC Bus' : 'Bus'}` });
+const link = { mxObjectId: 'mxCell#1' };
+const [a, b] = [bus('mxCell#10'), bus('mxCell#20', true)];
+const left = { source: link, target: a, style: 'edgeStyle=x;exitX=0.03;exitY=0.25;entryX=0.5' };
+const right = { source: b, target: link, style: 'exitX=0.5;entryX=0.97;entryY=0.25' };
+for (const edges of [[left, right], [right, left]]) {
+    assert.deepStrictEqual(busesByTerminal({ ...link, edges: edges.map((e) => e) }, null), {}, 'not its own edges');
+    const cell = Object.assign(link, { edges });
+    assert.deepStrictEqual(busesByTerminal(cell, null), { busFrom: 'mxCell_10', busTo: 'mxCell_20' });
+}
+assert.deepStrictEqual(busesByTerminal(Object.assign(link, { edges: [left] }), null), {}, 'one side open');
 
 console.log(`dialog fields: ${checked} fields of ${Object.keys(DIALOGS).length} dialogs and ${kinds.size} symbols OK`);

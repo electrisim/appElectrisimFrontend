@@ -124,7 +124,7 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=6662d3b64c')
+                            import('../connectionLock.js?v=86703fd2c2')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                             // Results belong to the diagram they were calculated for: close them when another opens
@@ -352,10 +352,10 @@
 					'js/electrisim/singlePhaseImport.js?v=f59d0b174f',
 					'js/electrisim/modelFiles.js?v=85bbb1eabf',
 					'js/electrisim/browserFiles.js?v=fb20c5e21a',
-					'js/electrisim/sidebarInsert.js?v=dbc585bd6e',
+					'js/electrisim/sidebarInsert.js?v=181a60f39d',
 					'js/electrisim/startDialog.js?v=eaed0aba42',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=210b0110bd',
+					'js/electrisim/lazy-loader.js?v=3ca5cd7c77',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -365,7 +365,7 @@
 					'js/electrisim/utils/performanceMonitor.js?v=e40e4d3839',
 					'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 					// Then load other utilities and dialogs
-					'js/electrisim/dialogs/EditDataDialog.js?v=cf57d0ff77',
+					'js/electrisim/dialogs/EditDataDialog.js?v=95111d59e4',
 					'js/electrisim/results/resultBoxes.js?v=3eff38944a',
 					'js/electrisim/results/flowDirectionVisualization.js?v=eec1a5cf58',
 					'js/electrisim/results/loadFlowAnimation.js?v=cf6a5bf8d5',
@@ -376,12 +376,12 @@
 					'js/electrisim/utils/snapshotStore.js?v=3451b31487',
 					'js/electrisim/results/scenarioCompare.js?v=8928eade7d',
 					'js/electrisim/results/lineCurrentCharacteristic.js?v=beb9292ab3',
-					'js/electrisim/results/engineeringReport.js?v=3e15654394',
-					'js/electrisim/dialogs/ComponentsDataDialog.js?v=54b5222cce',
+					'js/electrisim/results/engineeringReport.js?v=58658016d7',
+					'js/electrisim/dialogs/ComponentsDataDialog.js?v=30f8747de9',
 					'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 					'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
 					'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-					'js/electrisim/dialogs/dialogInitializer.js?v=eb03327982',
+					'js/electrisim/dialogs/dialogInitializer.js?v=6533f5a249',
 					'js/electrisim/dialogs/BessSizingDialog.js?v=6f02fef9af',
 					'js/electrisim/dialogs/RPCDialog.js?v=e9938fe4d7',
 					'js/electrisim/dialogs/RPCResultsDialog.js?v=3cc296b175',
@@ -399,7 +399,7 @@
 					'js/electrisim/dialogs/EigenvalueAnalysisDialog.js?v=1737426005',
 					'js/electrisim/dialogs/EigenvalueResultsDialog.js?v=8ad9efb8db',
 					'js/electrisim/dialogs/ContingencyDialog.js?v=52e628feab',
-					'js/electrisim/dialogs/ShortCircuitDialog.js?v=88105438ed',
+					'js/electrisim/dialogs/ShortCircuitDialog.js?v=9af86f38aa',
 					'js/electrisim/lineBaseDialog.js?v=6f47c37fe3',
 					'js/electrisim/LibraryDialogManager.js?v=e2a902446b',
 					'js/electrisim/lineLibraryDialog.js?v=d739e1cd00',
@@ -417,7 +417,7 @@
 					'js/electrisim/capacitorDialog.js?v=7e832bfc9d',
 					'js/electrisim/loadDialog.js?v=78c33811a7',
 					'js/electrisim/asymmetricLoadDialog.js?v=a27c6a5f36',
-					'js/electrisim/shortCircuit.js?v=8ab6e0febc',
+					'js/electrisim/shortCircuit.js?v=04e6c723e0',
 					'js/electrisim/impedanceDialog.js?v=6a7b42bd32',
 					'js/electrisim/wardDialog.js?v=341b2f0021',
 					'js/electrisim/extendedWardDialog.js?v=b070277b8c',
@@ -439,12 +439,12 @@
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
 					'js/electrisim/map/mapInitializer.js?v=aa10c12466',
 					'js/electrisim/supportingFunctions.js?v=e22d58904a',
-					'js/electrisim/loadFlow.js?v=95c84af8c4',
-					'js/electrisim/loadflowOpenDss.js?v=016521a1ed',
-					'js/electrisim/optimalPowerFlow.js?v=5d6f9934fc',
-					'js/electrisim/timeSeriesSimulation.js?v=7b4b58d971',
-					'js/electrisim/contingencyAnalysis.js?v=b830819dd3',
-					'js/electrisim/dataCenterSiteScreening.js?v=0587d14c84'
+					'js/electrisim/loadFlow.js?v=7b578ecc91',
+					'js/electrisim/loadflowOpenDss.js?v=031302f7e2',
+					'js/electrisim/optimalPowerFlow.js?v=1291d7ee1f',
+					'js/electrisim/timeSeriesSimulation.js?v=9c71268a43',
+					'js/electrisim/contingencyAnalysis.js?v=a88df24165',
+					'js/electrisim/dataCenterSiteScreening.js?v=9b4dce1c78'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
 					// arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -464,13 +464,13 @@
 
 				// Studies loaded by their menu actions: fetched (not run) once the browser is idle, so they open at once
 				var idleModules = [
-					'js/electrisim/arcFlash.js?v=237f0bbdb8',
-					'js/electrisim/motorStarting.js?v=8ee680d935',
-					'js/electrisim/transientStability.js?v=59275200de',
-					'js/electrisim/eigenvalueAnalysis.js?v=fd0420b08c',
-					'js/electrisim/protectionCoordination.js?v=7db141afcb',
-					'js/electrisim/dgInterconnection.js?v=742c0bd9ab',
-					'js/electrisim/bessDispatchReversal.js?v=ea841c806b'
+					'js/electrisim/arcFlash.js?v=70b8dd574c',
+					'js/electrisim/motorStarting.js?v=7e4d6f8390',
+					'js/electrisim/transientStability.js?v=8f3ff4dc16',
+					'js/electrisim/eigenvalueAnalysis.js?v=cef2f5acb0',
+					'js/electrisim/protectionCoordination.js?v=421fb219e4',
+					'js/electrisim/dgInterconnection.js?v=40d3a6df95',
+					'js/electrisim/bessDispatchReversal.js?v=00def0cae0'
 				];
 
 				function fetchIdleModules()
@@ -552,7 +552,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=6338b9e886', false, function(ok)
+						addScript('js/app.min.js?v=67b144b757', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

@@ -12,9 +12,9 @@ import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
     snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js?v=c8aec95e9e';
+} from './elementCatalog.js?v=c87bd080ad';
 import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=c78d12497c';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=d5c7d9d624';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=84f6b0be07';
 
 export class AgentToolError extends Error {}
 
@@ -724,6 +724,7 @@ export class DiagramEditor {
         for (const [k, b] of Object.entries(buses)) {
             if (!isBusCell(b)) continue;
             const dcBus = isDcBus(b);
+            if (type === 'B2B VSC' && k === 'to_bus') continue;      // two AC busbars, or AC and DC
             const wantDc = def.dc || (type === 'VSC' && k === 'to_bus');
             if (dcBus !== !!wantDc) {
                 fail(`${type} ${k} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}; ${label(b)} is ${dcBus ? 'a DC Bus' : 'AC'}.`);
@@ -936,7 +937,8 @@ export class DiagramEditor {
         if (!def?.terminals?.[terminal]) fail(`${label(cell)} has the terminals ${Object.keys(def?.terminals || {}).join(', ')}.`);
         if (isBusCell(target)) {
             const wantDc = def.dc || (shapeOf(cell) === 'VSC' && terminal === 'to_bus');
-            if (isDcBus(target) !== !!wantDc) fail(`${terminal} of ${label(cell)} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}.`);
+            const either = shapeOf(cell) === 'B2B VSC' && terminal === 'to_bus';
+            if (!either && isDcBus(target) !== !!wantDc) fail(`${terminal} of ${label(cell)} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}.`);
         }
         const current = terminalsOf(this.graph, cell);
         for (const [k, peer] of Object.entries(current)) {

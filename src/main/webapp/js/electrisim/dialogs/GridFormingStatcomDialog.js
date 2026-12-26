@@ -1,7 +1,7 @@
 // GridFormingStatcomDialog.js - settings for sizing a grid-forming STATCOM and its supercapacitors
 import { Dialog } from '../Dialog.js?v=5039510947';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=d754a514eb';
+import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=d7e2f92c01';
 
 const SETTINGS_ATTR = 'electrisim_study_settings';
 

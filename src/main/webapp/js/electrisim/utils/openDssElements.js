@@ -1,7 +1,7 @@
 // openDssElements.js - Elements of the diagram that the OpenDSS data collection does not know or
 // reads with the wrong field names, taken from the builder every pandapower study uses.
-import { prepareNetworkData } from './networkDataPreparation.js?v=3578b151a3';
-import { buildHarmonicOperatingPointNetwork } from './harmonicOperatingPoint.js?v=2894983f53';
+import { prepareNetworkData } from './networkDataPreparation.js?v=7ebbc2da1c';
+import { buildHarmonicOperatingPointNetwork } from './harmonicOperatingPoint.js?v=ab90b89031';
 
 /** An impedance needs its two buses, an extended ward its voltage, a motor its mechanical power,
  * a STATCOM the voltage it holds. */

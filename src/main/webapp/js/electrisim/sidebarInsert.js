@@ -6,7 +6,7 @@
  * the place is chosen here: on the selected busbar, which connects the symbol (elementDocking.js), or free space in view.
  */
 import { shapeFromStyle, vertexKind } from './utils/connectionRules.js?v=c4d8763e44';
-import { terminalsOf } from './elementDocking.js?v=4717e7905c';
+import { terminalsOf } from './elementDocking.js?v=25100b661e';
 
 const MARGIN = 20;
 /** Between two symbols at a busbar: room for the result box of the left one. */

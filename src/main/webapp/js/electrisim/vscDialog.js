@@ -75,7 +75,7 @@ export class VscDialog extends Dialog {
                 id: 'control_mode_ac',
                 label: 'AC Control Mode',
                 symbol: 'control_mode_ac',
-                description: 'vm_pu: holds the AC voltage. q_mvar: feeds a fixed reactive power. slack: grid-forming, for an AC network without another source (offshore wind farm, passive island); its active power then follows from that network',
+                description: 'vm_pu: holds the AC voltage. q_mvar: takes a fixed reactive power. slack: grid-forming, for an AC network without another source (offshore wind farm, passive island); its active power then follows from that network',
                 type: 'select',
                 options: ['vm_pu', 'q_mvar', 'slack'],
                 value: this.data.control_mode_ac
@@ -84,7 +84,7 @@ export class VscDialog extends Dialog {
                 id: 'control_value_ac',
                 label: 'AC Control Value',
                 symbol: 'control_value_ac',
-                description: 'Voltage in p.u. (vm_pu and slack) or reactive power in Mvar (q_mvar)',
+                description: 'Voltage in p.u. (vm_pu and slack) or reactive power in Mvar (q_mvar; positive is absorbed, negative supplied)',
                 type: 'number',
                 value: this.data.control_value_ac.toString(),
                 step: '0.01'
@@ -93,7 +93,7 @@ export class VscDialog extends Dialog {
                 id: 'control_mode_dc',
                 label: 'DC Control Mode',
                 symbol: 'control_mode_dc',
-                description: 'vm_pu: holds the DC voltage; every DC network needs one converter or DC source that does. p_mw: feeds a fixed active power',
+                description: 'vm_pu: holds the DC voltage; every DC network needs one converter or DC source that does. p_mw: transfers a fixed active power',
                 type: 'select',
                 options: ['p_mw', 'vm_pu'],
                 value: this.data.control_mode_dc
@@ -102,7 +102,7 @@ export class VscDialog extends Dialog {
                 id: 'control_value_dc',
                 label: 'DC Control Value',
                 symbol: 'control_value_dc',
-                description: 'DC control setpoint (voltage in p.u. or active power in MW)',
+                description: 'Voltage in p.u. (vm_pu) or active power in MW (p_mw; positive flows from the DC into the AC side)',
                 type: 'number',
                 value: this.data.control_value_dc.toString(),
                 step: '0.1'

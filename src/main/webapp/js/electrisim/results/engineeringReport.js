@@ -1070,6 +1070,7 @@
         tcscs: ['Series capacitors (TCSC)', 'TCSC', [...BRANCH, ['X [ohm]', 'x_ohm', 2], ['Firing angle [deg]', 'thyristor_firing_angle_degree', 1]]],
         dclines: ['DC lines', 'DC line', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
         vscs: ['Converters (VSC)', 'VSC', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu'], ['P_dc [MW]', 'p_dc_mw'], ['U_dc [pu]', 'vm_dc_pu']]],
+        b2bvscs: ['Back-to-back converters', 'B2B VSC', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
         dcbuses: ['DC busbars', 'DC bus', [['U [pu]', 'vm_pu', 4]]],
         linedcs: ['DC cables', 'DC cable', [['P_from [MW]', 'p_from_mw'], ['P_to [MW]', 'p_to_mw'], ['Loss [MW]', 'pl_mw'], ['Loading [%]', 'loading_percent', 1]]],
         loadsdc: ['DC loads', 'DC load', [['P [MW]', 'p_mw']]],

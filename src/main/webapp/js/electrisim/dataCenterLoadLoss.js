@@ -2,7 +2,7 @@
 import { DataCenterLoadLossDialog } from './dialogs/DataCenterLoadLossDialog.js?v=510b1eefa6';
 import { DataCenterLoadLossResultsDialog } from './dialogs/DataCenterLoadLossResultsDialog.js?v=62e33d3d14';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=3578b151a3';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=7ebbc2da1c';
 import {
     startSimulationProgress,
     settleSimulationProgress,

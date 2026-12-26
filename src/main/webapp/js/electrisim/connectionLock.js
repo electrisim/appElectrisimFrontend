@@ -30,7 +30,7 @@ import {
     checkConnections,
     summariseModel
 } from './utils/connectionRules.js?v=c4d8763e44';
-import { installDocking } from './elementDocking.js?v=4717e7905c';
+import { installDocking } from './elementDocking.js?v=25100b661e';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it

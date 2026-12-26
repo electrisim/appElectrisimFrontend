@@ -16,14 +16,13 @@ import {
     getThreeWindingConnections,
     getImpedanceConnections,
     getConnectedDcBusId,
-    getTwoTerminalBuses,
     getConnectedBuses,
     getLineBusEndpointsForPayload,
     validateLineBusTopology,
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=95c84af8c4';
+} from '../loadFlow.js?v=7b578ecc91';
 import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=ca53da882d';
 import { resolveStorageFixedPf } from '../storageDialog.js?v=4378197d98';
 import { resolveStorageQSetpoint } from './storageQCapability.js?v=fb6154cf79';
@@ -34,6 +33,7 @@ import {
 } from './windTurbineControllerApply.js?v=d41471cc43';
 import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=7d88c08193';
 import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=621bd34936';
+import { busesByTerminal } from './twoTerminals.js?v=8f1994c54d';
 
 /**
  * Check if the model has load and/or generation elements (for Economic Analysis profile options).
@@ -1466,7 +1466,7 @@ function collectNetworkData(graph, simulationParameters, options) {
                         }
                         return cell.mxObjectId.replace('#', '_');
                     })(),
-                    ...getImpedanceConnections(cell),
+                    ...busesByTerminal(cell, graph),
                     ...getAttributesAsObject(cell, {
                         x_l_ohm: 'x_l_ohm',
                         x_cvar_ohm: 'x_cvar_ohm',
@@ -1671,9 +1671,10 @@ function collectNetworkData(graph, simulationParameters, options) {
                         }
                         return cell.mxObjectId.replace('#', '_');
                     })(),
-                    // Drawn between an AC bus and a DC bus; the backend solves it as a VSC.
+                    // Between two AC busbars: two converters with a DC link. Between an AC and a DC busbar: a VSC.
                     bus: getConnectedBusId(cell),
                     bus_dc: getConnectedDcBusId(cell, graph),
+                    ...busesByTerminal(cell, graph),
                     ...VSC_FIELDS(cell),
                     ...getAttributesAsObject(cell, {
                         in_service: { name: 'in_service', optional: true },
@@ -1699,7 +1700,7 @@ function collectNetworkData(graph, simulationParameters, options) {
                         return cell.mxObjectId.replace('#', '_');
                     })(),
                     bus: getConnectedBusId(cell),
-                    ...getTwoTerminalBuses(cell, graph),
+                    ...busesByTerminal(cell, graph),
                     ...getAttributesAsObject(cell, {
                         p_mw: 'p_mw',
                         loss_percent: 'loss_percent',

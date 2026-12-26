@@ -4,7 +4,7 @@
 // The tool list and its order never change during a conversation (the API caches the prefix
 // and binds thinking blocks to it), so it is built once from constants.
 
-import { ELEMENT_TYPES, PLACEABLE_TYPES } from './elementCatalog.js?v=c8aec95e9e';
+import { ELEMENT_TYPES, PLACEABLE_TYPES } from './elementCatalog.js?v=c87bd080ad';
 
 const ELEMENT_REF = {
     type: 'string',

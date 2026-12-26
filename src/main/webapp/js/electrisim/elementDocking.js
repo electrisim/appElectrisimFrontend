@@ -8,7 +8,7 @@
  * The geometry is in utils/connectionRules.js.
  */
 import { shapeFromStyle, vertexKind, pickSnapTarget, planDocking, pinPosition, busConnectionPoint } from './utils/connectionRules.js?v=c4d8763e44';
-import { ELEMENT_TYPES } from './aiAgent/elementCatalog.js?v=c8aec95e9e';
+import { ELEMENT_TYPES } from './aiAgent/elementCatalog.js?v=c87bd080ad';
 
 const GAP = 30;
 /** Terminals of the symbols that the catalogue of the AI agent does not have. */
