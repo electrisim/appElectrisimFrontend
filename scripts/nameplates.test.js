@@ -33,7 +33,7 @@ class Graph {
         this.processChange({ child: cell });
         return cell;
     }
-    getLabel(cell) { return typeof cell.value === 'string' ? cell.value : cell.value.getAttribute('label'); }
+    getLabel(cell) { return this.getCellStyle(cell).noLabel === '1' ? '' : typeof cell.value === 'string' ? cell.value : cell.value.getAttribute('label'); }
     getCellStyle(cell) { return Object.fromEntries(String(cell.style || '').split(';').filter(Boolean).map((p) => p.split('='))); }
     processChange() {}
 }
@@ -56,7 +56,10 @@ class Graph {
     assert.deepStrictEqual(rating('Transformer', { sn_mva: '16', vn_hv_kv: '110', vn_lv_kv: '6.3', vector_group: 'YNd', shift_degree: '150', vk_percent: '10' }), ['16 MVA', '110/6.3 kV', 'YNd5, uk 10 %']);
     assert.deepStrictEqual(rating('Transformer', { sn_mva: '0.63', vn_hv_kv: '20', vn_lv_kv: '0.4', vector_group: 'Dyn', shift_degree: '-30', vk_percent: '6', parallel: '2' }), ['2 × 630 kVA', '20/0.4 kV', 'Dyn11, uk 6 %']);
     assert.deepStrictEqual(rating('Transformer', { sn_mva: '25', vector_group: 'Dyn11' }), ['25 MVA', 'Dyn11'], 'a group with its hour stays, what is missing is left out');
+    [['Dyn', '0', 'Dyn'], ['Dyn', '30', 'Dyn1'], ['YNyn', '0', 'YNyn0'], ['YNyn', '180', 'YNyn6'], ['YNyn', '150', 'YNyn'], ['Dd', '0', 'Dd0'], ['Yzn', '330', 'Yzn11'], ['Dzn', '0', 'Dzn0'], ['YNyn0d5', '0', 'YNyn0d5'], ['', '30', undefined]]
+        .forEach(([vector_group, shift_degree, shown]) => assert.strictEqual(rating('Transformer', { sn_mva: '25', vector_group, shift_degree })[1], shown, `${vector_group} at ${shift_degree} degrees`));
     assert.deepStrictEqual(rating('Transformer', { sn_mva: '0', vn_hv_kv: '0', vector_group: 'Dyn', vk_percent: '10' }), [], 'a new transformer has no data yet');
+    assert.deepStrictEqual(rating('Transformer', { sn_mva: '9900', vn_hv_kv: '135', vn_lv_kv: '14', vk_percent: '2070.288' }), [], 'a converted network without sizes');
     assert.deepStrictEqual(rating('Three Winding Transformer', { sn_hv_mva: '160', sn_mv_mva: '160', sn_lv_mva: '50', vn_hv_kv: '220', vn_mv_kv: '110', vn_lv_kv: '10', vector_group: 'YNyn0d5' }), ['160/160/50 MVA', '220/110/10 kV', 'YNyn0d5']);
     assert.deepStrictEqual(rating('Transformer 1ph', { sn_kva: '25', vn_hv_kv: '7.2', vn_lv_kv: '0.12', vk_percent: '2' }), ['25 kVA', '7.2/0.12 kV', 'uk 2 %']);
     assert.deepStrictEqual(rating('Load', { p_mw: '4', q_mvar: '3' }), ['4 MW, cos φ 0.80']);
@@ -97,6 +100,7 @@ class Graph {
     assert.strictEqual(text(plate), 'Fans | 2 MW, cos φ 0.89');
     assert(graph.view.invalid.includes(plate) && state.invalidStyle, 'and is drawn again');
     assert.strictEqual(plate.value.getAttribute('label'), graph.getLabel(plate), 'other programs find it as the label');
+    assert.strictEqual(graph.getLabel({ ...plate, style: plate.style + 'noLabel=1;' }), '', 'a hidden label stays hidden');
 
     const named = (type, data, place = N.below()) => text(N.addNameplate(graph, element(type, data), place));
     assert.strictEqual(named('Transformer', { name: '-' }), 'Transformer', 'without a name the type');

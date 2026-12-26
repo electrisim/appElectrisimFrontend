@@ -68,11 +68,15 @@ function voltagesIn(model) {
     return v;
 }
 
-/** The voltages of the diagram if it is drawn in their colours now, or null. */
+/**
+ * The voltages of the diagram if it is drawn in their colours now, or null. A graph can have a mode of its own
+ * (electrisimColours): the previews of the template gallery.
+ */
 function shownVoltages(graph) {
-    if (colourMode() === 'off' || !graph || !graph.model) return null;
+    const now = (graph && graph.electrisimColours) || colourMode();
+    if (now === 'off' || !graph || !graph.model) return null;
     const v = voltagesIn(graph.model);
-    return v.studied && colourMode() === 'auto' ? null : v;
+    return v.studied && now === 'auto' ? null : v;
 }
 
 /** The colour of the level at which a cell is, '' to draw it black. */

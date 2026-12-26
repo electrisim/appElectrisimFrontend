@@ -5,16 +5,16 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import { renameLabel } from '../utils/nameplates.js?v=984daa75e3';
-import * as configure from '../configureAttributes.js?v=98cc673577';
+import { busText, renameLabel } from '../utils/nameplates.js?v=3003cc5fc9';
+import * as configure from '../configureAttributes.js?v=05ac99c126';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=04e3300b55';
 import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
-    snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
+    busFractionAt, snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js?v=9098e6ee36';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=60d91abe7a';
+} from './elementCatalog.js?v=a0d347d8a5';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=5567a0934b';
 
 export class AgentToolError extends Error {}
 
@@ -546,6 +546,8 @@ export class DiagramEditor {
             const above = def.side === 'above';
             const y = above ? b.y - h - 50 : b.y + b.h + 50;
             const occ = this.occupiedBand(y, h, [c]).filter(o => o.x + o.w > b.x - 40 && o.x < b.x + b.w + 400);
+            // The name of the bar stands over its left end: the wire of an element above it goes beside the name.
+            if (above) occ.push({ x: b.x, w: busText(nameOf(c), attrOf(c, 'vn_kv')).length * 6.4 - w / 2 - 6 });
             const slot = freeSlotOnBus({ x: b.x, w: b.w }, occ, w);
             if (slot.needWidth <= b.w) return { x: slot.x, y };
             // The bar would have to grow: only up to the next busbar on the same row.
@@ -634,7 +636,7 @@ export class DiagramEditor {
         const pinX = cb.x + pin[0] * cb.w;
         let style;
         if (isBusCell(bus)) {
-            style = connectorStyle(pin, snapBusFraction((pinX - bb.x) / (bb.w || 1)));
+            style = connectorStyle(pin, busFractionAt(bb, pinX));
         } else {
             // Switch (or another element): its free side pin.
             const def = ELEMENT_TYPES[shapeOf(bus)];
@@ -825,8 +827,8 @@ export class DiagramEditor {
             let fa, fb;
             if (!sameRow && hi - lo >= 20) {
                 const xm = this.freeLineX(a, b, lo, hi);
-                fa = snapBusFraction((xm - ba.x) / ba.w);
-                fb = snapBusFraction((xm - bb.x) / bb.w);
+                fa = busFractionAt(ba, xm);
+                fb = busFractionAt(bb, xm);
             } else {
                 const right = bb.x + bb.w / 2 > ba.x + ba.w / 2;
                 fa = right ? 0.95 : 0.05;

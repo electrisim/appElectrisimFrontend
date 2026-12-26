@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-26T15:36:16.761Z",
+  "generated": "2026-12-26T20:18:42.852Z",
   "width": 640,
   "height": 400,
   "templates": {
     "renewables/reactive_power_onshore_WF_33MW.drawio": {
-      "bytes": 20787,
+      "bytes": 20827,
       "pages": 1,
       "stats": {
         "buses": 23,
@@ -25,7 +25,7 @@
       "image": "renewables/reactive_power_onshore_WF_33MW.webp"
     },
     "renewables/offshore wind 1GW 100km rev7.drawio": {
-      "bytes": 39052,
+      "bytes": 39460,
       "pages": 1,
       "stats": {
         "buses": 71,
@@ -49,7 +49,7 @@
       "image": "renewables/offshore wind 1GW 100km rev7.webp"
     },
     "renewables/offshore wind 900MW 100km.drawio": {
-      "bytes": 80700,
+      "bytes": 81488,
       "pages": 1,
       "stats": {
         "buses": 140,
@@ -73,7 +73,7 @@
       "image": "renewables/offshore wind 900MW 100km.webp"
     },
     "renewables/PV 100MW.drawio": {
-      "bytes": 11961,
+      "bytes": 12133,
       "pages": 2,
       "stats": {
         "buses": 12,
@@ -254,7 +254,7 @@
       "image": "transmission/case9.webp"
     },
     "transmission/case14.drawio": {
-      "bytes": 15652,
+      "bytes": 15836,
       "pages": 1,
       "stats": {
         "buses": 14,
@@ -276,7 +276,7 @@
       "image": "transmission/case14.webp"
     },
     "transmission/case24_ieee_rts.drawio": {
-      "bytes": 26776,
+      "bytes": 27108,
       "pages": 1,
       "stats": {
         "buses": 24,
@@ -315,7 +315,7 @@
       "image": "transmission/case30.webp"
     },
     "transmission/IEEE_30.drawio": {
-      "bytes": 24780,
+      "bytes": 25120,
       "pages": 1,
       "stats": {
         "buses": 30,
@@ -337,7 +337,7 @@
       "image": "transmission/IEEE_30.webp"
     },
     "transmission/case39.drawio": {
-      "bytes": 29840,
+      "bytes": 30492,
       "pages": 1,
       "stats": {
         "buses": 39,
@@ -356,7 +356,7 @@
       "image": "transmission/case39.webp"
     },
     "transmission/case57.drawio": {
-      "bytes": 39768,
+      "bytes": 40136,
       "pages": 1,
       "stats": {
         "buses": 57,
@@ -401,7 +401,7 @@
       "image": "transmission/case89pegase.webp"
     },
     "transmission/IEEE_118bus.drawio": {
-      "bytes": 98508,
+      "bytes": 93452,
       "pages": 1,
       "stats": {
         "buses": 118,
@@ -518,7 +518,7 @@
       "image": "transmission/10-bus Italian grid.webp"
     },
     "transmission/GB reduced network.drawio": {
-      "bytes": 28116,
+      "bytes": 28808,
       "pages": 1,
       "stats": {
         "buses": 29,
@@ -782,7 +782,7 @@
       "image": "distribution/protection_coordination_110_20_04kV.webp"
     },
     "distribution/multivoltage example.drawio": {
-      "bytes": 20245,
+      "bytes": 20921,
       "pages": 1,
       "stats": {
         "buses": 27,
@@ -906,7 +906,7 @@
       "image": "industrial/ev_charging_hub.webp"
     },
     "cigre/cigre_hv.drawio": {
-      "bytes": 12608,
+      "bytes": 12956,
       "pages": 1,
       "stats": {
         "buses": 13,
@@ -927,7 +927,7 @@
       "image": "cigre/cigre_hv.webp"
     },
     "cigre/cigre_mv.drawio": {
-      "bytes": 15964,
+      "bytes": 16176,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -947,7 +947,7 @@
       "image": "cigre/cigre_mv.webp"
     },
     "cigre/cigre_mv_PV_wind.drawio": {
-      "bytes": 17588,
+      "bytes": 17792,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -967,7 +967,7 @@
       "image": "cigre/cigre_mv_PV_wind.webp"
     },
     "cigre/cigre_mv_allDER.drawio": {
-      "bytes": 19720,
+      "bytes": 19924,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -987,7 +987,7 @@
       "image": "cigre/cigre_mv_allDER.webp"
     },
     "cigre/cigre_lv.drawio": {
-      "bytes": 20248,
+      "bytes": 20552,
       "pages": 1,
       "stats": {
         "buses": 44,
@@ -1007,7 +1007,7 @@
       "image": "cigre/cigre_lv.webp"
     },
     "low_voltage/synth_lv_rural_1.drawio": {
-      "bytes": 9088,
+      "bytes": 9284,
       "pages": 1,
       "stats": {
         "buses": 26,
@@ -1027,7 +1027,7 @@
       "image": "low_voltage/synth_lv_rural_1.webp"
     },
     "low_voltage/synth_lv_village_1.drawio": {
-      "bytes": 16120,
+      "bytes": 16352,
       "pages": 1,
       "stats": {
         "buses": 80,
@@ -1047,7 +1047,7 @@
       "image": "low_voltage/synth_lv_village_1.webp"
     },
     "low_voltage/dickert_long_cable_multiple_good.drawio": {
-      "bytes": 17376,
+      "bytes": 17620,
       "pages": 1,
       "stats": {
         "buses": 92,
@@ -1067,7 +1067,7 @@
       "image": "low_voltage/dickert_long_cable_multiple_good.webp"
     },
     "low_voltage/dickert_long_COHL_multiple_average.drawio": {
-      "bytes": 17436,
+      "bytes": 17676,
       "pages": 1,
       "stats": {
         "buses": 92,
@@ -1087,7 +1087,7 @@
       "image": "low_voltage/dickert_long_COHL_multiple_average.webp"
     },
     "low_voltage/kerber_dorfnetz.drawio": {
-      "bytes": 17228,
+      "bytes": 17472,
       "pages": 1,
       "stats": {
         "buses": 116,
@@ -1107,7 +1107,7 @@
       "image": "low_voltage/kerber_dorfnetz.webp"
     },
     "low_voltage/dickert_long_cable_multiple_bad.drawio": {
-      "bytes": 26844,
+      "bytes": 27104,
       "pages": 1,
       "stats": {
         "buses": 152,
@@ -1127,7 +1127,7 @@
       "image": "low_voltage/dickert_long_cable_multiple_bad.webp"
     },
     "low_voltage/synth_lv_suburb_1.drawio": {
-      "bytes": 31404,
+      "bytes": 31640,
       "pages": 1,
       "stats": {
         "buses": 204,
@@ -1147,7 +1147,7 @@
       "image": "low_voltage/synth_lv_suburb_1.webp"
     },
     "low_voltage/dickert_long_cable_multiple_average.drawio": {
-      "bytes": 46620,
+      "bytes": 46788,
       "pages": 1,
       "stats": {
         "buses": 122,

@@ -244,10 +244,34 @@
     }
 
     /**
+     * A symbol in the colours of the voltage levels. Circle i and lead i of a transformer belong to winding i
+     * (HV, MV, LV), so each side gets its own.
+     */
+    function inLevelInk(svg, cell, volts) {
+        var levels = window.ElectrisimVoltageLevels;
+        var type = elementType(cell.style);
+        var attr = function (name) { return cell.value && cell.value.getAttribute ? parseFloat(cell.value.getAttribute(name)) : NaN; };
+        var ink = levels.levelColour(volts.kv.get(cell)) || '#000';
+        var windings = (type === 'Transformer' ? ['vn_hv_kv', 'vn_lv_kv'] : type === 'Three Winding Transformer' ? ['vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv'] : [])
+            .map(function (name) { return levels.levelColour(attr(name)) || ink; });
+        if (windings.length) {
+            var i = 0;
+            svg = svg.replace(/<circle /g, function (circle) { return circle + 'stroke="' + (windings[i++] || ink) + '" '; })
+                .replace(/<path([^>]*) d="([^"]+)"\/>/, function (all, attributes, d) {
+                    return d.split(/(?=M)/).map(function (lead, k) {
+                        return '<path' + attributes + ' stroke="' + (windings[k] || ink) + '" d="' + lead + '"/>';
+                    }).join('');
+                });
+        }
+        return svg.replace(/#000\b/g, ink);
+    }
+
+    /**
      * The style of a symbol whose strokes are linePx thick once the drawing is scaled by s; without this
      * the symbols fade next to the wires.
      */
-    function boldSymbolStyle(style, geo, s, linePx) {
+    function boldSymbolStyle(style, cell, volts, s, linePx) {
+        var geo = cell.geometry;
         var url = (/(?:^|;)image=(images\/electrical\/sym-[\w-]+\.svg)/.exec(style) || [])[1];
         var svg = url && symbolFiles[url];
         var box = svg && (/viewBox="([^"]+)"/.exec(svg) || [])[1];
@@ -257,7 +281,7 @@
         var wide = svg.replace(/stroke-width="([\d.]+)"/g, function (all, w) {
             return 'stroke-width="' + (w * Math.min(3.2, Math.max(1, linePx / (1.4 * scale)))).toFixed(2) + '"';
         });
-        return mxUtils.setStyle(style.replace(url, 'data:image/svg+xml,' + encodeURIComponent(wide)), 'previewSymbol', '1');
+        return mxUtils.setStyle(style.replace(url, 'data:image/svg+xml,' + encodeURIComponent(inLevelInk(wide, cell, volts))), 'previewSymbol', '1');
     }
 
     /**
@@ -274,6 +298,7 @@
         height = height || PREVIEW_H;
         return new Promise(function (resolve, reject) {
             var graph = ui.createTemporaryGraph(ui.editor.graph.getStylesheet());
+            graph.electrisimColours = 'levels'; // not those of the last study
             var container = graph.container;
             document.body.appendChild(container);
             var cleaned = false;
@@ -328,6 +353,7 @@
                     var dense = buses > 400;
                     var linePx = dense ? 0.9 : 1.4;
                     var busPx = dense ? 2 : 3.4;
+                    var volts = window.ElectrisimVoltageLevels.voltagesOf(model);
                     model.beginUpdate();
                     try {
                         for (var id2 in model.cells) {
@@ -342,7 +368,7 @@
                             } else if (/shape=mxgraph\.electrical\./.test(st)) {
                                 st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, linePx / s).toFixed(2));
                             } else {
-                                st = boldSymbolStyle(st, c2.geometry, s, linePx);
+                                st = boldSymbolStyle(st, c2, volts, s, linePx);
                             }
                             model.setStyle(c2, st);
                         }

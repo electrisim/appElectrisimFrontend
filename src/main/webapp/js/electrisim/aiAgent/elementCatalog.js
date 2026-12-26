@@ -283,6 +283,12 @@ export function snapBusFraction(f) {
     return Math.round(v * 20) / 20;
 }
 
+/** The point of a busbar straight above or below x, so that the wire has no bend; the nearest tap beside the bar. */
+export function busFractionAt(bar, x) {
+    const f = (x - bar.x) / (bar.w || 1);
+    return f >= 0.02 && f <= 0.98 ? Number(f.toFixed(5)) : snapBusFraction(f);
+}
+
 /** Edge style from a pin on a device to a point on a busbar (orthogonal, no arrows). */
 export function connectorStyle(pin, busFraction, shape = 'NotEditableLine') {
     return 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;' +

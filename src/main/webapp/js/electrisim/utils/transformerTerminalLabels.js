@@ -7,10 +7,10 @@
  * (symbolImage.js) and the colours of the voltage levels (diagramColours.js) get there the same way.
  */
 
-import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=ec5f45e060';
-import { installLegend, refreshLegend } from './drawingFrame.js?v=61663e0eac';
-import { installLabelSizes } from './labelSizes.js?v=37f1d0ce2a';
-import { installNameplates } from './nameplates.js?v=984daa75e3';
+import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=e677a6dfc1';
+import { installLegend, refreshLegend } from './drawingFrame.js?v=90211da89f';
+import { installLabelSizes } from './labelSizes.js?v=afdff228f8';
+import { installNameplates } from './nameplates.js?v=3003cc5fc9';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
 import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js?v=9e718c9c3c';
 

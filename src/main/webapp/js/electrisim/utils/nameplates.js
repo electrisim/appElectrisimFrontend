@@ -28,10 +28,16 @@ function power(mega, unit) {
 /** 160/160/50 MVA, 110/20 kV; '' unless all are there. */
 const several = (values, unit) => (values.every((v) => number(v) > 0) ? `${values.map((v) => short(number(v))).join('/')} ${unit}` : '');
 
-/** The vector group with the clock hour of the phase shift: YNd5. */
+/**
+ * The vector group with the clock hour of the phase shift: YNd5. Between a star and a delta or zigzag winding, and between
+ * a delta and a star, the hour is odd, else even: data without a phase shift do not make a Dyn0.
+ */
 function vectorGroup(group, shift) {
-    if (!group || /\d/.test(group)) return group || '';
-    return `${group}${((Math.round(number(shift) / 30) || 0) % 12 + 12) % 12}`;
+    const windings = /^(Y|D|Z)N?(y|d|z)/.exec(group || '');
+    if (!windings || /\d/.test(group)) return group || '';
+    const hour = ((Math.round(number(shift) / 30) || 0) % 12 + 12) % 12;
+    const odd = (windings[1] === 'Y') !== (windings[2] === 'y');
+    return (hour % 2 === 1) === odd ? group + hour : group;
 }
 
 /** Whether a name says a value already, however it is spaced: "T1 160 MVA 220/66 kV" says 160 MVA, not 60 MVA. */
@@ -51,7 +57,8 @@ export function ratingOf(type, get) {
     const uk = number(get('vk_percent')) > 0 ? `uk ${short(number(get('vk_percent')))} %` : '';
     switch (type) {
         case 'Transformer': {
-            const size = power(get('sn_mva'), 'VA');
+            // Converted networks say 9900 MVA when they know no size.
+            const size = number(get('sn_mva')) < 5000 ? power(get('sn_mva'), 'VA') : '';
             const n = number(get('parallel'));
             const shown = n > 1 ? `${short(n)} × ${size}` : size;
             // Without its size nothing was entered yet: the voltages are defaults.
@@ -216,11 +223,9 @@ export function installNameplates(Graph) {
     proto.electrisimNameplates = true;
     const { getLabel, getCellStyle, processChange } = proto;
     proto.getLabel = function (cell) {
-        if (!isNameplate(cell) || !cell.parent) return getLabel.apply(this, arguments);
-        const text = nameplateHtml(cell.parent, /align=right/.test(cell.style));
         // What is saved follows what is shown; it is no change of its own.
-        cell.value.setAttribute('label', text);
-        return text;
+        if (isNameplate(cell) && cell.parent) cell.value.setAttribute('label', nameplateHtml(cell.parent, /align=right/.test(cell.style)));
+        return getLabel.apply(this, arguments);
     };
     proto.getCellStyle = function (cell) {
         const style = getCellStyle.apply(this, arguments);

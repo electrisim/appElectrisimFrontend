@@ -15,8 +15,8 @@
 
     // Arrow long-axis length range (px). Scaled by P magnitude relative to the
     // largest line flow in the network so big flows render as bigger arrows.
-    var ARROW_MIN_LEN = 12;
-    var ARROW_MAX_LEN = 30;
+    var ARROW_MIN_LEN = 7;
+    var ARROW_MAX_LEN = 12;
     var ARROW_THICK_RATIO = 0.82;
     // Line result boxes sit near the midpoint (relative position ~0.5 on the branch).
     var RESULT_BOX_LINE_FRACTION = 0.5;

@@ -8,7 +8,7 @@ import {
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
 } from './windTurbineDialog.js?v=a1b3d3c37c';
-import { above, addNameplate, below, left } from './utils/nameplates.js?v=984daa75e3';
+import { above, addNameplate, below, left } from './utils/nameplates.js?v=3003cc5fc9';
 import {
     defaultQCap2dState,
     serializeQCap2d,
