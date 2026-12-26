@@ -1,9 +1,9 @@
 /**
  * Apply pandapower load-flow JSON to diagram result boxes (shared by RPC PQ point clicks).
  */
-import { buildGraphCellLookupMap, resolveGraphCellForResult, formatResultNameHeader } from './attributeUtils.js?v=c73a52d30d';
+import { buildGraphCellLookupMap, resolveGraphCellForResult, formatResultNameHeader } from './attributeUtils.js?v=7e12db0907';
 
-const COLOR_STATES = { DANGER: 'red', WARNING: 'orange', GOOD: 'green' };
+const COLOR_STATES = { DANGER: 'red', WARNING: 'orange', GOOD: 'green', DEAD: '#9E9E9E' };
 const LARGE_LOAD_FLOW_BUS_COUNT = 200;
 const SELECTION_PANEL_ID = 'electrisim-lf-selection-panel';
 
@@ -46,6 +46,8 @@ function updateCellColor(grafka, cell, color) {
 
 function processVoltageColor(grafka, cell, vmPu) {
     const n = Number(vmPu);
+    // switched off or without a source: grey, not the red of a voltage out of its limits
+    if (!n) return void updateCellColor(grafka, cell, COLOR_STATES.DEAD);
     if (!Number.isFinite(n)) return;
     const voltage = parseFloat(n.toFixed(2));
     let color = null;
@@ -53,6 +55,38 @@ function processVoltageColor(grafka, cell, vmPu) {
     else if ((voltage > 1.05 && voltage <= 1.1) || (voltage > 0.9 && voltage <= 0.95)) color = COLOR_STATES.WARNING;
     else if ((voltage > 1 && voltage <= 1.05) || (voltage > 0.95 && voltage <= 1)) color = COLOR_STATES.GOOD;
     if (color) updateCellColor(grafka, cell, color);
+}
+
+/*
+ * Lines and transformers turn black before a calculation, so that none keeps the colour of an old result. In a large
+ * network that drew the diagram twice per run, mostly to end up with the same colours: there they wait, and turn
+ * black together with the new colours if they have no result, or when the calculation fails.
+ */
+let waiting = null;
+
+/** Call before the elements are collected. */
+export function startBranchColours(large) {
+    waiting = large ? new Set() : null;
+}
+
+/** True when the branch waits for the results; otherwise the caller turns it black at once. */
+export function postponeBlack(cell) {
+    waiting?.add(cell);
+    return Boolean(waiting);
+}
+
+/** Turn black what still waits. */
+export function finishBranchColours(graph) {
+    const cells = waiting;
+    waiting = null;
+    if (!cells?.size) return;
+    const model = graph.getModel();
+    model.beginUpdate();
+    try {
+        cells.forEach((cell) => updateCellColor(graph, cell, 'black'));
+    } finally {
+        model.endUpdate();
+    }
 }
 
 function processLoadingColor(grafka, cell, loadingPercent) {
@@ -63,7 +97,9 @@ function processLoadingColor(grafka, cell, loadingPercent) {
     if (loading > 100) color = COLOR_STATES.DANGER;
     else if (loading > 80) color = COLOR_STATES.WARNING;
     else if (loading > 0) color = COLOR_STATES.GOOD;
-    if (color) updateCellColor(grafka, cell, color);
+    if (!color) return;
+    waiting?.delete(cell);
+    updateCellColor(grafka, cell, color);
 }
 
 function findPlaceholder(graph, parentCell) {
@@ -441,6 +477,14 @@ function clearLoadFlowSelectionPanel(graph) {
     }
 }
 
+// For results/closeResultPanels.js: the texts belong to the diagram that has just been left
+if (typeof window !== 'undefined') {
+    window.hideLoadFlowSelectionPanel = () => {
+        const ui = window.App && (window.App._editorUi || window.App._instance);
+        clearLoadFlowSelectionPanel(ui && ui.editor && ui.editor.graph);
+    };
+}
+
 /**
  * @param {mxGraph} graph
  * @param {object} dataJson - pandapower load-flow result payload
@@ -731,8 +775,10 @@ Loading[%]: ${formatNumber(cell.loading_percent, 1)}`;
             processLoadingColor(graph, resultCell, cell.loading_percent);
         });
     } finally {
+        finishBranchColours(graph);
         model.endUpdate();
-        if (graph.getView?.().refresh) graph.getView().refresh();
+        // Colours alone are drawn by the update itself; a refresh would draw the whole diagram a second time
+        if (!colorOnly && graph.getView?.().refresh) graph.getView().refresh();
         if (!colorOnly && typeof window !== 'undefined' && typeof window.repositionAllResultBoxes === 'function') {
             window.repositionAllResultBoxes(graph);
         }

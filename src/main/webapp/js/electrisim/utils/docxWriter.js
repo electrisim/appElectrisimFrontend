@@ -1,7 +1,7 @@
 // docxWriter.js - writes .docx documents (Office Open XML) without a library: headings with numbers, a table of contents,
 // paragraphs, lists, tables with repeated head rows, pictures, captions with numbers, sections in portrait and landscape, header and
 // footer with page numbers. No DOM access. The parts are zipped by utils/xlsxWriter.js.
-import { xmlText, zipFiles } from './xlsxWriter.js?v=45b2f93b1b';
+import { xmlText, zipFiles } from './xlsxWriter.js?v=ef7f379497';
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
 const OD = 'application/vnd.openxmlformats-officedocument.wordprocessingml';

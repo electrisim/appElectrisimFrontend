@@ -174,6 +174,9 @@
         const capacitors   = arr('capacitors');
         const impedances   = arr('impedances');
         const dclines      = arr('dclines', 'dcline');
+        const wards        = [...arr('wards'), ...arr('extendedwards')];
+        const loadsDc      = arr('loadsdc');
+        const sourcesDc    = arr('sourcesdc');
 
         // Generation accounting — gross output of every injecting element.
         // pandapower / OpenDSS sign conventions:
@@ -184,6 +187,8 @@
         //   storage:            +p_mw → charging (load), −p_mw → discharging (gen)
         const extSplit  = splitBySign(extGrids);
         const stoSplit  = splitBySign(storages);
+        const wardSplit = splitBySign(wards);
+        const sourceDcSplit = splitBySign(sourcesDc);
 
         const genInjectMw  = sumBusInject(generators);
         const sgenInjectMw = sumBusInject(sgens);
@@ -214,6 +219,8 @@
             { label: 'PV systems',                 value: pvInjectMw,    count: pvSystems.length },
             { label: 'Storage (discharge)',        value: stoSplit.neg,  count: storages.length },
             { label: 'Asymmetric loads (gen)',     value: asymLoadGen,   count: asymLoads.length },
+            { label: 'Wards (feeding in)',         value: wardSplit.neg, count: wardSplit.neg > 0 ? wards.length : 0 },
+            { label: 'DC sources',                 value: sourceDcSplit.pos, count: sourcesDc.length },
         ].filter(x => x.count > 0 || x.value > 0.0001);
 
         const breakdownLoad = [
@@ -223,6 +230,9 @@
             { label: 'Storage (charge)',           value: stoSplit.pos,          count: storages.length },
             { label: 'Shunt reactors',             value: shuntLoadMw,           count: shunts.length },
             { label: 'Capacitors',                 value: capacitorLoadMw,     count: capacitors.length },
+            { label: 'Wards',                      value: wardSplit.pos,         count: wards.length },
+            { label: 'DC loads',                   value: sumOf(loadsDc, 'p_mw'), count: loadsDc.length },
+            { label: 'DC sources (charging)',      value: sourceDcSplit.neg,     count: sourceDcSplit.neg > 0 ? sourcesDc.length : 0 },
         ].filter(x => x.count > 0 || x.value > 0.0001);
 
         const totalGen  = breakdownGen .reduce((s, r) => s + r.value, 0);
@@ -239,7 +249,7 @@
         // System losses from active-power balance (injections − withdrawals incl. grid export).
         const totalInjections =
             extSplit.pos + genInjectMw + sgenInjectMw + pvInjectMw +
-            asymSgenGen + asymLoadGen + stoSplit.neg;
+            asymSgenGen + asymLoadGen + stoSplit.neg + wardSplit.neg + sourceDcSplit.pos;
         const totalWithdrawals = totalLoad + extSplit.neg;
 
         let totalLosses = 0;
@@ -301,11 +311,14 @@
 
         // Critical issues
         const issues = [];
+        // "Bus 6", not "Bus Bus 6", for an element that has its kind in its name
+        const named = (kind, name) => (String(name).toLowerCase().startsWith(kind.toLowerCase()) ? `${name}` : `${kind} ${name}`);
+        const band = (vm) => `${vm.toFixed(3)} pu, ${vm < 1 ? `below ${VOLTAGE_OK_LOW}` : `above ${VOLTAGE_OK_HIGH}`} pu`;
         for (const e of loadEntities) {
             if (e.loading_percent > LOADING_DANGER) {
                 issues.push({
                     severity: 'danger',
-                    title: `${e.kind} ${e.dialogName || e.name || e.id} overloaded`,
+                    title: `${named(e.kind, e.dialogName || e.name || e.id)} overloaded`,
                     detail: `${e.loading_percent.toFixed(1)} % loading`,
                     cellId: e.id || null,
                     cellName: e.name || null,
@@ -314,7 +327,7 @@
             } else if (e.loading_percent > LOADING_WARNING) {
                 issues.push({
                     severity: 'warn',
-                    title: `${e.kind} ${e.dialogName || e.name || e.id} highly loaded`,
+                    title: `${named(e.kind, e.dialogName || e.name || e.id)} highly loaded`,
                     detail: `${e.loading_percent.toFixed(1)} % loading`,
                     cellId: e.id || null,
                     cellName: e.name || null,
@@ -326,8 +339,8 @@
             if (b.vm_pu >= VOLTAGE_DANGER_HIGH || b.vm_pu <= VOLTAGE_DANGER_LOW) {
                 issues.push({
                     severity: 'danger',
-                    title: `Bus ${b.dialogName || b.name} voltage out of range`,
-                    detail: `${b.vm_pu.toFixed(3)} pu`,
+                    title: `${named('Bus', b.dialogName || b.name)}: voltage far too ${b.vm_pu < 1 ? 'low' : 'high'}`,
+                    detail: band(b.vm_pu),
                     cellId: b.id || null,
                     cellName: b.name || null,
                     type: 'voltage',
@@ -335,8 +348,8 @@
             } else if (b.vm_pu > VOLTAGE_OK_HIGH || b.vm_pu < VOLTAGE_OK_LOW) {
                 issues.push({
                     severity: 'warn',
-                    title: `Bus ${b.dialogName || b.name} voltage drift`,
-                    detail: `${b.vm_pu.toFixed(3)} pu`,
+                    title: `${named('Bus', b.dialogName || b.name)}: voltage ${b.vm_pu < 1 ? 'low' : 'high'}`,
+                    detail: band(b.vm_pu),
                     cellId: b.id || null,
                     cellName: b.name || null,
                     type: 'voltage',
@@ -653,7 +666,7 @@
                 box-shadow: 0 20px 50px -10px rgba(15,23,42,0.25), 0 4px 12px rgba(15,23,42,0.08);
                 font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
                 color: ${COLOR_TEXT};
-                z-index: 10020;
+                z-index: 9992; /* a panel beside the diagram: under menus and dialogs (10000 and up) */
                 display: flex;
                 flex-direction: column;
                 overflow: hidden;
@@ -776,7 +789,7 @@
                 position: relative;
             }
             #${PANEL_ID} .ehd-bar-fill {
-                height: 100%; border-radius: 4px;
+                display: block; height: 100%; border-radius: 4px;
                 transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             }
             #${PANEL_ID} .ehd-bar-value { flex: 0 0 50px; text-align: right; font-weight: 600; }
@@ -1356,7 +1369,8 @@
             const scoreLabel = isSc ? 'Study status' : 'System status';
             const scoreDetail = isSc
                 ? `${metrics.counts.buses} buses · ${metrics.engine}${metrics.studyParams.fault_type ? ' · ' + metrics.studyParams.fault_type : ''}`
-                : `${metrics.counts.buses} buses · ${metrics.counts.lines} lines · ${metrics.counts.transformers} transformers`;
+                : [['bus', 'buses', metrics.counts.buses], ['line', 'lines', metrics.counts.lines], ['transformer', 'transformers', metrics.counts.transformers]]
+                    .map(([one, many, n]) => `${n} ${n === 1 ? one : many}`).join(' · ');
             const hideLfOnly = isSc ? 'display:none;' : '';
 
             // Console breakdown so users can audit the totals when something

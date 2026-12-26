@@ -1,12 +1,12 @@
 /** Offshore Wind Farm Design: tab "Word report". Title data, comments, and the document with drawings and charts as pictures. */
-import { checkField, el, textField } from '../map/mapDom.js?v=7fcf2447d5';
-import { DOCX_MIME } from '../utils/docxWriter.js?v=3259cb1f7c';
-import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=6e9ad20f71';
-import { COST_NAMES, LCC_PARTS, LOSS_NAMES, optionName } from './designReport.js?v=622a4c950a';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=5135cb1bc1';
-import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=2887845cde';
-import { singleLineSheets } from './singleLine.js?v=efb954abe5';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=017823bdd4';
+import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
+import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
+import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
+import { COST_NAMES, LCC_PARTS, LOSS_NAMES, optionName } from './designReport.js?v=d060a1b168';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=5745883887';
+import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=fc0db3f980';
+import { singleLineSheets } from './singleLine.js?v=84291bbafb';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=9dd1230cce';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];

@@ -226,7 +226,7 @@ function formatErrorDetails(value) {
             `;
             
             let errorHtml = `
-                <h3 style="margin: 0 0 8px 0; color: #d32f2f;">⚠️ ${this.title.replace(' Report','')} Failed</h3>
+                <h3 style="margin: 0 0 8px 0; color: #d32f2f;">⚠️ ${escapeHtmlText(this.title.replace(' Diagnostic', '').replace(' Report', ''))} failed</h3>
             `;
             
             // Add the specific error message if available
@@ -275,8 +275,13 @@ function formatErrorDetails(value) {
                 `;
             }
             
-            errorSummary.innerHTML = errorHtml;
-            dialog.appendChild(errorSummary);
+            const hint = this.diagnosticData && this.diagnosticData.hint;
+            if (hint && hint.title) {
+                this.appendHint(dialog, hint);
+            } else {
+                errorSummary.innerHTML = errorHtml;
+                dialog.appendChild(errorSummary);
+            }
 
             // Content container
             const content = document.createElement('div');
@@ -318,7 +323,7 @@ function formatErrorDetails(value) {
             overlay.appendChild(dialog);
             document.body.appendChild(overlay);
 
-            import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+            import('../utils/dialogStyles.js?v=bf7e8bca51').then(({ attachBackdropCloseHandler }) => {
                 attachBackdropCloseHandler(overlay, dialog, () => this.dismissFully());
             });
 
@@ -333,6 +338,33 @@ function formatErrorDetails(value) {
             };
             this._escapeHandler = handleEscape;
             document.addEventListener('keydown', handleEscape);
+        }
+
+        /** Plain words from the server (load_flow_hints.py), with the elements to look at. */
+        appendHint(dialog, hint) {
+            const box = document.createElement('div');
+            box.style.cssText = 'background: #fff7ed; border: 1px solid #fdba74; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; color: #1e293b; font-size: 14px; line-height: 1.5;';
+            const title = document.createElement('strong');
+            title.style.cssText = 'display: block; font-size: 16px; margin-bottom: 4px;';
+            title.textContent = hint.title;
+            const text = document.createElement('div');
+            text.textContent = hint.text || '';
+            box.append(title, text);
+            if (Array.isArray(hint.elements) && hint.elements.length) {
+                const list = document.createElement('ul');
+                list.style.cssText = 'margin: 10px 0 0; padding: 0; list-style: none;';
+                hint.elements.forEach((entry) => {
+                    const ref = this.normalizeElementRef(entry.ref);
+                    const item = document.createElement('li');
+                    item.style.cssText = 'margin: 4px 0;';
+                    item.appendChild(this.createClickableElementChip(entry.ref));
+                    const said = String(entry.text || '');
+                    item.appendChild(document.createTextNode(ref && said.startsWith(ref.label + ':') ? said.slice(ref.label.length + 1) : said));
+                    list.appendChild(item);
+                });
+                box.appendChild(list);
+            }
+            dialog.appendChild(box);
         }
 
         processDiagnosticData(content) {
@@ -387,6 +419,16 @@ function formatErrorDetails(value) {
             }).join('\n');
 
             section.appendChild(pre);
+            if (this.diagnosticData && this.diagnosticData.hint) {
+                // The explanation is above; this is for those who know pandapower
+                const details = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = 'Technical output of pandapower';
+                summary.style.cssText = 'cursor: pointer; color: #475569; font-size: 13px; padding: 4px 0;';
+                details.append(summary, section);
+                content.appendChild(details);
+                return;
+            }
             content.appendChild(section);
         }
 

@@ -134,10 +134,29 @@ export function isConnectionLostError(error) {
         msg.includes('network connection was lost');
 }
 
-/** Text for a failed study request: the explanation above for a lost connection, else the error's own message. */
+/** Shown in place of "HTTP 500" and the like, which say nothing to the reader. */
+export const SERVER_ERROR_TEXT =
+    'The calculation server stopped with an internal error, so there is no result. ' +
+    'Please try again; if it happens again, write to electrisim@electrisim.com with the study you ran.';
+
+/** True for the bare status texts the studies throw for an answer that is not 200. */
+function isStatusError(error) {
+    const msg = String(error && error.message ? error.message : error).trim();
+    return /^(server|HTTP (error! status: )?[45]\d\d\b.{0,60}|Backend returned [45]\d\d\b.{0,60}|Bad Request)$/i.test(msg)
+        || isServerStatusError(error);
+}
+
+/** True for those with status 5xx. */
+export function isServerStatusError(error) {
+    const msg = String(error && error.message ? error.message : error).trim();
+    return /^(HTTP (error! status: )?5\d\d\b.{0,60}|Backend returned 5\d\d\b.{0,60}|(Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out))$/i.test(msg);
+}
+
+/** Text for a failed study request: an explanation for a lost connection or a bare status, else the error's own message. */
 export function describeRequestError(error) {
     if (error && error.connectionLost) return error.message;
     const own = error && error.message ? error.message : String(error);
+    if (isServerStatusError(error)) return `${SERVER_ERROR_TEXT} (${own})`;
     return isConnectionLostError(error) ? `${CONNECTION_LOST_TEXT} (Browser message: "${own}")` : own;
 }
 
@@ -488,7 +507,25 @@ export function startSimulationProgress(options = {}) {
 }
 
 /**
- * Success: remove overlay. Abort: remove silently. Error: keep until Close.
+ * Close the progress window of a failed study, so that its message is the one thing on the screen.
+ * The studies show their own message right after this. The ones that have none get `text`.
+ * The message carries the calculation log.
+ */
+export function closeFailedProgress(overlay, text) {
+    const log = overlay.getText();
+    overlay.remove();
+    if (typeof window === 'undefined') return;
+    if (typeof window.electrisimAlertLog === 'function') window.electrisimAlertLog(log);
+    const before = window.electrisimAlertCount || 0;
+    setTimeout(() => {
+        const said = (window.electrisimAlertCount || 0) !== before;
+        const open = typeof window.electrisimAlertIsOpen === 'function' && window.electrisimAlertIsOpen();
+        if (!said && !open) window.alert(text === 'server' ? SERVER_ERROR_TEXT : text);
+    }, 0);
+}
+
+/**
+ * Success and abort: close the progress window. Error: close it and see that the reason is shown.
  * @returns {Promise<{ aborted: boolean, error?: * }>}
  */
 export async function settleSimulationProgress(overlay, error, abortController) {
@@ -503,19 +540,20 @@ export async function settleSimulationProgress(overlay, error, abortController) 
         overlay.remove();
         return { aborted: true };
     }
-    if (isConnectionLostError(error) && !error.connectionLost) {
+    let text = error && error.message ? error.message : String(error);
+    const lost = isConnectionLostError(error);
+    // The reason the server gave with its status, which the study did not read
+    const reason = isStatusError(error) && typeof window !== 'undefined' ? await window.electrisimRefusalReason : null;
+    if (reason || (lost && !error.connectionLost) || isServerStatusError(error)) {
         // reworded in place, so the study's own alert after this call shows the explanation too
-        const text = describeRequestError(error);
+        text = reason || describeRequestError(error);
         try {
-            error.message = text;
-            error.connectionLost = true;
-        } catch (e) { /* frozen error: the overlay still shows the explanation */ }
-        overlay.append('Error: ' + text, { time: true });
-    } else {
-        overlay.append('Error: ' + (error && error.message ? error.message : error), { time: true });
+            // "server" is what some studies look for to stay silent: the message below speaks for them
+            if (error.message !== 'server') error.message = text;
+            if (lost) error.connectionLost = true;
+        } catch (e) { /* frozen error: the message below still has the explanation */ }
     }
-    overlay.setStatus('Failed');
-    overlay.setFinished();
-    await overlay.waitUntilClosed();
+    overlay.append('Error: ' + text, { time: true });
+    closeFailedProgress(overlay, text);
     return { aborted: false, error };
 }

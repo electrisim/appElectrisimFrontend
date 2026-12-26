@@ -1,5 +1,5 @@
 // DataCenterLoadLossResultsDialog.js - results of the Data Center Load Loss study
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const INK = '#191919';
 const MUTED = '#666666';

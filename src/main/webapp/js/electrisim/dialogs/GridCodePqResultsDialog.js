@@ -1,20 +1,20 @@
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { RPCResultsDialog } from './RPCResultsDialog.js?v=c6ac30957d';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { RPCResultsDialog } from './RPCResultsDialog.js?v=3cc296b175';
 import {
     getGridTemplateRequirementsMw,
     getGridTemplateDisplayName,
     findGridTemplateKeyByName
-} from './RPCDialog.js?v=b23f5eebed';
+} from './RPCDialog.js?v=e9938fe4d7';
 import {
     buildGraphCellLookupMap,
     resolveGraphCellForResult,
     getDisplayName,
     looksLikeInternalGraphObjectId
-} from '../utils/attributeUtils.js?v=c73a52d30d';
-import { collectPqScenarios, findPqOverloads } from '../utils/pqOverloadCheck.js?v=632179335b';
-import { collectLineCurrents } from '../utils/pqLineCurrent.js?v=535fc7350c';
+} from '../utils/attributeUtils.js?v=7e12db0907';
+import { collectPqScenarios, findPqOverloads } from '../utils/pqOverloadCheck.js?v=d863f5c44c';
+import { collectLineCurrents } from '../utils/pqLineCurrent.js?v=523f7c3517';
 
 // Marker shapes for the line-current 3D chart, one per selected line.
 // Image sizes for "Save image": logical px (text is laid out at this size) drawn at `scale`.
@@ -2809,20 +2809,24 @@ export class GridCodePqResultsDialog extends RPCResultsDialog {
     _loadPlotly() {
         if (window.Plotly) return Promise.resolve();
         if (this._plotlyLoading) return this._plotlyLoading;
-        this._plotlyLoading = new Promise((resolve, reject) => {
+        // The 3D part of Plotly from this site (a third of the whole library); the CDN if that fails
+        const load = (src) => new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js';
-            script.crossOrigin = 'anonymous';  // readable error messages instead of "Script error."
+            script.src = src;
+            if (/^https:/.test(src)) script.crossOrigin = 'anonymous';  // readable error messages instead of "Script error."
             script.onload = () => {
                 _pqGuardPlotlyErrors();
                 resolve();
             };
-            script.onerror = () => {
-                this._plotlyLoading = null;
-                reject(new Error('Could not load the 3D chart library. Check the internet connection and try again.'));
-            };
+            script.onerror = () => reject(new Error('Could not load the 3D chart library. Check the internet connection and try again.'));
             document.head.appendChild(script);
         });
+        this._plotlyLoading = load('js/vendor/plotly-gl3d-2.35.2.min.js')
+            .catch(() => load('https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js'))
+            .catch((error) => {
+                this._plotlyLoading = null;
+                throw error;
+            });
         return this._plotlyLoading;
     }
 

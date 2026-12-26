@@ -80,7 +80,7 @@
         if (existing) return existing;
         var canvas = document.createElement('canvas');
         canvas.id = CANVAS_ID;
-        canvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9990;';
+        canvas.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9984;';
         document.body.appendChild(canvas);
         return canvas;
     }

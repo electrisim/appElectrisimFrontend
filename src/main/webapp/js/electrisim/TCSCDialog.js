@@ -1,13 +1,13 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=c71ae0180e';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { Dialog } from './Dialog.js?v=5039510947';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 
 // Default values for TCSC parameters (based on pandapower documentation)
 export const defaultTCSCData = {
     name: "TCSC",
     x_l_ohm: 0.0,
     x_cvar_ohm: 0.0,
-    set_vm_pu: 0.0,
+    set_p_to_mw: 0.0,
     thyristor_firing_angle_degree: 0.0,
     controllable: true,
     min_angle_degree: 90,
@@ -58,13 +58,12 @@ export class TCSCDialog extends Dialog {
         // Control parameters
         this.controlParameters = [
             {
-                id: 'set_vm_pu',
-                label: 'Voltage Set Point (p.u.)',
-                description: 'Set-point for the bus voltage magnitude at the connection bus',
+                id: 'set_p_to_mw',
+                label: 'Active Power Set Point (MW)',
+                description: 'Active power that the TCSC should feed into its second busbar (used when it is controllable). From the network into the TCSC there it counts positive, so power delivered to that busbar is negative.',
                 type: 'number',
-                value: this.data.set_vm_pu.toString(),
-                step: '0.01',
-                min: '0'
+                value: this.data.set_p_to_mw.toString(),
+                step: '0.1'
             },
             {
                 id: 'thyristor_firing_angle_degree',
@@ -652,8 +651,8 @@ export const columnDefsTCSC = [
         valueParser: 'negativeNumberParser'
     },
     {
-        field: "set_vm_pu",
-        headerTooltip: "Set-point for the bus voltage magnitude at the connection bus",
+        field: "set_p_to_mw",
+        headerTooltip: "Active power set-point at the second busbar of the TCSC (MW)",
         maxWidth: 140,
         valueParser: 'numberParser'
     },

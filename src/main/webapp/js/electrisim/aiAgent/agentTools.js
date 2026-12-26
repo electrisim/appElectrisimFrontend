@@ -4,7 +4,7 @@
 // The tool list and its order never change during a conversation (the API caches the prefix
 // and binds thinking blocks to it), so it is built once from constants.
 
-import { ELEMENT_TYPES, PLACEABLE_TYPES } from './elementCatalog.js?v=838f97119e';
+import { ELEMENT_TYPES, PLACEABLE_TYPES } from './elementCatalog.js?v=c87bd080ad';
 
 const ELEMENT_REF = {
     type: 'string',
@@ -208,6 +208,12 @@ export const TOOL_DEFINITIONS = [
         },
     },
     {
+        name: 'tidy_network',
+        description: 'Arrange the whole page as a single-line diagram: busbars in rows from the grid downwards, sources above and loads below their busbar, no lines on top of each other. ' +
+            'Call it once after building a new network, or when the user asks to tidy up. It moves every element, so do not call it after a small change to a diagram the user has arranged.',
+        input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    },
+    {
         name: 'check_network',
         description: 'Check the diagram for modelling problems: free line ends, unconnected elements, voltage mismatches between lines/transformers and busbars, ' +
             'busbars without a voltage, islands without an External Grid or slack generator. Call after building or reconnecting.',
@@ -226,7 +232,7 @@ export const TOOL_DEFINITIONS = [
 ];
 
 /** Tools that change the diagram (one undoable edit each). */
-export const MUTATING_TOOLS = new Set(['add_bus', 'add_element', 'add_line', 'connect', 'set_parameters', 'delete_elements', 'move_elements']);
+export const MUTATING_TOOLS = new Set(['add_bus', 'add_element', 'add_line', 'connect', 'set_parameters', 'delete_elements', 'move_elements', 'tidy_network']);
 
 /** Request-ready tool list: eager input streaming on (inputs are validated here before running). */
 export function apiTools() {

@@ -2,9 +2,9 @@
  * Offshore Wind Farm Design: the report as a Word document: basis and assumptions, design, options, results, comments and
  * recommendations. No DOM access: pictures come as PNG bytes (ReportPanel.js). Checked by scripts/owf-word-report.test.js.
  */
-import { DocxDocument } from '../utils/docxWriter.js?v=3259cb1f7c';
-import { countFacts } from './ExportCableCount.js?v=7ec7de65f6';
-import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=622a4c950a';
+import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
+import { countFacts } from './ExportCableCount.js?v=d22ec94e5d';
+import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=d060a1b168';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [

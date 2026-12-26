@@ -1,5 +1,5 @@
 // ProtectionCoordinationResultsDialog.js
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 //
 // Renders the backend response of the Protection Coordination study:
 //   - Verdict (pass / warnings / fail) with counts
@@ -800,7 +800,7 @@ export class ProtectionCoordinationResultsDialog {
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.setAttribute('data-chartjs-loader', 'true');
             script.onload = () => resolve();
             script.onerror = () => reject(new Error('Chart.js failed to load'));

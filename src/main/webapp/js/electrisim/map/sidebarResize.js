@@ -1,5 +1,5 @@
 /** Bar between the map and the side panel of the map windows: drag it, or use the arrow keys, to make the panel wider or narrower. */
-import { el } from './mapDom.js?v=7fcf2447d5';
+import { el } from './mapDom.js?v=f81fa3089c';
 
 const KEY = 'electrisim-map-side-width';
 const [LEAST, MAP_LEAST] = [320, 280];

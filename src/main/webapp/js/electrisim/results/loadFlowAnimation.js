@@ -469,7 +469,7 @@
         var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.id = OVERLAY_ID;
         svg.setAttribute('aria-hidden', 'true');
-        svg.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;overflow:hidden;z-index:10000;';
+        svg.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;overflow:hidden;z-index:9985;';
         document.body.appendChild(svg);
         return svg;
     }
@@ -491,7 +491,7 @@
         var style = document.createElement('style');
         style.id = 'electrisim-lf-anim-legend-style';
         style.textContent = [
-            '#' + LEGEND_ID + '{position:fixed;z-index:10001;left:20px;bottom:20px;width:340px;',
+            '#' + LEGEND_ID + '{position:fixed;z-index:9991;left:20px;bottom:20px;width:340px;',
             'padding:14px 16px 12px;border-radius:14px;background:#fff;color:#1a1d21;',
             'border:1px solid rgba(15,23,42,.08);box-shadow:0 12px 40px rgba(15,23,42,.16);',
             'font:13px/1.35 "Segoe UI",system-ui,sans-serif;pointer-events:auto;}',
@@ -573,24 +573,15 @@
         return el;
     }
 
-    var arrowClearGen = 0;
-
+    // Also drops the arrows that wait to be drawn, so once is enough
     function removeStaticArrows(graph) {
         if (!graph || typeof window.clearFlowArrows !== 'function') return;
-        var gen = ++arrowClearGen;
-        var n = 0;
-        function again() {
-            if (gen !== arrowClearGen) return;
-            window.clearFlowArrows(graph);
-            n += 1;
-            if (n < 20) requestAnimationFrame(again);
-        }
-        again();
+        window.clearFlowArrows(graph);
     }
 
     function setAnimationRunning(on) {
         savePref(!!on);
-        var box = document.querySelector('#' + LEGEND_ID + ' input');
+        var box = document.querySelector('#' + LEGEND_ID + ' .lf-animate');
         if (box) box.checked = !!on;
         if (!on) {
             if (active.raf) cancelAnimationFrame(active.raf);
@@ -600,7 +591,6 @@
             removeStaticArrows(active.graph);
             return;
         }
-        arrowClearGen += 1;
         if (!active.graph || !active.dataJson) return;
         active.svg = ensureOverlay();
         active.branchCache = null;

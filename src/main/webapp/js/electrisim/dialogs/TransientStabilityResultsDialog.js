@@ -116,7 +116,7 @@ function escapeHtmlText(value) {
 
             overlay.appendChild(dialog);
             document.body.appendChild(overlay);
-            import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+            import('../utils/dialogStyles.js?v=bf7e8bca51').then(({ attachBackdropCloseHandler }) => {
                 attachBackdropCloseHandler(overlay, dialog, () => {
                     this.charts.forEach((c) => c.destroy?.());
                     if (overlay.parentNode) document.body.removeChild(overlay);

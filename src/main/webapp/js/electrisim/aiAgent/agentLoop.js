@@ -8,8 +8,8 @@
 // History is append-only: assistant turns go back exactly as received (thinking blocks are bound
 // to the conversation), the system prompt and the tool list never change within a session.
 
-import { ELEMENT_TYPES, LINE_TYPE } from './elementCatalog.js?v=838f97119e';
-import { apiTools, validateToolInput, toolResultBlock } from './agentTools.js?v=3cd02448d6';
+import { ELEMENT_TYPES, LINE_TYPE } from './elementCatalog.js?v=c87bd080ad';
+import { apiTools, validateToolInput, toolResultBlock } from './agentTools.js?v=84f6b0be07';
 
 export const MAX_MODEL_CALLS = 50;
 const MAX_JSON_RETRIES = 2;
@@ -47,7 +47,7 @@ How to work
 - Before adding a type whose parameters you have not seen in this conversation, call describe_element_type. Use only parameter names it lists; unknown names are rejected.
 - For cables, overhead lines and transformers, look for a standard type with search_library and pass its name as library_type. If nothing fits, give explicit values and name them as assumptions in your summary.
 - Several tool calls in one response run one after another in the order given, so a later call can use a name created by an earlier one. Give new elements unique, descriptive names (e.g. "MV Bus 20 kV", "Load Plant A", "T1 110/20 kV").
-- Leave out x / y for elements: they are placed next to their busbars. For a new network or a new voltage level, place busbars explicitly: x to the right, y downwards, higher voltages at the top, about 200 px between voltage levels, busbar width about 90 px per connected element (minimum 240).
+- Leave out x / y for elements: they are placed next to their busbars. For a new network, leave out x / y for busbars, too, and call tidy_network when everything is connected. For a new voltage level in an existing diagram, place its busbars explicitly: x to the right, y downwards, higher voltages at the top, about 200 px between voltage levels, busbar width about 90 px per connected element (minimum 240).
 - After building or reconnecting, call check_network and fix the errors it finds that you caused. Mention warnings you leave for the user.
 - If the request is unclear in a way that changes the network (which busbar, which voltage, how many), ask one short question instead of guessing. Typical engineering values (power factor 0.95, vk_percent from the transformer size, cable type for the voltage and current) you may assume; say so.
 - delete_elements may ask the user first. If they decline, leave those elements and ask what they want instead.

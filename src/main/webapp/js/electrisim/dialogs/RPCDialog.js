@@ -1,7 +1,7 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
+import { Dialog } from '../Dialog.js?v=5039510947';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 devLog('RPCDialog.js LOADED');
 
@@ -1121,7 +1121,7 @@ export class RPCDialog extends Dialog {
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.onload = resolve;
             script.onerror = () => reject(new Error('Failed to load Chart.js'));
             document.head.appendChild(script);

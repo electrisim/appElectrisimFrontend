@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=c71ae0180e';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { Dialog } from './Dialog.js?v=5039510947';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 
 // Default values for VSC parameters (based on pandapower documentation)
 // VSC connects an AC bus to a DC bus - bus connections are detected from diagram edges
@@ -75,16 +75,16 @@ export class VscDialog extends Dialog {
                 id: 'control_mode_ac',
                 label: 'AC Control Mode',
                 symbol: 'control_mode_ac',
-                description: 'Control mode for AC side: vm_pu (voltage) or q_mvar (reactive power)',
+                description: 'vm_pu: holds the AC voltage. q_mvar: takes a fixed reactive power. slack: grid-forming, for an AC network without another source (offshore wind farm, passive island); its active power then follows from that network',
                 type: 'select',
-                options: ['vm_pu', 'q_mvar'],
+                options: ['vm_pu', 'q_mvar', 'slack'],
                 value: this.data.control_mode_ac
             },
             {
                 id: 'control_value_ac',
                 label: 'AC Control Value',
                 symbol: 'control_value_ac',
-                description: 'AC control setpoint (voltage in p.u. or reactive power in MVar)',
+                description: 'Voltage in p.u. (vm_pu and slack) or reactive power in Mvar (q_mvar; positive is absorbed, negative supplied)',
                 type: 'number',
                 value: this.data.control_value_ac.toString(),
                 step: '0.01'
@@ -93,7 +93,7 @@ export class VscDialog extends Dialog {
                 id: 'control_mode_dc',
                 label: 'DC Control Mode',
                 symbol: 'control_mode_dc',
-                description: 'Control mode for DC side: vm_pu (voltage) or p_mw (active power)',
+                description: 'vm_pu: holds the DC voltage; every DC network needs one converter or DC source that does. p_mw: transfers a fixed active power',
                 type: 'select',
                 options: ['p_mw', 'vm_pu'],
                 value: this.data.control_mode_dc
@@ -102,7 +102,7 @@ export class VscDialog extends Dialog {
                 id: 'control_value_dc',
                 label: 'DC Control Value',
                 symbol: 'control_value_dc',
-                description: 'DC control setpoint (voltage in p.u. or active power in MW)',
+                description: 'Voltage in p.u. (vm_pu) or active power in MW (p_mw; positive flows from the DC into the AC side)',
                 type: 'number',
                 value: this.data.control_value_dc.toString(),
                 step: '0.1'

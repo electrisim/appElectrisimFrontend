@@ -1,5 +1,5 @@
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 /** Displays the statistical results returned by native OpenDSS M1/M2/M3 solves. */
 export class MonteCarloResultsDialog {
@@ -19,10 +19,12 @@ export class MonteCarloResultsDialog {
                 &nbsp; <b>Failed:</b> ${this._number(summary.failed_count)} &nbsp; <b>Distribution:</b> ${this._escape(this.results.random)}
             </div>`;
         this._appendTable(dialog, 'Bus voltage statistics [pu]', this.results.bus_stats || [], [
-            ['name', 'Bus'], ['vmin', 'Min'], ['p5', 'P5'], ['p50', 'P50'], ['p95', 'P95'], ['vmax', 'Max'], ['vmean', 'Mean']
+            ['name', 'Bus'], ['vmin', 'Min'], ['p5', 'P5'], ['p50', 'P50'], ['p95', 'P95'], ['vmax', 'Max'], ['vmean', 'Mean'],
+            ['pct_below', 'Below 0.95 pu [% of samples]'], ['pct_above', 'Above 1.05 pu [% of samples]']
         ]);
         this._appendTable(dialog, 'Line loading statistics [%]', this.results.line_stats || [], [
-            ['name', 'Line'], ['loading_mean', 'Mean'], ['p95', 'P95'], ['loading_max', 'Max']
+            ['name', 'Line'], ['loading_mean', 'Mean'], ['p95', 'P95'], ['loading_max', 'Max'],
+            ['pct_overloaded', 'Overloaded [% of samples]']
         ]);
         const chartWrap = document.createElement('div');
         chartWrap.innerHTML = '<h3 style="margin:22px 0 10px;">Bus voltage percentiles</h3><div style="height:360px;position:relative;"><canvas></canvas></div>';
@@ -76,7 +78,7 @@ export class MonteCarloResultsDialog {
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.dataset.chartjsLoader = 'true';
             script.onload = resolve;
             script.onerror = () => reject(new Error('Chart.js failed to load'));

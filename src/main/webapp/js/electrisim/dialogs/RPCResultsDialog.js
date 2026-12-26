@@ -1,13 +1,13 @@
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=d5198897ac';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=73cdefe7b8';
 import {
     buildUqChartGeometry,
     getUqGridTemplateRequirementsMw,
     getUqGridTemplateDisplayName,
     resolveUqTemplateKeyFromRpcResults
-} from './RPCDialog.js?v=b23f5eebed';
+} from './RPCDialog.js?v=e9938fe4d7';
 
 devLog('RPCResultsDialog.js LOADED');
 
@@ -1117,7 +1117,7 @@ export class RPCResultsDialog {
         if (window.Chart) return Promise.resolve();
         return new Promise((resolve, reject) => {
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.onload = resolve;
             script.onerror = () => reject(new Error('Failed to load Chart.js'));
             document.head.appendChild(script);

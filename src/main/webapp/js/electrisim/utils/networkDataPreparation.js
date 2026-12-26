@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js?v=ed0c28fbe4';
+import { devLog } from './devLog.js?v=d72973e05e';
 /**
  * Shared network data preparation utility
  * Extracts network components from the graph model for backend processing
@@ -16,24 +16,24 @@ import {
     getThreeWindingConnections,
     getImpedanceConnections,
     getConnectedDcBusId,
-    getTwoTerminalBuses,
     getConnectedBuses,
     getLineBusEndpointsForPayload,
     validateLineBusTopology,
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=0845ea464c';
-import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=218046d221';
-import { resolveStorageFixedPf } from '../storageDialog.js?v=7348b211f8';
-import { resolveStorageQSetpoint } from './storageQCapability.js?v=40b5482e98';
+} from '../loadFlow.js?v=7b578ecc91';
+import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=ca53da882d';
+import { resolveStorageFixedPf } from '../storageDialog.js?v=4378197d98';
+import { resolveStorageQSetpoint } from './storageQCapability.js?v=fb6154cf79';
 import {
     collectWindTurbineControllers,
     collectWindTurbineControllersForPayload,
     applyWindTurbineControllerPrefs
-} from './windTurbineControllerApply.js?v=1bc44938c6';
-import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=135862edeb';
-import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=9c40c81363';
+} from './windTurbineControllerApply.js?v=d41471cc43';
+import { collectParkControllers, collectPlantSupervisoryControllers } from './parkControllerCollect.js?v=7d88c08193';
+import { clearFaultLocationMarkers } from './faultLocationMarkers.js?v=621bd34936';
+import { busesByTerminal } from './twoTerminals.js?v=8f1994c54d';
 
 /**
  * Check if the model has load and/or generation elements (for Economic Analysis profile options).
@@ -289,6 +289,18 @@ function getUserEmail() {
  * @returns {Object} Prepared network data object ready for backend
  */
 export function prepareNetworkData(graph, simulationParameters, options = {}) {
+    // Collecting the data resets the colour of every transformer. In one update the diagram is redrawn once;
+    // without it, once per transformer, which took 23 seconds before the request for 1354 buses was sent.
+    const model = graph.getModel();
+    model.beginUpdate();
+    try {
+        return collectNetworkData(graph, simulationParameters, options);
+    } finally {
+        model.endUpdate();
+    }
+}
+
+function collectNetworkData(graph, simulationParameters, options) {
     const {
         removeResultCells = false  // Default to false, loadFlow can override
     } = options;
@@ -629,6 +641,7 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         // Enforce Q Limits is ticked (0/0 = no limit).
                         min_q_mvar: { name: 'min_q_mvar', optional: true },
                         max_q_mvar: { name: 'max_q_mvar', optional: true },
+                        controllable: { name: 'controllable', optional: true },
                         ansi_machine_type: { name: 'ansi_machine_type', optional: true },
                         spectrum: { name: 'spectrum', optional: true },
                         spectrum_csv: { name: 'spectrum_csv', optional: true },
@@ -880,7 +893,8 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         sn_mva: 'sn_mva',
                         scaling: 'scaling',
                         type: 'type',
-                        in_service: { name: 'in_service', optional: true }
+                        in_service: { name: 'in_service', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true }
                     })
                 };
                 componentArrays.asymmetricGenerator.push(asymmetricGenerator);
@@ -891,11 +905,13 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                     typ: `Bus${counters.busbar++}`,
                     name: cell.mxObjectId.replace('#', '_'),
                     id: cell.id,
-                    vn_kv: cell.value.attributes[2].nodeValue,
+                    vn_kv: cell.value.getAttribute('vn_kv') ?? cell.value.attributes[2].nodeValue,
                     userFriendlyName: baseData.userFriendlyName,
                     ...getAttributesAsObject(cell, {
                         min_vm_pu: { name: 'min_vm_pu', optional: true },
                         max_vm_pu: { name: 'max_vm_pu', optional: true },
+                        in_service: { name: 'in_service', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true },
                     }),
                 };
                 componentArrays.busbar.push(busbar);
@@ -931,6 +947,7 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         vk0_percent: { name: 'vk0_percent', optional: true },
                         vkr0_percent: { name: 'vkr0_percent', optional: true },
                         mag0_percent: { name: 'mag0_percent', optional: true },
+                        mag0_rx: { name: 'mag0_rx', optional: true },
                         si0_hv_partial: { name: 'si0_hv_partial', optional: true },
                         rn_ohm: { name: 'rn_ohm', optional: true },
                         xn_ohm: { name: 'xn_ohm', optional: true },
@@ -1016,7 +1033,9 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         discrete_tap_control: { name: 'discrete_tap_control', optional: true },
                         control_side: { name: 'control_side', optional: true },
                         vm_lower_pu: { name: 'vm_lower_pu', optional: true },
-                        vm_upper_pu: { name: 'vm_upper_pu', optional: true }
+                        vm_upper_pu: { name: 'vm_upper_pu', optional: true },
+                        max_loading_percent: { name: 'max_loading_percent', optional: true },
+                        cost_per_unit_by_currency: { name: 'cost_per_unit_by_currency', optional: true }
                     })
                 };
                 componentArrays.threeWindingTransformer.push(threeWindingTransformer);
@@ -1447,7 +1466,7 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         }
                         return cell.mxObjectId.replace('#', '_');
                     })(),
-                    bus: getConnectedBusId(cell),
+                    ...busesByTerminal(cell, graph),
                     ...getAttributesAsObject(cell, {
                         x_l_ohm: 'x_l_ohm',
                         x_cvar_ohm: 'x_cvar_ohm',
@@ -1652,9 +1671,10 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         }
                         return cell.mxObjectId.replace('#', '_');
                     })(),
-                    // Drawn between an AC bus and a DC bus; the backend solves it as a VSC.
+                    // Between two AC busbars: two converters with a DC link. Between an AC and a DC busbar: a VSC.
                     bus: getConnectedBusId(cell),
                     bus_dc: getConnectedDcBusId(cell, graph),
+                    ...busesByTerminal(cell, graph),
                     ...VSC_FIELDS(cell),
                     ...getAttributesAsObject(cell, {
                         in_service: { name: 'in_service', optional: true },
@@ -1680,7 +1700,7 @@ export function prepareNetworkData(graph, simulationParameters, options = {}) {
                         return cell.mxObjectId.replace('#', '_');
                     })(),
                     bus: getConnectedBusId(cell),
-                    ...getTwoTerminalBuses(cell, graph),
+                    ...busesByTerminal(cell, graph),
                     ...getAttributesAsObject(cell, {
                         p_mw: 'p_mw',
                         loss_percent: 'loss_percent',

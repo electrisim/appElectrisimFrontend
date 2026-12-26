@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // Dialog.js - Base class for all dialogs
-import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=529108cd8a';
+import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=4491328fa3';
 import {
     DIALOG_STYLES,
     attachBackdropCloseHandler,
@@ -14,13 +14,14 @@ import {
     SIMULATION_INFO_BANNER_STYLE,
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
-} from './utils/dialogStyles.js?v=4b97fab69e';
-import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=7aba60afee';
+} from './utils/dialogStyles.js?v=bf7e8bca51';
+import { useDialogKeys } from './utils/dialogKeyboard.js?v=e5f8591b2a';
+import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available
 let EventListenerRegistry;
 try {
-    const perfUtils = await import('./utils/performanceUtils.js?v=a20d63139d');
+    const perfUtils = await import('./utils/performanceUtils.js?v=bb1336c2fa');
     EventListenerRegistry = perfUtils.globalEventRegistry;
 } catch (e) {
     console.warn('Performance utils not available, using basic event handling');
@@ -68,6 +69,11 @@ export class Dialog {
             element.addEventListener(event, handler, options);
             this.eventListenerIds.push({ element, event, handler, options });
         }
+    }
+
+    /** What is missing before the study can start. With a text the dialog stays open, so nothing entered is lost. */
+    problemWith(values) {
+        return '';
     }
 
     show(callback, parameters = []) {
@@ -358,6 +364,12 @@ export class Dialog {
 
             const values = this.getFormValues();
             devLog(`${this.title} values:`, values);
+
+            const problem = this.problemWith(values);
+            if (problem) {
+                alert(problem);
+                return;
+            }
             
             if (this.callback) {
                 this.callback(values);
@@ -467,6 +479,7 @@ export class Dialog {
         preventAccidentalFormSubmitOnTree(this.container);
         hideMxGraphTooltip();
         attachBackdropCloseHandler(this.modalOverlay, dialogBox, () => this.destroy());
+        useDialogKeys(this.modalOverlay);
     }
 
     parkStudyModal(restoreLabel) {
@@ -689,6 +702,7 @@ export class Dialog {
 
         overlay.appendChild(dialogContainer);
         document.body.appendChild(overlay);
+        useDialogKeys(overlay);
         this.modalOverlay = overlay;
         hideMxGraphTooltip();
         attachBackdropCloseHandler(overlay, dialogContainer, () => {
@@ -1022,7 +1036,9 @@ function patchEditorUiShowDialogFormGuard() {
         proto.showDialog = function(elt, ...args) {
             hideMxGraphTooltip();
             preventAccidentalFormSubmitOnTree(elt);
-            return original.call(this, elt, ...args);
+            const shown = original.call(this, elt, ...args);
+            useDialogKeys(elt);
+            return shown;
         };
         proto._electrisimFormGuardPatched = true;
         return true;

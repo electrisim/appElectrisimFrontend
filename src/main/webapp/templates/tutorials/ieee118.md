@@ -6,6 +6,10 @@ This case is **not** MMWG, WECC, ERCOT, or ISO. For interconnect work on officia
 
 ## Open the model
 
+**File → New → Tutorials → IEEE 118-bus transmission benchmark** opens the network, ready to calculate.
+
+Or import the script it was made from:
+
 1. **File → Import from → Device…**
 2. Select [`ieee118.py`](ieee118.py)
 3. Choose **Vertical** layout.

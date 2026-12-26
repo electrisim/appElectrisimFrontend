@@ -7,12 +7,12 @@
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
     
     <!-- Critical CSS -->
-    <link rel="stylesheet" type="text/css" href="mxgraph/css/common.css"> 
-    <link rel="stylesheet" type="text/css" href="js/croppie/croppie.min.css">
-    <link rel="stylesheet" type="text/css" href="styles/grapheditor.css">
+    <link rel="stylesheet" type="text/css" href="mxgraph/css/common.css?v=5eef2841a6"> 
+    <link rel="stylesheet" type="text/css" href="js/croppie/croppie.min.css?v=6d831ab67f">
+    <link rel="stylesheet" type="text/css" href="styles/grapheditor.css?v=6ad1718607">
     
     <!-- Preload Critical Scripts -->
-    <link rel="preload" href="js/app.min.js" as="script">
+    <link rel="preload" href="js/app.min.js?v=67b144b757" as="script">
     <link rel="preload" href="https://unpkg.com/ag-grid-community@31.3.2/dist/ag-grid-community.min.js" as="script">
     <link rel="preload" href="mxgraph/mxClient.js" as="script">
     
@@ -380,11 +380,11 @@
 					mxscript('https://unpkg.com/ag-grid-community@31.3.2/dist/ag-grid-community.min.js', function()
 					{
                         // Load auth-globals.js BEFORE app.min.js
-                    mxscript('js/electrisim/auth-globals.js', function()
+                    mxscript('js/electrisim/auth-globals.js?v=e62233e486', function()
                     {
 						// Use async loading for app.min.js
 						var appScript = document.createElement('script');
-						appScript.src = 'js/app.min.js';
+						appScript.src = 'js/app.min.js?v=67b144b757';
 						appScript.async = false;
 						appScript.defer = true;
 						appScript.onload = function() {
@@ -392,7 +392,7 @@
 						performance.mark('app-min-loaded');
 						(function loadEmptyImageFixThenCritical() {
 						var emptyImageFix = document.createElement('script');
-						emptyImageFix.src = 'js/electrisim/utils/mxSvgCanvasEmptyImageFix.js';
+						emptyImageFix.src = 'js/electrisim/utils/mxSvgCanvasEmptyImageFix.js?v=a29952b6ef';
 						emptyImageFix.async = false;
 						emptyImageFix.onload = startCriticalElectrisimScripts;
 						emptyImageFix.onerror = function () {
@@ -404,12 +404,12 @@
 						// Load only critical Electrisim scripts immediately
 						// Others will be lazy loaded on demand
 						var criticalScripts = [
-							'js/electrisim/auth-globals.js',
-							'js/electrisim/safe-performance-optimizer.js',
-							'js/electrisim/utils/performanceUtils.js',
-							'js/electrisim/utils/domCache.js',
-							'js/electrisim/utils/batchDOM.js',
-							'js/electrisim/utils/performanceTracker.js'
+							'js/electrisim/auth-globals.js?v=e62233e486',
+							'js/electrisim/safe-performance-optimizer.js?v=ededd5aa02',
+							'js/electrisim/utils/performanceUtils.js?v=bb1336c2fa',
+							'js/electrisim/utils/domCache.js?v=4f00b64461',
+							'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
+							'js/electrisim/utils/performanceTracker.js?v=a0878deb89'
 						];
 						
 						// Load critical scripts
