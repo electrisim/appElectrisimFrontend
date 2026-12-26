@@ -13,9 +13,10 @@ import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLev
 import { lightModel } from '../connectionLock.js?v=63f20fa06d';
 import { dock, isDocked } from './dashboardDock.js?v=bb43ef69c3';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
-import { FIELDS, SIDES, isTrue, numberText, resultLines, shown, yesText } from './fields.js?v=1ab3a9e575';
-import { isSupplied, labelsOf, missingIn } from './missing.js?v=847489ca4d';
-import { summaryOf } from './summary.js?v=9d1ad99286';
+import { FIELDS, SIDES, isTrue, numberText, shown, yesText } from './fields.js?v=8dc6c71a59';
+import { isSupplied, labelsOf, missingIn } from './missing.js?v=998160f329';
+import { resultRows } from './resultRows.js?v=11ac6f419b';
+import { summaryOf } from './summary.js?v=3a3b12b78c';
 
 const LIST = 7; // so many connections and problems are listed
 
@@ -38,6 +39,7 @@ const STYLE = `
 .esim-panel .unit{width:35px;color:#64748b;white-space:nowrap}
 .esim-panel .value{font-variant-numeric:tabular-nums;white-space:nowrap}
 .esim-panel .note{width:104px;color:#64748b;text-align:right;white-space:nowrap}
+.esim-panel .part{margin:7px 0 1px;color:#64748b}
 .esim-panel .said{margin:3px 0;color:#475569;overflow-wrap:anywhere}
 .esim-panel .link{display:flex;align-items:center;gap:7px;width:100%;box-sizing:border-box;margin:0 -6px;padding:3px 6px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .esim-panel .link:hover{background:#eff6ff}
@@ -126,7 +128,7 @@ const later = (run) => window.setTimeout(run, 0);
 
 function nameField(cells) {
     const [cell] = cells;
-    const input = make('input', { className: 'name', type: 'text', value: attribute(cell, 'name') || '', title: 'Name', spellcheck: false });
+    const input = make('input', { className: 'name', type: 'text', value: attribute(cell, 'name') || '', title: attribute(cell, 'name') || 'Name', spellcheck: false });
     input.dataset.field = 'name';
     const apply = () => input.value.trim() && later(() => change([cell], 'name', input.value.trim()));
     input.addEventListener('change', apply);
@@ -214,9 +216,16 @@ function resultsOf(model, cell) {
     for (const box of Object.values(model.cells)) {
         if (!box.vertex || !/shapeELXXX=Result/.test(box.style || '') || (styleOf(box, 'connectedTo') !== cell.id && box.parent !== cell)) continue;
         const text = studyText(box.style, box.value);
-        if (text && text !== EMPTY_TEXT) return resultLines(text, nameOf(cell));
+        if (text && text !== EMPTY_TEXT) return resultRows(text, nameOf(cell));
     }
     return [];
+}
+
+/** A figure stands at the right, a sentence below its label. */
+function resultRow({ label, value, unit, note, figure }) {
+    const withUnit = `${value}${unit && unit !== '°' ? ' ' : ''}${unit}`;
+    return figure ? make('div', { className: 'row tight', title: note }, make('label', { text: label }), make('span', { className: 'value', text: withUnit.replace('-', '−') })) :
+        make('div', { className: 'said', text: `${label ? `${label}: ` : ''}${withUnit}` });
 }
 
 const problemRow = ({ severity, title, detail, cellId }, withLink) => {
@@ -267,10 +276,8 @@ function elementContent(cells) {
     if (wrong.length) rows.push(heading('Check'), ...wrong.map((p) => problemRow(p, false)));
     const results = resultsOf(model, cell);
     if (results.length) {
-        // A figure stands at the right, a sentence below its label.
-        rows.push(heading('Last results'), ...results.map(({ label, value, unit }) => (/^-?[\d.]+(?: \S+)?$/.test(value) ?
-            make('div', { className: 'row tight' }, make('label', { text: label }), make('span', { className: 'value', text: `${value.replace('-', '−')}${unit ? ` ${unit}` : ''}` })) :
-            make('div', { className: 'said', text: `${label ? `${label}: ` : ''}${value}` }))));
+        rows.push(heading('Last results'), ...results.flatMap((row, i) => [
+            row.at && row.at !== (results[i - 1] || {}).at && make('div', { className: 'part', text: row.at }), resultRow(row)]));
     }
     return rows;
 }

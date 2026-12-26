@@ -1,5 +1,5 @@
 /** The network in figures, for the panel beside the diagram when nothing is selected. No DOM: tested in Node. */
-import { isTrue } from './fields.js?v=1ab3a9e575';
+import { isTrue } from './fields.js?v=8dc6c71a59';
 
 /** What is counted under one name, in the order in which it is shown. */
 const GROUPS = [

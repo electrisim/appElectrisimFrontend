@@ -1,5 +1,5 @@
 /** What still has to be entered before the network can be calculated. No DOM: tested in Node. */
-import { FIELDS, isTrue } from './fields.js?v=1ab3a9e575';
+import { FIELDS, isTrue } from './fields.js?v=8dc6c71a59';
 
 /** Without these an element cannot be calculated. */
 const NEEDED = {

@@ -13,13 +13,14 @@ const { pathToFileURL } = require('url');
 const js = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'elx-panel-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-for (const file of ['fields.js', 'missing.js', 'summary.js']) {
+for (const file of ['fields.js', 'missing.js', 'resultRows.js', 'summary.js']) {
     fs.writeFileSync(path.join(tmp, file), fs.readFileSync(path.join(js, 'elementPanel', file), 'utf8').replace(/\.js\?v=[0-9a-f]+/g, '.js'));
 }
 const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
 
 (async () => {
-    const { FIELDS, SIDES, isTrue, numberText, resultLines, shown, yesText } = await load('fields.js');
+    const { FIELDS, SIDES, isTrue, numberText, shown, yesText } = await load('fields.js');
+    const { resultRows } = await load('resultRows.js');
     const { summaryOf } = await load('summary.js');
 
     // Every field is one that new elements have: a wrong name would show nothing and add data that no study reads.
@@ -43,11 +44,24 @@ const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
     assert.deepStrictEqual(['True', 'true', '1', 'False', '', null].map(isTrue), [true, true, true, false, false, false]);
     assert.deepStrictEqual([yesText(false, 'True'), yesText(true, 'false'), yesText(true, null)], ['False', 'true', 'true']);
 
-    // Results as studies write them, with and without the name of the element.
-    assert.deepStrictEqual(resultLines('Town\nP[MW]: 5.000\nQ[MVar]: 1.000 (inductive, consumed)', 'Town'),
-        [{ label: 'P', value: '5.000', unit: 'MW' }, { label: 'Q', value: '1.000 (inductive, consumed)', unit: 'MVar' }]);
-    assert.deepStrictEqual(resultLines('U[pu]: 1.02\n@HV Q=0.1 MVar into bus', 'Bus 1'), [{ label: 'U', value: '1.02', unit: 'pu' }, { label: '', value: '@HV Q=0.1 MVar into bus', unit: '' }]);
-    assert.deepStrictEqual(resultLines(''), []);
+    // Results as studies write them, with and without the name of the element: plain names, each side for itself.
+    const said = (text, name) => resultRows(text, name).map((r) => `${r.at ? `${r.at} / ` : ''}${r.label} ${r.value}${r.unit ? ` ${r.unit}` : ''}${r.note ? ` (${r.note})` : ''}`);
+    assert.deepStrictEqual(said('Town\nP[MW]: 5.000\nQ[MVar]: 1.000 (inductive, consumed)', 'Town'), ['Active power 5.000 MW', 'Reactive power 1.000 Mvar (inductive, consumed)']);
+    assert.deepStrictEqual(said('Bus 1\n   U[pu]: 1.032\n   U[deg]: -3.696\n   Q≈0 (unity PF)\n   PF: 0.000\n   Q/P: 0.000', 'Bus_1'),
+        ['Voltage 1.032 p.u.', 'Voltage angle -3.696 °', 'Reactive power ≈ 0 Mvar (unity PF)', 'Power factor 0.000', 'Q/P 0.000']);
+    assert.deepStrictEqual(said('T 1\nP flow: A → B  (6.9 MW)\nP_HV[MW]: 6.9\n@HV: Q=2.5 MVar out of bus (inductive draw)\nP_LV[MW]: -6.8\n@LV: Q=-2.2 MVar into bus (capacitive supply)\ni_HV[kA]: 0.04\ni_LV[kA]: 0.67\nloading[%]: 46.05', 'T 1'),
+        ['Power flow A → B', 'Loading 46.05 %', 'HV side / Active power 6.9 MW', 'HV side / Reactive power 2.5 Mvar (out of bus (inductive draw))', 'HV side / Current 0.04 kA',
+            'LV side / Active power -6.8 MW', 'LV side / Reactive power -2.2 Mvar (into bus (capacitive supply))', 'LV side / Current 0.67 kA']);
+    assert.deepStrictEqual(said('Line 1\nP flow: ≈ 0 MW\n@Bus 2: Q≈0\n  i=0.141 kA\nLoading: 21.5 %\n@Bus: 1: P=1.5, Q=0.3 MVar out of bus (inductive draw)\n  i=0.2 kA', 'Line 1'),
+        ['Power flow ≈ 0 MW', 'Loading 21.5 %', 'At Bus 2 / Reactive power ≈ 0 Mvar', 'At Bus 2 / Current 0.141 kA', 'At Bus: 1 / Active power 1.5 MW',
+            'At Bus: 1 / Reactive power 0.3 Mvar (out of bus (inductive draw))', 'At Bus: 1 / Current 0.2 kA']);
+    assert.deepStrictEqual(said('Line 1\nP flow: Bus 2 → Bus 1  (32.063 MW)\n@Bus 2: Q=1.000 MVar out of bus (inductive draw)', 'Line 1').slice(0, 2), ['Power flow Bus 2 → Bus 1', 'Active power 32.063 MW']);
+    assert.deepStrictEqual(said('Switch\nclosed: false\nP_A[MW]: 1\np_l[MW]: 0.1\nq_l[MVar]: 0.2\nikss_hv[kA]: 3.6\nip[kA]: 10\nrk[ohm]: 0.5'),
+        ['Position open', 'Active losses 0.1 MW', 'Reactive losses 0.2 Mvar', 'Peak current ip 10 kA', 'Fault resistance Rk 0.5 Ω', 'Phase A / Active power 1 MW', 'HV side / Fault current Ikss 3.6 kA']);
+    // What is not known is not touched.
+    assert.deepStrictEqual(resultRows('Uab/bc/ca[kV]: 20.1/20.0/20.1\nI½ sym[kA]: 12.3\nTap: 3 of 5 steps\nNot in service').map(({ label, value, unit, figure }) => [label, value, unit, figure]),
+        [['Uab/bc/ca', '20.1/20.0/20.1', 'kV', false], ['I½ sym', '12.3', 'kA', true], ['Tap', '3 of 5 steps', '', false], ['', 'Not in service', '', false]]);
+    assert.deepStrictEqual(resultRows(''), []);
 
     // The network in figures; what is out of service gives no power.
     const element = (type, data = {}) => ({ type, get: (name) => (name in data ? data[name] : null) });

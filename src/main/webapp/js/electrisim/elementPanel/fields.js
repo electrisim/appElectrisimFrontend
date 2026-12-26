@@ -94,19 +94,3 @@ export function shown(value) {
     if (value == null || String(value).trim() === '' || !Number.isFinite(n)) return value == null ? '' : String(value);
     return String(Number(n.toPrecision(7)));
 }
-
-/**
- * The lines of a result, "P[MW]: 3.000" as { label: 'P', value: '3.000', unit: 'MW' }.
- * @param {string} text as a study wrote it
- * @param {string} name of the element, which many studies write into the first line
- */
-export function resultLines(text, name = '') {
-    const lines = String(text || '').split('\n').map((line) => line.trim()).filter(Boolean);
-    const isFigure = (line) => /^[^:=]*(?:\[[^\]]*\])?\s*[:=]\s*\S/.test(line);
-    if (lines.length && (lines[0] === name || !isFigure(lines[0]))) lines.shift();
-    return lines.map((line) => {
-        const [, label, unit, value] = /^(.*?)\s*(?:\[([^\]]*)\])?\s*[:=]\s*(.*)$/.exec(line) || [null, '', '', line];
-        // "@HV Q=1 Mvar into the busbar" is a sentence.
-        return /^@/.test(line) ? { label: '', value: line, unit: '' } : { label, value, unit: unit && unit !== '-' ? unit : '' };
-    });
-}
