@@ -4,18 +4,18 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=8e37336256';
-import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=59580b2a89';
-import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=f619b89080';
-import { selectionPanel } from '../map/selectionPanel.js?v=6192d2bc6c';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=5555e64ef1';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=3839abb11f';
-import { modelWarnings } from '../map/farmLayout.js?v=99e2dc75ca';
-import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=f816c635ca';
-import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
-import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=7fcf2447d5';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=1def426cc4';
-import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=1d3fae1277';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=4eb641c2a5';
+import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
+import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
+import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=48fade67e4';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=4bc123bf7a';
+import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
+import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
+import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=b3c99a192b';
+import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions

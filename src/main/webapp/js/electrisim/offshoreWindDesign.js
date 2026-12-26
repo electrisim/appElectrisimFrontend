@@ -1,5 +1,5 @@
 // offshoreWindDesign.js - Offshore Wind Farm Design: the electrical system from the turbines to the grid connection
-import { OffshoreWindDesignDialog } from './dialogs/OffshoreWindDesignDialog.js?v=5ad896474d';
+import { OffshoreWindDesignDialog } from './dialogs/OffshoreWindDesignDialog.js?v=e1575655c0';
 
 /** Opens the window. a: editor UI, b: graph. */
 async function offshoreWindDesign(a, b) {

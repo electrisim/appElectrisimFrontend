@@ -2,10 +2,10 @@
  * Export of a network to DIgSILENT PowerFactory: asks for the project name and the frequency, has the server write the DGS file
  * (powerfactory_export.py) and shows what the file contains, what to complete in PowerFactory, and the load flow to compare with.
  */
-import ENV from '../config/environment.js?v=99cfb3065e';
-import { el, downloadText, selectField } from '../map/mapDom.js?v=7fcf2447d5';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=d0c7085235';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
+import ENV from '../config/environment.js?v=d8318d17a9';
+import { el, downloadText, selectField } from '../map/mapDom.js?v=f81fa3089c';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=0a750f8e4b';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 const CSS = `
 .pf-export{width:min(620px,94vw);height:auto;max-height:92vh}

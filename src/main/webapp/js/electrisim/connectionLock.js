@@ -27,7 +27,7 @@ import {
     indexModel,
     checkConnections,
     summariseModel
-} from './utils/connectionRules.js?v=8698baef58';
+} from './utils/connectionRules.js?v=04e3300b55';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it

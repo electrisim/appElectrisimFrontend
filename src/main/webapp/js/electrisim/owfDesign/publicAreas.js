@@ -2,7 +2,7 @@
  * Public offshore wind farm areas (Europe: EMODnet, USA: BOEM), from the copy in publicAreasData.js.
  * No DOM access; checked by scripts/owf-public-areas.test.js.
  */
-import { polygonAreaKm2 } from '../map/mapUtils.js?v=7cb8671de2';
+import { polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
 
 export const SOURCES = [
     {
@@ -42,7 +42,7 @@ export function readAreas(rows, scale) {
 let loading = null;
 /** All areas and the date of the copy; loaded when they are first needed. */
 export function loadPublicAreas() {
-    loading ||= import('./publicAreasData.js?v=b39c13f9bf').then((m) => ({ date: m.DOWNLOADED, areas: readAreas(m.ROWS, m.SCALE) }))
+    loading ||= import('./publicAreasData.js?v=63caee3f5c').then((m) => ({ date: m.DOWNLOADED, areas: readAreas(m.ROWS, m.SCALE) }))
         .catch((err) => { loading = null; throw err; });
     return loading;
 }

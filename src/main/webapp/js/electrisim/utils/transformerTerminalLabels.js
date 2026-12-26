@@ -7,8 +7,8 @@
  * (symbolImage.js) get there the same way.
  */
 
-import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=d00476f390';
-import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js';
+import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
+import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js?v=9e718c9c3c';
 
 export const TERM_LABEL_ATTRS = ['term_label_0', 'term_label_1', 'term_label_2'];
 

@@ -2,9 +2,9 @@
  * Order in which the site is put on the map: turbines, offshore substations, landfall, onshore substation, grid connection.
  * The bar under the tools shows what is done and what comes next. siteSteps() and suggestStations() have no DOM access.
  */
-import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=7cb8671de2';
-import { el } from '../map/mapDom.js?v=7fcf2447d5';
-import { siteSummary } from './designModel.js?v=c921bdccdc';
+import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=e206492a5f';
+import { el } from '../map/mapDom.js?v=f81fa3089c';
+import { siteSummary } from './designModel.js?v=9ce5b509cd';
 
 export const GUIDE_CSS = `
 .owf-guide{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;padding:7px 12px;border-bottom:1px solid #dde3e8;background:#fff;flex-shrink:0}

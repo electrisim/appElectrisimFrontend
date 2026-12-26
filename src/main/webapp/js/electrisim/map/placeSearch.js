@@ -3,7 +3,7 @@
  * OpenStreetMap (Nominatim) only when the user presses Enter or the button. Its rules allow one request per second and no
  * suggestions while typing.
  */
-import { el } from './mapDom.js?v=7fcf2447d5';
+import { el } from './mapDom.js?v=f81fa3089c';
 
 const SERVER = 'https://nominatim.openstreetmap.org/search';
 const WAIT_MS = 1100;

@@ -1,5 +1,5 @@
 // VoltageStabilityResultsDialog.js - P-V curves with the limits met on the way, playback and export
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
 
 const CURVE_COLOURS = ['#1f77b4', '#2ca02c', '#9467bd', '#17becf', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22'];
 const LIMIT_COLOURS = { voltage: '#d39e00', thermal: '#e8590c', collapse: '#c92a2a' };

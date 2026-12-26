@@ -5,7 +5,7 @@
     <!-- Resource Hints for Performance -->
     <link rel="preconnect" href="https://js.stripe.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preload" href="js/app.min.js?v=1f43b68d31" as="script">
+    <link rel="preload" href="js/app.min.js?v=cdd278f471" as="script">
     <link rel="preload" href="https://unpkg.com/ag-grid-community@31.3.2/dist/ag-grid-community.min.js" as="script">
 
     <!-- Module preload hints for analysis engines: makes browser fetch them earlier (HTTP/2 prioritized)
@@ -13,32 +13,32 @@
          Several of these are no longer executed at load (see electrisimScripts below) - preloading
          keeps their on-demand import() a warm cache hit without spending main-thread time on
          evaluating them during startup. -->
-    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=91f761432f">
-    <link rel="modulepreload" href="js/electrisim/arcFlash.js?v=bd4929ba12">
-    <link rel="modulepreload" href="js/electrisim/motorStarting.js?v=07586070af">
-    <link rel="modulepreload" href="js/electrisim/transientStability.js?v=cc6fc101c9">
-    <link rel="modulepreload" href="js/electrisim/eigenvalueAnalysis.js?v=66c84aa2d7">
-    <link rel="modulepreload" href="js/electrisim/loadFlow.js?v=0845ea464c">
-    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=51e7e0803b">
-    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=0eb2f64e13">
-    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=014e02017c">
-    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=0144fa995c">
-    <link rel="modulepreload" href="js/electrisim/protectionCoordination.js?v=b8b87e6d1e">
-    <link rel="modulepreload" href="js/electrisim/dgInterconnection.js?v=2c3ba936d7">
-    <link rel="modulepreload" href="js/electrisim/bessDispatchReversal.js?v=418fa08d98">
+    <link rel="modulepreload" href="js/electrisim/shortCircuit.js?v=e701c0bc54">
+    <link rel="modulepreload" href="js/electrisim/arcFlash.js?v=4493110b10">
+    <link rel="modulepreload" href="js/electrisim/motorStarting.js?v=e80560f063">
+    <link rel="modulepreload" href="js/electrisim/transientStability.js?v=f04e1b9101">
+    <link rel="modulepreload" href="js/electrisim/eigenvalueAnalysis.js?v=d2a2eae710">
+    <link rel="modulepreload" href="js/electrisim/loadFlow.js?v=9c1a1010de">
+    <link rel="modulepreload" href="js/electrisim/loadflowOpenDss.js?v=646b5b2a99">
+    <link rel="modulepreload" href="js/electrisim/optimalPowerFlow.js?v=e712e90bc2">
+    <link rel="modulepreload" href="js/electrisim/contingencyAnalysis.js?v=fc06705911">
+    <link rel="modulepreload" href="js/electrisim/dataCenterSiteScreening.js?v=e47783b654">
+    <link rel="modulepreload" href="js/electrisim/protectionCoordination.js?v=9c1afd239c">
+    <link rel="modulepreload" href="js/electrisim/dgInterconnection.js?v=ddf44fc4bf">
+    <link rel="modulepreload" href="js/electrisim/bessDispatchReversal.js?v=ea0e5c8ec3">
 
     <!-- Styled replacement for window.alert; must load before any script that can alert. -->
-    <script src="js/electrisim/utils/styledAlert.js?v=15940c6f31"></script>
+    <script src="js/electrisim/utils/styledAlert.js?v=d57fcb94dd"></script>
     <!-- Tells phone and tablet visitors that the app works best in a desktop browser.
          Deferred plain script so it shows while the app bundle is still loading. -->
-    <script defer src="js/electrisim/mobileNotice.js?v=52f0ea4a4e"></script>
+    <script defer src="js/electrisim/mobileNotice.js?v=9b53772fbc"></script>
     <link rel="stylesheet" type="text/css" href="mxgraph/css/common.css">
     <link rel="stylesheet" type="text/css" href="styles/resizable-dialogs.css">
     <!-- Leaflet loader for the Map Editor, mxGraph base path, opt-in INP diagnostics (?inpLog=1)
          and MetaMask noise filter. No inline scripts: see the Content-Security-Policy in _headers. -->
-    <script src="js/electrisim/boot/headScripts.js?v=6c374eddb4"></script>
+    <script src="js/electrisim/boot/headScripts.js?v=ea7b481fb9"></script>
 
-    <script type="module" src="js/electrisim/config/environment.js?v=99cfb3065e"></script>
+    <script type="module" src="js/electrisim/config/environment.js?v=d8318d17a9"></script>
     <!-- Removed duplicate scripts (domCache, batchDOM, performanceTracker, performance-optimizer) - loaded once in electrisimScripts -->
 
     <title>Electrisim - Model, Simulate And Analyse Power System With the Free Cloud App</title>
@@ -57,7 +57,7 @@
     <link rel="icon" type="image/png" href="images/logo_Electrisim_removebg-preview.png">
 
     <!-- App loader: URL parameters, mxscript/mxmeta and the script load chain (bump ?v= when it changes). -->
-    <script src="js/electrisim/boot/appLoader.js?v=0bfb28438d"></script>
+    <script src="js/electrisim/boot/appLoader.js?v=1f6ba2e469"></script>
 
     <link rel="chrome-webstore-item" href="https://chrome.google.com/webstore/detail/plgmlhohecdddhbmmkncjdmlhcmaachm">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
