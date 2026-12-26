@@ -4,6 +4,7 @@
  *   { x, y, turn, widen?, wires: [...] }     an element or busbar moves to its place and gets its wires
  *   { line: { from, to }, wires: [...] }      a line between two busbars, or from one into the open
  *   { x, y, wires: [], cut: {...} }           a busbar goes into a line and divides it
+ *   { x, y, wires: [], level: true }          a busbar gets in line with one beside it
  *   { x, y, turn, wires: [], insert: {...} }  a switch goes into a wire
  * and each wire { cell, terminal, pin, to, toTerminal?, x }: from a terminal of an element (or the end of a line, 0 or 1),
  * which will be at pin, to a busbar at x or to the terminal of a switch.
@@ -11,10 +12,10 @@
 import { isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
 import {
     attribute, boxOf, isBar, kindOf, levelBar, nameOf, originOf, setData, terminalsIn, turnOf, typeOf
-} from '../utils/networkCells.js?v=d57058b8cb';
-import { spreadVoltages } from '../utils/voltageFill.js?v=c0860d806b';
-import { cutLine, planBar, planElement, planLine, planSwitch, tapAt, terminalAt } from './rules.js?v=7ebbb8300b';
-import { described, fittingBars, survey } from './scene.js?v=579518618a';
+} from '../utils/networkCells.js?v=26063fe5fe';
+import { spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
+import { cutLine, inLine, planBar, planElement, planLine, planSwitch, tapAt, terminalAt } from './rules.js?v=181acf5847';
+import { described, fittingBars, survey } from './scene.js?v=c8094f8f6f';
 
 const middleOf = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 
@@ -53,7 +54,10 @@ function planForBar(cell, box, scene) {
     if (cut) return { x: box.x, y: box.y, turn: 0, wires: [], cut: { ...cut, cell: scene.lines.find((l) => l.id === cut.id).cell } };
     const dc = kindOf(cell) === 'dcbus';
     const plan = planBar(box, scene.open.filter((o) => /DC$/.test(typeOf(o.cell)) === dc));
-    if (!plan) return null;
+    if (!plan) {
+        const dy = inLine(box, scene.bars);
+        return dy ? { x: box.x, y: box.y + dy, turn: 0, wires: [], level: true } : null;
+    }
     return {
         x: plan.x, y: plan.y, turn: 0,
         wires: plan.wires.map((w) => {
@@ -251,7 +255,7 @@ export function attach(graph, cell, isNew, meant) {
     const box = cell.edge ? boxOfLine(model, cell) : boxOf(model, cell);
     const scene = survey(graph, new Set([cell]));
     const plan = planFor(graph, cell, box, scene, isNew, meant);
-    if (!plan || !(plan.wires.length || plan.cut || plan.insert)) return null;
+    if (!plan || !(plan.wires.length || plan.cut || plan.insert || plan.level)) return null;
     if (plan.cut) plan.cut.points = scene.lines.find((l) => l.cell === plan.cut.cell).points;
     carryOut(graph, cell, box, plan);
     return plan;

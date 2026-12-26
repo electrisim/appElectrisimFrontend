@@ -15,7 +15,7 @@
  * On by default; Simulate > Connection Lock turns it off (stored in localStorage).
  * The rules themselves are in utils/connectionRules.js.
  */
-import { installAutoConnect } from './autoConnect/index.js?v=6b32d48909';
+import { installAutoConnect } from './autoConnect/index.js?v=d485c0220a';
 import {
     shapeFromStyle,
     vertexKind,
@@ -549,7 +549,7 @@ export function installConnectionLock(ui) {
     patchPrototypes();
     patchGraph(graph);
     installSnapPreview(graph);
-    installAutoConnect(graph, { isOn: () => enabled, toast: showToast, flash: (cell) => flash(graph, cell) });
+    installAutoConnect(graph, { ui, isOn: () => enabled, toast: showToast, flash: (cell) => flash(graph, cell) });
     const markers = installMarkers(graph);
     graph.__esimConnLock = { refreshMarkers: force => markers.refresh(force) };
     installedGraphs.add(graph);

@@ -1,6 +1,6 @@
 /**
  * Elements are connected where they are put (js/electrisim/autoConnect): the places, straight wires, divided lines,
- * switches in wires, voltages that follow, numbered names. The rules run without a diagram; the rest runs on a model
+ * switches in wires, voltages that follow, numbered names, copies. The rules run without a diagram; the rest runs on a model
  * with the few functions of mxGraph that it needs.
  * Run: node scripts/auto-connect.test.js
  */
@@ -23,7 +23,7 @@ fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(to, text);
     for (const [, from] of text.matchAll(/^\s*(?:import|\}) .*?from '(\.[^']+)'/gm)) copy(path.join(path.dirname(file), from));
     return copy;
-}('autoConnect/plans.js'));
+}('autoConnect/copies.js'));
 const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
 
 let done = 0;
@@ -195,6 +195,12 @@ const bar = (id, x, y, w = 160, more = {}) => ({ id, x, y, w, h: 10, taps: [], .
         assert.ok(rules.firstPlace(element('External Grid', 0, 0, 56, 56), b, [b]).y < 200, 'a grid goes above');
     });
 
+    test('a new busbar gets in line with one beside it', () => {
+        assert.strictEqual(rules.inLine(bar('n', 400, 210), [bar('b', 200, 200)]), -10);
+        assert.strictEqual(rules.inLine(bar('n', 400, 240), [bar('b', 200, 200)]), 0, 'only when it is nearly level');
+        assert.strictEqual(rules.inLine(bar('n', 250, 210), [bar('b', 200, 200)]), 0, 'not over each other');
+    });
+
     /* -------------------------------------------------------------- on a model */
     const { spreadVoltages, enteredVoltage } = await load('utils/voltageFill.js');
     const { numbered, nextName } = await load('autoConnect/plans.js');
@@ -246,6 +252,21 @@ const bar = (id, x, y, w = 160, more = {}) => ({ id, x, y, w, h: 10, taps: [], .
         assert.strictEqual(nextName(m, 'North 2'), 'North 1');
         assert.strictEqual(nextName(m, 'Cable A', 2), 'Cable A 2');
         assert.strictEqual(nextName(m, 'L1-2'), 'L1-1');
+    });
+    const { renameCopies, withWires } = await load('autoConnect/copies.js');
+    test('copies take the wires between them along and get names of their own', () => {
+        const m = modelOf({ a: ['Bus', { name: 'Bus 1' }], l: ['Load', { name: 'Load 1' }], k: ['Load', { name: 'Load 2' }] }, [['l', 'a'], ['k', 'a']]);
+        const ids = (cells) => withWires(m, cells.map((id) => m.cells[id])).map((cell) => cell.id);
+        assert.deepStrictEqual(ids(['a', 'l']), ['a', 'l', 'w0']);
+        assert.deepStrictEqual(ids(['a', 'l', 'w0']), ['a', 'l', 'w0'], 'none twice');
+        assert.deepStrictEqual(ids(['l', 'k']), ['l', 'k']);
+
+        const n = modelOf({ l: ['Load', { name: 'Load 1' }], c: ['Load', { name: 'Load 1' }], x: ['Load', { name: 'Town' }], y: ['Load', { name: 'Town' }], z: ['Load', { name: 'Mill' }], t: ['Text', { name: 'Load 1' }] }, []);
+        renameCopies({ model: n }, [n.cells.c, n.cells.y, n.cells.z, n.cells.t]);
+        assert.deepStrictEqual(['l', 'c', 'x', 'y', 'z', 't'].map((id) => n.cells[id].value.getAttribute('name')), ['Load 1', 'Load 2', 'Town', 'Town 2', 'Mill', 'Load 1']);
+        const whole = modelOf({ a: ['Load', { name: 'Load' }], b: ['Load', { name: 'Load' }] }, []);
+        renameCopies({ model: whole }, [whole.cells.a, whole.cells.b]);
+        assert.deepStrictEqual(['a', 'b'].map((id) => whole.cells[id].value.getAttribute('name')), ['Load', 'Load'], 'a network that comes as a whole keeps its names');
     });
     test('the open terminals are those without a wire', () => {
         const m = modelOf({ a: ['Bus', {}], t: ['Transformer', {}, TRAFO], l: ['Load', {}] }, [['t', 'a', LV]]);

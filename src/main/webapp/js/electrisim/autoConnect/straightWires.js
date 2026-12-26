@@ -2,8 +2,8 @@
  * Wires stay straight: when elements or busbars are moved, by whatever command, the taps slide along their busbar, and
  * when a busbar gets another length the taps keep their place.
  */
-import { boxOf, isBar, kindOf, levelBar, pinOf, turnOf } from '../utils/networkCells.js?v=d57058b8cb';
-import { facing, reachOut, seenBox, straightTaps, tapAt, terminalAt } from './rules.js?v=7ebbb8300b';
+import { boxOf, isBar, kindOf, levelBar, pinOf, turnOf } from '../utils/networkCells.js?v=26063fe5fe';
+import { facing, lineOf, reachOut, seenBox, straightTaps, tapAt, terminalAt } from './rules.js?v=181acf5847';
 
 const NEAR = 80; // a tap set by hand so near to the straight wire was meant to be straight
 
@@ -140,9 +140,20 @@ export function installLiveWires(graph, isOn) {
     };
 }
 
-/** A connection drawn by hand is straight when its ends are nearly above each other. */
+/**
+ * A connection drawn by hand is straight when its ends are nearly above each other; between two busbars in one line it
+ * goes from end to end.
+ */
 export function straighten(model, edge) {
     const ends = !hasBends(edge) && endsOf(model, edge);
+    if (ends && ends.every((end) => end.bar)) {
+        const [left, right] = ends[0].bar.x < ends[1].bar.x ? ends : [ends[1], ends[0]];
+        if (left.bar.x + left.bar.w <= right.bar.x && Math.abs(lineOf(left.bar) - lineOf(right.bar)) < 2) {
+            slide(model, edge, left, left.bar.x + left.bar.w);
+            slide(model, edge, right, right.bar.x);
+            return;
+        }
+    }
     if (!ends || Math.abs(ends[0].x - ends[1].x) > NEAR || !ends.every((end) => end.faces)) return;
     const taps = straightTaps(ends[0], { ...ends[1], moved: true });
     if (taps) ends.forEach((end, i) => end.bar && slide(model, edge, end, taps[i]));

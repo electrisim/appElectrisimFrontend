@@ -2,7 +2,7 @@
  * Cells of the diagram as parts of the network: what they are, where they are, which wires they have. Used by
  * autoConnect/, voltageFill.js and the element panel.
  */
-import { facing, terminalsOf } from '../autoConnect/rules.js?v=7ebbb8300b';
+import { facing, terminalsOf } from '../autoConnect/rules.js?v=181acf5847';
 import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from './connectionRules.js?v=1e1bc3e602';
 
 export const styleOf = (cell, key) => (new RegExp(`(?:^|;)${key}=([^;]*)`).exec((cell && cell.style) || '') || [])[1];

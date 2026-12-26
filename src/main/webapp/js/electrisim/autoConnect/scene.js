@@ -6,8 +6,8 @@ import { edgeKind, isElectricalEdgeKind } from '../utils/connectionRules.js?v=1e
 import { isNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
 import {
     attribute, boxOf, facesOf, isBar, kindOf, levelBar, openTerminals, otherEnd, pinOf, styleOf, terminalsIn, turnOf, typeOf, wiresOf
-} from '../utils/networkCells.js?v=d57058b8cb';
-import { lineOf, seenBox, terminalAt } from './rules.js?v=7ebbb8300b';
+} from '../utils/networkCells.js?v=26063fe5fe';
+import { lineOf, seenBox, terminalAt } from './rules.js?v=181acf5847';
 
 /** What the studies accept behind a switch, besides lines and transformers. */
 const BEHIND_SWITCH = /^(?:Load|Asymmetric Load|Generator|(?:Asymmetric )?Static Generator|Wind Turbine|PVSystem|Storage|Motor|Shunt Reactor|Capacitor|SVC|Transformer|Three Winding Transformer)$/;

@@ -6,13 +6,14 @@
  *
  * Part of the Connection Lock (connectionLock.js); with Alt held down an element stays where it is dropped.
  */
-import { attribute, boxOf, isBar, kindOf, levelBar, terminalsIn, typeOf, wiresOf } from '../utils/networkCells.js?v=d57058b8cb';
-import { enteredVoltage, spreadVoltages } from '../utils/voltageFill.js?v=c0860d806b';
-import { placeFor } from './clickToAdd.js?v=cfece9afc5';
-import { attach, numbered, planFor, told } from './plans.js?v=cfeacd0aa8';
-import { lineOf } from './rules.js?v=7ebbb8300b';
-import { survey } from './scene.js?v=579518618a';
-import { followMoves, installLiveWires, straighten } from './straightWires.js?v=dc32290b30';
+import { attribute, boxOf, isBar, kindOf, levelBar, terminalsIn, typeOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
+import { enteredVoltage, spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
+import { placeFor } from './clickToAdd.js?v=7aef30eeef';
+import { installCopies, renameCopies } from './copies.js?v=4b77d749e2';
+import { attach, numbered, planFor, told } from './plans.js?v=4a54ae686f';
+import { lineOf } from './rules.js?v=181acf5847';
+import { survey } from './scene.js?v=c8094f8f6f';
+import { followMoves, installLiveWires, straighten } from './straightWires.js?v=ca2392c155';
 
 const settings = new WeakMap(); // graph -> { isOn, preview, done }
 const isAlt = (evt) => !!(evt && mxEvent.isAltDown(evt));
@@ -169,7 +170,7 @@ function addOnClick(graph, evt) {
 
 /**
  * @param graph the graph of the editor
- * @param {{ isOn: () => boolean, toast: (text: string) => void, flash: (cell) => void }} lock the Connection Lock
+ * @param {{ ui, isOn: () => boolean, toast: (text: string) => void, flash: (cell) => void }} lock the Connection Lock
  */
 export function installAutoConnect(graph, lock) {
     if (settings.has(graph)) return;
@@ -178,7 +179,7 @@ export function installAutoConnect(graph, lock) {
         preview: new Preview(graph),
         done(cell, plan) {
             [...new Set(plan.wires.map((w) => w.to))].forEach(lock.flash);
-            lock.toast(told(cell, plan));
+            if (!plan.level) lock.toast(told(cell, plan));
         }
     };
     settings.set(graph, set);
@@ -217,11 +218,16 @@ export function installAutoConnect(graph, lock) {
         const cells = (e.getProperty('cells') || []).filter((cell) => cell.vertex);
         cells.forEach((cell) => byHand.add(cell));
         const evt = e.getProperty('event');
+        if (e.getProperty('clone') && evt) renameCopies(graph, e.getProperty('cells'));
+        if (evt && !isAlt(evt)) attachSingle(cells);
+    });
+    const attachSingle = (cells) => {
         const [cell] = cells;
-        if (!evt || !set.isOn() || isAlt(evt) || cells.length !== 1 || !attachable(cell) || wiresOf(model, cell).length) return;
+        if (!set.isOn() || cells.length !== 1 || !attachable(cell) || cell.edge || wiresOf(model, cell).length) return;
         const plan = attach(graph, cell, false);
         if (plan) window.setTimeout(() => set.done(cell, plan), 0);
-    });
+    };
+    if (lock.ui) installCopies(lock.ui, graph, attachSingle);
 
     // A connection drawn by hand gets its data after the event, so the rest is done at the end of the edit.
     const drawn = new Set();

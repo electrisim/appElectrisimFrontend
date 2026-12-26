@@ -3,7 +3,7 @@
  * voltage at both ends, a capacitor is rated for that of its busbar. They are filled in where none is entered yet; what
  * was entered stays.
  */
-import { attribute, isBar, otherEnd, setData, terminalOf, terminalsIn, typeOf, wiresOf } from './networkCells.js?v=d57058b8cb';
+import { attribute, isBar, otherEnd, setData, terminalOf, terminalsIn, typeOf, wiresOf } from './networkCells.js?v=26063fe5fe';
 
 /** The voltages in the data of an element, in the order of its terminals. */
 export const RATED = {

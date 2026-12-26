@@ -355,6 +355,13 @@ export function reachOut(bar, x, solid) {
     return solid.some((o) => overlaps(added, o)) ? null : { x: l, w: r - l };
 }
 
+/** How much a new bar moves up or down to be in line with one beside it; 0 when none is nearly level with it. */
+export function inLine(bar, bars) {
+    const [near] = bars.filter((b) => b.w && (b.x + b.w <= bar.x || bar.x + bar.w <= b.x)).map((b) => lineOf(b) - lineOf(bar))
+        .filter((d) => Math.abs(d) <= 1.5 * STEP).sort((a, b) => Math.abs(a) - Math.abs(b));
+    return near || 0;
+}
+
 /**
  * The taps of a wire whose ends have moved, so that it is straight again.
  * @param {{ x: number, bar?: {x, y, w, h}, moved?: boolean }} a one end: its place now, and its busbar when it can slide

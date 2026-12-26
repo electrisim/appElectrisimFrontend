@@ -8,9 +8,9 @@ import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=5942742
 import { renameLabel } from '../utils/nameplates.js?v=3003cc5fc9';
 import {
     attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, setData, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
-} from '../utils/networkCells.js?v=d57058b8cb';
+} from '../utils/networkCells.js?v=26063fe5fe';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { lightModel } from '../connectionLock.js?v=56a9a33f74';
+import { lightModel } from '../connectionLock.js?v=63f20fa06d';
 import { dock, isDocked } from './dashboardDock.js?v=bb43ef69c3';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
 import { FIELDS, SIDES, isTrue, numberText, resultLines, shown, yesText } from './fields.js?v=1ab3a9e575';
