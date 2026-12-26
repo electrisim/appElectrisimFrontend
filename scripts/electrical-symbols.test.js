@@ -136,7 +136,10 @@ function distance({ box, lines, circles }, [fx, fy], w, h) {
     // 2. Terminals, in the catalogue (importer, map, assistant) and in the palette.
     const used = Object.entries(ELECTRICAL_SYMBOLS).map(([name, { w, h }]) => ({ name, w, h, where: 'catalogue' }));
     const app = fs.readFileSync(path.join(webapp, 'js/app.min.js'), 'utf8');
-    for (const m of app.matchAll(/createVertexTemplateEntry\(\(?elxxxImg \+ "(sym-[\w-]+)\.svg;[^"]*"(?:\)(?:\.replace\([^)]*\))+)?,\s*(\d+),\s*(\d+)/g)) used.push({ name: m[1], w: +m[2], h: +m[3], where: 'palette' });
+    for (const m of app.matchAll(/\bentry\("(sym-[\w-]+)", "[^"]+", (\d+), (\d+)|powerEntry\(\(elxxxImg \+ "(sym-[\w-]+)\.svg;[^"]*"\)(?:\.replace\([^)]*\))+, (\d+), (\d+)/g)) {
+        const [name, w, h] = m.slice(1).filter((v) => v !== undefined);
+        used.push({ name, w: +w, h: +h, where: 'palette' });
+    }
     assert(used.filter((u) => u.where === 'palette').length > 25, `palette entries found (${used.filter((u) => u.where === 'palette').length})`);
     const off = [];
     let count = 0;

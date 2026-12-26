@@ -1,9 +1,10 @@
 /**
  * Connection Lock: keeps the electrical connections of the diagram correct while drawing.
  *
- *  - Auto-connect: an end of a line or connection released near a busbar (or, for a connection
- *    from a busbar, near an element) is connected to it. While dragging, the shape it will
- *    connect to is outlined in green.
+ *  - Auto-connect: an element dropped at a busbar is connected to it, and wires stay straight when
+ *    something is moved (autoConnect/). An end of a line or connection released near a busbar (or,
+ *    for a connection from a busbar, near an element) is connected to it. While dragging, the shape
+ *    it will connect to is outlined in green.
  *  - Lock: dropping the connected end of a line in empty space keeps the connection, and moving
  *    a line or a selection does not disconnect it from the busbars that stay in place.
  *  - Markers: free ends of lines and connections get a red dot, elements without a connection a
@@ -14,6 +15,7 @@
  * On by default; Simulate > Connection Lock turns it off (stored in localStorage).
  * The rules themselves are in utils/connectionRules.js.
  */
+import { installAutoConnect } from './autoConnect/index.js?v=6b32d48909';
 import {
     shapeFromStyle,
     vertexKind,
@@ -27,7 +29,7 @@ import {
     indexModel,
     checkConnections,
     summariseModel
-} from './utils/connectionRules.js?v=04e3300b55';
+} from './utils/connectionRules.js?v=1e1bc3e602';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it
@@ -51,8 +53,8 @@ export function setConnectionLockEnabled(on) {
     try { localStorage.setItem(CONNECTION_LOCK_STORAGE, enabled ? 'on' : 'off'); } catch (e) { /* private mode */ }
     installedGraphs.forEach(g => g.__esimConnLock && g.__esimConnLock.refreshMarkers(true));
     showToast(enabled
-        ? 'Connection Lock is on: line ends snap to busbars and stay connected.'
-        : 'Connection Lock is off: line ends can be left free and moving a line disconnects it.');
+        ? 'Connection Lock is on: elements and line ends connect to busbars and stay connected.'
+        : 'Connection Lock is off: nothing is connected by itself and moving a line disconnects it.');
 }
 
 /* ------------------------------------------------------------------ cell helpers */
@@ -142,7 +144,7 @@ function snapCandidates(graph, exclude) {
 function findSnap(graph, edge, fixed, kind, pt) {
     if (!pt || !isElectricalEdgeKind(kind)) return null;
     const fixedKind = fixed ? kindOfVertex(graph, fixed) : null;
-    const kinds = snapKinds(kind, fixedKind);
+    const kinds = snapKinds(kind, fixedKind, !edge);
     if (!kinds.length) return null;
     const exclude = new Set([fixed, edge].filter(Boolean));
     const cands = snapCandidates(graph, exclude);
@@ -319,7 +321,13 @@ function patchGraph(graph) {
             } catch (e) {
                 console.warn('Connection Lock: auto-connect skipped', e);
             }
-            return origConnect.call(this, source, target, evt, dropTarget);
+            // The connection with its data is one step to undo.
+            graph.model.beginUpdate();
+            try {
+                return origConnect.call(this, source, target, evt, dropTarget);
+            } finally {
+                graph.model.endUpdate();
+            }
         };
     }
 
@@ -383,6 +391,7 @@ function wrongConnectionMessage(graph, edge, source, target) {
     if (!moving) return null;
     const fixedKind = fixed ? kindOfVertex(graph, fixed) : null;
     const movingKind = kindOfVertex(graph, moving);
+    if (!edge && fixedKind === 'bus' && movingKind === 'bus') return null; // becomes a Line (resultBoxes.js)
     const kind = edgeKind(shapeFromStyle(style), fixedKind, movingKind);
     const what = shapeOf(moving) || 'shape';
     if (kind === 'line') {
@@ -472,7 +481,7 @@ function endOverlay(graph, edge, end) {
 
 function badgeOverlay(graph, cell, have, need) {
     const tip = have === 0
-        ? 'Not connected: draw a connection from this element to a busbar.'
+        ? 'Not connected: move this element to a busbar, or draw a connection from it to one.'
         : `${have} of ${need} sides connected: connect every side to a busbar.`;
     const ov = new mxCellOverlay(new mxImage(BADGE_IMG, 16, 16), tip, mxConstants.ALIGN_RIGHT, mxConstants.ALIGN_TOP, new mxPoint(-2, 2), 'pointer');
     ov.__esimConnLock = true;
@@ -539,6 +548,7 @@ export function installConnectionLock(ui) {
     patchPrototypes();
     patchGraph(graph);
     installSnapPreview(graph);
+    installAutoConnect(graph, { isOn: () => enabled, toast: showToast, flash: (cell) => flash(graph, cell) });
     const markers = installMarkers(graph);
     graph.__esimConnLock = { refreshMarkers: force => markers.refresh(force) };
     installedGraphs.add(graph);
@@ -659,7 +669,7 @@ export function openConnectionCheck(ui) {
     const lock = document.createElement('span');
     lock.className = 'lock';
     lock.textContent = enabled
-        ? 'Connection Lock is on: line ends snap to busbars, free ends show a red dot.'
+        ? 'Connection Lock is on: elements and line ends connect to busbars, free ends show a red dot.'
         : 'Connection Lock is off (Simulate > Connection Lock).';
     const ok = document.createElement('button');
     ok.className = 'primary';

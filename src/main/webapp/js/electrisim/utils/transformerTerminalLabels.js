@@ -484,11 +484,11 @@ function symbolImage(shape) {
     if (!state || !state.cell || !state.cell.vertex || !state.style || !mxUtils || !mxUtils.getValue) {
         return null;
     }
-    if (state.style.previewSymbol) {
-        return null; // drawn for the small scale of the gallery (boldSymbolStyle in templateGallery.js)
+    const graph = state.view && state.view.graph;
+    if (state.style.previewSymbol || (graph && graph.plainSymbols)) {
+        return null; // drawn for the small scale of the gallery (boldSymbolStyle in templateGallery.js) or the palette
     }
     const turn = shapeTurn(shape);
-    const graph = state.view && state.view.graph;
     const ink = levelInk(graph, state.cell) || canvasInk(graph);
     const transformer = transformerImage(state, mxUtils, turn, ink);
     if (transformer) {

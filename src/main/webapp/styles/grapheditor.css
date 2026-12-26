@@ -369,10 +369,10 @@ div.mxWindow .geButton {
 }
 .geSidebarContainer .geTitle {
 	display:block;
-	font-size:13px;
+	font-size:12px;
 	border-bottom:1px solid #e5e5e5;
-	font-weight:500;
-	padding:8px 0px 8px 14px;
+	font-weight:600;
+	padding:7px 0px 7px 16px;
 	margin:0px;
 	cursor:default;
 	white-space:nowrap;
@@ -424,6 +424,40 @@ div.mxWindow .geButton {
 .geItem {
 	vertical-align: top;
 	display: inline-block;
+}
+/* Elements of the network with their names, three in a row (Sidebar.addPowerPalette) */
+.esimPalette {
+	padding:5px 6px 7px;
+	grid-template-columns:repeat(auto-fill, minmax(60px, 1fr));
+	gap:2px;
+}
+.esimPalette:not([style*="display: none"]) {
+	display:grid !important;
+}
+.esimPalette .geItem {
+	display:flex;
+	flex-direction:column;
+	align-items:center;
+	padding:5px 1px 4px;
+	border:1px solid transparent;
+	border-radius:6px;
+	cursor:grab;
+}
+.esimPalette .geItem:hover {
+	background-color:#eff6ff;
+	border-color:#bfdbfe;
+}
+.esimPalette .geItem > svg, .esimPalette .geItem > div {
+	position:static !important;
+	flex:none;
+}
+.esimName {
+	margin-top:4px;
+	font-size:10.5px;
+	line-height:1.15;
+	text-align:center;
+	color:#475569;
+	overflow-wrap:anywhere;
 }
 .geSidebarTooltip {
 	position:absolute;
@@ -1551,4 +1585,20 @@ table.geProperties tr td {
 	white-space: nowrap;
 	overflow-x : auto;
 	overflow-y : hidden;
+}
+/* Buttons of the toolbar that say what they do (Toolbar.addStudyButton) */
+.geToolbar .esimToolButton {
+	margin:0 2px;
+	padding:4px 9px;
+	border:1px solid #cbd5e1;
+	border-radius:4px;
+	background:#fff;
+	color:#1e293b;
+	font-size:13px;
+	line-height:15px;
+	white-space:nowrap;
+}
+.geToolbar .esimToolButton:hover {
+	border-color:#94a3b8;
+	background:#f1f5f9;
 }

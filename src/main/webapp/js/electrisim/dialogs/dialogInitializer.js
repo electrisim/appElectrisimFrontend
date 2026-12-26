@@ -1,11 +1,11 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
-import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=e8a3328784';
+import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=6dcfc9e9ae';
 import { installFrameAction } from '../utils/drawingFrame.js?v=90211da89f';
 import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
 import { installColourMenu } from '../utils/diagramColours.js?v=e677a6dfc1';
 import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=8d8e08c5c3';
+import { EditDataDialog } from './EditDataDialog.js?v=aa045b906a';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=29ddfedd17';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=6e5560b2ad';
 import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=495e6d78f7';
