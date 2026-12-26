@@ -206,7 +206,8 @@ function showToast(text) {
         toastEl = document.createElement('div');
         toastEl.className = 'esim-connlock-toast';
         toastEl.setAttribute('role', 'status');
-        toastEl.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100000;'
+        // Below dialogs, whose buttons it would cover
+        toastEl.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:9000;'
             + 'max-width:560px;padding:9px 14px;border-radius:8px;background:#0f172a;color:#f8fafc;'
             + 'font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);'
             + 'pointer-events:none;opacity:0;transition:opacity .15s';

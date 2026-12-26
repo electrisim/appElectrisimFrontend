@@ -17,14 +17,14 @@ import {
     configureThreeWindingTransformerAttributes,
     configureDcBusAttributes,
     configureSourceDcAttributes,
-} from './configureAttributes.js?v=05ac99c126';
+} from './configureAttributes.js?v=019df1ebf3';
 import {
     vertexStyleFromElectrisimSymbol,
     vertexSizeFromElectrisimSymbol,
     vertexStyleImportedBusbar,
 } from './electricalSymbols.js?v=9ee781dfca';
 import { isNameplate, left, nameShortBar, placeNameplate } from './utils/nameplates.js?v=3003cc5fc9';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=bfcbc9d0a2';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=767d7eaf8c';
 
 const BUS_H = 12;
 const POC_BUS_W = 180;

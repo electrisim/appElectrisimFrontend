@@ -15,6 +15,7 @@ import {
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
 } from './utils/dialogStyles.js?v=32279381c1';
+import { compactForms, compactSize } from './utils/compactForms.js?v=6f2096a74c';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available
@@ -1019,10 +1020,11 @@ function patchEditorUiShowDialogFormGuard() {
         const proto = window.EditorUi?.prototype;
         if (!proto || proto._electrisimFormGuardPatched) return !!proto;
         const original = proto.showDialog;
-        proto.showDialog = function(elt, ...args) {
+        proto.showDialog = function(elt, width, height, ...args) {
             hideMxGraphTooltip();
             preventAccidentalFormSubmitOnTree(elt);
-            return original.call(this, elt, ...args);
+            const [w, h] = compactForms(elt) ? compactSize(elt, width, height) : [width, height];
+            return original.call(this, elt, w, h, ...args);
         };
         proto._electrisimFormGuardPatched = true;
         return true;

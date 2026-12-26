@@ -10,7 +10,7 @@ import {
     attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, setData, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
 } from '../utils/networkCells.js?v=d57058b8cb';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { lightModel } from '../connectionLock.js?v=91d15c7f3e';
+import { lightModel } from '../connectionLock.js?v=56a9a33f74';
 import { FIELDS, SIDES, isTrue, numberText, resultLines, shown, yesText } from './fields.js?v=1ab3a9e575';
 import { summaryOf } from './summary.js?v=9d1ad99286';
 

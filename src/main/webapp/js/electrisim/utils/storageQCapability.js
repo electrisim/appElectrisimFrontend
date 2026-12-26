@@ -1,7 +1,7 @@
 /**
  * Storage P–Q capability — four-quadrant PCS envelope (not the wind-turbine ±0.95 PF triangle).
  */
-import { interpQCapabilityAtP, computeEffectiveSgenQSetpoint } from '../staticGeneratorDialog.js?v=25e69e6861';
+import { interpQCapabilityAtP, computeEffectiveSgenQSetpoint } from '../staticGeneratorDialog.js?v=81c0ba3b97';
 
 export const BESS_PCS_CIRCLE = 'pcs_circle';
 export const BESS_PCS_D_SHAPE = 'pcs_d_shape';
