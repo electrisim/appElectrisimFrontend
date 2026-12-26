@@ -427,7 +427,7 @@ div.mxWindow .geButton {
 }
 /* Elements of the network with their names, three in a row (Sidebar.addPowerPalette) */
 .esimPalette {
-	padding:5px 6px 7px;
+	padding:4px 6px 5px;
 	grid-template-columns:repeat(auto-fill, minmax(60px, 1fr));
 	gap:2px;
 }
@@ -438,7 +438,7 @@ div.mxWindow .geButton {
 	display:flex;
 	flex-direction:column;
 	align-items:center;
-	padding:5px 1px 4px;
+	padding:4px 1px 3px;
 	border:1px solid transparent;
 	border-radius:6px;
 	cursor:grab;
@@ -452,7 +452,7 @@ div.mxWindow .geButton {
 	flex:none;
 }
 .esimName {
-	margin-top:4px;
+	margin-top:3px;
 	font-size:10.5px;
 	line-height:1.15;
 	text-align:center;

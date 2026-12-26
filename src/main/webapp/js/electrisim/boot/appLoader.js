@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=7d06b99347' },
+            { src: 'js/app.min.js?v=e39eb2a237' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=728c27bf6f', type: 'module', async: true },
@@ -245,7 +245,7 @@
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                             // Data, connections and results of the selected element in the panel at the right.
-                            import('../elementPanel/elementPanel.js?v=ede6ca9e2d')
+                            import('../elementPanel/elementPanel.js?v=9d5e524105')
                                 .then(function (m) { m.installElementPanel(app); })
                                 .catch(function (e) { console.warn('Element panel not installed:', e); });
                         });
@@ -464,7 +464,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=7d06b99347';
+							appScript.src = 'js/app.min.js?v=e39eb2a237';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -569,7 +569,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=3a64b318fc',
+								'js/electrisim/lazy-loader.js?v=55a3def50b',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -582,11 +582,11 @@
 								'js/electrisim/dialogs/EditDataDialog.js?v=728c27bf6f',
                                 'js/electrisim/results/resultBoxes.js?v=c02142609c',
                                 'js/electrisim/results/flowDirectionVisualization.js?v=31219654ab',
-                                'js/electrisim/results/loadFlowAnimation.js?v=a12cd03db2',
+                                'js/electrisim/results/loadFlowAnimation.js?v=6ac1497a86',
                                 'js/electrisim/results/loadFlowColouring.js?v=8007ab2e0b',
                                 'js/electrisim/results/timeSeriesPlayback.js?v=278177d205',
                                 'js/electrisim/results/faultCurrentWaveform.js?v=defa0dd2cf',
-                                'js/electrisim/results/networkHealthDashboard.js?v=e9a0e5c274',
+                                'js/electrisim/results/networkHealthDashboard.js?v=190d839878',
                                 'js/electrisim/utils/snapshotStore.js?v=3451b31487',
                                 'js/electrisim/results/scenarioCompare.js?v=108c2e0314',
                                 'js/electrisim/results/lineCurrentCharacteristic.js?v=82b572f191',

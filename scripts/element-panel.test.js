@@ -13,7 +13,7 @@ const { pathToFileURL } = require('url');
 const js = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'elx-panel-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-for (const file of ['fields.js', 'summary.js']) {
+for (const file of ['fields.js', 'missing.js', 'summary.js']) {
     fs.writeFileSync(path.join(tmp, file), fs.readFileSync(path.join(js, 'elementPanel', file), 'utf8').replace(/\.js\?v=[0-9a-f]+/g, '.js'));
 }
 const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
@@ -60,6 +60,20 @@ const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
         { name: 'Busbars', count: 2, note: '' }, { name: 'Lines', count: 2, note: '4.5 km' }, { name: 'Transformers', count: 2, note: '90 MVA' },
         { name: 'Generators', count: 1, note: '2 MW' }, { name: 'Loads', count: 4, note: '5.5 MW, 0.5 Mvar' }
     ]);
+
+    // What is still to be entered.
+    const { isSupplied, labelsOf, missingIn } = await load('missing.js');
+    const missing = (type, data) => missingIn(type, element(type, data).get);
+    assert.deepStrictEqual(missing('Bus', { vn_kv: '0' }), ['vn_kv']);
+    assert.deepStrictEqual(missing('Line', { length_km: '0', r_ohm_per_km: '0', x_ohm_per_km: '0' }), ['length_km', 'x_ohm_per_km']);
+    assert.deepStrictEqual(missing('Line', { length_km: '2', r_ohm_per_km: '0.1', x_ohm_per_km: '0' }), [], 'one part of the impedance is enough');
+    assert.deepStrictEqual(missing('Load', { p_mw: '0', q_mvar: '-1' }), []);
+    assert.deepStrictEqual(missing('Load', { p_mw: '0', q_mvar: '0', in_service: 'false' }), [], 'nothing for what is out of service');
+    assert.deepStrictEqual(missing('Transformer', { sn_mva: '25', vn_hv_kv: '110', vn_lv_kv: '0', vk_percent: '10' }), ['vn_lv_kv']);
+    assert.deepStrictEqual(missing('Generator', { p_mw: '0' }), []);
+    assert.strictEqual(labelsOf('Line', ['length_km', 'x_ohm_per_km']), 'length, reactance');
+    assert.strictEqual(labelsOf('Three Winding Transformer', ['vk_hv_percent']), 'uk HV-MV');
+    assert.deepStrictEqual([isSupplied([element('Generator', { slack: 'false' })]), isSupplied([element('Generator', { slack: 'true' })]), isSupplied([element('External Grid')])], [false, true, true]);
 
     fs.rmSync(tmp, { recursive: true, force: true });
     console.log(`element-panel: fields of ${Object.keys(FIELDS).length} elements, numbers, results and summary are right`);

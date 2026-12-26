@@ -11,7 +11,10 @@ import {
 } from '../utils/networkCells.js?v=d57058b8cb';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { lightModel } from '../connectionLock.js?v=56a9a33f74';
+import { dock, isDocked } from './dashboardDock.js?v=bb43ef69c3';
+import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
 import { FIELDS, SIDES, isTrue, numberText, resultLines, shown, yesText } from './fields.js?v=1ab3a9e575';
+import { isSupplied, labelsOf, missingIn } from './missing.js?v=847489ca4d';
 import { summaryOf } from './summary.js?v=9d1ad99286';
 
 const LIST = 7; // so many connections and problems are listed
@@ -31,6 +34,7 @@ const STYLE = `
 .esim-panel .row input[type=checkbox]{margin:0;width:15px;height:15px}
 .esim-panel .name:focus,.esim-panel .row input[type=text]:focus,.esim-panel .row select:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
 .esim-panel .wrong{border-color:#dc2626!important;box-shadow:0 0 0 2px rgba(220,38,38,.18)!important}
+.esim-panel .row input.missing{border-color:#d97706;background:#fffbeb}
 .esim-panel .unit{width:35px;color:#64748b;white-space:nowrap}
 .esim-panel .value{font-variant-numeric:tabular-nums;white-space:nowrap}
 .esim-panel .note{width:104px;color:#64748b;text-align:right;white-space:nowrap}
@@ -38,13 +42,14 @@ const STYLE = `
 .esim-panel .link{display:flex;align-items:center;gap:7px;width:100%;box-sizing:border-box;margin:0 -6px;padding:3px 6px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .esim-panel .link:hover{background:#eff6ff}
 .esim-panel .link .side{width:20px;color:#64748b}
-.esim-panel .link .far{margin-left:auto;color:#64748b;white-space:nowrap}
+.esim-panel .link .far{margin-left:auto;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .esim-panel .dot{flex:none;width:9px;height:9px;border-radius:50%}
 .esim-panel .problem{color:#b91c1c}
 .esim-panel .warning{color:#a16207}
 .esim-panel .good{color:#15803d}
 .esim-panel .more{margin-top:10px;padding:5px 10px;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:inherit;font:inherit;cursor:pointer}
 .esim-panel .more:hover{background:#f1f5f9}
+.esim-panel .back{margin:0 0 10px -4px;padding:2px 4px;border:0;background:none;color:#2563eb;font:inherit;cursor:pointer}
 .esim-panel .hint{color:#64748b;margin:6px 0 0}
 `;
 
@@ -91,6 +96,8 @@ function goTo(cell) {
     graph.setSelectionCell(cell);
     graph.scrollCellToVisible(cell, !graph.view.getState(cell));
 }
+
+const reader = (cell) => (name) => attribute(cell, name);
 
 /** Changes a value of one or more elements, as one step to undo. */
 function change(cells, name, text) {
@@ -156,6 +163,7 @@ function dataRow(cells, { name, label, unit, options, check }) {
         input.addEventListener('change', () => change(cells, name, input.value));
     } else {
         input = make('input', { type: 'text', inputMode: 'decimal', value: same ? shown(values[0]) : '', placeholder: same ? '' : 'several' });
+        if (cells.some((cell) => missingIn(typeOf(cell), reader(cell)).includes(name))) Object.assign(input, { className: 'missing', title: 'Still to enter' });
         input.addEventListener('change', () => {
             const text = numberText(input.value);
             input.classList.toggle('wrong', text === null);
@@ -271,12 +279,13 @@ function networkContent() {
     const graph = graphOf();
     const { model } = graph;
     const cells = Object.values(model.cells).filter((cell) => isElement(cell) && !(cell.edge && wireKind(cell) === 'wire'));
+    const elements = cells.map((cell) => ({ cell, type: typeOf(cell), get: reader(cell) }));
     const rows = [make('div', { className: 'name', text: 'Network' })];
     if (!cells.length) {
-        rows.push(make('p', { className: 'hint', text: 'Nothing is drawn yet. Click a busbar in the palette, select it and click what is to be connected to it.' }));
+        rows.push(make('p', { className: 'hint', text: 'Nothing is drawn yet.' }));
         return rows;
     }
-    rows.push(heading('Elements'), ...summaryOf(cells.map((cell) => ({ type: typeOf(cell), get: (name) => attribute(cell, name) }))).map(({ name, count, note }) => make('div', { className: 'row tight' },
+    rows.push(heading('Elements'), ...summaryOf(elements).map(({ name, count, note }) => make('div', { className: 'row tight' },
         make('label', { text: name }), make('span', { className: 'value', text: String(count) }), make('span', { className: 'note', text: note }))));
     const bars = cells.filter(isBar).map((bar) => Number(attribute(bar, 'vn_kv')) || 0);
     const levels = legendOf(bars.filter((kv) => kv > 0));
@@ -292,6 +301,12 @@ function networkContent() {
     if (!list.length) rows.push(make('div', { className: 'good', text: '✓ Everything is connected and the voltages fit.' }));
     rows.push(...list.slice(0, LIST).map((p) => problemRow(p, true)));
     if (list.length > LIST) rows.push(make('button', { className: 'more', type: 'button', text: `All ${list.length} problems…`, on: { click: () => window.ElectrisimConnectionLock.check() } }));
+    if (bars.length && !isSupplied(elements)) rows.push(make('div', { className: 'warning', text: 'There is no external grid that supplies the network.' }));
+    const open = elements.map((element) => ({ ...element, names: missingIn(element.type, element.get) })).filter(({ names }) => names.length);
+    if (open.length) {
+        rows.push(heading('Still to enter'), ...open.slice(0, LIST).map(({ cell, type, names }) => link(cell, { far: labelsOf(type, names.slice(0, 2)) + (names.length > 2 ? ' …' : '') })));
+        if (open.length > LIST) rows.push(make('div', { className: 'hint', text: `and ${open.length - LIST} more elements` }));
+    }
     rows.push(make('button', { className: 'more', type: 'button', text: 'Data of all elements…', on: { click: () => ui.showDataDialog(model.getRoot()) } }));
     return rows;
 }
@@ -301,7 +316,8 @@ function fill() {
     if (!latest || !latest.isConnected) return;
     const graph = graphOf();
     const cells = graph.getSelectionCells().filter(isElement);
-    const panel = make('div', { className: 'esim-panel' }, ...(graph.isSelectionEmpty() ? networkContent() : elementContent(cells)));
+    const back = !graph.isSelectionEmpty() && isDocked() && make('button', { className: 'back', type: 'button', text: '‹ Results of the network', on: { click: () => graph.clearSelection() } });
+    const panel = make('div', { className: 'esim-panel' }, back, ...(graph.isSelectionEmpty() ? networkContent() : elementContent(cells)));
     latest.replaceChildren(panel);
     const again = focused && panel.querySelector(`[data-field="${focused}"]`);
     focused = null;
@@ -317,7 +333,9 @@ export const elementPanel = {
     render(container) {
         latest = container;
         window.requestAnimationFrame(fill);
-    }
+    },
+    /** Shows the dashboard of a study in place of the panel, as long as nothing is selected. */
+    dock: (dashboard) => dock(ui, dashboard)
 };
 
 export function installElementPanel(editorUi) {
@@ -332,4 +350,5 @@ export function installElementPanel(editorUi) {
     };
     window.ElectrisimElementPanel = elementPanel;
     editorUi.format.refresh();
+    installEmptyPage(editorUi);
 }

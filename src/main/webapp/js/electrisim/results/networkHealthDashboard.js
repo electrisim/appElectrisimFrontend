@@ -1,8 +1,8 @@
 /* =========================================================================
  *  Electrisim - Network Health Dashboard
  *  -----------------------------------------------------------------------
- *  A floating, draggable analytics panel that appears automatically after a
- *  successful Power Flow simulation. It turns the raw pandapower / OpenDSS
+ *  An analytics panel that appears automatically after a successful Power Flow
+ *  simulation, docked at the right; pulled by its title it floats. It turns the raw pandapower / OpenDSS
  *  result JSON into instant, engineer-friendly insights:
  *
  *    - Network Health Score (0-100, animated SVG gauge)
@@ -1745,6 +1745,9 @@ Violations:  ${metrics.issues.length}`;
                         .catch((err) => console.error('[NetworkHealthDashboard] compare failed:', err));
                 });
             }
+
+            // In the panel at the right, where it covers nothing (elementPanel/dashboardDock.js)
+            if (window.ElectrisimElementPanel) window.ElectrisimElementPanel.dock(panel);
 
             return panel;
         } catch (e) {
