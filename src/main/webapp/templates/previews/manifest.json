@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-19T11:36:10.862Z",
+  "generated": "2026-12-26T15:36:16.761Z",
   "width": 640,
   "height": 400,
   "templates": {
     "renewables/reactive_power_onshore_WF_33MW.drawio": {
-      "bytes": 19159,
+      "bytes": 20787,
       "pages": 1,
       "stats": {
         "buses": 23,
@@ -25,7 +25,7 @@
       "image": "renewables/reactive_power_onshore_WF_33MW.webp"
     },
     "renewables/offshore wind 1GW 100km rev7.drawio": {
-      "bytes": 42324,
+      "bytes": 39052,
       "pages": 1,
       "stats": {
         "buses": 71,
@@ -49,7 +49,7 @@
       "image": "renewables/offshore wind 1GW 100km rev7.webp"
     },
     "renewables/offshore wind 900MW 100km.drawio": {
-      "bytes": 79708,
+      "bytes": 80700,
       "pages": 1,
       "stats": {
         "buses": 140,
@@ -73,7 +73,7 @@
       "image": "renewables/offshore wind 900MW 100km.webp"
     },
     "renewables/PV 100MW.drawio": {
-      "bytes": 10469,
+      "bytes": 11961,
       "pages": 2,
       "stats": {
         "buses": 12,
@@ -94,7 +94,7 @@
       "image": "renewables/PV 100MW.webp"
     },
     "renewables/hybrid_pv_bess_plant.drawio": {
-      "bytes": 110097,
+      "bytes": 108496,
       "pages": 1,
       "stats": {
         "buses": 18,
@@ -115,7 +115,7 @@
       "image": "renewables/hybrid_pv_bess_plant.webp"
     },
     "renewables/small_hydro_plant.drawio": {
-      "bytes": 36430,
+      "bytes": 35798,
       "pages": 1,
       "stats": {
         "buses": 5,
@@ -136,7 +136,7 @@
       "image": "renewables/small_hydro_plant.webp"
     },
     "renewables/islanded_microgrid.drawio": {
-      "bytes": 56894,
+      "bytes": 55984,
       "pages": 1,
       "stats": {
         "buses": 8,
@@ -156,7 +156,7 @@
       "image": "renewables/islanded_microgrid.webp"
     },
     "transmission/substation_220_110_20kV_3w.drawio": {
-      "bytes": 50643,
+      "bytes": 49802,
       "pages": 1,
       "stats": {
         "buses": 8,
@@ -178,7 +178,7 @@
       "image": "transmission/substation_220_110_20kV_3w.webp"
     },
     "transmission/case4gs.drawio": {
-      "bytes": 5640,
+      "bytes": 6524,
       "pages": 1,
       "stats": {
         "buses": 4,
@@ -197,7 +197,7 @@
       "image": "transmission/case4gs.webp"
     },
     "transmission/case5.drawio": {
-      "bytes": 6888,
+      "bytes": 7980,
       "pages": 1,
       "stats": {
         "buses": 5,
@@ -216,7 +216,7 @@
       "image": "transmission/case5.webp"
     },
     "transmission/case6.drawio": {
-      "bytes": 7156,
+      "bytes": 8168,
       "pages": 1,
       "stats": {
         "buses": 6,
@@ -235,7 +235,7 @@
       "image": "transmission/case6.webp"
     },
     "transmission/case9.drawio": {
-      "bytes": 7336,
+      "bytes": 8576,
       "pages": 1,
       "stats": {
         "buses": 9,
@@ -254,7 +254,7 @@
       "image": "transmission/case9.webp"
     },
     "transmission/case14.drawio": {
-      "bytes": 13532,
+      "bytes": 15652,
       "pages": 1,
       "stats": {
         "buses": 14,
@@ -276,7 +276,7 @@
       "image": "transmission/case14.webp"
     },
     "transmission/case24_ieee_rts.drawio": {
-      "bytes": 23088,
+      "bytes": 26776,
       "pages": 1,
       "stats": {
         "buses": 24,
@@ -296,7 +296,7 @@
       "image": "transmission/case24_ieee_rts.webp"
     },
     "transmission/case30.drawio": {
-      "bytes": 18652,
+      "bytes": 22104,
       "pages": 1,
       "stats": {
         "buses": 30,
@@ -315,7 +315,7 @@
       "image": "transmission/case30.webp"
     },
     "transmission/IEEE_30.drawio": {
-      "bytes": 21376,
+      "bytes": 24780,
       "pages": 1,
       "stats": {
         "buses": 30,
@@ -337,7 +337,7 @@
       "image": "transmission/IEEE_30.webp"
     },
     "transmission/case39.drawio": {
-      "bytes": 25352,
+      "bytes": 29840,
       "pages": 1,
       "stats": {
         "buses": 39,
@@ -356,7 +356,7 @@
       "image": "transmission/case39.webp"
     },
     "transmission/case57.drawio": {
-      "bytes": 34388,
+      "bytes": 39768,
       "pages": 1,
       "stats": {
         "buses": 57,
@@ -380,7 +380,7 @@
       "image": "transmission/case57.webp"
     },
     "transmission/case89pegase.drawio": {
-      "bytes": 70948,
+      "bytes": 84412,
       "pages": 1,
       "stats": {
         "buses": 89,
@@ -401,7 +401,7 @@
       "image": "transmission/case89pegase.webp"
     },
     "transmission/IEEE_118bus.drawio": {
-      "bytes": 79168,
+      "bytes": 98508,
       "pages": 1,
       "stats": {
         "buses": 118,
@@ -422,7 +422,7 @@
       "image": "transmission/IEEE_118bus.webp"
     },
     "transmission/case145.drawio": {
-      "bytes": 63596,
+      "bytes": 64124,
       "pages": 1,
       "stats": {
         "buses": 145,
@@ -447,7 +447,7 @@
       "image": "transmission/case145.webp"
     },
     "transmission/illinois_200.drawio": {
-      "bytes": 98684,
+      "bytes": 115748,
       "pages": 1,
       "stats": {
         "buses": 200,
@@ -468,7 +468,7 @@
       "image": "transmission/illinois_200.webp"
     },
     "transmission/case300.drawio": {
-      "bytes": 91656,
+      "bytes": 81652,
       "pages": 1,
       "stats": {
         "buses": 300,
@@ -499,7 +499,7 @@
       "image": "transmission/case300.webp"
     },
     "transmission/10-bus Italian grid.drawio": {
-      "bytes": 27045,
+      "bytes": 30940,
       "pages": 2,
       "stats": {
         "buses": 11,
@@ -518,7 +518,7 @@
       "image": "transmission/10-bus Italian grid.webp"
     },
     "transmission/GB reduced network.drawio": {
-      "bytes": 29356,
+      "bytes": 28116,
       "pages": 1,
       "stats": {
         "buses": 29,
@@ -539,7 +539,7 @@
       "image": "transmission/GB reduced network.webp"
     },
     "transmission/iceland.drawio": {
-      "bytes": 45720,
+      "bytes": 40304,
       "pages": 1,
       "stats": {
         "buses": 189,
@@ -572,7 +572,7 @@
       "image": "transmission/iceland.webp"
     },
     "transmission/case1354pegase.drawio": {
-      "bytes": 557796,
+      "bytes": 521060,
       "pages": 1,
       "stats": {
         "buses": 1354,
@@ -592,7 +592,7 @@
       "image": "transmission/case1354pegase.webp"
     },
     "transmission/case1888rte.drawio": {
-      "bytes": 677280,
+      "bytes": 621096,
       "pages": 1,
       "stats": {
         "buses": 1888,
@@ -630,7 +630,7 @@
       "image": "transmission/case1888rte.webp"
     },
     "transmission/GB network.drawio": {
-      "bytes": 774804,
+      "bytes": 690324,
       "pages": 1,
       "stats": {
         "buses": 2224,
@@ -656,7 +656,7 @@
       "image": "transmission/GB network.webp"
     },
     "transmission/case2848rte.drawio": {
-      "bytes": 1025620,
+      "bytes": 934800,
       "pages": 1,
       "stats": {
         "buses": 2848,
@@ -694,7 +694,7 @@
       "image": "transmission/case2848rte.webp"
     },
     "transmission/case2869pegase.drawio": {
-      "bytes": 1222636,
+      "bytes": 1131888,
       "pages": 1,
       "stats": {
         "buses": 2869,
@@ -716,7 +716,7 @@
       "image": "transmission/case2869pegase.webp"
     },
     "transmission/case3120sp.drawio": {
-      "bytes": 1075632,
+      "bytes": 995552,
       "pages": 1,
       "stats": {
         "buses": 3120,
@@ -740,7 +740,7 @@
       "image": "transmission/case3120sp.webp"
     },
     "distribution/primary_substation_110_20kV.drawio": {
-      "bytes": 86616,
+      "bytes": 85194,
       "pages": 1,
       "stats": {
         "buses": 13,
@@ -761,7 +761,7 @@
       "image": "distribution/primary_substation_110_20kV.webp"
     },
     "distribution/protection_coordination_110_20_04kV.drawio": {
-      "bytes": 32086,
+      "bytes": 37983,
       "pages": 1,
       "stats": {
         "buses": 7,
@@ -782,7 +782,7 @@
       "image": "distribution/protection_coordination_110_20_04kV.webp"
     },
     "distribution/multivoltage example.drawio": {
-      "bytes": 15413,
+      "bytes": 20245,
       "pages": 1,
       "stats": {
         "buses": 27,
@@ -805,7 +805,7 @@
       "image": "distribution/multivoltage example.webp"
     },
     "distribution/mv_oberrhein_load.drawio": {
-      "bytes": 81032,
+      "bytes": 73728,
       "pages": 1,
       "stats": {
         "buses": 179,
@@ -825,7 +825,7 @@
       "image": "distribution/mv_oberrhein_load.webp"
     },
     "distribution/mv_oberrhein_generation.drawio": {
-      "bytes": 137012,
+      "bytes": 148716,
       "pages": 1,
       "stats": {
         "buses": 179,
@@ -845,7 +845,7 @@
       "image": "distribution/mv_oberrhein_generation.webp"
     },
     "industrial/industrial_plant_6kV_motors.drawio": {
-      "bytes": 60783,
+      "bytes": 59783,
       "pages": 1,
       "stats": {
         "buses": 7,
@@ -866,7 +866,7 @@
       "image": "industrial/industrial_plant_6kV_motors.webp"
     },
     "industrial/commercial_building_lv.drawio": {
-      "bytes": 59457,
+      "bytes": 58477,
       "pages": 1,
       "stats": {
         "buses": 9,
@@ -886,7 +886,7 @@
       "image": "industrial/commercial_building_lv.webp"
     },
     "industrial/ev_charging_hub.drawio": {
-      "bytes": 53471,
+      "bytes": 52629,
       "pages": 1,
       "stats": {
         "buses": 7,
@@ -906,7 +906,7 @@
       "image": "industrial/ev_charging_hub.webp"
     },
     "cigre/cigre_hv.drawio": {
-      "bytes": 10532,
+      "bytes": 12608,
       "pages": 1,
       "stats": {
         "buses": 13,
@@ -927,7 +927,7 @@
       "image": "cigre/cigre_hv.webp"
     },
     "cigre/cigre_mv.drawio": {
-      "bytes": 12600,
+      "bytes": 15964,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -947,7 +947,7 @@
       "image": "cigre/cigre_mv.webp"
     },
     "cigre/cigre_mv_PV_wind.drawio": {
-      "bytes": 14252,
+      "bytes": 17588,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -967,7 +967,7 @@
       "image": "cigre/cigre_mv_PV_wind.webp"
     },
     "cigre/cigre_mv_allDER.drawio": {
-      "bytes": 16136,
+      "bytes": 19720,
       "pages": 1,
       "stats": {
         "buses": 15,
@@ -987,7 +987,7 @@
       "image": "cigre/cigre_mv_allDER.webp"
     },
     "cigre/cigre_lv.drawio": {
-      "bytes": 16416,
+      "bytes": 20248,
       "pages": 1,
       "stats": {
         "buses": 44,
@@ -1007,7 +1007,7 @@
       "image": "cigre/cigre_lv.webp"
     },
     "low_voltage/synth_lv_rural_1.drawio": {
-      "bytes": 9492,
+      "bytes": 9088,
       "pages": 1,
       "stats": {
         "buses": 26,
@@ -1027,7 +1027,7 @@
       "image": "low_voltage/synth_lv_rural_1.webp"
     },
     "low_voltage/synth_lv_village_1.drawio": {
-      "bytes": 17736,
+      "bytes": 16120,
       "pages": 1,
       "stats": {
         "buses": 80,
@@ -1047,7 +1047,7 @@
       "image": "low_voltage/synth_lv_village_1.webp"
     },
     "low_voltage/dickert_long_cable_multiple_good.drawio": {
-      "bytes": 19312,
+      "bytes": 17376,
       "pages": 1,
       "stats": {
         "buses": 92,
@@ -1067,7 +1067,7 @@
       "image": "low_voltage/dickert_long_cable_multiple_good.webp"
     },
     "low_voltage/dickert_long_COHL_multiple_average.drawio": {
-      "bytes": 19376,
+      "bytes": 17436,
       "pages": 1,
       "stats": {
         "buses": 92,
@@ -1087,7 +1087,7 @@
       "image": "low_voltage/dickert_long_COHL_multiple_average.webp"
     },
     "low_voltage/kerber_dorfnetz.drawio": {
-      "bytes": 19568,
+      "bytes": 17228,
       "pages": 1,
       "stats": {
         "buses": 116,
@@ -1107,7 +1107,7 @@
       "image": "low_voltage/kerber_dorfnetz.webp"
     },
     "low_voltage/dickert_long_cable_multiple_bad.drawio": {
-      "bytes": 29980,
+      "bytes": 26844,
       "pages": 1,
       "stats": {
         "buses": 152,
@@ -1127,7 +1127,7 @@
       "image": "low_voltage/dickert_long_cable_multiple_bad.webp"
     },
     "low_voltage/synth_lv_suburb_1.drawio": {
-      "bytes": 34908,
+      "bytes": 31404,
       "pages": 1,
       "stats": {
         "buses": 204,
@@ -1147,7 +1147,7 @@
       "image": "low_voltage/synth_lv_suburb_1.webp"
     },
     "low_voltage/dickert_long_cable_multiple_average.drawio": {
-      "bytes": 43272,
+      "bytes": 46620,
       "pages": 1,
       "stats": {
         "buses": 122,
@@ -1167,7 +1167,7 @@
       "image": "low_voltage/dickert_long_cable_multiple_average.webp"
     },
     "low_voltage/IEEE_LV_European.drawio": {
-      "bytes": 156628,
+      "bytes": 148364,
       "pages": 1,
       "stats": {
         "buses": 907,
@@ -1187,7 +1187,7 @@
       "image": "low_voltage/IEEE_LV_European.webp"
     },
     "tutorials/OPF_basic_final.xml": {
-      "bytes": 22026,
+      "bytes": 21273,
       "pages": 5,
       "stats": {
         "buses": 4,
@@ -1207,7 +1207,7 @@
       "image": "tutorials/OPF_basic_final.webp"
     },
     "tutorials/case9_contingency.drawio": {
-      "bytes": 6398,
+      "bytes": 7298,
       "pages": 1,
       "stats": {
         "buses": 9,
@@ -1226,7 +1226,7 @@
       "image": "tutorials/case9_contingency.webp"
     },
     "tutorials/time_series_basic.drawio": {
-      "bytes": 5324,
+      "bytes": 6080,
       "pages": 1,
       "stats": {
         "buses": 5,
@@ -1246,7 +1246,7 @@
       "image": "tutorials/time_series_basic.webp"
     },
     "tutorials/bess_overvoltage.drawio": {
-      "bytes": 25017,
+      "bytes": 28553,
       "pages": 5,
       "stats": {
         "buses": 3,
@@ -1266,7 +1266,7 @@
       "image": "tutorials/bess_overvoltage.webp"
     },
     "tutorials/arc_flash.drawio": {
-      "bytes": 4724,
+      "bytes": 5392,
       "pages": 1,
       "stats": {
         "buses": 6,
@@ -1286,7 +1286,7 @@
       "image": "tutorials/arc_flash.webp"
     },
     "tutorials/data_center_load_loss.drawio": {
-      "bytes": 50596,
+      "bytes": 50573,
       "pages": 1,
       "stats": {
         "buses": 8,
@@ -1305,7 +1305,7 @@
       "image": "tutorials/data_center_load_loss.webp"
     },
     "tutorials/data_centre_fault_ride_through.drawio": {
-      "bytes": 16352,
+      "bytes": 16068,
       "pages": 1,
       "stats": {
         "buses": 3,
@@ -1325,7 +1325,7 @@
       "image": "tutorials/data_centre_fault_ride_through.webp"
     },
     "tutorials/data_center_interconnection.drawio": {
-      "bytes": 1188,
+      "bytes": 1175,
       "pages": 1,
       "stats": {
         "buses": 0,
@@ -1342,7 +1342,7 @@
       "image": "tutorials/data_center_interconnection.webp"
     },
     "tutorials/ieee118.drawio": {
-      "bytes": 1102,
+      "bytes": 1089,
       "pages": 1,
       "stats": {
         "buses": 0,
@@ -1359,7 +1359,7 @@
       "image": "tutorials/ieee118.webp"
     },
     "tutorials/ieee300.drawio": {
-      "bytes": 1108,
+      "bytes": 1095,
       "pages": 1,
       "stats": {
         "buses": 0,
@@ -1375,27 +1375,8 @@
       },
       "image": "tutorials/ieee300.webp"
     },
-    "testing_with_other_software/comparing_PowerFactory.drawio": {
-      "bytes": 476634,
-      "pages": 8,
-      "stats": {
-        "buses": 2,
-        "lines": 1,
-        "transformers": 0,
-        "generators": 0,
-        "extGrids": 1,
-        "loads": 1,
-        "motors": 0,
-        "storage": 0,
-        "switches": 0,
-        "kv": [
-          110
-        ]
-      },
-      "image": "testing_with_other_software/comparing_PowerFactory.webp"
-    },
     "testing_with_other_software/verification_wscc9_anderson_fouad.drawio": {
-      "bytes": 69634,
+      "bytes": 68946,
       "pages": 2,
       "stats": {
         "buses": 9,
@@ -1417,7 +1398,7 @@
       "image": "testing_with_other_software/verification_wscc9_anderson_fouad.webp"
     },
     "testing_with_other_software/verification_ieee14_cdf.drawio": {
-      "bytes": 132746,
+      "bytes": 132383,
       "pages": 2,
       "stats": {
         "buses": 14,
@@ -1438,7 +1419,7 @@
       "image": "testing_with_other_software/verification_ieee14_cdf.webp"
     },
     "testing_with_other_software/verification_iec60909_4_short_circuit.drawio": {
-      "bytes": 104502,
+      "bytes": 103843,
       "pages": 2,
       "stats": {
         "buses": 13,
@@ -1461,7 +1442,7 @@
       "image": "testing_with_other_software/verification_iec60909_4_short_circuit.webp"
     },
     "testing_with_other_software/verification_ieee39_new_england.drawio": {
-      "bytes": 301299,
+      "bytes": 300528,
       "pages": 2,
       "stats": {
         "buses": 39,
@@ -1480,7 +1461,7 @@
       "image": "testing_with_other_software/verification_ieee39_new_england.webp"
     },
     "testing_with_other_software/verification_ieee118.drawio": {
-      "bytes": 1084887,
+      "bytes": 1081125,
       "pages": 2,
       "stats": {
         "buses": 118,
@@ -1501,7 +1482,7 @@
       "image": "testing_with_other_software/verification_ieee118.webp"
     },
     "testing_with_other_software/verification_cigre_mv_tb575.drawio": {
-      "bytes": 151374,
+      "bytes": 151527,
       "pages": 2,
       "stats": {
         "buses": 15,
@@ -1520,48 +1501,8 @@
       },
       "image": "testing_with_other_software/verification_cigre_mv_tb575.webp"
     },
-    "testing_with_other_software/verification_harmonic_resonance.drawio": {
-      "bytes": 30259,
-      "pages": 2,
-      "stats": {
-        "buses": 2,
-        "lines": 0,
-        "transformers": 1,
-        "generators": 0,
-        "extGrids": 1,
-        "loads": 1,
-        "motors": 0,
-        "storage": 0,
-        "switches": 0,
-        "kv": [
-          110,
-          20
-        ]
-      },
-      "image": "testing_with_other_software/verification_harmonic_resonance.webp"
-    },
-    "testing_with_other_software/verification_protection_idmt.drawio": {
-      "bytes": 38753,
-      "pages": 2,
-      "stats": {
-        "buses": 4,
-        "lines": 2,
-        "transformers": 1,
-        "generators": 0,
-        "extGrids": 1,
-        "loads": 2,
-        "motors": 0,
-        "storage": 0,
-        "switches": 3,
-        "kv": [
-          110,
-          20
-        ]
-      },
-      "image": "testing_with_other_software/verification_protection_idmt.webp"
-    },
     "testing_with_other_software/verification_cigre_hv_tb575.drawio": {
-      "bytes": 105138,
+      "bytes": 104862,
       "pages": 2,
       "stats": {
         "buses": 12,
@@ -1582,7 +1523,7 @@
       "image": "testing_with_other_software/verification_cigre_hv_tb575.webp"
     },
     "testing_with_other_software/verification_cigre_lv_tb575.drawio": {
-      "bytes": 241050,
+      "bytes": 241315,
       "pages": 2,
       "stats": {
         "buses": 41,
@@ -1601,27 +1542,8 @@
       },
       "image": "testing_with_other_software/verification_cigre_lv_tb575.webp"
     },
-    "testing_with_other_software/verification_weak_grid_tb671.drawio": {
-      "bytes": 49177,
-      "pages": 2,
-      "stats": {
-        "buses": 5,
-        "lines": 4,
-        "transformers": 0,
-        "generators": 4,
-        "extGrids": 1,
-        "loads": 0,
-        "motors": 0,
-        "storage": 0,
-        "switches": 0,
-        "kv": [
-          110
-        ]
-      },
-      "image": "testing_with_other_software/verification_weak_grid_tb671.webp"
-    },
     "testing_with_other_software/verification_cigre_na_hv_tb575.drawio": {
-      "bytes": 105260,
+      "bytes": 104990,
       "pages": 2,
       "stats": {
         "buses": 12,
@@ -1642,7 +1564,7 @@
       "image": "testing_with_other_software/verification_cigre_na_hv_tb575.webp"
     },
     "testing_with_other_software/verification_cigre_na_mv_tb575.drawio": {
-      "bytes": 534001,
+      "bytes": 541931,
       "pages": 2,
       "stats": {
         "buses": 81,
@@ -1663,7 +1585,7 @@
       "image": "testing_with_other_software/verification_cigre_na_mv_tb575.webp"
     },
     "testing_with_other_software/verification_cigre_na_lv_tb575.drawio": {
-      "bytes": 100823,
+      "bytes": 101058,
       "pages": 2,
       "stats": {
         "buses": 15,
@@ -1681,6 +1603,84 @@
         ]
       },
       "image": "testing_with_other_software/verification_cigre_na_lv_tb575.webp"
+    },
+    "testing_with_other_software/verification_weak_grid_tb671.drawio": {
+      "bytes": 49178,
+      "pages": 2,
+      "stats": {
+        "buses": 5,
+        "lines": 4,
+        "transformers": 0,
+        "generators": 4,
+        "extGrids": 1,
+        "loads": 0,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110
+        ]
+      },
+      "image": "testing_with_other_software/verification_weak_grid_tb671.webp"
+    },
+    "testing_with_other_software/verification_harmonic_resonance.drawio": {
+      "bytes": 30201,
+      "pages": 2,
+      "stats": {
+        "buses": 2,
+        "lines": 0,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 1,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_harmonic_resonance.webp"
+    },
+    "testing_with_other_software/verification_protection_idmt.drawio": {
+      "bytes": 38780,
+      "pages": 2,
+      "stats": {
+        "buses": 4,
+        "lines": 2,
+        "transformers": 1,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 2,
+        "motors": 0,
+        "storage": 0,
+        "switches": 3,
+        "kv": [
+          110,
+          20
+        ]
+      },
+      "image": "testing_with_other_software/verification_protection_idmt.webp"
+    },
+    "testing_with_other_software/comparing_PowerFactory.drawio": {
+      "bytes": 480922,
+      "pages": 8,
+      "stats": {
+        "buses": 2,
+        "lines": 1,
+        "transformers": 0,
+        "generators": 0,
+        "extGrids": 1,
+        "loads": 1,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          110
+        ]
+      },
+      "image": "testing_with_other_software/comparing_PowerFactory.webp"
     }
   }
 }

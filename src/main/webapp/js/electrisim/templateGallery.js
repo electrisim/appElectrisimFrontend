@@ -233,12 +233,43 @@
         };
     }
 
+    var symbolFiles = {};
+
+    /** The SVG text of every symbol file that the styles of a page mention, by address. */
+    function loadSymbols(node) {
+        var found = mxUtils.getXml(node).match(/images\/electrical\/sym-[\w-]+\.svg/g) || [];
+        return Promise.all(found.filter(function (url, i) { return found.indexOf(url) === i && !(url in symbolFiles); }).map(function (url) {
+            return fetchText(url).catch(function () { return ''; }).then(function (text) { symbolFiles[url] = text; });
+        }));
+    }
+
+    /**
+     * The style of a symbol whose strokes are linePx thick once the drawing is scaled by s; without this
+     * the symbols fade next to the wires.
+     */
+    function boldSymbolStyle(style, geo, s, linePx) {
+        var url = (/(?:^|;)image=(images\/electrical\/sym-[\w-]+\.svg)/.exec(style) || [])[1];
+        var svg = url && symbolFiles[url];
+        var box = svg && (/viewBox="([^"]+)"/.exec(svg) || [])[1];
+        if (!box || !geo) return style;
+        box = box.split(/\s+/);
+        var scale = Math.min(geo.width / box[2], geo.height / box[3]) * s;
+        var wide = svg.replace(/stroke-width="([\d.]+)"/g, function (all, w) {
+            return 'stroke-width="' + (w * Math.min(3.2, Math.max(1, linePx / (1.4 * scale)))).toFixed(2) + '"';
+        });
+        return mxUtils.setStyle(style.replace(url, 'data:image/svg+xml,' + encodeURIComponent(wide)), 'previewSymbol', '1');
+    }
+
     /**
      * Draws a template page into a width x height canvas: only the network (notes, result boxes
      * and flow arrows are left out), no labels, and line widths that stay visible when the whole
      * network is scaled down.
      */
     function renderPreview(ui, node, width, height) {
+        return loadSymbols(node).then(function () { return drawPreview(ui, node, width, height); });
+    }
+
+    function drawPreview(ui, node, width, height) {
         width = width || PREVIEW_W;
         height = height || PREVIEW_H;
         return new Promise(function (resolve, reject) {
@@ -295,8 +326,8 @@
 
                 if (hasElements) {
                     var dense = buses > 400;
-                    var linePx = dense ? 1.3 : 2.4;
-                    var busPx = dense ? 2 : 4.5;
+                    var linePx = dense ? 0.9 : 1.4;
+                    var busPx = dense ? 2 : 3.4;
                     model.beginUpdate();
                     try {
                         for (var id2 in model.cells) {
@@ -308,6 +339,10 @@
                                 st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, linePx / s).toFixed(2));
                             } else if (elementType(c2.style) === 'Bus') {
                                 st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, busPx / s).toFixed(2));
+                            } else if (/shape=mxgraph\.electrical\./.test(st)) {
+                                st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, linePx / s).toFixed(2));
+                            } else {
+                                st = boldSymbolStyle(st, c2.geometry, s, linePx);
                             }
                             model.setStyle(c2, st);
                         }
