@@ -168,7 +168,7 @@ function addOldDuplicate(graph, bus, value) {
 }
 
 for (const file of ['resultFigures.js', 'resultLayout.js', 'resultBoxes.js']) {
-    vm.runInThisContext(fs.readFileSync(path.join(SRC, 'results', file), 'utf8'), { filename: file });
+    vm.runInThisContext(fs.readFileSync(path.join(SRC, 'results', file), 'utf8').replace(/^import .*/gm, ''), { filename: file });
 }
 
 /** Load the app modules as ESM from a copy (the package has no "type": "module"). */

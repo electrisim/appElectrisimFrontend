@@ -1,3 +1,6 @@
+import './resultFigures.js?v=a4a110ce95';
+import './resultLayout.js?v=9ded2cd127';
+
 //-----CREATION OF RESULT CELLS for ALL ELEMENTS, INCLUDING BUS AND LINE-----
 // Every element connected to the network has a cell that takes the results of the studies. It is not shown before the
 // first study (resultFigures.js); its place is found when there are results (resultLayout.js, placeResults below).

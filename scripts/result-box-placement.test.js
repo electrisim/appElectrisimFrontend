@@ -20,7 +20,8 @@ global.setTimeout = function () { return 0; };
 console.log = ((log) => function (...a) { if (!/^ELXXX/.test(a[0])) log(...a); })(console.log);
 
 for (const file of ['resultFigures.js', 'resultLayout.js', 'resultBoxes.js']) {
-    vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../src/main/webapp/js/electrisim/results', file), 'utf8'), { filename: file });
+    const code = fs.readFileSync(path.join(__dirname, '../src/main/webapp/js/electrisim/results', file), 'utf8');
+    vm.runInThisContext(code.replace(/^import .*/gm, ''), { filename: file });
 }
 
 let failed = 0;

@@ -4,9 +4,10 @@
  *
  * They are drawn into the symbol's own SVG, which takes the place of the plain image whenever the shape is painted
  * (installSymbolImageHook): on the screen, in exports and in print. The symbols of switches and of rotated elements
- * (symbolImage.js) get there the same way.
+ * (symbolImage.js) and the colours of the voltage levels (diagramColours.js) get there the same way.
  */
 
+import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=b86d1b5233';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
 import { adaptedImage, inInk, isSymbolFile, shapeTurn, switchImage } from './symbolImage.js?v=9e718c9c3c';
 
@@ -313,9 +314,10 @@ function getCellAttr(cell, name) {
 
 /**
  * Full transformer SVG (circles, leads, terminal labels, vector-group marks).
- * `which` is 2h, 2v, 2ct, 3h, or 3v; `turn` that of the shape (shapeTurn). Used by the canvas painter and by visual checks.
+ * `which` is 2h, 2v, 2ct, 3h, or 3v; `turn` that of the shape (shapeTurn); `inks` the colours of the windings, if they
+ * differ. Used by the canvas painter and by visual checks.
  */
-export function renderTransformerSymbolSvg(which, labels, vectorGroup, fallbackClocks, tapIndex = -1, turn = { angle: 0, undo: '' }) {
+export function renderTransformerSymbolSvg(which, labels, vectorGroup, fallbackClocks, tapIndex = -1, turn = { angle: 0, undo: '' }, inks = null) {
     const { box, r, stroke, lead, centers, leads, sides, tap = '' } = TRAFO_LAYOUTS[which] || TRAFO_LAYOUTS['2h'];
     // The marks stand in the part of the circle that the other windings leave free.
     const marks = centers.map((c) => {
@@ -323,27 +325,32 @@ export function renderTransformerSymbolSvg(which, labels, vectorGroup, fallbackC
         return { x: c.x + 4 * out.x, y: c.y + 4 * out.y };
     });
     const symbols = renderVectorGroupSymbols(vectorGroup, marks, fallbackClocks);
-    const tapped = centers[tapIndex];
+    const all = centers.map((_, i) => i);
+    /** The given windings: circles, leads, marks, the arrow of the tap changer, labels. */
+    const draw = (windings) => {
+        const tapped = windings.includes(tapIndex) && centers[tapIndex];
+        return `<g fill="none" stroke="${INK}" stroke-width="${stroke}">` +
+            windings.map((i) => `<circle cx="${centers[i].x}" cy="${centers[i].y}" r="${r}"/>`).join('') +
+            `<path stroke-width="${lead}" d="${windings.map((i) => leads[i]).map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join('')}${windings.includes(1) ? tap : ''}"/></g>` +
+            windings.map((i) => upright(symbols[i], marks[i].x, marks[i].y, turn)).join('') +
+            (tapped ? upright(renderTapArrow(tapped, r), tapped.x, tapped.y, turn) : '') +
+            windings.map((i) => terminalLabel(labels[i], leads[i], sides[i], turn)).join('');
+    };
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${box[2]}" height="${box[3]}">` +
-        `<g fill="none" stroke="${INK}" stroke-width="${stroke}">` +
-        centers.map((c) => `<circle cx="${c.x}" cy="${c.y}" r="${r}"/>`).join('') +
-        `<path stroke-width="${lead}" d="${leads.map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join('')}${tap}"/></g>` +
-        symbols.map((s, i) => upright(s, marks[i].x, marks[i].y, turn)).join('') +
-        (tapped ? upright(renderTapArrow(tapped, r), tapped.x, tapped.y, turn) : '') +
-        leads.map((l, i) => terminalLabel(labels[i], l, sides[i], turn)).join('') + '</svg>';
+        (inks && new Set(inks).size > 1 ? all.map((i) => inInk(draw([i]), inks[i])).join('') : inInk(draw(all), inks && inks[0])) + '</svg>';
 }
 
 const imageCache = new Map();
 
 /** The symbol of a transformer as a data URI. Large networks repeat a few variants, so they are kept. */
-function transformerSvgUri(ink, ...args) {
-    const key = JSON.stringify([ink, args]);
+function transformerSvgUri(...args) {
+    const key = JSON.stringify(args);
     let uri = imageCache.get(key);
     if (!uri) {
         if (imageCache.size > 500) {
             imageCache.clear();
         }
-        uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(inInk(renderTransformerSymbolSvg(...args), ink));
+        uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderTransformerSymbolSvg(...args));
         imageCache.set(key, uri);
     }
     return uri;
@@ -416,6 +423,32 @@ function installShuntTapArrowHook() {
     };
 }
 
+/**
+ * The colours of the windings: that of the wire at each terminal, or ink without one.
+ * A wire ends at a terminal by its style (exitX, entryX: parts of the unturned cell) or where it is drawn.
+ */
+export function inksOfWindings(state, which, turn, ink) {
+    const { box, leads } = TRAFO_LAYOUTS[which];
+    const pins = leads.map(([x1, y1, x2, y2]) => (Math.hypot(x1, y1) > Math.hypot(x2, y2) ? [x1, y1] : [x2, y2])).map(([x, y]) => [(x - box[0]) / box[2], (y - box[1]) / box[3]]);
+    const inks = pins.map(() => ink);
+    windingInks(state.view.graph, state.cell).forEach(([wire, colour]) => {
+        const out = wire.source === state.cell;
+        const at = ['X', 'Y'].map((axis) => parseFloat((new RegExp(`(?:^|;)${out ? 'exit' : 'entry'}${axis}=([^;]*)`).exec(wire.style || '') || [])[1]));
+        if (!at.every(Number.isFinite)) {
+            const points = (state.view.getState(wire) || {}).absolutePoints;
+            const end = points && points[out ? 0 : points.length - 1];
+            if (!end) return;
+            const angle = -turn.angle * Math.PI / 180;
+            const [dx, dy] = [end.x - state.getCenterX(), end.y - state.getCenterY()];
+            at[0] = 0.5 + (dx * Math.cos(angle) - dy * Math.sin(angle)) / state.width;
+            at[1] = 0.5 + (dx * Math.sin(angle) + dy * Math.cos(angle)) / state.height;
+        }
+        const far = pins.map(([x, y]) => Math.hypot(x - at[0], y - at[1]));
+        inks[far.indexOf(Math.min(...far))] = colour || ink;
+    });
+    return inks;
+}
+
 /** The symbol of a transformer with its labels, winding marks and tap changer as a data URI, or null for other cells. */
 function transformerImage(state, mxUtils, turn, ink) {
     const trafoKind = resolveElectrisimTransformerKind(state, mxUtils);
@@ -438,18 +471,7 @@ function transformerImage(state, mxUtils, turn, ink) {
         labels = [getTermLabel(cell, 0, 'HV'), getTermLabel(cell, 1, 'LV')];
         fallbackClocks = [0, clockHourFromDegrees(getCellAttr(cell, 'shift_degree'))];
     }
-    return transformerSvgUri(ink, which, labels, getCellAttr(cell, 'vector_group'), fallbackClocks, getTapWindingIndex(cell, threeWinding), turn);
-}
-
-/**
- * On the dark canvas of the Dark theme the symbols take the light colour of its wires; '' keeps the black of the files.
- * The palette, exports and print have a light ground.
- */
-function canvasInk(graph) {
-    const canvas = graph && graph.container;
-    const wire = canvas && canvas.classList && canvas.classList.contains('geDiagramContainer') && graph.getStylesheet().getDefaultEdgeStyle().strokeColor;
-    const light = /^#([c-f][0-9a-f]){3}$/i.test(wire || '');
-    return light ? wire : '';
+    return transformerSvgUri(which, labels, getCellAttr(cell, 'vector_group'), fallbackClocks, getTapWindingIndex(cell, threeWinding), turn, inksOfWindings(state, which, turn, ink));
 }
 
 /** What to paint instead of the plain image of a shape, or null to keep it. */
@@ -463,7 +485,8 @@ function symbolImage(shape) {
         return null; // drawn for the small scale of the gallery (boldSymbolStyle in templateGallery.js)
     }
     const turn = shapeTurn(shape);
-    const ink = canvasInk(state.view && state.view.graph);
+    const graph = state.view && state.view.graph;
+    const ink = levelInk(graph, state.cell) || canvasInk(graph);
     const transformer = transformerImage(state, mxUtils, turn, ink);
     if (transformer) {
         return transformer;
@@ -472,11 +495,12 @@ function symbolImage(shape) {
     return adaptedImage(file || shape.image, { undo: turn.undo, ink }, () => shape.node && shape.redraw()) || file;
 }
 
-/** Brings the image of a painted shape up to date: values of the cell can change without a new paint. */
+/** Brings a painted shape up to date: values and voltages can change without a new paint. */
 function paintTransformerTerminalLabels(state) {
     if (!state || !state.cell || !state.shape) {
         return;
     }
+    refreshInk(state);
     const model = state.view && state.view.graph && state.view.graph.getModel();
     if (!model || !model.isVertex(state.cell)) {
         return;
@@ -650,6 +674,8 @@ export function installTransformerTerminalLabelOverlay() {
     if (typeof window !== 'undefined') {
         window.__electrisimPaintTrafoLabels = paintTransformerTerminalLabels;
     }
+    installStrokeInk(resolveDrawioClass('mxShape'));
+    installConnectionPoints(resolveDrawioClass('mxConnector'));
     installSymbolImageHook();
     installShuntTapArrowHook();
     installTrafoValidateSweepHook();

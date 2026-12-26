@@ -35,7 +35,7 @@ import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleR
 import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f62130193f';
 import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d22ec94e5d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=e1c4c3e1ba';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=19822a8431';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

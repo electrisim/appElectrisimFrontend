@@ -8,6 +8,7 @@ import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
 } from '../configureAttributes.js?v=ea8bda14a5';
+import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { layoutDesign } from './designLayout.js?v=3916655bda';
 
 const TYPES = {
@@ -29,9 +30,7 @@ const size = (key) => [ELECTRICAL_SYMBOLS[key].w, ELECTRICAL_SYMBOLS[key].h];
 const MARK = 'owf_design';
 
 /** Cables in the colour of their voltage, thicker than leads and with a dot at both ends, so they do not look like busbars. */
-const COLOURS = [[33, '#8d6e00'], [66, '#00796b'], [132, '#7b1fa2'], [220, '#1565c0'], [275, '#1565c0'], [330, '#ad1457'], [400, '#c62828']];
-export const voltageColour = (kv) => COLOURS.reduce((a, b) => (Math.abs(b[0] - kv) < Math.abs(a[0] - kv) ? b : a))[1];
-export const cableStyle = (kv) => `strokeWidth=3;strokeColor=${voltageColour(kv)};startArrow=oval;endArrow=oval;startFill=1;endFill=1;startSize=5;endSize=5;` +
+export const cableStyle = (kv) => `strokeWidth=3;strokeColor=${levelColour(kv)};startArrow=oval;endArrow=oval;startFill=1;endFill=1;startSize=5;endSize=5;` +
     'fontSize=11;verticalAlign=top;labelBackgroundColor=none;fontColor=#333333';
 /** Short text on a cable: type and length. */
 const cableLabel = (e) => {

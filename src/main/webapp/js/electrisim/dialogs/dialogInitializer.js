@@ -1,8 +1,9 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
-import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=4bf5dd7db7';
+import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=8ad7f9ea74';
+import { installColourMenu } from '../utils/diagramColours.js?v=b86d1b5233';
 import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=4394f73ff1';
+import { EditDataDialog } from './EditDataDialog.js?v=bc58cbfa2e';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=29ddfedd17';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=6e5560b2ad';
 import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=849ddc475a';
@@ -193,6 +194,7 @@ function installDoubleClickEditData(retryCount) {
 
     const graph = ui.editor.graph;
     installElectricalCellTooltips();
+    installColourMenu(ui);
     guardTooltipWhileDialogOpen(graph);
     const previousDblClick = graph.dblClick;
     const DOUBLE_MS = 400;
