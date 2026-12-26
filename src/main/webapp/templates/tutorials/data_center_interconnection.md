@@ -4,6 +4,10 @@ Public **138 kV utility pocket** with a scalable data-center load block for Phas
 
 ## Open the model
 
+**File → New → Tutorials → Data center interconnection (utility pocket)** opens the network, ready to calculate.
+
+Or import the script it was made from:
+
 1. **File → Import from → Device…**
 2. Select [`data_center_interconnection_pocket.py`](data_center_interconnection_pocket.py)
 3. Choose **Vertical** layout when prompted.

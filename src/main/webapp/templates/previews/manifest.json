@@ -1325,53 +1325,74 @@
       "image": "tutorials/data_centre_fault_ride_through.webp"
     },
     "tutorials/data_center_interconnection.drawio": {
-      "bytes": 1188,
+      "bytes": 29844,
       "pages": 1,
       "stats": {
-        "buses": 0,
-        "lines": 0,
-        "transformers": 0,
-        "generators": 0,
-        "extGrids": 0,
-        "loads": 0,
+        "buses": 3,
+        "lines": 2,
+        "transformers": 1,
+        "generators": 3,
+        "extGrids": 1,
+        "loads": 1,
         "motors": 0,
         "storage": 0,
-        "switches": 0,
-        "kv": []
+        "switches": 1,
+        "kv": [
+          138,
+          34.5
+        ]
       },
       "image": "tutorials/data_center_interconnection.webp"
     },
     "tutorials/ieee118.drawio": {
-      "bytes": 1102,
+      "bytes": 44534,
       "pages": 1,
       "stats": {
-        "buses": 0,
-        "lines": 0,
-        "transformers": 0,
-        "generators": 0,
-        "extGrids": 0,
-        "loads": 0,
+        "buses": 118,
+        "lines": 173,
+        "transformers": 13,
+        "generators": 53,
+        "extGrids": 1,
+        "loads": 99,
         "motors": 0,
         "storage": 0,
         "switches": 0,
-        "kv": []
+        "kv": [
+          345,
+          161,
+          138
+        ]
       },
       "image": "tutorials/ieee118.webp"
     },
     "tutorials/ieee300.drawio": {
-      "bytes": 1108,
+      "bytes": 93526,
       "pages": 1,
       "stats": {
-        "buses": 0,
-        "lines": 0,
-        "transformers": 0,
-        "generators": 0,
-        "extGrids": 0,
-        "loads": 0,
+        "buses": 300,
+        "lines": 283,
+        "transformers": 128,
+        "generators": 76,
+        "extGrids": 1,
+        "loads": 193,
         "motors": 0,
         "storage": 0,
         "switches": 0,
-        "kv": []
+        "kv": [
+          345,
+          230,
+          138,
+          115,
+          86,
+          66,
+          27,
+          20,
+          16.5,
+          13.8,
+          6.6,
+          2.3,
+          0.6
+        ]
       },
       "image": "tutorials/ieee300.webp"
     },

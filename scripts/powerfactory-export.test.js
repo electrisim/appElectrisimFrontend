@@ -26,7 +26,7 @@ const load = (file, scope = {}) => {
 
 // ---- the diagram
 const rows = { 0: { typ: 'PowerFactoryExport' }, 1: { typ: 'Bus0', id: 'a' }, 2: { typ: 'Load0', id: 'b' } };
-const main = load('powerFactoryExport.js', { PowerFactoryExportDialog: class {}, prepareNetworkData: () => rows, showConfirmDialog: () => {} });
+const main = load('powerFactoryExport.js', { PowerFactoryExportDialog: class {}, TARGETS: {}, prepareNetworkData: () => rows, showConfirmDialog: () => {} });
 const cells = {
     a: { id: 'a', style: 'shape=rect;shapeELXXX=Bus' }, b: { id: 'b', style: 'shapeELXXX=Load;x=1' }, c: { id: 'c', style: 'shapeELXXX=PVSystem' }, d: { id: 'd', style: 'rounded=1;shapeELXXX=PVSystem;' },
     e: { id: 'e', style: 'shapeELXXX=FlowArrow' }, f: { id: 'f', style: 'shapeELXXX=ResultBus' }, g: { id: 'g', style: 'shapeELXXX=NotEditableLine' }, h: { id: 'h' }, i: { id: 'i', style: 'shapeELXXX=ParkController' }
@@ -63,7 +63,13 @@ ok('coordinates of the busbars', JSON.stringify(at) === JSON.stringify({
 // ---- menu
 const app = fs.readFileSync(path.join(root, 'app.min.js'), 'utf8');
 ok('action', /this\.put\("exportPowerFactory",/.test(app) && /import\('\.\/electrisim\/powerFactoryExport\.js\?v=/.test(app));
-ok('in File > Export as', /"exportHtml", "exportXml", "exportUrl"\], c\);\s*this\.addMenuItems\(a, \["-", "exportPowerFactory"\], c\);/.test(app));
+ok('in File > Export as', /"exportHtml", "exportXml", "exportUrl"\], c\);\s*this\.addMenuItems\(a, \["-", "exportPowerFactory", "exportPsse", "exportMatpower"\], c\);/.test(app));
+for (const [key, target] of [['exportPsse', 'psse'], ['exportMatpower', 'matpower']]) {
+    ok(key, new RegExp(`this\\.put\\("${key}",[\\s\\S]{0,400}powerFactoryExport\\(a, b, '${target}'\\)`).test(app));
+    const t = dialog.TARGETS[target];
+    ok(`${target}: what the server expects`, t.key === 'network_export_params' && t.params.typ === 'NetworkExport' && t.params.format === target);
+}
+ok('MATPOWER: the name of the file is the name of the function', dialog.TARGETS.matpower.steps('case_x').every((step) => step.includes('case_x')));
 
 if (failed) process.exit(1);
 console.log('PowerFactory export: all checks passed');
