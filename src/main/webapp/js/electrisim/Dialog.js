@@ -14,8 +14,9 @@ import {
     SIMULATION_INFO_BANNER_STYLE,
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
-} from './utils/dialogStyles.js?v=32279381c1';
+} from './utils/dialogStyles.js?v=d9d56a8636';
 import { compactForms, compactSize } from './utils/compactForms.js?v=6f2096a74c';
+import { tidyStudyFrame } from './utils/studyForms.js?v=79e5ac4282';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available
@@ -1015,6 +1016,15 @@ export function isElectrisimDialogOpen() {
     );
 }
 
+/** "TR-1 · Transformer", '' when not one element with a name is selected. */
+function selectedElement(ui) {
+    const graph = ui && ui.editor && ui.editor.graph;
+    const cell = graph && graph.getSelectionCount() === 1 ? graph.getSelectionCell() : null;
+    const name = (cell && cell.value && cell.value.getAttribute && cell.value.getAttribute('name')) || '';
+    const type = (/(?:^|;)shapeELXXX=([^;]+)/.exec((cell && cell.style) || '') || [])[1] || '';
+    return name && type && name !== '-' ? (name.replace(/ \d+$/, '') === type ? name : `${name} · ${type}`) : '';
+}
+
 function patchEditorUiShowDialogFormGuard() {
     const tryPatch = () => {
         const proto = window.EditorUi?.prototype;
@@ -1023,7 +1033,9 @@ function patchEditorUiShowDialogFormGuard() {
         proto.showDialog = function(elt, width, height, ...args) {
             hideMxGraphTooltip();
             preventAccidentalFormSubmitOnTree(elt);
-            const [w, h] = compactForms(elt) ? compactSize(elt, width, height) : [width, height];
+            const isData = compactForms(elt) > 0;
+            if (isData) tidyStudyFrame(elt, selectedElement(this));
+            const [w, h] = isData ? compactSize(elt, width, height) : [width, height];
             return original.call(this, elt, w, h, ...args);
         };
         proto._electrisimFormGuardPatched = true;

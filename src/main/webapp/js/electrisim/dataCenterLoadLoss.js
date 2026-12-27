@@ -1,8 +1,8 @@
 // dataCenterLoadLoss.js - Data Center Load Loss: which grid faults make data centers leave the grid, and how many MW
-import { DataCenterLoadLossDialog } from './dialogs/DataCenterLoadLossDialog.js?v=a4969b688d';
-import { DataCenterLoadLossResultsDialog } from './dialogs/DataCenterLoadLossResultsDialog.js?v=75739de2f7';
+import { DataCenterLoadLossDialog } from './dialogs/DataCenterLoadLossDialog.js?v=f6c4e215ca';
+import { DataCenterLoadLossResultsDialog } from './dialogs/DataCenterLoadLossResultsDialog.js?v=48b9ce1ba2';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e98289cfe5';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=85fec8303a';
 import {
     startSimulationProgress,
     settleSimulationProgress,

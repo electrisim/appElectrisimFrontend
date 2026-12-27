@@ -1,5 +1,5 @@
-import { Dialog } from '../Dialog.js?v=2f2514cc9c';
-import { getEconomicProfileRelevance } from '../utils/networkDataPreparation.js?v=e98289cfe5';
+import { Dialog } from '../Dialog.js?v=08e4ecc951';
+import { getEconomicProfileRelevance } from '../utils/networkDataPreparation.js?v=85fec8303a';
 import { getCurrencyOptionsForSelect } from '../utils/economicTabHelper.js?v=a1fd8841d0';
 
 export class EconomicAnalysisDialog extends Dialog {

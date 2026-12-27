@@ -1,10 +1,10 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
 import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=567e6458f1';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=5431069c5b';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=2c300cfb97';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e39b2ba757';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e98289cfe5';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=85fec8303a';
 import {
     startSimulationProgress,
     settleSimulationProgress,

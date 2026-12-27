@@ -51,12 +51,27 @@ function network() {
         'the costs': ({ load, set }) => set(load, 'cost_per_unit_by_currency', '{"EUR":1}'),
         'a colour': ({ a }) => { a.style += ';strokeColor=green'; },
         'results': ({ model }) => { model.cells.r.value = 'Town\nP[MW]: 5.000'; },
-        'a note': ({ model }) => { model.cells.t.value = 'Another note'; }
+        'a note': ({ model }) => { model.cells.t.value = 'Another note'; },
+        'Apply in a dialog where nothing was changed': ({ a, load, line, set }) => {
+            set(a, 'vn_kv', '20.0');
+            set(a, 'in_service', 'true');
+            set(load, 'q_mvar', '0');
+            set(load, 'p_mw', '5.000');
+            set(load, 'const_z_percent', '');
+            set(line, 'in_service', 'True');
+            load.value.attributes.reverse();
+        }
     };
     const other = {
         'a load': ({ load, set }) => set(load, 'p_mw', '6'),
         'a value that was not there': ({ load, set }) => set(load, 'scaling', '0.5'),
+        'a load of nothing': ({ load, set }) => set(load, 'p_mw', '0'),
         'an outage': ({ line, set }) => set(line, 'in_service', 'false'),
+        'an open switch': ({ model }) => {
+            const cell = { id: 's', vertex: true, style: 'shapeELXXX=Switch', value: { attributes: [{ name: 'closed', value: 'false' }] } };
+            model.cells.s = cell;
+        },
+        'a closed switch': ({ model }) => { model.cells.s = { id: 's', vertex: true, style: 'shapeELXXX=Switch', value: { attributes: [{ name: 'closed', value: 'true' }] } }; },
         'another busbar': ({ model, a }) => { model.cells.w.target = a; },
         'an open end': ({ line }) => { line.target = null; },
         'a line less': ({ model }) => { delete model.cells.k; },

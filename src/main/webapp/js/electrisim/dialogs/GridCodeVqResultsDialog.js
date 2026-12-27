@@ -3,8 +3,8 @@ import {
     GridCodePqResultsDialog,
     _aggregateContribution, _chartOperatingQ, _contributionLabel, _operatingWords, _pccQDirection, _fmt,
     PQ_Q_TYPE_ORDER, PQ_Q_TYPE_COLOR, PQ_Q_TYPE_PALETTE
-} from './GridCodePqResultsDialog.js?v=26d4132336';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+} from './GridCodePqResultsDialog.js?v=a8bb47756a';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
 
 devLog('GridCodeVqResultsDialog.js LOADED');
 

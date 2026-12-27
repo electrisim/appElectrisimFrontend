@@ -1,5 +1,5 @@
 // ProtectionCoordinationResultsDialog.js
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=32279381c1';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
 //
 // Renders the backend response of the Protection Coordination study:
 //   - Verdict (pass / warnings / fail) with counts

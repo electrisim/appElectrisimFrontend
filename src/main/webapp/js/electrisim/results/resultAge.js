@@ -14,6 +14,17 @@ const calculated = new WeakMap(); // root of a page -> its network when the resu
 const kindOf = (cell) => (cell && cell.vertex ? vertexKind(shapeFromStyle(cell.style), cell.style) : null);
 const isResult = (cell) => /(?:^|;)shapeELXXX=Result/.test((cell && cell.style) || '');
 
+/**
+ * A value as it counts: "1.0" is 1, "True" is true, and what is empty, zero, no or in service is as if it was not written,
+ * for the dialogs add such values when they are applied.
+ */
+export function valueKey(name, text) {
+    const plain = String(text == null ? '' : text).trim();
+    const value = plain !== '' && Number.isFinite(Number(plain)) ? String(Number(plain)) : plain.toLowerCase();
+    if (/^(?:|0|false|no|none|null|undefined|nan|n\/a|\{\}|\[\])$/.test(value) && !(name === 'in_service' || name === 'closed')) return '';
+    return name === 'in_service' && /^(?:|1|true|yes)$/.test(value) ? '' : value;
+}
+
 /** A short text that differs when a study would get another network: the elements, their data and their wires. */
 export function networkKey(model) {
     let [h1, h2, count] = [0x9dc5811c, 0x41c6ce57, 0];
@@ -30,9 +41,13 @@ export function networkKey(model) {
         count++;
         add(`${cell.id}|${shapeFromStyle(cell.style)}|${cell.source ? cell.source.id : ''}|${cell.target ? cell.target.id : ''}`);
         const { attributes } = cell.value || {};
+        const sorted = [];
         for (let i = 0; attributes && i < attributes.length; i++) {
-            if (!NO_INPUT.test(attributes[i].name)) add(`|${attributes[i].name}=${attributes[i].value}`);
+            const { name, value } = attributes[i];
+            const counts = NO_INPUT.test(name) ? '' : valueKey(name, value);
+            if (counts) sorted.push(`${name}=${counts}`);
         }
+        add(`|${sorted.sort().join('|')}\n`);
     }
     return `${count}:${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
 }
