@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=2b8057333f';
+import { Dialog } from './Dialog.js?v=a18d553b13';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import { OPF_COST_CURRENCY_OPTIONS } from './utils/opfCostCurrency.js?v=4b987f56a3';
 

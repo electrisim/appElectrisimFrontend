@@ -1,8 +1,8 @@
 // weakGridConnection.js - Weak Grid Connection (CIGRE TB 671) runner: grid strength of a wind or PV plant
-import { WeakGridConnectionDialog } from './dialogs/WeakGridConnectionDialog.js?v=1bf49fe74c';
+import { WeakGridConnectionDialog } from './dialogs/WeakGridConnectionDialog.js?v=73e565aaae';
 import { WeakGridConnectionResultsDialog } from './dialogs/WeakGridConnectionResultsDialog.js?v=b0543159d8';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ae1633ef5';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
 import {
     startSimulationProgress,
     settleSimulationProgress,

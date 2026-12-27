@@ -1,9 +1,9 @@
 // voltageStability.js - Voltage Stability Margin (P-V curves) study runner
-import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=b2b011bc94';
+import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=bf05f15b77';
 import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=240e6996bb';
 import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=fb443d98df';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ae1633ef5';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
 import {
     startSimulationProgress,
     settleSimulationProgress,

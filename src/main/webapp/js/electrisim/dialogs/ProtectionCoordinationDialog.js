@@ -1,10 +1,10 @@
 // ProtectionCoordinationDialog.js - Dialog for Protection Coordination parameters.
 // Modeled on ShortCircuitDialog.js: 3 tabs (Fault / Grading / Output) and a subscription
 // gate before the callback fires.
-import { Dialog } from '../Dialog.js?v=2b8057333f';
+import { Dialog } from '../Dialog.js?v=a18d553b13';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { getDrawioStudyDialogHeight, getDrawioStudyDialogWidth, SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js?v=bf7e8bca51';
-import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=ab96a31294';
+import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=4eeffa0aac';
 
 export class ProtectionCoordinationDialog extends Dialog {
     constructor(editorUi) {

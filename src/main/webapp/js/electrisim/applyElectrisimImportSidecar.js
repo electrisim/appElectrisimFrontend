@@ -1,4 +1,4 @@
-import { systemFrequency, setSystemFrequency } from './utils/studySettingsMemory.js?v=57103737b9';
+import { systemFrequency, setSystemFrequency } from './utils/studySettingsMemory.js?v=ddb39f7d0b';
 
 /**
  * Apply electrisim_import_sidecar from pandapower JSON import onto diagram cells.

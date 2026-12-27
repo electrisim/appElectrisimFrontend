@@ -25,7 +25,7 @@ export const STUDY_WORDS = {
     'Data Center Load Loss': 'datacenter ride-through ups fault voltage dip',
     'Motor Starting': 'inrush voltage dip locked rotor acceleration',
     'Overvoltage Cascade': 'overvoltage trip chain reactive power reactor load rejection',
-    'Transient Stability (ANDES)': 'rms dynamic rotor angle critical clearing time swing',
+    'Transient Stability (ANDES) & EMT Waveforms': 'rms dynamic rotor angle critical clearing time swing electromagnetic transients emtp atp overvoltage lightning surge arrester',
     'Eigenvalue Analysis (ANDES)': 'small signal modes damping oscillation',
     'Grid-Forming STATCOM EMT Test': 'electromagnetic transient gfm supercapacitor',
     'Grid Code Compliance (P-Q)': 'reactive power capability rfg entso-e pq',
