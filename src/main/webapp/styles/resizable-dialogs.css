@@ -4,7 +4,7 @@ div.mxWindow.geResizable {
 	resize: both;
 	overflow: auto;
 	min-width: 280px;
-	min-height: 200px;
+	min-height: 90px;
 }
 /* Resize handle hint for corner */
 .geDialog.geResizable::after,

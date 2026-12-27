@@ -95,6 +95,7 @@ export function installStatusBar(ui) {
     const legend = make('div', { className: 'legend' });
     const views = make('div', { className: 'views' });
     footerContainer.classList.add('esim-status-container');
+    footerContainer.style.zIndex = 1; // under the shade behind an open window
     footerContainer.replaceChildren(make('div', { className: 'esim-status', role: 'status' }, legend, views));
 
     let timer = 0;

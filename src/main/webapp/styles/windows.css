@@ -1,0 +1,132 @@
+/* The windows of the editor in the same look as those of the studies and the print window. Loaded after grapheditor.css;
+   :where() keeps the rules weak, so that a window with a style of its own keeps it. */
+.geDialog {
+	color:#1e293b;
+	font:13px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+	border-radius:10px;
+	box-shadow:0 12px 40px rgba(15,23,42,.28);
+}
+.geDialog h3[style*="center"], .geDialog h2[style*="center"] {
+	margin:0 0 14px!important;
+	color:#0f172a;
+	font-size:17px;
+	font-weight:600;
+	line-height:1.3;
+	text-align:left!important;
+}
+.geDialogClose {
+	box-sizing:content-box;
+	width:12px;
+	height:12px;
+	margin:-10px;
+	padding:8px;
+	border-radius:6px;
+	opacity:.75;
+}
+.geDialogClose:hover {
+	background:#f1f5f9;
+	opacity:1;
+}
+.geDialogTitle {
+	background:#fff;
+	border-bottom:1px solid #e2e8f0;
+	color:#0f172a;
+	font-size:16px;
+	font-weight:600;
+}
+.geDialogFooter {
+	background:#f8fafc;
+	border-top:1px solid #e2e8f0;
+	color:#475569;
+}
+
+/* fields */
+:where(.geDialog) input:not([type]), :where(.geDialog) input[type=text], :where(.geDialog) input[type=number],
+:where(.geDialog) input[type=password], :where(.geDialog) input[type=search], :where(.geDialog) select, :where(.geDialog) textarea {
+	box-sizing:border-box;
+	min-width:46px;
+	min-height:28px;
+	padding:3px 7px;
+	border:1px solid #cbd5e1;
+	border-radius:6px;
+	background-color:#fff;
+	color:#0f172a;
+	font-size:13px;
+}
+:where(.geDialog) input, :where(.geDialog) select {
+	font-family:inherit;
+}
+:where(.geDialog) select[style*="width"] {
+	min-width:98px;
+}
+:where(.geDialog) input:focus-visible, :where(.geDialog) select:focus-visible, :where(.geDialog) textarea:focus-visible {
+	border-color:#2563eb;
+	outline:2px solid #93c5fd;
+	outline-offset:0;
+}
+:where(.geDialog) input[type=checkbox], :where(.geDialog) input[type=radio] {
+	accent-color:#2563eb;
+	vertical-align:-2px;
+}
+
+/* buttons */
+.geBtn, .mxWindow .geBtn {
+	height:31px;
+	padding:0 13px;
+	border:1px solid #cbd5e1;
+	border-radius:6px;
+	background:#fff;
+	color:#1e293b;
+	font-weight:600;
+	letter-spacing:0;
+	line-height:29px;
+}
+.geBtn:hover, .geBtn:focus, .mxWindow .geBtn:hover {
+	border-color:#cbd5e1;
+	background:#f1f5f9;
+	box-shadow:none;
+	color:#0f172a;
+}
+.geBtn:focus-visible {
+	outline:2px solid #93c5fd;
+	outline-offset:1px;
+}
+.gePrimaryBtn, .mxWindow .gePrimaryBtn {
+	border-color:#2563eb;
+	background:#2563eb;
+	color:#fff;
+}
+.gePrimaryBtn:hover, .gePrimaryBtn:focus, .mxWindow .gePrimaryBtn:hover {
+	border-color:#1d4ed8;
+	background:#1d4ed8;
+	color:#fff;
+}
+select.geBtn {
+	padding:0 8px;
+	font-weight:400;
+}
+/* where a file is saved (File > Save as) */
+.geDialog .geBaseButton {
+	border-color:#cbd5e1;
+	border-radius:8px;
+	background:#fff;
+}
+.geDialog .geBaseButton:hover {
+	border-color:#2563eb;
+	background:#eff6ff;
+}
+
+/* small windows that stay open: layers, tags, ... */
+div.mxWindow {
+	border:1px solid #dbe2ea;
+	border-radius:8px;
+	background:#fff;
+	box-shadow:0 8px 28px rgba(15,23,42,.2);
+}
+html td.mxWindowTitle {
+	padding:7px 10px;
+	border-bottom:1px solid #e2e8f0;
+	background:#fff;
+	color:#0f172a;
+	font:600 12.5px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}

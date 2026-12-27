@@ -151,11 +151,11 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=5026c79f0c' },
+            { src: 'js/app.min.js?v=fad97aff0b' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=a5e10edace', type: 'module', async: true },
-            { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=5900618dee', type: 'module', async: true },
+            { src: 'js/electrisim/dialogs/ComponentsDataDialog.js?v=8546f67071', type: 'module', async: true },
             { src: 'js/electrisim/utils/cellUtils.js?v=d7433109b7', type: 'module', async: true },
             { src: 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a', type: 'module', async: true },
             { src: 'js/electrisim/dialogs/LoadFlowDialog.js?v=362031369f', type: 'module', async: true },
@@ -261,13 +261,17 @@
                                 .then(function (m) { m.installArrange(app); })
                                 .catch(function (e) { console.warn('Arrange command not installed:', e); });
                             // What the colours mean, at the bottom of the window.
-                            import('../statusBar/statusBar.js?v=0633ded12f')
+                            import('../statusBar/statusBar.js?v=543bb42989')
                                 .then(function (m) { m.installStatusBar(app); })
                                 .catch(function (e) { console.warn('Status bar not installed:', e); });
                             // Print and PDF: the diagram on a drawing sheet.
-                            import('../print/printWindow.js?v=0ade80adc8')
+                            import('../print/printWindow.js?v=188d388558')
                                 .then(function (m) { m.installPrint(app); })
                                 .catch(function (e) { console.warn('Print window not installed:', e); });
+                            // View > Dark Drawing Area.
+                            import('../utils/darkDiagram.js?v=0b18a19982')
+                                .then(function (m) { m.installDarkDiagram(app); })
+                                .catch(function (e) { console.warn('Dark drawing area not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
                             import('../elementMenu/elementMenu.js?v=ae6aca487c')
                                 .then(function (m) { m.installElementMenu(app); })
@@ -488,7 +492,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=5026c79f0c';
+							appScript.src = 'js/app.min.js?v=fad97aff0b';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -590,10 +594,10 @@
                             var electrisimScripts = [
 								// Load SAFE performance optimizer FIRST
 								'js/electrisim/safe-performance-optimizer.js?v=fe0bcd0e49',
-								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
+								'js/electrisim/resizableDialogs.js?v=8b800ebb4d',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=23abb7a239',
-								'js/electrisim/lazy-loader.js?v=3c8e9e27fd',
+								'js/electrisim/lazy-loader.js?v=5e98739678',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -615,11 +619,11 @@
                                 'js/electrisim/results/scenarioCompare.js?v=b8939dbecc',
                                 'js/electrisim/results/lineCurrentCharacteristic.js?v=82b572f191',
                                 'js/electrisim/results/engineeringReport.js?v=17e8be5b31',
-                                'js/electrisim/dialogs/ComponentsDataDialog.js?v=5900618dee',
+                                'js/electrisim/dialogs/ComponentsDataDialog.js?v=8546f67071',
 								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=60a6444bb5',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=383cf1113e',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=80aac99729',
 								'js/electrisim/dialogs/RPCDialog.js?v=c8f00a194b',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=43480dc52b',

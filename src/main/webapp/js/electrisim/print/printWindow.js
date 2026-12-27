@@ -4,6 +4,7 @@
  * save the sheets as a PDF with sharp lines and texts at any size.
  */
 import { framesOf } from '../utils/drawingFrame.js?v=17c684fb8b';
+import { installCopyPicture } from './picture.js?v=3fae96efb5';
 import { contentFor, drawingOf } from './drawings.js?v=705116e320';
 import { PAPERS, layoutOf, paperFor, sheetSvg, tilesOf } from './sheet.js?v=f422c79d42';
 
@@ -235,6 +236,7 @@ export function openPrintWindow(ui, { pdf = false } = {}) {
 }
 
 export function installPrint(ui) {
+    installCopyPicture(ui);
     if (typeof EditorUi !== 'undefined' && EditorUi.isElectronApp) return; // the desktop editor writes PDF files itself
     [['print', false], ['exportPdf', true]].forEach(([name, pdf]) => {
         const action = ui.actions.get(name);
