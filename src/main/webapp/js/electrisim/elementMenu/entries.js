@@ -37,7 +37,7 @@ export function entriesOf({ kind, type = '', count = 1, level = '', closed = nul
         case 'several':
             return [...service, ...position, ...EDIT];
         default:
-            return [{ id: 'addHere', label: 'Add Here', names: ON_PAGE }, 'pasteHere', '-', 'selectAll', { id: 'fitWindow', label: 'Show Whole Diagram' }, '-',
+            return [{ id: 'addHere', label: 'Add Here', names: ON_PAGE }, 'pasteHere', '-', 'selectAll', { id: 'fitWindow', label: 'Show Whole Diagram' }, 'arrangeNetwork', '-',
                 { id: 'loadFlowCalculationPandaPower', label: 'Load Flow...' }, { id: 'shortCircuitCalculation', label: 'Short Circuit...' }, { id: 'checkConnections', label: 'Check Connections...' }];
     }
 }

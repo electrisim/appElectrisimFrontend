@@ -13,7 +13,7 @@ const { pathToFileURL } = require('url');
 const js = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'elx-panel-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-for (const file of ['fields.js', 'missing.js', 'resultRows.js', 'summary.js']) {
+for (const file of ['fields.js', 'find.js', 'missing.js', 'resultRows.js', 'summary.js']) {
     fs.writeFileSync(path.join(tmp, file), fs.readFileSync(path.join(js, 'elementPanel', file), 'utf8').replace(/\.js\?v=[0-9a-f]+/g, '.js'));
 }
 const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
@@ -74,6 +74,17 @@ const load = (file) => import(pathToFileURL(path.join(tmp, file)).href);
         { name: 'Busbars', count: 2, note: '' }, { name: 'Lines', count: 2, note: '4.5 km' }, { name: 'Transformers', count: 2, note: '90 MVA' },
         { name: 'Generators', count: 1, note: '2 MW' }, { name: 'Loads', count: 4, note: '5.5 MW, 0.5 Mvar' }
     ]);
+
+    // Finding an element: the best match first, names in their natural order, else the type.
+    const { find, matchOf } = await load('find.js');
+    const named = ['12 MV Bus', 'Bus 10', 'Bus 2', 'Main_Bus', 'Town', 'Pump M2 1.2 MW'].map((name) => ({ name, type: /Bus/.test(name) ? 'Bus' : name === 'Town' ? 'Load' : 'Motor' }));
+    const hits = (typed) => find(named, typed).map(({ name }) => name);
+    assert.deepStrictEqual(hits('bus'), ['Bus 2', 'Bus 10', '12 MV Bus', 'Main_Bus']);
+    assert.deepStrictEqual(hits('main bus'), ['Main_Bus']);
+    assert.deepStrictEqual(hits('bus 12'), ['12 MV Bus'], 'words in any order');
+    assert.deepStrictEqual(hits('motor'), ['Pump M2 1.2 MW'], 'by the type when no name says it');
+    assert.deepStrictEqual([hits('  '), hits('xyz')], [[], []]);
+    assert.deepStrictEqual(['Town', 'Townhall', 'Old Town', 'Downtown', 'City'].map((name) => matchOf(name, 'town')), [0, 1, 2, 3, -1]);
 
     // What is still to be entered.
     const { isSupplied, labelsOf, missingIn } = await load('missing.js');

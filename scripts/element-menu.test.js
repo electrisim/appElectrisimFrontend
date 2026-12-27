@@ -12,7 +12,7 @@ const js = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js');
 (async () => {
     const source = fs.readFileSync(path.join(js, 'electrisim', 'elementMenu', 'entries.js'), 'utf8');
     const { entriesOf, pluralOf } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
-    const app = fs.readFileSync(path.join(js, 'app.min.js'), 'utf8') + fs.readFileSync(path.join(js, 'electrisim', 'connectionLock.js'), 'utf8');
+    const app = ['app.min.js', 'electrisim/connectionLock.js', 'electrisim/arrange/index.js'].map((file) => fs.readFileSync(path.join(js, file), 'utf8')).join('\n');
     const labels = (what) => entriesOf(what).filter((entry) => typeof entry === 'object').map((entry) => entry.label);
     const entry = (what, id) => entriesOf(what).find((e) => e.id === id);
 

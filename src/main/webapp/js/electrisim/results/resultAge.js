@@ -4,6 +4,7 @@
  * things or renaming them changes nothing, and an undo back to the calculated network makes the results valid again.
  */
 import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=1e1bc3e602';
+import { installResultUndo, lastStudy } from './resultUndo.js?v=383a392726';
 import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=a7fec07327';
 
 /** Data that no study reads. */
@@ -90,6 +91,7 @@ export function installResultAge(ui) {
     if (model.electrisimResultAge) return;
     model.electrisimResultAge = true;
     document.head.appendChild(Object.assign(document.createElement('style'), { textContent: STYLE }));
+    installResultUndo(ui);
     const { resultFigures } = window;
     if (!resultFigures) return;
     // A study writes plain text; the diagram keeps it in the style and shows a label (resultBoxes.js).
@@ -114,8 +116,11 @@ export function installResultAge(ui) {
         timer = 0;
         const { root } = model;
         const results = Object.values(model.cells || {}).some(hasText);
+        const before = calculated.get(root);
         if (!results) calculated.delete(root);
         else if (written || !calculated.has(root)) calculated.set(root, networkKey(model));
+        const step = written && lastStudy(ui.editor.undoManager);
+        if (step) step.electrisimNetworks = [step.electrisimNetworks ? step.electrisimNetworks[0] : before, calculated.get(root)];
         written = false;
         const now = results && calculated.get(root) !== networkKey(model);
         if (now !== isOutdated(graph)) {
@@ -129,8 +134,14 @@ export function installResultAge(ui) {
 
     model.addListener(mxEvent.CHANGE, (_, e) => {
         const edit = e.getProperty('edit');
-        const { changes = [] } = edit || {};
-        if (edit && !edit.undone && !edit.redone && changes.some(writes)) written = true;
+        const { changes = [], undone, redone, electrisimNetworks: networks } = edit || {};
+        if (edit && !undone && !redone && changes.some(writes)) written = true;
+        // With the results of a study its network is undone too: the results before it belong to another one.
+        if (networks && (undone || redone)) {
+            const network = networks[undone ? 0 : 1];
+            if (network) calculated.set(model.root, network);
+            else calculated.delete(model.root);
+        }
         window.clearTimeout(timer);
         timer = window.setTimeout(check, written ? 0 : 120);
     });

@@ -151,7 +151,7 @@
         // Define application scripts (ES modules)
         const appScripts = [
             { src: 'js/electrisim/auth-globals.js?v=e62233e486' },
-            { src: 'js/app.min.js?v=bb1cd08b9a' },
+            { src: 'js/app.min.js?v=8010e05d6d' },
            // { src: 'js/extensions.min.js' },
            // { src: 'js/shapes.min.js' },
             { src: 'js/electrisim/dialogs/EditDataDialog.js?v=1ea93f3189', type: 'module', async: true },
@@ -205,7 +205,7 @@
             { src: 'js/electrisim/TCSCDialog.js?v=5f08622f20', type: 'module', async: true },
             { src: 'js/electrisim/dcLineDialog.js?v=1a2f42cc22', type: 'module', async: true },
             { src: 'js/electrisim/configureAttributes.js?v=677349695c', type: 'module', async: true },
-            { src: 'js/electrisim/supportingFunctions.js?v=dc6e23297d', type: 'module', async: true },
+            { src: 'js/electrisim/supportingFunctions.js?v=013e3e32e3', type: 'module', async: true },
             { src: 'js/electrisim/loadFlow.js?v=849a6e223e', type: 'module', async: true },
             { src: 'js/electrisim/loadflowOpenDss.js?v=e62d352e20', type: 'module', async: true },
             { src: 'js/electrisim/bessSizing.js?v=155f07ad23', type: 'module', async: true },
@@ -241,19 +241,23 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=463a88f9e8')
+                            import('../connectionLock.js?v=8e4a4b0076')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                             // Data, connections and results of the selected element in the panel at the right.
-                            import('../elementPanel/elementPanel.js?v=8a15974d38')
+                            import('../elementPanel/elementPanel.js?v=da15a1b386')
                                 .then(function (m) { m.installElementPanel(app); })
                                 .catch(function (e) { console.warn('Element panel not installed:', e); });
                             // Results that no longer fit the network turn pale.
-                            import('../results/resultAge.js?v=a7c1b36ad9')
+                            import('../results/resultAge.js?v=cba2a6822f')
                                 .then(function (m) { m.installResultAge(app); })
                                 .catch(function (e) { console.warn('Age of results not installed:', e); });
+                            // The network arranged as a single-line diagram.
+                            import('../arrange/index.js?v=7a0b1bcfc9')
+                                .then(function (m) { m.installArrange(app); })
+                                .catch(function (e) { console.warn('Arrange command not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
-                            import('../elementMenu/elementMenu.js?v=dd97b15a35')
+                            import('../elementMenu/elementMenu.js?v=5bb6cbd54e')
                                 .then(function (m) { m.installElementMenu(app); })
                                 .catch(function (e) { console.warn('Element menu not installed:', e); });
                         });
@@ -472,7 +476,7 @@
 							
 							// Use async loading for app.min.js to prevent blocking
 							var appScript = document.createElement('script');
-							appScript.src = 'js/app.min.js?v=bb1cd08b9a';
+							appScript.src = 'js/app.min.js?v=8010e05d6d';
 							appScript.async = false; // Maintain execution order but don't block parsing
 							appScript.defer = true;
 							appScript.onload = function() {
@@ -577,7 +581,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=6ba45c942a',
+								'js/electrisim/lazy-loader.js?v=a94c572c26',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -589,7 +593,7 @@
 								// Then load other utilities and dialogs
 								'js/electrisim/dialogs/EditDataDialog.js?v=1ea93f3189',
                                 'js/electrisim/results/resultBoxes.js?v=c02142609c',
-                                'js/electrisim/results/flowDirectionVisualization.js?v=31219654ab',
+                                'js/electrisim/results/flowDirectionVisualization.js?v=56dbfc2bd4',
                                 'js/electrisim/results/loadFlowAnimation.js?v=6ac1497a86',
                                 'js/electrisim/results/loadFlowColouring.js?v=8007ab2e0b',
                                 'js/electrisim/results/timeSeriesPlayback.js?v=278177d205',
@@ -660,7 +664,7 @@
 								'js/electrisim/configureAttributes.js?v=677349695c',
 								// MapEditorDialog.js is pulled in by mapInitializer.js's static import
 								'js/electrisim/map/mapInitializer.js?v=3901603db1',
-								'js/electrisim/supportingFunctions.js?v=dc6e23297d',
+								'js/electrisim/supportingFunctions.js?v=013e3e32e3',
 								'js/electrisim/loadFlow.js?v=849a6e223e',
 								'js/electrisim/loadflowOpenDss.js?v=e62d352e20',
 								'js/electrisim/optimalPowerFlow.js?v=06f0a5f004',

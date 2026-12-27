@@ -27,8 +27,11 @@ const TRANSFORMER = { long: 72, wide: 48 };
 const PLATE = 64; // the ratings beside a transformer, its results on the other side
 const THREE_WINDING = { w: 69, h: 72 };
 
-/** Width of a 12 px label, near enough to keep names apart. */
-const textWidth = (text) => String(text == null ? '' : text).length * 6.4;
+/** Width of a 12 px label, near enough to keep names apart; names in capitals are wider. */
+export const textWidth = (text) => {
+    const name = String(text == null ? '' : text);
+    return name.length * 6.4 + (name.match(/[A-Z_]/g) || []).length * 1.2;
+};
 
 /** Width of the name of another element: long ones are broken into lines. */
 const nameWidth = (name) => Math.min(textWidth(name), 6.4 * NAME_LENGTH);
@@ -53,6 +56,10 @@ const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
  * @param {string[]} net.names    bus names; they stand above the left end of the bar
  * @param {string[][]} net.devices  names of the loads, generators, shunts, ... of every bus
  * @param {number[]} net.supplies external grids per bus
+ * @param {number[][]} [net.ties] [busA, busB, length] of open links: they feed nothing, but two busbars side by side
+ *                                leave room for them
+ * @param {object} [net.places]   { buses: number[], devices: number[][] }, from left to right: the order in which the
+ *                                feeders and devices of a busbar stand; without it the feeders come first
  * @param {number} centreX        middle of the drawing
  * @param {number} topY           first busbar
  * @returns {null|object} null when a bus cannot be reached from the roots, otherwise
@@ -77,6 +84,7 @@ export function layoutFeederTree(net, centreX, topY) {
         need.set(pairKey(a, b), Math.max(need.get(pairKey(a, b)) || 0, length || 0));
         wide.set(pairKey(a, b), Math.max(wide.get(pairKey(a, b)) || 0, width || 0));
     });
+    (net.ties || []).forEach(([a, b, length]) => need.set(pairKey(a, b), Math.max(need.get(pairKey(a, b)) || 0, length || 0)));
 
     const parent = new Array(count).fill(-1);
     const depth = new Array(count).fill(-1);
@@ -108,16 +116,25 @@ export function layoutFeederTree(net, centreX, topY) {
     // From the far ends towards the supply: how much room a bus needs with everything below it.
     for (let i = order.length - 1; i >= 0; i--) {
         const b = order[i];
-        const below = feeds[b].map((n) => ({ bus: n, room: size[n].room, tap: size[n].middle, n: incoming(n), apart: apart(n), before: 0 }));
-        for (let k = 1; k < below.length; k++) {
-            // Two busbars side by side with a tie between them: the tie fits into the gap.
-            const [p, q] = [size[below[k - 1].bus], size[below[k].bus]];
-            const tie = need.get(pairKey(below[k - 1].bus, below[k].bus));
-            if (tie) below[k].before = Math.max(0, tie - (p.room - p.to + q.from));
-        }
-        ((net.devices && net.devices[b]) || []).forEach((name) => {
+        const { places } = net;
+        const below = feeds[b].map((n) => ({
+            bus: n, place: places && places.buses[n], room: size[n].room, tap: size[n].middle, n: incoming(n), apart: apart(n), before: 0,
+        }));
+        ((net.devices && net.devices[b]) || []).forEach((name, i) => {
             const room = Math.max(DEVICE, nameWidth(name) + 14);
-            below.push({ room, tap: room / 2, n: 1, before: 0 });
+            below.push({ place: places && places.devices[b][i], room, tap: room / 2, n: 1, before: 0 });
+        });
+        if (places) below.sort((p, q) => p.place - q.place);
+        // Two busbars side by side with a tie between them: the tie fits into the gap.
+        let [last, between] = [null, 0];
+        below.forEach((item) => {
+            if (item.bus == null) {
+                between += item.room;
+                return;
+            }
+            const tie = last && need.get(pairKey(last.bus, item.bus));
+            if (tie) item.before = Math.max(0, tie - (size[last.bus].room - size[last.bus].to + between + size[item.bus].from));
+            [last, between] = [item, 0];
         });
         const beside = Math.max(0, Number(net.supplies && net.supplies[b]) || 0) - (parent[b] < 0 ? 1 : 0);
         const least = Math.max(
@@ -151,6 +168,12 @@ export function layoutFeederTree(net, centreX, topY) {
         size[b] = { room, from, to, middle: (from + to) / 2, below };
     }
 
+    // A row of busbars is as far below the last one as the longest link between them needs.
+    const heights = [0];
+    order.forEach((b) => {
+        if (depth[b]) heights[depth[b]] = Math.max(heights[depth[b]] || ROW, Math.ceil((need.get(pairKey(b, parent[b])) || 0) / 10) * 10);
+    });
+    const rows = heights.map((_, d) => topY + heights.slice(0, d + 1).reduce((sum, h) => sum + h, 0));
     const buses = new Array(count);
     const taps = Array.from({ length: count }, () => []);
     const left = new Array(count);
@@ -161,7 +184,7 @@ export function layoutFeederTree(net, centreX, topY) {
     }, centreX - (roots.length > 1 ? width / 2 : size[roots[0]].middle));
     order.forEach((b) => {
         const s = size[b];
-        buses[b] = { x: left[b] + s.from, y: topY + depth[b] * ROW, w: s.to - s.from };
+        buses[b] = { x: left[b] + s.from, y: rows[depth[b]], w: s.to - s.from };
         s.below.forEach((item) => {
             if (item.bus == null) taps[b].push(left[b] + item.at + item.tap);
             else left[item.bus] = left[b] + item.at;
@@ -179,7 +202,7 @@ export function layoutFeederTree(net, centreX, topY) {
     const end = (b, side) => (side < 0 ? buses[b].x : buses[b].x + buses[b].w);
     /** A tap near the end of a bar, beyond its feeders and devices. */
     const endTap = (b, side) => end(b, side) - side * (10 + (next(`end ${b} ${side}`) % 3) * 10);
-    const lane = (row) => topY + row * ROW - LANE - (next(`lane ${row}`) % 4) * 9;
+    const lane = (n) => (n ? rows[n - 1] : topY - ROW) + ROW - LANE - (next(`lane ${n}`) % 4) * 9;
     const neighbour = (b, side) => order
         .filter((n) => depth[n] === depth[b] && (middle(n) - middle(b)) * side > 0)
         .sort((p, q) => Math.abs(middle(p) - middle(b)) - Math.abs(middle(q) - middle(b)))[0];
@@ -197,7 +220,7 @@ export function layoutFeederTree(net, centreX, topY) {
         if (depth[a] > depth[b] || (depth[a] === depth[b] && middle(a) > middle(b))) return loop(b, a, length).reverse();
         const [ya, yb] = [buses[a].y, buses[b].y];
         if (depth[a] === depth[b]) {
-            const direct = neighbour(a, 1) === b && end(b, -1) - end(a, 1) >= (length || 0) && !next(`tie ${a} ${b}`);
+            const direct = neighbour(a, 1) === b && end(b, -1) - end(a, 1) > (length || 0) - 0.5 && !next(`tie ${a} ${b}`);
             if (direct) return [[end(a, 1), ya], [end(b, -1), yb]];
             const [ta, tb, y] = [endTap(a, 1), endTap(b, -1), lane(depth[a])];
             return [[ta, ya], [ta, y], [tb, y], [tb, yb]];
@@ -210,7 +233,13 @@ export function layoutFeederTree(net, centreX, topY) {
         const right = Math.abs(edges[1] - middle(b)) < Math.abs(edges[0] - middle(b));
         const shift = [0, 6, -6, 12, -12][next(`edge ${beside} ${right}`) % 5];
         const x = edges[right ? 1 : 0] + shift;
-        const start = x > end(a, -1) + 6 && x < end(a, 1) - 6 ? [[x, ya]] : exit(a, x < middle(a) ? -1 : 1, x);
+        const isOver = x > end(a, -1) + 6 && x < end(a, 1) - 6;
+        if (!isOver && depth[b] === depth[a] + 1) {
+            // Only straight wires are between the two rows: down from a, across, down to b.
+            const [ta, tc, across] = [endTap(a, x < middle(a) ? -1 : 1), endTap(b, middle(a) < middle(b) ? -1 : 1), lane(depth[b])];
+            return [[ta, ya], [ta, across], [tc, across], [tc, yb]];
+        }
+        const start = isOver ? [[x, ya]] : exit(a, x < middle(a) ? -1 : 1, x);
         const [tb, y] = [endTap(b, x < middle(b) ? -1 : 1), lane(depth[b])];
         return [...start, [x, y], [tb, y], [tb, yb]];
     };

@@ -757,33 +757,50 @@
         return !!arrowCell;
     }
 
+    // Up to this number of busbars the flow is shown by the animation, which can be switched on and off; a load flow
+    // would take arrows away again (loadFlow.js, loadFlowAnimation.js).
+    var ANIMATED_UP_TO = 200;
+
+    function isAnimated(graph) {
+        if (typeof window.startLoadFlowPowerAnimation !== 'function') return false;
+        var cells = graph.getModel().cells || {};
+        var count = 0;
+        for (var id in cells) {
+            if (/(?:^|;)shapeELXXX=(?:DC )?Bus(?:;|$)/.test((cells[id] && cells[id].style) || '')) count += 1;
+        }
+        return count < ANIMATED_UP_TO;
+    }
+
+    var waiting = []; // arrows that are drawn together before the next frame
+
     function applyActivePowerArrow(graph, branchCell, directionInfo, arrowOpts) {
         if (typeof window.readSavedAnimatePowerFlow === 'function' && window.readSavedAnimatePowerFlow()) return;
         if (document.getElementById('electrisim-loadflow-animation-overlay')) return;
         if (!graph || !branchCell || !directionInfo || !directionInfo.hasFlow) return;
         if (!isLineBranchCell(branchCell)) return;
+        waiting.push({ graph: graph, cell: branchCell, info: directionInfo, opts: arrowOpts, tries: 10 });
+        if (waiting.length === 1) requestAnimationFrame(paintWaiting);
+    }
 
-        var attempts = 0;
-        function paint() {
-            if (!graph.getModel().contains(branchCell)) return;
-            if (graph.view && typeof graph.view.validate === 'function') {
-                graph.view.validate();
-            }
-            if (upsertFlowArrowOverlay(graph, branchCell, directionInfo, arrowOpts)) return;
-            if (attempts < 10) {
-                attempts += 1;
-                if (typeof requestAnimationFrame !== 'undefined') {
-                    requestAnimationFrame(paint);
-                } else {
-                    setTimeout(paint, 32);
-                }
-            }
+    function paintWaiting() {
+        var list = waiting;
+        waiting = [];
+        if (!list.length) return;
+        var graph = list[0].graph;
+        var model = graph.getModel();
+        if (isAnimated(graph)) return;
+        if (graph.view && typeof graph.view.validate === 'function') graph.view.validate();
+        model.beginUpdate();
+        try {
+            list.forEach(function (one) {
+                if (!model.contains(one.cell) || upsertFlowArrowOverlay(graph, one.cell, one.info, one.opts)) return;
+                one.tries -= 1;
+                if (one.tries > 0) waiting.push(one);
+            });
+        } finally {
+            model.endUpdate();
         }
-        if (typeof requestAnimationFrame !== 'undefined') {
-            requestAnimationFrame(paint);
-        } else {
-            setTimeout(paint, 0);
-        }
+        if (waiting.length) requestAnimationFrame(paintWaiting);
     }
 
     function formatBranchTerminalQ(qMvar) {

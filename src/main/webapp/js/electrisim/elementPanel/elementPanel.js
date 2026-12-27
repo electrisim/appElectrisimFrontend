@@ -10,11 +10,12 @@ import {
 } from '../utils/networkCells.js?v=26063fe5fe';
 import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { lightModel } from '../connectionLock.js?v=463a88f9e8';
-import { outdatedNote } from '../results/resultAge.js?v=a7c1b36ad9';
+import { lightModel } from '../connectionLock.js?v=8e4a4b0076';
+import { outdatedNote } from '../results/resultAge.js?v=cba2a6822f';
 import { changeData } from './changes.js?v=9db7dba90a';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
+import { find } from './find.js?v=6fc445f212';
 import { FIELDS, SIDES, isTrue, numberText, shown, yesText } from './fields.js?v=8dc6c71a59';
 import { isSupplied, labelsOf, missingIn } from './missing.js?v=998160f329';
 import { resultRows } from './resultRows.js?v=11ac6f419b';
@@ -57,6 +58,10 @@ const STYLE = `
 .esim-panel .back{margin:0 0 10px -4px;padding:2px 4px;border:0;background:none;color:#2563eb;font:inherit;cursor:pointer}
 .esim-panel .esim-outdated{margin:10px 0 0;flex-wrap:wrap}
 .esim-panel .esim-outdated span{flex:1 0 100%}
+.esim-panel .search{width:100%;box-sizing:border-box;height:28px;margin:10px 0 0;padding:3px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:inherit;font:inherit}
+.esim-panel .found{margin-top:4px}
+.esim-panel .found .far{flex:none;max-width:45%}
+.esim-panel .search:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.18)}
 .esim-panel .hint{color:#64748b;margin:6px 0 0}
 `;
 
@@ -278,6 +283,35 @@ function elementContent(cells) {
     return rows;
 }
 
+let searched = ''; // what was typed into the search field
+
+/** A field that finds elements by their names, with what it has found below it. */
+function searchField(elements) {
+    const found = make('div', { className: 'found' });
+    const input = make('input', { type: 'search', className: 'search', placeholder: 'Find an element', title: 'Find an element by its name (Ctrl+F)', value: searched, spellcheck: false });
+    input.dataset.field = 'search';
+    const named = elements.map((element) => ({ ...element, name: nameOf(element.cell) }));
+    let hits = [];
+    const show = () => {
+        searched = input.value;
+        hits = find(named, searched);
+        found.replaceChildren(...hits.slice(0, LIST + 2).map(({ cell, name, type }) => link(cell, { far: name.replace(/ \d+$/, '') === type ? '' : type })),
+            ...(hits.length > LIST + 2 ? [make('div', { className: 'hint', text: `and ${hits.length - LIST - 2} more` })] : []),
+            ...(searched.trim() && !hits.length ? [make('div', { className: 'hint', text: 'Nothing has this name.' })] : []));
+    };
+    input.addEventListener('input', show);
+    input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && hits.length) goTo(hits[0].cell);
+        if (e.key !== 'Escape') return;
+        input.value = '';
+        show();
+        graphOf().container.focus();
+    });
+    if (searched) show();
+    return [input, found];
+}
+
 function networkContent() {
     const graph = graphOf();
     const { model } = graph;
@@ -289,6 +323,7 @@ function networkContent() {
         return rows;
     }
     if (isOutdated(graph)) rows.push(outdatedNote(ui));
+    if (elements.length > 5) rows.push(...searchField(elements));
     rows.push(heading('Elements'), ...summaryOf(elements).map(({ name, count, note }) => make('div', { className: 'row tight' },
         make('label', { text: name }), make('span', { className: 'value', text: String(count) }), make('span', { className: 'note', text: note }))));
     const bars = cells.filter(isBar).map((bar) => Number(attribute(bar, 'vn_kv')) || 0);
@@ -317,6 +352,10 @@ function networkContent() {
         if (open.length > LIST) rows.push(make('div', { className: 'hint', text: `and ${open.length - LIST} more elements` }));
     }
     rows.push(make('button', { className: 'more', type: 'button', text: 'Data of all elements…', on: { click: () => ui.showDataDialog(model.getRoot()) } }));
+    const arrange = ui.actions.get('arrangeNetwork');
+    if (arrange && bars.length > 1) {
+        rows.push(make('button', { className: 'more', type: 'button', text: 'Arrange as single-line diagram', title: 'Supply on top, straight wires, loads in rows. One undo brings the old drawing back.', on: { click: () => arrange.funct() } }));
+    }
     return rows;
 }
 
@@ -343,6 +382,31 @@ export const elementPanel = {
         latest = container;
         window.requestAnimationFrame(fill);
     },
+    /** Puts the cursor into the search field, after the key that asked for it; false when the panel is not there. */
+    search() {
+        const graph = graphOf();
+        const isShown = () => !!latest && latest.isConnected && latest.offsetWidth > 0;
+        if (!isShown() || isDocked()) return false;
+        if (!graph.isSelectionEmpty()) graph.clearSelection();
+        else if (!latest.querySelector('[data-field=search]')) return false;
+        const put = (tries) => {
+            const input = isShown() && latest.querySelector('[data-field=search]');
+            if (input) {
+                input.focus();
+                input.select();
+            } else if (tries) window.setTimeout(() => put(tries - 1), 30);
+        };
+        window.setTimeout(() => put(10), 0);
+        // When Ctrl goes up, the editor gives the focus back to the diagram: it held it for a text to be pasted.
+        const again = (e) => {
+            if (!/^(?:Control|Meta)$/.test(e.key)) return;
+            document.removeEventListener('keyup', again, true);
+            window.setTimeout(() => put(0), 30);
+        };
+        document.addEventListener('keyup', again, true);
+        window.setTimeout(() => document.removeEventListener('keyup', again, true), 2000);
+        return true;
+    },
     /** Shows the dashboard of a study in place of the panel, as long as nothing is selected. */
     dock: (dashboard) => dock(ui, dashboard)
 };
@@ -358,6 +422,14 @@ export function installElementPanel(editorUi) {
         return clear.apply(this, arguments);
     };
     window.ElectrisimElementPanel = elementPanel;
+    // Ctrl+F finds elements of the network; without the field it opens the search window of the editor.
+    const action = editorUi.actions.get('find');
+    if (action) {
+        const { funct } = action;
+        action.funct = function () {
+            if (!elementPanel.search()) funct.apply(this, arguments);
+        };
+    }
     editorUi.format.refresh();
     installEmptyPage(editorUi);
 }

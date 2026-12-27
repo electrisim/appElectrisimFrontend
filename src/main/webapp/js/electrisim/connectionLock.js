@@ -15,6 +15,7 @@
  * On by default; Simulate > Connection Lock turns it off (stored in localStorage).
  * The rules themselves are in utils/connectionRules.js.
  */
+import { installFlowArrows } from './results/flowArrows.js?v=63eb29b866';
 import { installAutoConnect } from './autoConnect/index.js?v=f210b55d16';
 import {
     shapeFromStyle,
@@ -200,7 +201,8 @@ function flash(graph, cell, color) {
 
 let toastEl = null;
 let toastTimer = null;
-function showToast(text) {
+/** A short message at the bottom of the window. */
+export function showToast(text) {
     if (typeof document === 'undefined') return;
     if (!toastEl) {
         toastEl = document.createElement('div');
@@ -550,6 +552,7 @@ export function installConnectionLock(ui) {
     patchGraph(graph);
     installSnapPreview(graph);
     installAutoConnect(graph, { ui, isOn: () => enabled, toast: showToast, flash: (cell) => flash(graph, cell) });
+    installFlowArrows(graph); // behind it: the arrows follow the wires, when these are straight again
     const markers = installMarkers(graph);
     graph.__esimConnLock = { refreshMarkers: force => markers.refresh(force) };
     installedGraphs.add(graph);

@@ -9,7 +9,7 @@ import { isTrue, yesText } from '../elementPanel/fields.js?v=8dc6c71a59';
 import { attribute, isBar, kindOf, nameOf, openTerminals, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { isInService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, levelIndex, voltagesOf } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { entriesOf } from './entries.js?v=cfe51c4aa7';
+import { entriesOf } from './entries.js?v=389e7be7c7';
 
 const isLine = (cell) => !!cell && cell.edge && /^(?:DC )?Line(?: 1ph)?$/.test(typeOf(cell));
 const isWire = (cell) => !!cell && cell.edge && !isLine(cell) && [cell.source, cell.target].some((end) => /^(?:bus|dcbus|switch|element)$/.test(kindOf(end) || ''));

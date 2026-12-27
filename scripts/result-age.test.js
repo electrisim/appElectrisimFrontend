@@ -35,7 +35,7 @@ function network() {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'el-age-'));
     fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
     ['results', 'utils'].forEach((folder) => fs.mkdirSync(path.join(tmp, folder)));
-    ['results/resultAge.js', ...['connectionRules', 'diagramColours', 'studyColours', 'supply', 'voltageLevels'].map((f) => `utils/${f}.js`)].forEach((file) => fs.copyFileSync(path.join(js, file), path.join(tmp, file)));
+    ['results/resultAge.js', 'results/resultUndo.js', ...['connectionRules', 'diagramColours', 'studyColours', 'supply', 'voltageLevels'].map((f) => `utils/${f}.js`)].forEach((file) => fs.copyFileSync(path.join(js, file), path.join(tmp, file)));
     const { networkKey } = await import(pathToFileURL(path.join(tmp, 'results/resultAge.js')).href);
     fs.rmSync(tmp, { recursive: true, force: true });
 
