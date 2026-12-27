@@ -9,7 +9,7 @@ export function installArrange(ui) {
     if (actions.get('arrangeNetwork')) return;
     actions.put('arrangeNetwork', new Action('Arrange as Single-Line Diagram', async () => {
         if (!graph.isEnabled()) return;
-        const { arrangeNetwork } = await import('./arrange.js?v=61631a7ca1');
+        const { arrangeNetwork } = await import('./arrange.js?v=97467d4dbd');
         const { done, text } = arrangeNetwork(graph);
         showToast(text);
         if (!done) return;

@@ -32,6 +32,11 @@ global.window = {};
 class Geometry {
     constructor(x, y, width, height, relative = false) { Object.assign(this, { x, y, width, height, relative, points: null, offset: null, ends: [null, null] }); }
     clone() { return Object.assign(new Geometry(), this, { ends: this.ends.slice() }); }
+    translate(dx, dy) {
+        if (!this.relative) Object.assign(this, { x: this.x + dx, y: this.y + dy });
+        this.points = this.points && this.points.map(({ x, y }) => new mxPoint(x + dx, y + dy));
+        this.ends = this.ends.map((p) => p && new mxPoint(p.x + dx, p.y + dy));
+    }
     setTerminalPoint(point, isSource) { this.ends[isSource ? 0 : 1] = point; }
     getTerminalPoint(isSource) { return this.ends[isSource ? 0 : 1]; }
 }
@@ -259,6 +264,31 @@ const test = (name, run) => {
         assert.ok(Math.abs(middle(d, name).x - middle(d, d.t1).x - offset) < 1 && Math.abs(middle(d, name).y - middle(d, d.t1).y) < 45, 'the name is beside its transformer');
         const top = Math.min(...boxes(d).filter((b) => b.c !== title && b.c !== note).map((b) => b.y));
         assert.ok(title.geometry.y + 30 < top, 'the title stays above');
+    });
+
+    test('the frame of a group goes with its elements, and what else is in it', () => {
+        const d = substation();
+        const inside = [d.b, d.two];
+        const frame = Object.assign(d.text('', 200, 100, 0, 0), {});
+        const outer = d.text('', 0, 0, 0, 0);
+        const boxes0 = inside.map((c) => boxOf(d.model, c));
+        const x = Math.min(...boxes0.map((b) => b.x)) - 20;
+        const y = Math.min(...boxes0.map((b) => b.y)) - 30;
+        Object.assign(outer.geometry, { x: 10, y: 5, width: 3000, height: 2000 });
+        Object.assign(frame.geometry, { x: x - 10, y: y - 5, width: Math.max(...boxes0.map((b) => b.x + b.w)) + 20 - x, height: Math.max(...boxes0.map((b) => b.y + b.h)) + 30 - y });
+        frame.parent = outer;
+        const label = d.text('Board B', 6, 6, 60, 16);
+        [...inside, label].forEach((c) => {
+            if (c !== label) Object.assign(c.geometry, { x: c.geometry.x - x, y: c.geometry.y - y });
+            c.parent = frame;
+        });
+        const wire = d.two.edges[0];
+        wire.parent = frame;
+        assert.ok(arrangeNetwork(d.graph).done);
+        const [f, b, load] = [frame, d.b, d.two].map((c) => boxOf(d.model, c));
+        assert.ok(middle(d, d.two).y > middle(d, d.b).y && middle(d, d.b).y === middle(d, d.a).y, 'grouped elements stand where they belong');
+        assert.deepStrictEqual([Math.min(b.x, load.x) - f.x, Math.min(b.y, load.y) - f.y, f.x + f.w - Math.max(b.x + b.w, load.x + load.w), f.y + f.h - Math.max(b.y + b.h, load.y + load.h)].map(Math.round), [20, 30, 20, 30], 'as far around them as before');
+        assert.deepStrictEqual([label.geometry.x, label.geometry.y], [6, 6]);
     });
 
     test('a free place is the nearest one', () => {

@@ -10,7 +10,8 @@ import { NAME_LENGTH, below, busText, isNameplate, left, placeNameplate } from '
 import { attribute, boxOf, isBar, kindOf, nameOf, originOf, styleOf, turnOf, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { holdsVoltage, isInService, isOpenSwitch } from '../utils/supply.js?v=160f2b9d6e';
 import { rememberArrows } from '../results/flowArrows.js?v=63eb29b866';
-import { rememberNotes } from './notes.js?v=8ccdba9aef';
+import { groupsAround, rememberGroups } from './groups.js?v=f4d5ef9022';
+import { rememberNotes } from './notes.js?v=9e638068fa';
 import { isBody, portOf, portsOf, readNetwork } from './readNetwork.js?v=096da4ec45';
 
 const HANG = 76; // from a busbar to the terminal of what hangs below it: loops pass above it
@@ -436,7 +437,7 @@ export function arrangeNetwork(graph) {
     if (!raw) return no('This network cannot be arranged.');
 
     const plan = inDiagram(raw, bars.map((bar) => boxOf(model, bar)));
-    const [moveNotes, moveArrows] = [rememberNotes(graph, parts), rememberArrows(graph)];
+    const [moveNotes, moveArrows, moveGroups] = [rememberNotes(graph, parts, groupsAround(model, parts).keys()), rememberArrows(graph), rememberGroups(graph, parts)];
     const drawing = new Drawing(graph);
     model.beginUpdate();
     try {
@@ -458,6 +459,7 @@ export function arrangeNetwork(graph) {
             drawing.lay(way, link, { cell: bars[link.a], x: way[0].x }, { cell: bars[link.b], x: lastOf(way).x });
         });
         bars.forEach((bar) => drawing.nameBar(bar));
+        moveGroups();
         showNow(graph);
         if (window.repositionAllResultBoxes) window.repositionAllResultBoxes(graph);
         showNow(graph);

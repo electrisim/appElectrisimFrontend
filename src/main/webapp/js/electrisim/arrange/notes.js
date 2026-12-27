@@ -86,11 +86,12 @@ const ALIGN = { left: ['right', 'middle'], right: ['left', 'middle'], above: ['c
 /**
  * Remembers what stands beside the network before it is arranged.
  * @param {mxCell[]} parts everything that will be arranged, wires included
+ * @param {Iterable<mxCell>} groups the groups around them, which are no remarks
  * @returns {() => void} moves it, when the network is in its new place and shown there
  */
-export function rememberNotes(graph, parts) {
+export function rememberNotes(graph, parts, groups = []) {
     const { model } = graph;
-    const own = new Set(parts);
+    const own = new Set([...parts, ...groups]);
     const elements = parts.filter((cell) => cell.vertex).map((cell) => ({ cell, name: plain(nameOf(cell)), was: seenBox(boxOf(model, cell), turnOf(cell)) }));
     const old = around(shownBoxes(graph, parts));
     const [names, notes] = [[], []];

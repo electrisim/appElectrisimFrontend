@@ -257,7 +257,7 @@
                                 .then(function (m) { m.installStudyCheck(app); })
                                 .catch(function (e) { console.warn('Study check not installed:', e); });
                             // The network arranged as a single-line diagram.
-                            import('../arrange/index.js?v=acfdb37220')
+                            import('../arrange/index.js?v=2e775f5045')
                                 .then(function (m) { m.installArrange(app); })
                                 .catch(function (e) { console.warn('Arrange command not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
@@ -585,7 +585,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=c4528c65bb',
+								'js/electrisim/lazy-loader.js?v=336083f258',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
