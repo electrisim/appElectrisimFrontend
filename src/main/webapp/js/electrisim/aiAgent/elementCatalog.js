@@ -40,7 +40,7 @@ export const ELEMENT_TYPES = {
     'DC Bus': {
         kind: 'bus', dc: true, configure: 'configureDcBusAttributes', style: busbarStyle('DC Bus'), w: 160, h: 10,
         keyParams: ['vn_kv'],
-        summary: 'DC busbar for VSC / DC Line / Load DC / Source DC. vn_kv = DC voltage (kV).',
+        summary: 'DC busbar for VSC / Load DC / Source DC; two of them are joined with add_line (length and r_ohm_per_km count). vn_kv = DC voltage (kV). Every DC network needs one VSC with control_mode_dc vm_pu, or a Source DC.',
     },
     'External Grid': {
         kind: 'device', configure: 'configureExternalGridAttributes', style: img('sym-ext-grid.svg', 'External Grid'), w: 56, h: 56,
@@ -167,7 +167,7 @@ export const ELEMENT_TYPES = {
         kind: 'branch', configure: 'configureTCSCAttributes', style: img('sym-tcsc.svg', 'TCSC'), w: 56, h: 28,
         terminals: { from_bus: [0, 28 / 48], to_bus: [1, 28 / 48] },
         keyParams: ['x_l_ohm', 'x_cvar_ohm', 'set_p_to_mw', 'controllable'],
-        summary: 'Thyristor-controlled series capacitor between from_bus and to_bus.',
+        summary: 'Thyristor-controlled series capacitor between from_bus and to_bus. x_cvar_ohm negative; set_p_to_mw = power at to_bus, negative when it delivers there.',
     },
     'Switch': {
         kind: 'branch', configure: 'configureSwitchAttributes', style: img('sym-switch-closed.svg', 'Switch'), w: 56, h: 29,
@@ -179,13 +179,13 @@ export const ELEMENT_TYPES = {
         kind: 'branch', configure: 'configureVscAttributes', style: img('sym-vsc.svg', 'VSC'), w: 56, h: 36,
         terminals: { from_bus: [0, 0.5], to_bus: [1, 0.5] },
         keyParams: ['r_ohm', 'x_ohm', 'r_dc_ohm', 'control_mode_ac', 'control_value_ac', 'control_mode_dc', 'control_value_dc'],
-        summary: 'Voltage source converter: from_bus = AC busbar, to_bus = DC Bus.',
+        summary: 'Voltage source converter: from_bus = AC busbar, to_bus = DC Bus. control_mode_ac vm_pu / q_mvar (positive absorbed) / slack (grid-forming, for an AC network without another source), control_mode_dc vm_pu (holds the DC voltage) / p_mw (positive: from DC into AC).',
     },
     'B2B VSC': {
         kind: 'branch', configure: 'configureB2bVscAttributes', style: img('sym-b2b-vsc.svg', 'B2B VSC'), w: 56, h: 25,
         terminals: { from_bus: [0, 0.5], to_bus: [1, 0.5] },
         keyParams: ['r_ohm', 'x_ohm', 'control_mode_ac', 'control_value_ac', 'control_mode_dc', 'control_value_dc'],
-        summary: 'Back-to-back VSC between two AC busbars.',
+        summary: 'Back-to-back converter between two AC busbars: control_value_dc = MW from from_bus to to_bus, control_mode_ac / control_value_ac hold at to_bus (vm_pu, q_mvar, or slack for a network without another source).',
     },
     'DC Line': {
         kind: 'branch', configure: 'configureDCLineAttributes', style: img('sym-dc-line.svg', 'DC Line'), w: 56, h: 36,

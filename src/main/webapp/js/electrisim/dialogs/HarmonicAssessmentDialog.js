@@ -1,12 +1,12 @@
 // HarmonicAssessmentDialog.js - settings for the harmonic performance, resonance and harmonic
 // stability assessment of a converter-based plant (CIGRE TB 766 / TB 928, IEC 61000-3-6).
-import { Dialog } from '../Dialog.js?v=647b4dea31';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { listExternalGrids } from './WeakGridConnectionDialog.js?v=b942aabb35';
+import { Dialog } from '../Dialog.js?v=a18d553b13';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { listExternalGrids } from './WeakGridConnectionDialog.js?v=73e565aaae';
 import {
     requirementCurves, requirementChartSvg, locusFromValues, locusAt, locusPolys, lociChartSvg, scPoint, describeShape,
     converterAdmittance, parseAdmittanceTable, sourceSpectrum, negativeBands, conductanceChartSvg, spectrumChartSvg, parseOrderValues
-} from '../utils/harmonicAssessmentCharts.js?v=343b00a24d';
+} from '../utils/harmonicAssessmentCharts.js?v=19cebd127f';
 
 const ORDER_LIST_HINT = 'Order:value pairs (5:1.1, 7:0.8, 11:0.45) or one order and value per row, as copied from a spreadsheet.';
 

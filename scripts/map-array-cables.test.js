@@ -197,6 +197,27 @@ ok('an export cable without a type is reported', farm.modelWarnings(model).lengt
 model.cables[1].cable_type = 'x';
 ok('nothing to report', farm.modelWarnings(model).length === 0, farm.modelWarnings(model).join());
 
+// ---- selecting several elements of the map
+{
+    const src = js('map/MapEditor.js');
+    const { MapEditor } = new Function('distanceKm', 'polylineLengthKm', 'generateMapId', 'nextName', 'placeTurbinesInPolygon', 'nearPolygon', 'cableStyle', 'escapeHtml', 'L', `${strip(src)}\nreturn { MapEditor };`)();
+    const map = new MapEditor('x');
+    map.nodes = new Map([['a', { id: 'a', type: 'offshore_wind_turbine', lat: 54.1, lng: 8.1 }], ['b', { id: 'b', type: 'offshore_wind_turbine', lat: 54.9, lng: 8.1 }], ['s', { id: 's', type: 'offshore_substation', lat: 54.2, lng: 8.2 }]]);
+    map.cables = new Map([['c', { id: 'c', from: 'a', to: 's', is_array: true, coords: [[54.1, 8.1], [54.2, 8.2]] }], ['d', { id: 'd', from: 'b', to: 's', coords: [[54.9, 8.1], [54.2, 8.2]] }]]);
+    map.areas = new Map([['w', { id: 'w', coords: [[54, 8], [54, 8.3], [54.3, 8.3]] }]]);
+    map.corridors = new Map([['r', { id: 'r', kind: 'line', coords: [[54.2, 8.2], [53, 8.2]] }]]);
+    map.shapes = new Map([['w', {}], ['r', {}]]);
+    ok('box: nodes in it, cables and shapes only when complete', map.inBox([54.35, 7.9], [53.9, 8.4]).join() === 'a,s,c,w', map.inBox([54.35, 7.9], [53.9, 8.4]).join());
+    ok('box: the corners in any order', map.inBox([53.9, 8.4], [54.35, 7.9]).join() === 'a,s,c,w');
+    ok('kinds of all elements', map.kinds().map((k) => `${k.name} ${k.ids.length}`).join() === 'Wind Turbine 2,Offshore Substation 1,Array cable 1,Cable 1,Wind farm area 1,Cable route 1', map.kinds().map((k) => k.name).join());
+    map._selectionChanged = () => {};
+    map.selectMany(['a', 'b']);
+    map.selectMany(['s'], true);
+    ok('adding to the selection', [...map.selection].join() === 'a,b,s');
+    map.selectAll();
+    ok('select all', map.selection.size === 7, map.selection.size);
+}
+
 if (failed) {
     console.error(`${failed} map check(s) failed`);
     process.exit(1);

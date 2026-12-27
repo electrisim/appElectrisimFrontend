@@ -158,22 +158,43 @@
         return out;
     }
 
-    function findBusCellBySemanticId(model, semanticId) {
-        if (!model || !semanticId) return null;
-        var root = model.getRoot && model.getRoot();
-        if (!root) return null;
-        var found = null;
-        function visit(cell) {
-            if (!cell || found) return;
-            if (cellSemanticId(cell) === semanticId) {
-                found = cell;
-                return;
+    /**
+     * Cells by semantic id, and the flow arrows by branch, looked up for every branch of the network. Kept only
+     * until the current task ends, so it never outlives an edit of the diagram.
+     */
+    var cellIndex = null;
+
+    function buildCellIndex(model) {
+        var index = { model: model, byId: new Map(), arrows: new Map(), arrowsByParent: new Map() };
+        (function visit(cell) {
+            if (!cell) return;
+            var id = cellSemanticId(cell);
+            if (!index.byId.has(id)) index.byId.set(id, cell);
+            if (isFlowArrowCell(cell)) {
+                var m = /(?:^|;)flowBranch=([^;]*)/.exec(cell.style);
+                if (m && !index.arrows.has(m[1])) index.arrows.set(m[1], cell);
+                var parent = model.getParent(cell);
+                if (parent && !index.arrowsByParent.has(parent)) index.arrowsByParent.set(parent, cell);
             }
             var n = cell.getChildCount ? cell.getChildCount() : 0;
             for (var i = 0; i < n; i++) visit(model.getChildAt(cell, i));
+        })(model.getRoot && model.getRoot());
+        return index;
+    }
+
+    function indexFor(model) {
+        if (cellIndex && cellIndex.model === model) return cellIndex;
+        var index = buildCellIndex(model);
+        if (typeof setTimeout === 'function') { // without timers (Node tests) nothing would drop it again
+            cellIndex = index;
+            setTimeout(function () { if (cellIndex === index) cellIndex = null; }, 0);
         }
-        visit(root);
-        return found;
+        return index;
+    }
+
+    function findBusCellBySemanticId(model, semanticId) {
+        if (!model || !semanticId) return null;
+        return indexFor(model).byId.get(semanticId) || null;
     }
 
     /**
@@ -349,6 +370,8 @@
 
     function clearFlowArrows(graph) {
         if (!graph || !graph.getModel) return;
+        // Arrows asked for but not drawn yet belong to the results being cleared
+        arrowQueue = arrowQueue.filter(function (job) { return job.graph !== graph; });
         var model = graph.getModel();
         model.beginUpdate();
         try {
@@ -438,16 +461,8 @@
     function findFlowArrowForBranch(model, branchCell) {
         var key = getFlowBranchKey(branchCell);
         if (!key) return null;
-        var cells = model.cells || {};
-        for (var id in cells) {
-            if (!Object.prototype.hasOwnProperty.call(cells, id)) continue;
-            var c = cells[id];
-            if (!isFlowArrowCell(c)) continue;
-            var st = c.style || '';
-            if (st.indexOf('flowBranch=' + key) >= 0) return c;
-            if (model.getParent(c) === branchCell) return c;
-        }
-        return null;
+        var index = indexFor(model);
+        return index.arrows.get(key) || index.arrowsByParent.get(branchCell) || null;
     }
 
     function viewToModelPoint(graph, viewX, viewY) {
@@ -623,10 +638,10 @@
         return anchor;
     }
 
-    function sendFlowArrowToBack(graph, arrowCell) {
-        if (!graph || !arrowCell || typeof graph.orderCells !== 'function') return;
+    function sendFlowArrowsToBack(graph, arrowCells) {
+        if (!graph || !arrowCells.length || typeof graph.orderCells !== 'function') return;
         try {
-            graph.orderCells(false, [arrowCell]);
+            graph.orderCells(false, arrowCells);
         } catch (_) {
             /* ignore */
         }
@@ -707,54 +722,106 @@
         };
     }
 
-    function upsertFlowArrowOverlay(graph, branchCell, directionInfo, arrowOpts) {
+    /** Where the arrow of a branch goes and how it looks, or null while the view has no state for it. */
+    function placeFlowArrow(graph, branchCell, directionInfo, arrowOpts) {
         var model = graph.getModel();
-        var branchKey = getFlowBranchKey(branchCell);
-        var existing = findFlowArrowForBranch(model, branchCell);
         var appearance = flowArrowAppearance(graph, branchCell, model, directionInfo, arrowOpts);
-        var style = triangleStyle(appearance.cardinal, branchKey, appearance.color);
-        var w = appearance.w;
-        var h = appearance.h;
-        var anchor = resolveArrowAnchor(graph, branchCell, model, directionInfo, w, h);
-        if (!anchor) return false;
-
+        var anchor = resolveArrowAnchor(graph, branchCell, model, directionInfo, appearance.w, appearance.h);
+        if (!anchor) return null;
         var mp = anchorToModelPoint(graph, anchor);
-        var x = mp.x - w / 2;
-        var y = mp.y - h / 2;
+        return {
+            existing: findFlowArrowForBranch(model, branchCell),
+            style: triangleStyle(appearance.cardinal, getFlowBranchKey(branchCell), appearance.color),
+            x: mp.x - appearance.w / 2,
+            y: mp.y - appearance.h / 2,
+            w: appearance.w,
+            h: appearance.h
+        };
+    }
+
+    /** Creates or moves one arrow; inside an update of the model. */
+    function putFlowArrow(graph, place) {
+        var model = graph.getModel();
         var layer = graph.getDefaultParent();
-        var arrowCell = existing;
+        var existing = place.existing;
+        if (existing && model.getParent(existing) !== layer) {
+            model.remove(existing);
+            existing = null;
+        }
+        var geo = existing && model.getGeometry(existing);
+        if (!geo) {
+            return existing || graph.insertVertex(layer, null, '', place.x, place.y, place.w, place.h, place.style, false);
+        }
+        model.setStyle(existing, place.style);
+        geo = geo.clone(); // the model ignores a geometry it already holds, changed or not
+        geo.x = place.x;
+        geo.y = place.y;
+        geo.width = place.w;
+        geo.height = place.h;
+        geo.relative = false;
+        geo.offset = null;
+        model.setGeometry(existing, geo);
+        return existing;
+    }
 
-        model.beginUpdate();
-        try {
-            if (existing && model.getParent(existing) !== layer) {
-                model.remove(existing);
-                existing = null;
-                arrowCell = null;
+    /**
+     * The arrows of one load flow are asked for branch by branch and drawn together in the next frame.
+     * Drawn one by one, each of them laid out the whole diagram twice: 25 of the 30 seconds that a load flow
+     * of the 145-bus case took in the browser, and one undo step per arrow.
+     */
+    var arrowQueue = [];
+    var arrowFrame = false;
+    var MAX_ARROW_ATTEMPTS = 10;
+
+    function scheduleArrows() {
+        if (arrowFrame) return;
+        arrowFrame = true;
+        if (typeof requestAnimationFrame !== 'undefined') {
+            requestAnimationFrame(drawQueuedArrows);
+        } else {
+            setTimeout(drawQueuedArrows, 0);
+        }
+    }
+
+    function drawQueuedArrows() {
+        arrowFrame = false;
+        var jobs = arrowQueue;
+        arrowQueue = [];
+        var graphs = [];
+        jobs.forEach(function (job) {
+            if (graphs.indexOf(job.graph) < 0) graphs.push(job.graph);
+        });
+        graphs.forEach(function (graph) {
+            var model = graph.getModel();
+            var mine = jobs.filter(function (job) {
+                return job.graph === graph && model.contains(job.branchCell);
+            });
+            if (!mine.length) return;
+            if (graph.view && typeof graph.view.validate === 'function') {
+                graph.view.validate();
             }
-
-            if (existing) {
-                model.setStyle(existing, style);
-                var geoE = model.getGeometry(existing);
-                if (geoE) {
-                    geoE.x = x;
-                    geoE.y = y;
-                    geoE.width = w;
-                    geoE.height = h;
-                    geoE.relative = false;
-                    geoE.offset = null;
-                    model.setGeometry(existing, geoE);
+            cellIndex = null; // result boxes and arrows may have changed since it was built
+            var places = [];
+            mine.forEach(function (job) {
+                var place = placeFlowArrow(graph, job.branchCell, job.directionInfo, job.arrowOpts);
+                if (place) {
+                    places.push(place);
+                } else if (job.attempts < MAX_ARROW_ATTEMPTS) {
+                    job.attempts += 1;
+                    arrowQueue.push(job);
                 }
-            } else {
-                arrowCell = graph.insertVertex(layer, null, '', x, y, w, h, style, false);
+            });
+            if (places.length) {
+                model.beginUpdate();
+                try {
+                    var arrows = places.map(function (place) { return putFlowArrow(graph, place); });
+                    sendFlowArrowsToBack(graph, arrows.filter(Boolean));
+                } finally {
+                    model.endUpdate();
+                }
             }
-        } finally {
-            model.endUpdate();
-        }
-
-        if (arrowCell) {
-            sendFlowArrowToBack(graph, arrowCell);
-        }
-        return !!arrowCell;
+        });
+        if (arrowQueue.length) scheduleArrows();
     }
 
     function applyActivePowerArrow(graph, branchCell, directionInfo, arrowOpts) {
@@ -762,28 +829,10 @@
         if (document.getElementById('electrisim-loadflow-animation-overlay')) return;
         if (!graph || !branchCell || !directionInfo || !directionInfo.hasFlow) return;
         if (!isLineBranchCell(branchCell)) return;
-
-        var attempts = 0;
-        function paint() {
-            if (!graph.getModel().contains(branchCell)) return;
-            if (graph.view && typeof graph.view.validate === 'function') {
-                graph.view.validate();
-            }
-            if (upsertFlowArrowOverlay(graph, branchCell, directionInfo, arrowOpts)) return;
-            if (attempts < 10) {
-                attempts += 1;
-                if (typeof requestAnimationFrame !== 'undefined') {
-                    requestAnimationFrame(paint);
-                } else {
-                    setTimeout(paint, 32);
-                }
-            }
-        }
-        if (typeof requestAnimationFrame !== 'undefined') {
-            requestAnimationFrame(paint);
-        } else {
-            setTimeout(paint, 0);
-        }
+        arrowQueue.push({
+            graph: graph, branchCell: branchCell, directionInfo: directionInfo, arrowOpts: arrowOpts, attempts: 0
+        });
+        scheduleArrows();
     }
 
     function formatBranchTerminalQ(qMvar) {
@@ -1058,6 +1107,7 @@
     /** Recolor a line cell stroke using the smooth loading gradient (overrides 3-bucket color). */
     function applyLoadingLineColor(graph, lineCell, loadingPercent) {
         if (!graph || !lineCell) return;
+        if (loadingPercent == null || loadingPercent === '') return;   // no rating, or dead: not 0 %, which is green
         var p = Number(loadingPercent);
         if (isNaN(p)) return;
         var color = loadingToColor(p);

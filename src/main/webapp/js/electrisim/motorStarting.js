@@ -1,14 +1,14 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // motorStarting.js - Motor starting / voltage dip analysis engine
-import { formatResultNameHeader } from './utils/attributeUtils.js?v=c73a52d30d';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=4dc5fadae0';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a4ad0fecb5';
+import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=2a75cfd049';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;
@@ -230,7 +230,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             // Detailed report dialog
             try {
                 if (!window.MotorStartingResultsDialog) {
-                    await import('./dialogs/MotorStartingResultsDialog.js?v=b8136eff00');
+                    await import('./dialogs/MotorStartingResultsDialog.js?v=21b5cef6f3');
                 }
                 if (window.MotorStartingResultsDialog) {
                     new window.MotorStartingResultsDialog(dataJson).show();
@@ -245,10 +245,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             const settled = await settleSimulationProgress(simProgress?.overlay, err, simProgress?.abortController);
             simProgress = null;
             if (settled.aborted) return;
-            if (err.message === 'server') {
-                alert('Motor starting server error. Check that the backend is running.');
-                return;
-            }
+            if (err.message === 'server') return; // the progress window has said it
             alert('Error processing motor starting results. ' + err + '\n\nCheck input data or contact electrisim@electrisim.com');
         }
     }

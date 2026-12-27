@@ -1,7 +1,7 @@
 // TransientAnalysisResultsDialog.js - results of the transient analysis: waveforms and tables of the EMT part with its
 // ATP-EMTP file, and the stability curves of the ANDES part
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
-import './TransientStabilityResultsDialog.js?v=82efa5eda7';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import './TransientStabilityResultsDialog.js?v=30e7678af4';
 
 const INK = '#191919';
 const MUTED = '#666666';

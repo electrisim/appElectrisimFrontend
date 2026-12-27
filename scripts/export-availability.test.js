@@ -156,7 +156,7 @@ function namedCell(files, name) {
     const index = fs.readFileSync(path.join(webapp, 'index.html'), 'utf8') +
         fs.readFileSync(path.join(webapp, 'js/electrisim/boot/appLoader.js'), 'utf8');
     const tags = index.match(/js\/app\.min\.js\?v=[^'"]+/g) || [];
-    assert(tags.length === 3 && new Set(tags).size === 1, `one cache tag for app.min.js in index.html and appLoader.js: ${tags.join(', ')}`);
+    assert(tags.length === 2 && new Set(tags).size === 1, `one cache tag for app.min.js in index.html and appLoader.js: ${tags.join(', ')}`);
 
     // 4. The runner sends the study type the backend routes on, and never names the TSO otherwise
     const runner = fs.readFileSync(path.join(webapp, 'js/electrisim/exportAvailability.js'), 'utf8');

@@ -2,6 +2,11 @@
 # Cloudflare Pages Pretty URLs already serve login.html at /login
 # (same as /forgot-password, /auth-callback). A rewrite to .html
 # plus Pretty URLs 308-stripping creates ERR_TOO_MANY_REDIRECTS.
+
+# Old plan page ("Your App Name"), linked from nowhere and with a script that no longer loads
+/subscription https://electrisim.com/pricing 301
+/subscription.html https://electrisim.com/pricing 301
+
 /robots.txt /robots.txt 200
 /sitemap.xml /sitemap.xml 200
 
