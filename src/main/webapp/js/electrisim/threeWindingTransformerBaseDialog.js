@@ -3,7 +3,7 @@ import { Dialog } from './Dialog.js?v=08e4ecc951';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=6393ad5de0';
 import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=d0283606d3';
-import { LibraryDialogManager } from './LibraryDialogManager.js?v=a7e6d37293';
+import { LibraryDialogManager } from './LibraryDialogManager.js?v=eba2280fff';
 import { getThreeWindingSideBusNames } from './utils/gridUtils.js?v=6c3ab719e9';
 import { getTermLabel } from './utils/transformerTerminalLabels.js?v=663867eab4';
 
