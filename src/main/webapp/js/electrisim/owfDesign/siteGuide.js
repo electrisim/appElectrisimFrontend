@@ -4,7 +4,7 @@
  */
 import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=e206492a5f';
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { siteSummary } from './designModel.js?v=9ce5b509cd';
+import { siteSummary } from './designModel.js?v=8ee7edbd6c';
 
 export const GUIDE_CSS = `
 .owf-guide{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;padding:7px 12px;border-bottom:1px solid #dde3e8;background:#fff;flex-shrink:0}
@@ -79,7 +79,8 @@ export class SiteGuide {
         this.root = el('nav', { class: 'owf-guide', 'aria-label': 'Steps to describe the site' });
     }
 
-    draw(data, settings) {
+    /** routes: '' = no public route data here, 'none', 'old' (a place was moved since) or 'done' */
+    draw(data, settings, routes = '') {
         const steps = siteSteps(data, settings);
         const now = steps.find((s) => !s.done && !s.optional) || null;
         this.now = now?.id || null;
@@ -97,6 +98,8 @@ export class SiteGuide {
             const landfall = steps.find((x) => x.id === 'landfall');
             next.append(landfall.done ? 'The site is complete. Check the input data, then design the electrical system.' : 'Ready. A landfall splits the export cable into its part at sea and on land.');
         }
+        if (routes === 'old') next.append('A place was moved: the proposed cable routes no longer fit.');
+        if (routes && routes !== 'done') next.append(button(routes === 'old' ? 'Propose the routes again' : 'Propose cable routes', () => this.host.routes(), { title: 'Routes at sea and on land, landfall and onshore substation from public data' }));
         if (s.substations.length && now?.id !== 'stations') next.append(button('Another offshore substation', () => this.host.another()));
         this.root.replaceChildren(el('ol', {}, steps.map((x, i) => el('li', { class: x.done ? 'done' : x === now ? 'now' : null }, [
             el('button', { type: 'button', 'aria-current': x === now ? 'step' : null, onclick: () => this.host.go(x.id) }, [el('i', { text: x.done ? '✓' : String(i + 1) }), x.value ? `${x.name}: ${x.value}` : x.name])]))), next);

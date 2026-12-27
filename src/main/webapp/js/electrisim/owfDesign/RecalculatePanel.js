@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { STUDIES, fixedOf } from './designModel.js?v=9ce5b509cd';
-import { CHECK_NAMES } from './designReport.js?v=d060a1b168';
+import { STUDIES, fixedOf } from './designModel.js?v=8ee7edbd6c';
+import { CHECK_NAMES } from './designReport.js?v=03b9adee51';
 import { fmt } from './designCharts.js?v=5ed2b294a2';
 
 const SECTIONS = {
@@ -54,7 +54,7 @@ export class RecalculatePanel {
         const { possible, studies: affected, inputs } = this.actions.affected(fixed);
         const changed = JSON.stringify(fixed) !== JSON.stringify(this.start);
         const ticks = this.studies || affected;
-        const quick = 'load flow, cable ratings and loading, energising, losses and cost';
+        const quick = 'load flow, cable ratings and loading, energising, rapid voltage change, losses and cost';
         const parts = [
             el('p', { class: 'emap-note', text: 'Change the equipment, or the input data on the right, and run the studies on that design. Nothing is optimised here: the design is calculated exactly as entered. The array cables stay as they are.' }),
             el('div', { class: 'owf-edits' }, [
@@ -67,6 +67,7 @@ export class RecalculatePanel {
                 group('Onshore substation', [direct ? null : numberField('Rating of a transformer', fixed.trafo_on_mva, 'MVA', { min: 5, max: 2000, placeholder: 'e.g. 400' }, (v) => this._set('trafo_on_mva', v)),
                     number('reactor_on_mvar', 'Shunt reactor per circuit', 'Mvar', { min: 0, max: 1000 }), number('statcom_mvar', 'STATCOM per circuit, ±', 'Mvar', { min: 0, max: 2000 }),
                     number('q_share_pct', 'Reactive power used from the turbines', '%', { min: 0, max: 100 }), number('filter_mvar', 'Harmonic filter', 'Mvar', { min: 0, max: 2000 }),
+                    number('filter_reactor_mvar', 'Shunt reactor of the filter', 'Mvar', { min: 0, max: 2000 }),
                     checkField('Size onshore reactors and STATCOMs again', this.sizeAgain, (v) => { this.sizeAgain = v; this._draw(); }, 'For the P-Q and U-Q requirement; the values above are then replaced')]),
                 fixed.grid && !direct ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable')]) : null
             ]),
@@ -102,7 +103,7 @@ export class RecalculatePanel {
             el('tbody', {}, [
                 el('tr', {}, [el('td', { text: 'Requirements' }), el('td', { class: 'emap-num', text: words[a.summary.status] }), el('td', { class: 'emap-num', text: words[b.summary.status] }), el('td')]),
                 row('Export circuits', (r) => r.design.n_circuits, 0, ''),
-                row('Shunt reactors', (r) => r.design.n_circuits * (r.design.reactor_off_mvar + r.design.reactor_on_mvar), 0, 'Mvar'),
+                row('Shunt reactors', (r) => r.design.n_circuits * (r.design.reactor_off_mvar + r.design.reactor_on_mvar) + (r.design.filter_reactor_mvar || 0), 0, 'Mvar'),
                 row('STATCOMs, ±', (r) => r.design.n_circuits * r.design.statcom_mvar, 0, 'Mvar'),
                 row('Losses', (r) => r.energy.losses_pct, 2, '%'),
                 row('Investment', (r) => r.capex_total / 1000, 1, 'M€'),

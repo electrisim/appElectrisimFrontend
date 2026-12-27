@@ -4,7 +4,7 @@
  */
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
 import { countFacts } from './ExportCableCount.js?v=d22ec94e5d';
-import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=d060a1b168';
+import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=03b9adee51';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [
@@ -80,6 +80,8 @@ export function commentary(result) {
     const r = out.recommendations;
     s.failed.forEach((k) => r.push(`${CHECK_NAMES[k]}: the requirement is not met. Change the design before going on.`));
     if (c.energisation?.status === 'review') r.push('Energising the export cable: check the delayed current zeros, and the closing sequence or pre-insertion resistors, in an EMT study.');
+    if (c.rvc?.controlled_switching?.length) r.push('Rapid voltage change: specify circuit breakers with controlled switching for the transformers named in this check, and repeat the inrush calculation with the saturation curves of the manufacturer in an EMT study.');
+    if (c.rvc?.status === 'review') r.push('Rapid voltage change: agree the outages or switching operations above the limit with the TSO.');
     if (c.harmonics && (c.harmonics.status === 'review' || d.filter_mvar)) r.push(`Harmonics: repeat the study with the background distortion and the impedance loci of the TSO and the emission of the turbine manufacturer${d.filter_mvar ? `, and confirm the ${num(d.filter_mvar)} Mvar filter with them` : ''}.`);
     if (c.grid_strength?.status === 'review') r.push(`Grid strength: the short-circuit ratio is ${num(c.grid_strength.scr, 1)}. Check the stability of the converter controls with the Weak Grid Connection study and the models of the manufacturers.`);
     if (c.stability) r.push('Fault ride-through: repeat the simulation with validated models of the turbine and STATCOM manufacturers; the first cycles after a fault need an EMT model.');
@@ -137,7 +139,7 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         ['Installed power', `${num(s.installed_mw)} MW, ${s.turbines} turbines`], ['Array cables', `${num(d.array_kv)} kV, ${layout.totals.strings} strings, ${num(layout.totals.length_km)} km`],
         ['Offshore substations', `${d.stations}, with ${n * d.transformers_per_circuit} transformers of ${num(d.trafo_off.sn_mva)} MVA`], ['Export circuits', `${n} × ${d.cables.sea.name}`],
         ['Grid transformers', d.trafo_on ? `${n} × ${num(d.trafo_on.sn_mva)} MVA, ${num(d.trafo_on.vn_hv_kv)}/${num(d.trafo_on.vn_lv_kv)} kV` : 'none, export at the grid voltage'],
-        ['Shunt reactors', `${num(n * (d.reactor_off_mvar + d.reactor_on_mvar))} Mvar`], ['STATCOMs', d.statcom_mvar ? `${n} × ±${num(d.statcom_mvar)} Mvar` : 'not needed'], ['Harmonic filter', d.filter_mvar ? `${num(d.filter_mvar)} Mvar` : 'none'],
+        ['Shunt reactors', `${num(n * (d.reactor_off_mvar + d.reactor_on_mvar) + (d.filter_reactor_mvar || 0))} Mvar`], ['STATCOMs', d.statcom_mvar ? `${n} × ±${num(d.statcom_mvar)} Mvar` : 'not needed'], ['Harmonic filter', d.filter_mvar ? `${num(d.filter_mvar)} Mvar${d.filter_reactor_mvar ? `, with a shunt reactor of ${num(d.filter_reactor_mvar)} Mvar` : ''}` : 'none'],
         ...(link ? [['Interlink between the substations', link.chosen ? `${num(link.rows.find((r) => r.kind === link.chosen).kv)} kV` : 'none']] : []),
         ...(loads ? [['Highest cable loading', loads.text.replace('Highest loading ', '').replace(/\.$/, '')]] : []),
         ['Electrical losses', `${num(e.losses_pct, 2)} % of the generation`], ['Energy at the connection point', `${num(e.net_mwh / 1000)} GWh per year`], ['Investment', million(s.capex_total)], ['Lifetime cost', `${million(s.lcc)}, present value over ${num(result.economics.years)} years`]
@@ -253,6 +255,13 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
     }
     doc.heading(2, 'Energising an export circuit');
     if (c.energisation) doc.text(c.energisation.text);
+    if (c.rvc) {
+        doc.heading(2, 'Rapid voltage change');
+        doc.text(c.rvc.text);
+        addTable(doc, t.rvc);
+        picture(pictures.inrush, 'Voltage while a transformer is energised, with and without controlled switching', { w: 135 });
+        (c.rvc.assumptions || []).forEach((x) => doc.text(x));
+    }
     doc.heading(2, 'Grid strength and fault ride-through');
     ['grid_strength', 'stability'].filter((k) => c[k]).forEach((k) => doc.text(c[k].text));
     picture(pictures.stability, 'Voltages during and after the fault', { w: 135 });

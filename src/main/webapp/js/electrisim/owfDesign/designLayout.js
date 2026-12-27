@@ -227,6 +227,7 @@ export function layoutDesign(network, size) {
         byRole('statcom').filter((s) => s.bus === e.lv_bus).forEach((s) => hang(s, e.lv_bus, x, size.statcom, false));
     });
     byRole('filter').forEach((f, i) => hang(f, f.bus, at.get(f.bus)?.x + 90 + 60 * i, size.capacitor, true, true));
+    byRole('filter_reactor').forEach((r) => hang(r, r.bus, at.get(r.bus)?.x + 150, size.reactor, true, true));
 
     // ---- the grid
     if (poc !== shore) {

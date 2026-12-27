@@ -883,19 +883,22 @@ export class MapEditor {
         this._styleCables();
     }
 
+    _dropShape(id) {
+        this.shapes.get(id)?.remove();
+        this.shapes.delete(id);
+        this.areas.delete(id);
+        this.exclusions.delete(id);
+        this.corridors.delete(id);
+        this.selection.delete(id);
+    }
+
     deleteSelected() {
         const ids = [...this.selection];
         if (!ids.length) return 0;
         this.transact(() => ids.forEach((id) => {
             if (this.nodes.has(id)) this._dropNode(id);
             else if (this.cables.has(id)) this._dropCable(id);
-            else {
-                this.shapes.get(id)?.remove();
-                this.shapes.delete(id);
-                this.areas.delete(id);
-                this.exclusions.delete(id);
-                this.corridors.delete(id);
-            }
+            else this._dropShape(id);
         }));
         this.selection.clear();
         this._selectionChanged();
