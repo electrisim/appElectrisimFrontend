@@ -25,9 +25,11 @@ const clock = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s 
 const WORDS = { waiting: 'waiting', running: 'in progress', done: 'done' };
 
 export class DesignProgress {
-    constructor(host, { stop }) {
+    /** hint: how long it takes, shown while it runs */
+    constructor(host, { stop, hint = 'A large wind farm takes a few minutes; you can look at the map meanwhile.' }) {
         this.host = host;
         this.stop = stop;
+        this.hint = hint;
         this.steps = [];
     }
 
@@ -91,7 +93,7 @@ export class DesignProgress {
         this.host.replaceChildren(
             el('h3', { text: this.title }),
             el('p', { style: 'margin:0' }, [this.outcome === 'done' ? 'Finished in ' : this.outcome === 'stopped' ? 'Stopped after ' : this.outcome ? 'Ended after ' : all ? `Step ${now || Math.min(done + 1, all)} of ${all}, running for ` : 'Running for ', this.total,
-                this.outcome ? '' : ' (minutes:seconds). A large wind farm takes a few minutes; you can look at the map meanwhile.']),
+                this.outcome ? '' : ` (minutes:seconds). ${this.hint}`]),
             el('div', { class: 'owf-meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(all || 1), 'aria-valuenow': String(done) }, [el('i', { style: `width:${all ? 100 * done / all : 0}%` })]),
             this.line,
             el('ol', { class: 'owf-steps' }, this.steps.map((s, i) => {

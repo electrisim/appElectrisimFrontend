@@ -1,12 +1,12 @@
 /** Offshore Wind Farm Design: tab "Word report". Title data, comments, and the document with drawings and charts as pictures. */
 import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
-import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
+import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=0c9770cf65';
 import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName } from './designReport.js?v=03b9adee51';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=685b3fb20a';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=0c385b60eb';
 import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=c9cbe1a7e8';
 import { singleLineSheets } from './singleLine.js?v=3032469639';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=5d43d95d46';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=8ef02e18d0';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];
