@@ -1,4 +1,5 @@
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
+import { closeOnEscape } from '../utils/dialogStyles.js?v=bf7e8bca51';
 // BessDispatchReversalResultsDialog.js - V(t), P(t), Q(t) for BESS P-step study
 function loadChartJs() {
     return new Promise((resolve, reject) => {
@@ -123,6 +124,7 @@ export class BessDispatchReversalResultsDialog {
             if (e.target === overlay) closeBtn.click();
         });
         document.body.appendChild(overlay);
+        closeOnEscape(overlay, () => closeBtn.click());
 
         if (Array.isArray(r.time) && r.time.length) {
             this.renderCharts(chartsHost, r);

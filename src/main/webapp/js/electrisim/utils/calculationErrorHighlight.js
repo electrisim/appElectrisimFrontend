@@ -1,4 +1,4 @@
-import { buildGraphCellLookupMap, resolveGraphCellForResult } from './attributeUtils.js?v=c73a52d30d';
+import { buildGraphCellLookupMap, resolveGraphCellForResult } from './attributeUtils.js?v=7e12db0907';
 
 const ERROR_HIGHLIGHT_STYLE_ID = 'electrisim-calc-error-flash';
 

@@ -163,6 +163,77 @@ export function busConnectionPoint(pt, r) {
     return { x: 0.5, y: round(clamp(r.height > 0 ? (pt.y - r.y) / r.height : 0.5)) };
 }
 
+/** Where a terminal of an element is on the diagram: pin [x, y] in the cell (0..1), turned and mirrored with it. */
+export function pinPosition(rect, pin, turn = {}) {
+    const px = turn.flipH ? 1 - pin[0] : pin[0];
+    const py = turn.flipV ? 1 - pin[1] : pin[1];
+    const cx = rect.x + rect.width / 2, cy = rect.y + rect.height / 2;
+    const dx = (px - 0.5) * rect.width, dy = (py - 0.5) * rect.height;
+    const a = (Number(turn.rotation) || 0) * Math.PI / 180;
+    return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+/**
+ * An element dropped on or next to busbars: how far to move it, and which terminal goes to which busbar.
+ *
+ * Dropped onto a busbar, the element moves off the bar, to the side its terminal points away from, and is
+ * connected with a short line. Dropped next to a busbar it stays where it is. Every free terminal takes the
+ * nearest busbar within `snap`, no two terminals the same one.
+ * @param {{x,y,width,height}} rect the element
+ * @param {number[][]} pins its free terminals
+ * @param {Array<{id,x,y,width,height}>} buses
+ * @param {{snap:number, gap:number, grid:number, turn:object}} options
+ * @returns {{dx:number, dy:number, links:Array<{pin:number[], bus:string, at:{x,y}}>}}
+ */
+export function planDocking(rect, pins, buses, { snap = 22, gap = 30, grid = 10, turn = {} } = {}) {
+    const plan = { dx: 0, dy: 0, links: [] };
+    const free = [...pins];
+    const bar = (b) => (b.width >= b.height ? { axis: 'y', along: 'x', at: b.y + b.height / 2, from: b.x, to: b.x + b.width }
+        : { axis: 'x', along: 'y', at: b.x + b.width / 2, from: b.y, to: b.y + b.height });
+    const size = { x: 'width', y: 'height' };
+    // A terminal on the side of the symbol goes out sideways first: straight up, the line would cross the symbol
+    const link = (pin, bus, pos, body) => {
+        const t = bar(bus);
+        const out = pos[t.along] - (body[t.along] + body[size[t.along]] / 2);
+        const off = pos[t.axis] - (body[t.axis] + body[size[t.axis]] / 2);
+        const sideways = Math.abs(out) > Math.abs(off) + 1 ? Math.sign(out) * 2 * grid : 0;
+        plan.links.push({ pin, bus: bus.id, at: busConnectionPoint({ ...pos, [t.along]: pos[t.along] + sideways }, bus) });
+        free.splice(free.indexOf(pin), 1);
+    };
+    const hit = free.length ? buses.find((b) => {
+        const t = bar(b);
+        // just beside the bar counts as on it: the connection would be too short to see
+        return t.at > rect[t.axis] - gap / 2 && t.at < rect[t.axis] + rect[size[t.axis]] + gap / 2
+            && t.to > rect[t.along] && t.from < rect[t.along] + rect[size[t.along]];
+    }) : null;
+    if (hit) {
+        const t = bar(hit);
+        const pin = free.map((p) => ({ p, d: Math.abs(pinPosition(rect, p, turn)[t.axis] - t.at) })).sort((a, b) => a.d - b.d)[0].p;
+        const pos = pinPosition(rect, pin, turn);
+        const middle = rect[t.axis] + rect[size[t.axis]] / 2;
+        const lean = middle - pos[t.axis];                          // > 0: the terminal is on the upper (left) side
+        const side = Math.abs(lean) > 1 ? Math.sign(lean) : (middle >= t.at ? 1 : -1);
+        const near = Math.abs(lean) > 1 ? pos[t.axis] : (side > 0 ? rect[t.axis] : rect[t.axis] + rect[size[t.axis]]);
+        // the line of a side terminal needs room to turn
+        const wanted = rect[t.axis] + (t.at + side * (Math.abs(lean) > 1 ? gap : gap + 2 * grid) - near);
+        const snapped = Math.round(wanted / grid) * grid;
+        plan['d' + t.axis] = snapped - rect[t.axis];
+        const inset = Math.min(10, (t.to - t.from) / 4);
+        const inside = Math.min(t.to - inset, Math.max(t.from + inset, pos[t.along]));
+        plan['d' + t.along] = inside - pos[t.along];
+        const moved = { ...rect, x: rect.x + plan.dx, y: rect.y + plan.dy };
+        link(pin, hit, pinPosition(moved, pin, turn), moved);
+    }
+    const placed = { ...rect, x: rect.x + plan.dx, y: rect.y + plan.dy };
+    for (const pin of [...free]) {
+        const pos = pinPosition(placed, pin, turn);
+        const best = buses.filter((b) => !plan.links.some((l) => l.bus === b.id))
+            .map((b) => ({ b, d: pointRectDistance(pos, b) })).filter((x) => x.d <= snap).sort((x, y) => x.d - y.d)[0];
+        if (best) link(pin, best.b, pos, placed);
+    }
+    return plan;
+}
+
 function num(v) {
     const n = parseFloat(String(v ?? '').replace(',', '.'));
     return Number.isFinite(n) ? n : NaN;

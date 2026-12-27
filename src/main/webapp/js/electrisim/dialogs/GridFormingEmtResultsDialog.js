@@ -1,5 +1,5 @@
 // GridFormingEmtResultsDialog.js - results of the Grid-Forming STATCOM EMT Test: checks and time-domain charts
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 const MODE = {
     gfm: { label: 'Grid forming (VSM + supercapacitors)', short: 'Grid forming', colour: '#0b5ed7' },

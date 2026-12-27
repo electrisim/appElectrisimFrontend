@@ -1,15 +1,15 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
-import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=c73a52d30d';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=e9efa9f726';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=6b3486a3a5';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c9753cf2ad';
+import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=ab073c93b2';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e6bb22f9b9';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ae1633ef5';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;
@@ -88,7 +88,7 @@ window.arcFlashPandaPower = function (a, b, c) {
             const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
             const insertFn = typeof window !== 'undefined' && window.insertResultBox;
             const fallbackStyle = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3';
+                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;elxxxAutoPos=1';
 
             data.forEach((cell) => {
                 const resultCell = resolveCell(cell, graph, cellIdMap);

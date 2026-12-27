@@ -1,23 +1,23 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { parseVoltageLevels, voltageLevelsErrorMessage } from './utils/voltageLevelsInput.js?v=b0f2a47dee';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { parseVoltageLevels, voltageLevelsErrorMessage } from './utils/voltageLevelsInput.js?v=9f42f4e965';
 import {
     getGridTemplateRequirementsMw,
     getGridTemplateDisplayName,
     estimateRpcInstalledMw
-} from './dialogs/RPCDialog.js?v=ead739083b';
-import { GridCodePqDialog } from './dialogs/GridCodePqDialog.js?v=cc5df6807a';
-import { GridCodePqResultsDialog } from './dialogs/GridCodePqResultsDialog.js?v=a807e0fe72';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c9753cf2ad';
+} from './dialogs/RPCDialog.js?v=631294d220';
+import { GridCodePqDialog } from './dialogs/GridCodePqDialog.js?v=f79ea684f5';
+import { GridCodePqResultsDialog } from './dialogs/GridCodePqResultsDialog.js?v=25900d060d';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ae1633ef5';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=520bed893f';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||
@@ -88,7 +88,7 @@ async function _fetchPqResults(in_data, backendUrl, useStream, overlay, signal) 
         throw new Error('empty response');
     }
     if (dataJson.error) {
-        throw new Error(dataJson.error);
+        throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
     }
     return dataJson;
 }
@@ -392,7 +392,7 @@ function gridCodePqAnalysis(a, b, c) {
             console.error('Grid Code Compliance (P-Q) failed:', error);
             const msg = String(error && error.message ? error.message : error).toLowerCase();
             const lost = isConnectionLostError(error);
-            const text = describeRequestError(error);
+            const text = (/status: \d/.test(error?.message) && await window.electrisimRefusalReason) || describeRequestError(error);
             let hint = '';
             if (msg.includes('504') || msg.includes('gateway timeout')) {
                 hint = ' The backend took too long and the tunnel/proxy timed out (504). ' +
@@ -403,9 +403,7 @@ function gridCodePqAnalysis(a, b, c) {
             }
             if (overlay) {
                 overlay.append('Error: ' + text + hint, { time: true });
-                overlay.setStatus('Failed');
-                overlay.setFinished();
-                await overlay.waitUntilClosed();
+                progressOverlay.closeFailedProgress(overlay, text + hint);
             }
             alert('Grid code compliance (P-Q) analysis failed: ' + text + hint);
         }

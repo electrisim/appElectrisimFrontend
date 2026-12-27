@@ -1,12 +1,12 @@
 // transientStability.js - ANDES time-domain (transient stability) engine
-import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=5f76d62df6';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c9753cf2ad';
+import { TransientStabilityDialog } from './dialogs/TransientStabilityDialog.js?v=0518eb1053';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6ae1633ef5';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 function getUserEmail() {
     try {
@@ -64,16 +64,13 @@ async function processResults(url, obj, simProgress) {
         if (window.TransientStabilityResultsDialog) {
             new window.TransientStabilityResultsDialog(dataJson).show();
         } else {
-            await import('./dialogs/TransientStabilityResultsDialog.js?v=d23b4b19f3');
+            await import('./dialogs/TransientStabilityResultsDialog.js?v=a5fa8e6431');
             new window.TransientStabilityResultsDialog(dataJson).show();
         }
     } catch (err) {
         const settled = await settleSimulationProgress(overlay, err, simProgress?.abortController);
         if (settled.aborted) return;
-        if (err.message === 'server') {
-            alert('Transient stability server error. Check that the backend is running and ANDES is installed.');
-            return;
-        }
+        if (err.message === 'server') return; // the progress window has said it
         console.error('Transient stability error:', err);
         alert('Error processing transient stability results: ' + (err.message || err));
     }

@@ -130,6 +130,53 @@ export function isolateDialogShellPointerEvents(dialogPanel) {
     dialogPanel.addEventListener('pointerdown', stop);
 }
 
+// Windows that Escape closes, in the order they were opened
+const escapeOverlays = [];
+
+/** The window in front: the last one opened that is on the page and visible (not parked behind the diagram). */
+function frontOverlay() {
+    for (let i = escapeOverlays.length - 1; i >= 0; i--) {
+        const { overlay } = escapeOverlays[i];
+        if (!overlay.isConnected) escapeOverlays.splice(i, 1);
+        else if (overlay.getClientRects().length && getComputedStyle(overlay).visibility !== 'hidden') return escapeOverlays[i];
+    }
+    return null;
+}
+
+/** Escape belongs to the field first: it ends the edit of a table cell and clears a search field. */
+function escapeBelongsToField(target) {
+    if (!target || !target.closest) return false;
+    if (target.closest('.ag-cell-inline-editing, .ag-popup')) return true;
+    return target.tagName === 'INPUT' && target.type === 'search' && target.value !== '';
+}
+
+let frontAtKeyDown = null;
+
+/**
+ * Escape closes the window in front, one per key press. Study windows call this through
+ * attachBackdropCloseHandler. A window that handles Escape itself (to leave a full-screen chart first)
+ * goes first: it stops the event, or has closed by the time this runs.
+ */
+export function closeOnEscape(overlay, onClose) {
+    if (!overlay || typeof onClose !== 'function' || typeof window === 'undefined') return;
+    if (!window.__electrisimEscapeCloses) {
+        window.__electrisimEscapeCloses = true;
+        window.addEventListener('keydown', (e) => {
+            frontAtKeyDown = e.key === 'Escape' && !escapeBelongsToField(e.target) ? frontOverlay() : null;
+        }, true);
+        window.addEventListener('keydown', (e) => {
+            const front = frontAtKeyDown;
+            frontAtKeyDown = null;
+            if (!front || e.key !== 'Escape' || e.defaultPrevented || frontOverlay() !== front) return;
+            // A message or a menu of draw.io on top of the window takes the key
+            if (document.querySelector('[role="alertdialog"], .geDialog, div.mxPopupMenu')) return;
+            e.preventDefault();
+            front.onClose(e);
+        });
+    }
+    escapeOverlays.push({ overlay, onClose });
+}
+
 /**
  * Close modal only when mousedown and click both occur on the backdrop.
  * Avoids ghost clicks from native &lt;select&gt; / &lt;input type="number"&gt; controls.
@@ -142,6 +189,7 @@ export function attachBackdropCloseHandler(overlay, dialogPanel, onClose) {
     if (dialogPanel) isolateDialogShellPointerEvents(dialogPanel);
     if (overlay._electrisimBackdropClose) return;
     overlay._electrisimBackdropClose = true;
+    closeOnEscape(overlay, onClose);
     let pointerDownOnOverlay = false;
     overlay.addEventListener('mousedown', (e) => {
         pointerDownOnOverlay = (e.target === overlay);

@@ -34,7 +34,14 @@
             : { panel: '#ffffff', text: '#334155', title: '#0f172a', muted: '#64748b', line: '#f1f5f9', footer: '#fafafa', code: '#f8fafc', ghost: '#ffffff', ghostBorder: '#cbd5e1', ghostText: '#475569' };
     }
 
+    // "No motors found ... Place Motor elements ...": nothing broke, the reader has something to fill in.
+    function asksForInput(text) {
+        if (/\b(fail(ed|ure)?|error|exception|invalid|denied|unable|not converge)/i.test(text)) return false;
+        return /(^|[.!:]\s+|\n\s*)(add|choose|connect|drag|draw|enter|fill in|open the|pick|place|run|select|set|type)\s/i.test(text);
+    }
+
     function variantFor(text) {
+        if (asksForInput(text)) return 'warning';
         if (/\b(warning|warnings|assum)/i.test(text) && !/\bfail/i.test(text)) return 'warning';
         if (/\b(fail(ed|ure)?|error|could not|couldn't|cannot|can't|unable|invalid|not found|no \w+( \w+)? found|missing|denied|not allowed|not converge)/i.test(text)) return 'error';
         if (/\b(success(fully)?|saved|exported|copied|completed?|downloaded)\b/i.test(text)) return 'success';
@@ -58,6 +65,9 @@
 
         // "Title:" alone as the first paragraph.
         if (paragraphs.length > 1 && /^[^\n.]{3,70}:$/.test(paragraphs[0])) {
+            title = paragraphs.shift().slice(0, -1);
+        } else if (paragraphs.length > 1 && /^[A-Z][^\n.:]{2,70}\b(could not|cannot) run\.$/.test(paragraphs[0])) {
+            // "Weak grid connection study could not run." as the first paragraph, the reason below it.
             title = paragraphs.shift().slice(0, -1);
         } else if (paragraphs.length) {
             // "Load flow failed: reason" -> title + reason.
@@ -115,8 +125,21 @@
         container.appendChild(el('p', null, p));
     }
 
+    function collapsed(title, text, c) {
+        var det = el('details', { margin: '0 0 12px', fontSize: '12px', color: c.muted });
+        det.appendChild(el('summary', { cursor: 'pointer', userSelect: 'none' }, title));
+        det.appendChild(el('pre', {
+            margin: '6px 0 0', padding: '8px 10px', background: c.code, border: '1px solid ' + c.line,
+            borderRadius: '6px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '160px',
+            overflowY: 'auto', fontFamily: 'Consolas, Menlo, monospace', fontSize: '12px', color: c.text
+        }, text));
+        return det;
+    }
+
     var queue = [];
     var open = false;
+
+    var pendingLog = '';
 
     function showNext() {
         if (open || !queue.length) return;
@@ -160,16 +183,13 @@
         info.paragraphs.forEach(function (p) { renderParagraph(body, p, theme); });
 
         if (info.details) {
-            var det = el('details', { margin: '0 0 12px', fontSize: '12px', color: c.muted });
-            var sum = el('summary', { cursor: 'pointer', userSelect: 'none' }, 'Technical details');
-            var pre = el('pre', {
-                margin: '6px 0 0', padding: '8px 10px', background: c.code, border: '1px solid ' + c.line,
-                borderRadius: '6px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '160px',
-                overflowY: 'auto', fontFamily: 'Consolas, Menlo, monospace', fontSize: '12px', color: c.text
-            }, info.details);
-            det.appendChild(sum);
-            det.appendChild(pre);
-            body.appendChild(det);
+            body.appendChild(collapsed('Technical details', info.details, c));
+        }
+
+        var log = pendingLog;
+        pendingLog = '';
+        if (log && (info.variant === 'error' || info.variant === 'warning')) {
+            body.appendChild(collapsed('Calculation log', log, c));
         }
 
         var footer = el('div', { display: 'flex', justifyContent: 'flex-end', gap: '8px', padding: '12px 22px 16px', borderTop: '1px solid ' + c.line, backgroundColor: c.footer });
@@ -184,7 +204,7 @@
             copy.addEventListener('click', function () {
                 var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); };
                 try {
-                    navigator.clipboard.writeText(info.raw).then(done, function () {});
+                    navigator.clipboard.writeText(log ? info.raw + '\n\nCalculation log:\n' + log : info.raw).then(done, function () {});
                 } catch (e) { /* clipboard unavailable */ }
             });
             footer.appendChild(copy);
@@ -232,8 +252,16 @@
     }
 
     window.alert = function (message) {
+        window.electrisimAlertCount += 1;
         queue.push(message);
         showNext();
+    };
+    window.electrisimAlertCount = 0;
+    window.electrisimAlertIsOpen = function () { return open || queue.length > 0; };
+    // The log of a failed study, shown collapsed in the message that follows (simulationProgressOverlay.js).
+    window.electrisimAlertLog = function (text) {
+        pendingLog = String(text || '').trim();
+        setTimeout(function () { pendingLog = ''; }, 1000);
     };
     window.electrisimAlert = window.alert;
 })();

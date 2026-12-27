@@ -984,6 +984,7 @@
         };
 
         document.body.appendChild(overlay);
+        import('../utils/dialogStyles.js?v=bf7e8bca51').then(function (m) { m.closeOnEscape(overlay, closeAll); });
         rebuild(true);
         return overlay;
     }

@@ -350,7 +350,7 @@ function softCost(rect, soft) {
  * soft: segments {x1, y1, x2, y2} (conductors) or rectangles it should rather not cover.
  * axis: 'x' slides along a busbar or a horizontal line, 'y' along a riser or beside a symbol.
  * Returns {dx, dy} from the rule position: {0, 0} when that spot is clear (or nothing near is
- * better), null when it is covered and nothing within reach is clear.
+ * better), null when it is covered and nothing within reach is clear. cost: how far it moves, and what it still covers.
  */
 function nudgeResultRect(rect, hard, soft, axis) {
     hard = hard || [];
@@ -362,7 +362,7 @@ function nudgeResultRect(rect, hard, soft, axis) {
     }
     // A clear spot with a conductor through it moves only if a short slide clears the conductor.
     var stayCost = blocked ? Infinity : softCost(rect, soft);
-    if (!stayCost) return { dx: 0, dy: 0 };
+    if (!stayCost) return { dx: 0, dy: 0, cost: 0 };
     var margin = RESULT_NUDGE_REACH + RESULT_NUDGE_GAP;
     var zone = { x: rect.x - margin, y: rect.y - margin, w: rect.w + 2 * margin, h: rect.h + 2 * margin };
     var nearHard = [];
@@ -401,8 +401,8 @@ function nudgeResultRect(rect, hard, soft, axis) {
             best = o;
         }
     }
-    if (best) return { dx: best.dx, dy: best.dy };
-    return blocked ? null : { dx: 0, dy: 0 };
+    if (best) return { dx: best.dx, dy: best.dy, cost: bestCost };
+    return blocked ? null : { dx: 0, dy: 0, cost: stayCost };
 }
 // END_PLACEMENT_PURE
 
@@ -733,7 +733,7 @@ function resultWrittenSeq(box) {
     return (resultWrittenAt && box && resultWrittenAt.get(box)) || 0;
 }
 
-var RESULT_STYLE_KEEP_KEYS = ['connectedTo', 'placeholderId', 'elxxxFull', 'elxxxOpen', 'elxxxUserPos', 'elxxxAutoPos'];
+var RESULT_STYLE_KEEP_KEYS = ['connectedTo', 'placeholderId', 'elxxxFull', 'elxxxOpen', 'elxxxUserPos', 'elxxxAutoPos', 'elxxxHandPos'];
 
 /**
  * Older diagrams and templates carry result labels with no fill or border (fontSize=6 text,
@@ -889,6 +889,35 @@ function summaryBoxSize(text) {
     return { w: side, h: side };
 }
 
+var GAP_COLUMN = 100;
+var gapIndexes = null; // parent cell -> siblings sorted by the x of their centre, for the current task only
+
+/** The elements beside each other under one parent (no edges, no result boxes), sorted by the x of their centre. */
+function siblingColumns(model, parent) {
+    var n = model.getChildCount(parent);
+    var known = gapIndexes && gapIndexes.get(parent);
+    // A study adds cells while it places its results (the fault markers of a short circuit take room too)
+    if (known && known.children === n) return known.list;
+    var list = [];
+    for (var i = 0; i < n; i++) {
+        var other = model.getChildAt(parent, i);
+        if (!other || other.edge) continue;
+        var og = other.geometry;
+        if (!og || og.relative || isResultPlaceholderStyle(model.getStyle(other) || '')) continue;
+        list.push({ cell: other, cx: og.x + (og.width || 0) / 2, top: og.y, bottom: og.y + (og.height || 0) });
+    }
+    list.sort(function (p, q) { return p.cx - q.cx; });
+    // Placing the results asks for every bus in one go. The elements do not move meanwhile, but may afterwards.
+    if (typeof setTimeout === 'function' && typeof WeakMap === 'function') {
+        if (!gapIndexes) {
+            gapIndexes = new WeakMap();
+            setTimeout(function () { gapIndexes = null; }, 0);
+        }
+        gapIndexes.set(parent, { list: list, children: n });
+    }
+    return list;
+}
+
 function freeGapsAround(graph, cell) {
     var far = 140;
     var result = { above: far, below: far };
@@ -899,20 +928,21 @@ function freeGapsAround(graph, cell) {
     var bottom = g.y + (g.height || 0);
     var cx = g.x + (g.width || 0) / 2;
     var parent = model.getParent(cell);
-    var n = parent ? model.getChildCount(parent) : 0;
-    var i;
-    for (i = 0; i < n; i++) {
-        var other = model.getChildAt(parent, i);
-        if (!other || other === cell || other.edge) continue;
-        var st = model.getStyle(other) || '';
-        if (isResultPlaceholderStyle(st)) continue;
-        var og = other.geometry;
-        if (!og || og.relative) continue;
-        if (Math.abs((og.x + (og.width || 0) / 2) - cx) > 100) continue;
-        var oTop = og.y;
-        var oBottom = og.y + (og.height || 0);
-        if (oBottom <= top + 2) result.above = Math.min(result.above, top - oBottom);
-        if (oTop >= bottom - 2) result.below = Math.min(result.below, oTop - bottom);
+    if (!parent) return result;
+    var list = siblingColumns(model, parent);
+    // First sibling whose centre is within GAP_COLUMN to the left
+    var lo = 0;
+    var hi = list.length;
+    while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (list[mid].cx - cx < -GAP_COLUMN) lo = mid + 1;
+        else hi = mid;
+    }
+    for (var i = lo; i < list.length && list[i].cx - cx <= GAP_COLUMN; i++) {
+        var other = list[i];
+        if (other.cell === cell) continue;
+        if (other.bottom <= top + 2) result.above = Math.min(result.above, top - other.bottom);
+        if (other.top >= bottom - 2) result.below = Math.min(result.below, other.top - bottom);
     }
     return result;
 }
@@ -933,9 +963,12 @@ function fullBoxSize(text) {
     };
 }
 
+/**
+ * Somebody moved this box by hand: it stays there, also in a diagram that is opened again. elxxxUserPos, which means
+ * the same, is in files of earlier versions for boxes that nobody moved; it does not count.
+ */
 function resultBoxUserMoved(graph, box) {
-    var moved = graph && graph._elxxxUserMovedIds;
-    return !!(moved && box && moved[String(box.id)]);
+    return !!box && styleKeyValue(styleOf(graph.getModel(), box), 'elxxxHandPos') === '1';
 }
 
 function looksLikeTransformerResult(text) {
@@ -1112,6 +1145,7 @@ function placeTransformerResultsBeside(graph) {
     if (!trafos.length || !boxes.length) return;
     for (i = 0; i < boxes.length; i++) {
         var box = boxes[i];
+        if (resultBoxUserMoved(graph, box)) continue;
         var owner = resolveResultOwner(graph, box);
         var trafo = (owner && isTransformerStyle(styleOf(model, owner))) ? owner : null;
         if (!trafo && owner) trafo = transformerOwnerForResult(graph, owner, box);
@@ -1141,18 +1175,36 @@ function placeTransformerResultsBeside(graph) {
     }
 }
 
-function installResultBoxMoveMemory(graph) {
-    if (!graph || graph._elxxxResultMoveMem || !graph.addListener || typeof mxEvent === 'undefined') return;
-    graph._elxxxResultMoveMem = true;
-    graph.addListener(mxEvent.CELLS_MOVED, function (sender, evt) {
-        if (graph._elxxxPlacingResults) return;
-        var cells = evt.getProperty('cells') || [];
-        if (!graph._elxxxUserMovedIds) graph._elxxxUserMovedIds = Object.create(null);
-        var i;
-        for (i = 0; i < cells.length; i++) {
-            var st = graph.getModel().getStyle(cells[i]) || '';
-            if (isResultPlaceholderStyle(st)) graph._elxxxUserMovedIds[String(cells[i].id)] = 1;
-        }
+/**
+ * A click on the box of a busbar or a symbol took hold of the busbar or the symbol first, as with any part of a group:
+ * who dragged the box away moved the element. The box is taken itself.
+ */
+function installResultBoxGrab() {
+    if (typeof mxGraphHandler === 'undefined' || mxGraphHandler.prototype._elxxxGrab) return;
+    mxGraphHandler.prototype._elxxxGrab = true;
+    var propagate = mxGraphHandler.prototype.isPropagateSelectionCell;
+    mxGraphHandler.prototype.isPropagateSelectionCell = function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(this.graph.getModel(), cell))) return false;
+        return propagate.apply(this, arguments);
+    };
+}
+
+/** Marks the result boxes among the cells that a drag or the arrow keys have just moved, in the same undo step. */
+function installResultBoxMoveMemory() {
+    if (mxGraph.prototype._elxxxMoveMemory) return;
+    mxGraph.prototype._elxxxMoveMemory = true;
+    var cellsMoved = mxGraph.prototype.cellsMoved;
+    mxGraph.prototype.cellsMoved = function (cells) {
+        var result = cellsMoved.apply(this, arguments);
+        if (!this._elxxxPlacingResults) markHandPlacedResultBoxes(this, cells);
+        return result;
+    };
+}
+
+function markHandPlacedResultBoxes(graph, cells) {
+    var model = graph.getModel();
+    (cells || []).forEach(function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(model, cell))) writeResultBoxStyle(model, cell, 'elxxxHandPos', '1');
     });
 }
 
@@ -1232,13 +1284,18 @@ function installResultBoxToggle() {
             graph.container.style.cursor = 'pointer';
         }
     }, false);
-    document.addEventListener('mousedown', function (evt) {
-        if (!evt || evt.button !== 0) return;
-        var graph = resultBoxGraph();
-        if (!activateMarker(graph, evt, null)) return;
-        if (typeof mxEvent !== 'undefined' && mxEvent.consume) mxEvent.consume(evt);
-        if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
-    }, true);
+    // The graph consumes pointerdown, and then the browser sends no mousedown: listening to that alone, a click on the
+    // + did nothing. activateMarker ignores the second of the two events.
+    ['pointerdown', 'mousedown'].forEach(function (name) {
+        document.addEventListener(name, function (evt) {
+            if (!evt || evt.button !== 0) return;
+            var graph = resultBoxGraph();
+            if (!graph || !graph.container || !graph.container.contains(evt.target)) return;
+            if (!activateMarker(graph, evt, null)) return;
+            if (typeof mxEvent !== 'undefined' && mxEvent.consume) mxEvent.consume(evt);
+            if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
+        }, true);
+    });
 }
 
 function resultBoxPlainText(model, box) {
@@ -1311,19 +1368,16 @@ function applyResultBoxPlacement(graph, box, owner, opts) {
     }
 
     if (resultBoxUserMoved(graph, box) && !(opts && opts.forcePlace)) {
-        var parkedBeside = isTransformerStyle(style) && transformerBoxIsBesideSymbol(owner, box);
-        if (!isTransformerStyle(style) || parkedBeside) {
-            if (opts && opts.fromToggle) {
-                var kept = model.getGeometry(box);
-                if (kept) {
-                    var resized = kept.clone();
-                    resized.width = w;
-                    resized.height = h;
-                    model.setGeometry(box, resized);
-                }
+        if (opts && opts.fromToggle) {
+            var kept = model.getGeometry(box);
+            if (kept) {
+                var resized = kept.clone();
+                resized.width = w;
+                resized.height = h;
+                model.setGeometry(box, resized);
             }
-            return;
         }
+        return;
     }
 
     if (isBusStyle(style)) {
@@ -1513,7 +1567,6 @@ function repositionAllResultBoxes(graph) {
     }
     if (!boxes.length) return;
     installResultBoxToggle();
-    installResultBoxMoveMemory(graph);
 
     graph._elxxxPlacingResults = true;
     model.beginUpdate();
@@ -1745,6 +1798,17 @@ function resultBoxScene(graph) {
 }
 
 /** A line's own name sits where its box goes; every other name is kept clear. */
+/** How far a busbar's box moves to stand on the other side of the bar, or 0 when it is not above or below it. */
+function otherSideOfBus(model, box, rect) {
+    var bus = model.getParent(box);
+    var g = bus && bus.geometry;
+    if (!g || g.relative || g.width < g.height) return 0;
+    var middle = parentOrigin(model, bus).y + g.y + g.height / 2;
+    if (rect.y + rect.h <= middle + 1) return 2 * (middle - rect.y) - rect.h;
+    if (rect.y >= middle - 1) return -(2 * (rect.y - middle) + rect.h);
+    return 0;
+}
+
 function resultBoxLabelSkip(graph, box) {
     var model = graph.getModel();
     var parent = model.getParent(box);
@@ -1856,7 +1920,7 @@ function rectKey(r) {
 }
 
 /**
- * After the placement rules: a box the editor made for a new element (elxxxAutoPos=1) that
+ * After the placement rules: a box the editor or a study made (elxxxAutoPos=1) that
  * covers another result box, a symbol or a name moves to the nearest clear spot. Boxes from
  * templates, boxes dragged in this session and BESS layouts never move; they are obstacles.
  */
@@ -1873,7 +1937,7 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         if (!rect) continue;
         if (resultBoxMayNudge(graph, box)) {
             var slide = resultBoxSlideAxis(graph, box);
-            items.push({ box: box, rect: rect, kind: slide.kind, axis: slide.axis, skip: resultBoxLabelSkip(graph, box) });
+            items.push({ box: box, rect: rect, kind: slide.kind, axis: slide.axis, skip: resultBoxLabelSkip(graph, box), flip: slide.kind === 0 ? otherSideOfBus(model, box, rect) : 0 });
         } else {
             fixed.push(rect);
         }
@@ -1911,9 +1975,11 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         else placed.add(a.rect);
         memo[a.box.id] = { spot: rectKey(a.rect), dx: 0, dy: 0 };
     }
-    // Busbar boxes keep their spot first, then symbol boxes; line boxes slide along the line.
+    // A symbol's box belongs beside its symbol and chooses first; a busbar's box fits anywhere along the bar, on
+    // both sides; line boxes slide along the line.
+    function turn(item) { return item.kind === 1 ? 0 : item.kind === 0 ? 1 : 2; }
     crowded.sort(function (p, q) {
-        return p.kind - q.kind || p.rect.y - q.rect.y || p.rect.x - q.rect.x;
+        return turn(p) - turn(q) || p.rect.y - q.rect.y || p.rect.x - q.rect.x;
     });
     var margin = RESULT_NUDGE_REACH + RESULT_NUDGE_GAP;
     for (i = 0; i < crowded.length; i++) {
@@ -1922,6 +1988,13 @@ function clearAutoPlacedResultBoxes(graph, boxes) {
         var zone = { x: r0.x - margin, y: r0.y - margin, w: r0.w + 2 * margin, h: r0.h + 2 * margin };
         var hard = placed.query(zone).concat(labelsNear(zone, item.skip));
         var move = nudgeResultRect(r0, hard, wires.query(zone), item.axis);
+        if (item.flip && !(move && move.cost < 20)) {
+            // the other side of the busbar is as good a place for its box
+            var r1 = { x: r0.x, y: r0.y + item.flip, w: r0.w, h: r0.h };
+            var zone1 = { x: zone.x, y: zone.y + item.flip, w: zone.w, h: zone.h };
+            var other = nudgeResultRect(r1, placed.query(zone1).concat(labelsNear(zone1, item.skip)), wires.query(zone1), item.axis);
+            if (other && !(move && move.cost <= other.cost + 10)) move = { dx: other.dx, dy: other.dy + item.flip, cost: other.cost + 10 };
+        }
         if (move && (move.dx || move.dy)) {
             shiftResultBox(model, item.box, move.dx, move.dy);
             memo[item.box.id].dx = move.dx;
@@ -1983,6 +2056,24 @@ function clearNewResultBox(graph, box) {
     clearAutoPlacedResultBox(graph, box);
 }
 
+/** Boxes that a new symbol covers make way for it, in the same undo step (mxDragSource.prototype.placeElement). */
+function clearResultBoxesUnder(graph, cells) {
+    var model = graph.getModel();
+    var boxes = collectResultBoxes(model);
+    if (boxes.length > 400) return;             // the next study places all of them
+    var symbols = (cells || []).filter(function (c) {
+        return c && c.vertex && c.geometry && !c.geometry.relative;
+    }).map(function (c) {
+        var rect = absoluteResultRect(c, c);
+        var origin = parentOrigin(model, c);
+        return rect && { x: rect.x + origin.x, y: rect.y + origin.y, w: rect.w, h: rect.h };
+    }).filter(Boolean);
+    boxes.forEach(function (box) {
+        var rect = cellShown(model, box) && resultBoxDrawnRect(graph, box);
+        if (rect && symbols.some(function (s) { return resultRectsOverlap(rect, s, 0); })) clearAutoPlacedResultBox(graph, box);
+    });
+}
+
 /**
  * A box put back on its rule spot after repositionAllResultBoxes (the transformer pass in
  * loadFlow.js) gets the move the batch gave it; on any other spot it is cleared on its own.
@@ -2018,7 +2109,8 @@ function insertResultBox(graph, parent, resultString, opts) {
     var isLine = (opts && opts.isLine) || (px === 0.5 || px === 0.2);
     var offsetY = isLine ? -h / 2 - 10 + offsetYDelta : -h / 2 - 5 + offsetYDelta;
     var offsetX = -w / 2 + offsetXDelta;
-    var boxStyle = RESULT_BOX_STYLE;
+    // made by a study, not placed by anybody: it may move out of the way (clearAutoPlacedResultBoxes)
+    var boxStyle = RESULT_BOX_STYLE + ';elxxxAutoPos=1';
     if (opts && opts.connectedToId != null && opts.connectedToId !== '') {
         boxStyle = typeof mxUtils !== 'undefined' && mxUtils.setStyle
             ? mxUtils.setStyle(boxStyle, 'connectedTo', String(opts.connectedToId))
@@ -2415,6 +2507,7 @@ if (typeof window !== 'undefined') {
     window.repositionAllResultBoxes = repositionAllResultBoxes;
     window.placeTransformerResultsBeside = placeTransformerResultsBeside;
     window.toggleResultBox = toggleResultBox;
+    window.electrisimClearResultBoxesUnder = clearResultBoxesUnder;
 }
 
 //=============================================================================
@@ -2906,6 +2999,7 @@ function processClonedCellsForPlaceholders(graph, cells) {
             updateClonedComponentPlaceholder(graph, cell);
         }
     }
+    if (typeof window !== 'undefined' && window.electrisimRenameCopies) window.electrisimRenameCopies(graph, cells);
 }
 
 // Keep the old function name for backward compatibility
@@ -3271,7 +3365,17 @@ function applyResultBoxesHook() {
     //rysowanie linii łączącej obiekty
     //e - mxGraphModel 
     //g - mxCell - finalne połączenie z atrybutami source i target
-    mxConnectionHandler.prototype.connect = function (a, b, c, d) {
+    mxConnectionHandler.prototype.connect = function () {
+        // One undo step: the connection, its values and its result box
+        var model = this.graph.getModel();
+        model.beginUpdate();
+        try {
+            return connectElectrisim.apply(this, arguments);
+        } finally {
+            model.endUpdate();
+        }
+    };
+    var connectElectrisim = function (a, b, c, d) {
 
     //console.log('connect tutaj')
     if (null != b || this.isCreateTarget(c) || this.graph.allowDanglingEdges) {
@@ -3374,7 +3478,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("to_bus", g.target.mxObjectId);
 
             //INPUT
-            listaParametry.setAttribute("length_km", "0");
+            listaParametry.setAttribute("length_km", "1");
 
             listaParametry.setAttribute("parallel", "1");
             listaParametry.setAttribute("df", "1");
@@ -3399,7 +3503,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("r0_ohm_per_km", 0.0); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("x0_ohm_per_km", "0"); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("c0_nf_per_km", "0"); //w specyfikacji PandaPower jako nan
-            listaParametry.setAttribute("endtemp_degree", "0");                   
+            listaParametry.setAttribute("endtemp_degree", "250");
 
            
             //listaParametry.setAttribute("max_loading_percent", "0"); //w specyfikacji PandaPower jako nan
@@ -3408,7 +3512,8 @@ function applyResultBoxesHook() {
 
             e.setValue(g, listaParametry)
 
-            g.setStyle(g.getStyle() + ";shapeELXXX=Line")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=Line")
+            window.electrisimNumberNames && window.electrisimNumberNames(this.graph, [g]);
 
             // Create result placeholder for Line - as child of edge with relative positioning
             try {
@@ -3430,7 +3535,7 @@ function applyResultBoxesHook() {
             }
 
         }else{
-            g.setStyle(g.getStyle() + ";shapeELXXX=NotEditableLine")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=NotEditableLine")
         }
 
         this.select && this.selectCells(g, f ? b : null)
@@ -3443,6 +3548,8 @@ function waitForMxGraphAndApply() {
     if (typeof mxGraph !== 'undefined' && typeof mxConnectionHandler !== 'undefined') {
         applyResultBoxesHook();
         installResultBoxToggle();
+        installResultBoxMoveMemory();
+        installResultBoxGrab();
         // Upgrade existing placeholders when diagram is loaded (e.g. from file)
         setTimeout(function tryUpgradeOnLoad() {
             var graph = null;

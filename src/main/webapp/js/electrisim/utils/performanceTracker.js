@@ -1,4 +1,4 @@
-import { devLog } from './devLog.js?v=ed0c28fbe4';
+import { devLog } from './devLog.js?v=d72973e05e';
 // Performance Tracking Utility
 // Monitors querySelector usage and tracks performance metrics
 

@@ -192,6 +192,7 @@
                 if (e.target === overlay) closeBtn.click();
             });
             document.body.appendChild(overlay);
+            import('../utils/dialogStyles.js?v=bf7e8bca51').then((m) => m.closeOnEscape(overlay, () => closeBtn.click()));
 
             if (mode === 'dynamic' && r.timeseries?.t?.length) {
                 this.renderCharts(chartsHost, r.timeseries);

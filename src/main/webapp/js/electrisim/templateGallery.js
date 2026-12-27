@@ -1177,6 +1177,14 @@
                 nameInput.focus();
                 return;
             }
+            // On this device: draw first, the first save asks for the place. It used to be asked here, before
+            // the first symbol, and whoever cancelled that was back in this window without a word.
+            if (ui.mode == App.MODE_DEVICE) {
+                ui.createFile(name, xml, libs != null && libs.length > 0 ? libs : null, null, function () {
+                    ui.hideDialog();
+                }, null, null, true, clibs != null && clibs.length > 0 ? clibs : null);
+                return;
+            }
             ui.pickFolder(ui.mode, function (folderId) {
                 ui.createFile(name, xml, libs != null && libs.length > 0 ? libs : null, null, function () {
                     ui.hideDialog();
