@@ -5,7 +5,7 @@
  * the wires change, no data; all in one step to undo.
  */
 import { facing, terminalAt } from '../autoConnect/rules.js?v=181acf5847';
-import { layoutFeederTree, textWidth } from '../importFeederLayout.js?v=7ef57e5ef3';
+import { layoutFeederTree, textWidth } from '../importFeederLayout.js?v=a731e5503d';
 import { NAME_LENGTH, below, busText, isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import { attribute, boxOf, isBar, kindOf, nameOf, originOf, styleOf, turnOf, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { holdsVoltage, isInService, isOpenSwitch } from '../utils/supply.js?v=160f2b9d6e';
@@ -395,16 +395,25 @@ function inDiagram(plan, old) {
     const dx = snap(Math.min(...old.map((b) => b.x)) - Math.min(...plan.buses.map((b) => b.x)));
     const dy = snap(Math.min(...old.map((b) => b.y + b.h / 2)));
     const x = (v) => (v == null ? null : snap(v + dx));
+    const buses = plan.buses.map((b) => {
+        const from = Math.floor((b.x + dx) / 10) * 10;
+        return { x: from, y: b.y + dy, w: Math.ceil((b.x + b.w + dx) / 10) * 10 - from };
+    });
+    /** A coupler that begins at the end of a busbar still does so on the grid. */
+    const atEnd = (b, v) => {
+        const [raw, bar] = [plan.buses[b], buses[b]];
+        return Math.abs(v - raw.x) < 1 ? bar.x : Math.abs(v - raw.x - raw.w) < 1 ? bar.x + bar.w : snap(v + dx, 5);
+    };
     return {
-        buses: plan.buses.map((b) => {
-            const from = Math.floor((b.x + dx) / 10) * 10;
-            return { x: from, y: b.y + dy, w: Math.ceil((b.x + b.w + dx) / 10) * 10 - from };
-        }),
+        buses,
         middle: (b) => x(plan.middle(b)),
         connect: (a, b) => x(plan.connect(a, b)),
         device: (b) => x(plan.device(b)),
         supply: (b) => x(plan.supply(b)),
-        loop: (a, b, length) => plan.loop(a, b, length).map(([px, py]) => ({ x: snap(px + dx, 5), y: py + dy }))
+        loop: (a, b, length) => plan.loop(a, b, length).map(([px, py], i, way) => ({
+            x: i === 0 ? atEnd(a, px) : i === way.length - 1 ? atEnd(b, px) : snap(px + dx, 5),
+            y: py + dy
+        }))
     };
 }
 

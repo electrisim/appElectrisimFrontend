@@ -21,6 +21,7 @@ const SUPPLY = 76; // from the middle of the bar to a supply beside the incoming
 const END = 45; // bar beyond its outer taps
 const LEAST_BAR = 110;
 const MARGIN = 16; // free on both sides of a bar inside its room: loops run down there
+const NEARLY = 24; // so near to the incoming wire a feeder or device stands in line with it
 const LANE = 142; // height above a row of busbars where a loop may cross: only straight wires are there
 const SWITCH = { w: 56, h: 29, axis: 22 / 40 }; // the contacts sit a little below the middle of the symbol
 const TRANSFORMER = { long: 72, wide: 48 };
@@ -165,7 +166,12 @@ export function layoutFeederTree(net, centreX, topY) {
         from += shift;
         to += shift;
         room = Math.max(room + shift, to + MARGIN);
-        size[b] = { room, from, to, middle: (from + to) / 2, below };
+        // What hangs nearly below the incoming wire hangs in line with it, unless the wire then ran into the name.
+        const clear = from + textWidth(net.names && net.names[b]) + 10;
+        const middle = (from + to) / 2;
+        const [inLine = middle] = incoming(b) > 1 ? [] : taps.map((tap) => tap + shift)
+            .filter((tap) => Math.abs(tap - middle) < NEARLY && tap >= clear).sort((p, q) => Math.abs(p - middle) - Math.abs(q - middle));
+        size[b] = { room, from, to, middle: inLine, below };
     }
 
     // A row of busbars is as far below the last one as the longest link between them needs.
@@ -191,7 +197,7 @@ export function layoutFeederTree(net, centreX, topY) {
         });
     });
 
-    const middle = (b) => buses[b].x + buses[b].w / 2;
+    const middle = (b) => left[b] + size[b].middle;
     const used = new Map();
     const next = (key) => {
         const n = used.get(key) || 0;

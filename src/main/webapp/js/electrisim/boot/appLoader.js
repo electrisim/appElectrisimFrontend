@@ -205,7 +205,7 @@
             { src: 'js/electrisim/TCSCDialog.js?v=5f08622f20', type: 'module', async: true },
             { src: 'js/electrisim/dcLineDialog.js?v=1a2f42cc22', type: 'module', async: true },
             { src: 'js/electrisim/configureAttributes.js?v=677349695c', type: 'module', async: true },
-            { src: 'js/electrisim/supportingFunctions.js?v=013e3e32e3', type: 'module', async: true },
+            { src: 'js/electrisim/supportingFunctions.js?v=66dd7a6b13', type: 'module', async: true },
             { src: 'js/electrisim/loadFlow.js?v=2679c31e3e', type: 'module', async: true },
             { src: 'js/electrisim/loadflowOpenDss.js?v=61e33cf133', type: 'module', async: true },
             { src: 'js/electrisim/bessSizing.js?v=452e0ab710', type: 'module', async: true },
@@ -257,7 +257,7 @@
                                 .then(function (m) { m.installStudyCheck(app); })
                                 .catch(function (e) { console.warn('Study check not installed:', e); });
                             // The network arranged as a single-line diagram.
-                            import('../arrange/index.js?v=7a0b1bcfc9')
+                            import('../arrange/index.js?v=acfdb37220')
                                 .then(function (m) { m.installArrange(app); })
                                 .catch(function (e) { console.warn('Arrange command not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
@@ -585,7 +585,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=39d3fdcccb',
+								'js/electrisim/lazy-loader.js?v=c4528c65bb',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -668,7 +668,7 @@
 								'js/electrisim/configureAttributes.js?v=677349695c',
 								// MapEditorDialog.js is pulled in by mapInitializer.js's static import
 								'js/electrisim/map/mapInitializer.js?v=bb2ab9771b',
-								'js/electrisim/supportingFunctions.js?v=013e3e32e3',
+								'js/electrisim/supportingFunctions.js?v=66dd7a6b13',
 								'js/electrisim/loadFlow.js?v=2679c31e3e',
 								'js/electrisim/loadflowOpenDss.js?v=61e33cf133',
 								'js/electrisim/optimalPowerFlow.js?v=863a85ea44',
