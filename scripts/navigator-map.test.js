@@ -8,9 +8,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim', 'navigatorMap.js'), 'utf8');
-const sandbox = { window: {}, console };
-vm.runInNewContext(src, sandbox);
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim', file), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
+const sandbox = vm.createContext({ window: {}, console });
+vm.runInContext(read('utils/voltageLevels.js'), sandbox);
+vm.runInContext(read('navigatorMap.js'), sandbox);
 const nav = sandbox.window.ElectrisimNavigatorMap;
 
 let failed = 0;
@@ -27,8 +28,9 @@ eq('400 kV and 380 kV share the top band', [band(400), band(380), band(300)], [0
 eq('220 / 275 kV', [band(220), band(275), band(299.9)], [1, 1, 1]);
 eq('110 / 132 / 150 kV', [band(110), band(132), band(150)], [2, 2, 2]);
 eq('33 / 66 kV', [band(33), band(66)], [3, 3]);
-eq('MV 6-22 kV', [band(6), band(15), band(20), band(1)], [4, 4, 4, 4]);
-eq('LV', [band(0.4), band(0.69)], [5, 5]);
+eq('MV 13.8-22 kV', [band(13.8), band(15), band(20)], [4, 4, 4]);
+eq('MV up to 11 kV', [band(11), band(6), band(1)], [5, 5, 5]);
+eq('LV', [band(0.4), band(0.69)], [6, 6]);
 eq('no voltage: no band', [band(0), band(NaN), band(-1), band(nav._parseKv('')), band(nav._parseKv(null))], [-1, -1, -1, -1, -1]);
 eq('decimal comma is read', nav._parseKv(' 0,4 '), 0.4);
 eq('every band has a colour, bar and line width', nav._BANDS.every((b) => /^#[0-9a-f]{6}$/.test(b.color) && b.bar > 0 && b.line > 0), true);
@@ -43,13 +45,13 @@ eq('legend for an offshore farm',
     nav._legendEntries({ '400': 2, '275': 4, '66': 10, '15': 3, '0.69': 60, '0.4': 2 }).map((e) => e.label),
     ['400 kV', '275 kV', '66 kV', '15 kV', '0.69/0.4 kV']);
 eq('more than three levels in a band are cut',
-    nav._legendEntries({ '20': 1, '15': 1, '10': 1, '6': 1 }).map((e) => e.label), ['20/15/10/… kV']);
+    nav._legendEntries({ '22': 1, '20': 1, '15': 1, '13.8': 1, '6': 1 }).map((e) => e.label), ['22/20/15/… kV', '6 kV']);
 eq('no levels, no legend', nav._legendEntries({}), []);
 
 // sizing
-eq('width is clamped', [nav._clampWidth(50, 2000), nav._clampWidth(5000, 2000), nav._clampWidth('x', 2000)], [170, 560, 240]);
+eq('width is clamped', [nav._clampWidth(50, 2000), nav._clampWidth(5000, 2000), nav._clampWidth('x', 2000)], [170, 560, 200]);
 eq('width never exceeds half the diagram area', nav._clampWidth(400, 600), 300);
-eq('tall content is limited to 1.15 x width', nav._mapHeight(200, 100, 1000, 0), 230);
+eq('tall content is limited to 0.8 x width', nav._mapHeight(200, 100, 1000, 0), 160);
 eq('wide content gets at least 0.42 x width', nav._mapHeight(200, 1000, 10, 0), 84);
 eq('height respects the room left', nav._mapHeight(200, 100, 1000, 120), 120);
 

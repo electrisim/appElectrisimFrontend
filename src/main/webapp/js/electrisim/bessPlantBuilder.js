@@ -17,13 +17,14 @@ import {
     configureThreeWindingTransformerAttributes,
     configureDcBusAttributes,
     configureSourceDcAttributes,
-} from './configureAttributes.js?v=084bbcda00';
+} from './configureAttributes.js?v=3d8292c96b';
 import {
     vertexStyleFromElectrisimSymbol,
     vertexSizeFromElectrisimSymbol,
     vertexStyleImportedBusbar,
-} from './electricalSymbols.js?v=929da86033';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=fb6154cf79';
+} from './electricalSymbols.js?v=9ee781dfca';
+import { isNameplate, left, nameShortBar, placeNameplate } from './utils/nameplates.js?v=36ea8937c1';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=db8465f42b';
 
 const BUS_H = 12;
 const POC_BUS_W = 180;
@@ -51,8 +52,8 @@ const TRAFO3W_STYLE = vertexStyleFromElectrisimSymbol('sym-3w-transformer-v', 'T
 const BUSBAR_BASE = vertexStyleImportedBusbar('Bus');
 const BUSBAR_STYLE = `${BUSBAR_BASE};verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=10`;
 const BUSBAR_STYLE_POC = `${BUSBAR_BASE};verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=11;fontStyle=1`;
-const BUSBAR_STYLE_MV = `${BUSBAR_BASE};strokeWidth=3;verticalLabelPosition=top;verticalAlign=bottom;align=left;spacingLeft=8;fontSize=11;fontStyle=1`;
-const BUSBAR_STYLE_DC = `${vertexStyleImportedBusbar('DC Bus')};strokeWidth=2;strokeColor=#c2410c;verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=9`;
+const BUSBAR_STYLE_MV = `${BUSBAR_BASE};strokeWidth=4;verticalLabelPosition=top;verticalAlign=bottom;align=left;spacingLeft=8;fontSize=11;fontStyle=1`;
+const BUSBAR_STYLE_DC = `${vertexStyleImportedBusbar('DC Bus')};strokeWidth=2;verticalLabelPosition=top;verticalAlign=bottom;align=center;fontSize=9`;
 const STRAIGHT_EDGE = 'edgeStyle=none;endArrow=none;startArrow=none;html=1;rounded=0;curved=0;';
 const EXT_GRID_STYLE = `${vertexStyleFromElectrisimSymbol('sym-ext-grid', 'External Grid')};verticalLabelPosition=top;verticalAlign=bottom`;
 const TRAFO_V_STYLE = vertexStyleFromElectrisimSymbol('sym-transformer-v', 'Transformer');
@@ -261,11 +262,12 @@ function edgeStyleTrafo3wWinding(trafo, bus, winding) {
     const stubX = dg.x + exitX * dg.width;
     const innerX = winding === 'lvA' ? bg.x + bg.width * 0.88 : bg.x + bg.width * 0.12;
     const onBus = stubX >= bg.x && stubX <= bg.x + bg.width;
-    const entryWorld = onBus ? stubX : innerX;
+    // Straight down when the terminal is over the bus, however close to its end.
+    const entryX = onBus ? (stubX - bg.x) / bg.width : pinXOnBus(bus, innerX);
     return 'edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;' +
         'endArrow=none;startArrow=none;' +
         `exitX=${exitX};exitY=0.96;exitDx=0;exitDy=0;exitPerimeter=0;` +
-        `entryX=${pinXOnBus(bus, entryWorld)};entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;` +
+        `entryX=${entryX};entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;` +
         'shapeELXXX=NotEditableLine';
 }
 
@@ -348,44 +350,21 @@ function stripResultChildren(graph, parentCell) {
     if (remove.length) graph.removeCells(remove, true);
 }
 
-function replaceRelativeLabels(graph, vertex, text) {
-    if (!vertex || !graph.getModel || text == null) return;
+/**
+ * The name of an element: its nameplate, not also a name that an older version of this builder wrote.
+ * place: somewhere else than usual, see nameplates.js.
+ */
+function nameElement(graph, vertex, place) {
     const model = graph.getModel();
-    const n = model.getChildCount?.(vertex) ?? 0;
-    const named = [];
-    for (let i = 0; i < n; i++) {
-        const ch = model.getChildAt(vertex, i);
-        if (!ch || ch.edge) continue;
-        if (isResultChild(ch, model)) continue;
-        const geo = model.getGeometry(ch);
-        if (!geo || !geo.relative || geo.width > 0 || geo.height > 0) continue;
-        const val = ch.value;
-        if (val == null || val === '') continue;
-        named.push(ch);
-    }
-    if (!named.length) return;
-    model.setValue(named[0], String(text));
-    if (named.length > 1) graph.removeCells(named.slice(1), true);
+    const old = (vertex.children || []).filter((ch) => ch.vertex && !isResultChild(ch, model) && !isNameplate(ch) &&
+        ch.geometry?.relative && !(ch.geometry.width > 0) && !(ch.geometry.height > 0) && ch.value != null && ch.value !== '');
+    if (old.length) graph.removeCells(old, true);
+    if (place) placeNameplate(graph, vertex, place);
 }
 
-function placeNameChild(graph, vertex, x, y, style = 'text;html=1;align=right;verticalAlign=middle;fontSize=10;fillColor=none;strokeColor=none') {
-    if (!vertex || !graph.getModel) return;
-    const model = graph.getModel();
-    const n = model.getChildCount?.(vertex) ?? 0;
-    for (let i = 0; i < n; i++) {
-        const ch = model.getChildAt(vertex, i);
-        if (!ch || ch.edge) continue;
-        if (isResultChild(ch, model)) continue;
-        const geo = model.getGeometry(ch);
-        if (!geo || !geo.relative || geo.width > 0 || geo.height > 0) continue;
-        if (ch.value == null || ch.value === '') continue;
-        const g = geo.clone();
-        g.x = x;
-        g.y = y;
-        model.setGeometry(ch, g);
-        if (style) model.setStyle(ch, style);
-        return;
-    }
+function nameBus(graph, bus) {
+    nameElement(graph, bus);
+    nameShortBar(graph, bus);
 }
 
 function nudgeResultChild(graph, parentCell, spec) {
@@ -536,7 +515,7 @@ function insertBus(graph, parent, x, y, name, vnKv, role, width = STRING_BUS_W, 
     const v = graph.insertVertex(parent, null, '', x, y, width, BUS_H, style);
     configureBusAttributes(graph, v, { name, vn_kv: String(vnKv) });
     tagRole(graph, v, role);
-    replaceRelativeLabels(graph, v, name);
+    nameBus(graph, v);
     return v;
 }
 
@@ -712,8 +691,7 @@ function insertStorage(graph, parent, bus, opts, role, offsetX = 0) {
     const edge = ensureEdge(graph, parent, v, bus, edgeStyleDeviceToBus(v, bus));
     nudgeResultChild(graph, edge, BOX.storage);
     tagRole(graph, v, role);
-    replaceRelativeLabels(graph, v, pcsName);
-    placeNameChild(graph, v, 0, 0.28);
+    nameElement(graph, v, left);
     return v;
 }
 
@@ -760,9 +738,8 @@ function placeDcRack(graph, parent, storage, idx, params, existing) {
     }
     const battEdge = ensureEdge(graph, parent, rack, dcBus, edgeStyleDeviceToBus(rack, dcBus));
     nudgeResultChild(graph, battEdge, BOX.battery);
-    replaceRelativeLabels(graph, dcBus, dcName);
-    replaceRelativeLabels(graph, rack, battName);
-    placeNameChild(graph, rack, 0, 0.5);
+    nameBus(graph, dcBus);
+    nameElement(graph, rack, left);
     const dcDrop = ensureEdge(graph, parent, storage, dcBus, edgeStyleDeviceToBus(storage, dcBus));
     stripResultChildren(graph, dcDrop);
 }
@@ -779,7 +756,7 @@ function insertAuxLoad(graph, parent, bus, opts, role, x, y) {
     const edge = ensureEdge(graph, parent, v, bus, edgeStyleDeviceToBus(v, bus));
     nudgeResultChild(graph, edge, BOX.aux);
     tagRole(graph, v, role);
-    replaceRelativeLabels(graph, v, opts.name || 'Aux_Load');
+    nameElement(graph, v);
     return v;
 }
 
@@ -945,7 +922,7 @@ export function buildOrUpdateBessPlant(graph, params) {
             configureBusAttributes(graph, pocBus, { name: pocName, vn_kv: String(hvKv) });
             tagRole(graph, pocBus, 'poc');
             applyBusbar(graph, pocBus, centerX - POC_BUS_W / 2, pocY, POC_BUS_W, BUSBAR_STYLE_POC);
-            replaceRelativeLabels(graph, pocBus, pocName);
+            nameBus(graph, pocBus);
         }
         if (pocBus) {
             setCellAttr(graph, pocBus, 'bessPlantPoc', '1');
@@ -969,7 +946,7 @@ export function buildOrUpdateBessPlant(graph, params) {
             configureBusAttributes(graph, bessHvBus, { name: bessHvName, vn_kv: String(hvKv) });
             tagRole(graph, bessHvBus, 'bessHv');
             applyBusbar(graph, bessHvBus, centerX - POC_BUS_W / 2, bessHvY, POC_BUS_W, BUSBAR_STYLE_POC);
-            replaceRelativeLabels(graph, bessHvBus, bessHvName);
+            nameBus(graph, bessHvBus);
         }
         if (bessHvBus) ensureBusPlaceholder(graph, bessHvBus, BOX.bessHv);
 
@@ -1056,7 +1033,7 @@ export function buildOrUpdateBessPlant(graph, params) {
             configureBusAttributes(graph, mvBus, { name: mvBusName, vn_kv: String(mvKv) });
             tagRole(graph, mvBus, 'mvBus');
             applyBusbar(graph, mvBus, mvLeft, mvY, mvWidth, BUSBAR_STYLE_MV);
-            replaceRelativeLabels(graph, mvBus, mvBusName);
+            nameBus(graph, mvBus);
         }
         if (!hvTrafoEnabled) {
             setCellAttr(graph, mvBus, 'bessPlantPoc', '1');
@@ -1129,7 +1106,7 @@ export function buildOrUpdateBessPlant(graph, params) {
             placeCell(graph, aux, auxX, auxY);
             const auxEdge = ensureEdge(graph, parent, aux, mvBus, edgeStyleDeviceToBus(aux, mvBus));
             nudgeResultChild(graph, auxEdge, BOX.aux);
-            replaceRelativeLabels(graph, aux, params.auxName || 'Aux_Load');
+            nameElement(graph, aux);
         }
 
         const placePcs = (bus, idx, offsetX) => {
@@ -1155,8 +1132,7 @@ export function buildOrUpdateBessPlant(graph, params) {
                 detachFromOtherLvBuses(graph, storage, bus);
                 const stEdge = ensureEdge(graph, parent, storage, bus, edgeStyleDeviceToBus(storage, bus));
                 nudgeResultChild(graph, stEdge, BOX.storage);
-                replaceRelativeLabels(graph, storage, storName);
-                placeNameChild(graph, storage, 0, 0.28);
+                nameElement(graph, storage, left);
             }
             placeDcRack(graph, parent, storage, idx, params, existing);
             ensureBusPlaceholder(graph, bus, lvBusBox(bus));
@@ -1182,7 +1158,7 @@ export function buildOrUpdateBessPlant(graph, params) {
                 configureBusAttributes(graph, stringBus, { name: strBusName, vn_kv: String(mvKv) });
                 tagRole(graph, stringBus, `stringBus_${s}`);
                 applyBusbar(graph, stringBus, colX - STRING_BUS_W / 2, stringY, STRING_BUS_W);
-                replaceRelativeLabels(graph, stringBus, strBusName);
+                nameBus(graph, stringBus);
             }
             ensureBusPlaceholder(graph, stringBus, BOX.stringBus);
 
@@ -1230,7 +1206,7 @@ export function buildOrUpdateBessPlant(graph, params) {
                     configureBusAttributes(graph, lvBus, { name: lvName, vn_kv: String(lvKv) });
                     tagRole(graph, lvBus, `lvBus_${s}`);
                     applyBusbar(graph, lvBus, colX - lvBusW / 2, lvY, lvBusW);
-                    replaceRelativeLabels(graph, lvBus, lvName);
+                    nameBus(graph, lvBus);
                 }
                 const tLv = ensureEdge(graph, parent, lvTrafo, lvBus, edgeStyleTrafoToBus(lvTrafo, lvBus, 'lv'));
                 const tHv = ensureEdge(graph, parent, lvTrafo, stringBus, edgeStyleTrafoToBus(lvTrafo, stringBus, 'hv'));
@@ -1295,7 +1271,7 @@ export function buildOrUpdateBessPlant(graph, params) {
                 configureBusAttributes(graph, lvBusA, { name: `LV_Bus_${s + 1}A`, vn_kv: String(lvKv) });
                 tagRole(graph, lvBusA, `lvBusA_${s}`);
                 applyBusbar(graph, lvBusA, leftX, lvY, lvW);
-                replaceRelativeLabels(graph, lvBusA, `LV_Bus_${s + 1}A`);
+                nameBus(graph, lvBusA);
             }
             let lvBusB = existing[`lvBusB_${s}`];
             if (!lvBusB) {
@@ -1304,8 +1280,8 @@ export function buildOrUpdateBessPlant(graph, params) {
                 configureBusAttributes(graph, lvBusB, { name: `LV_Bus_${s + 1}B`, vn_kv: String(lvKv) });
                 tagRole(graph, lvBusB, `lvBusB_${s}`);
                 applyBusbar(graph, lvBusB, rightX, lvY, lvW);
-                replaceRelativeLabels(graph, lvBusB, `LV_Bus_${s + 1}B`);
             }
+            nameElement(graph, lvBusB, [0.03, -0.5, 'align=left;']); // its wire comes down at the left end
             const eA = ensureEdge(graph, parent, lvTrafo3w, lvBusA, edgeStyleTrafo3wWinding(lvTrafo3w, lvBusA, 'lvA'));
             const eB = ensureEdge(graph, parent, lvTrafo3w, lvBusB, edgeStyleTrafo3wWinding(lvTrafo3w, lvBusB, 'lvB'));
             const eH = ensureEdge(graph, parent, lvTrafo3w, stringBus, edgeStyleTrafo3wWinding(lvTrafo3w, stringBus, 'hv'));

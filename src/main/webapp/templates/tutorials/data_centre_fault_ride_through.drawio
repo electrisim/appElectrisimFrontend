@@ -7,7 +7,7 @@
           <Map as="_elBusByName" />
         </mxCell>
         <object name="Utility_138" Load_flow_parameters="" vn_kv="138" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="2">
-          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+          <mxCell style="shape=line;strokeWidth=3;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
             <mxGeometry x="180" y="300" width="300" height="12" as="geometry" />
           </mxCell>
         </object>
@@ -15,7 +15,7 @@
           <mxGeometry y="-0.5" relative="1" as="geometry" />
         </mxCell>
         <object name="POI_138" Load_flow_parameters="" vn_kv="138" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="4">
-          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+          <mxCell style="shape=line;strokeWidth=3;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
             <mxGeometry x="860" y="300" width="300" height="12" as="geometry" />
           </mxCell>
         </object>
@@ -23,7 +23,7 @@
           <mxGeometry y="-0.5" relative="1" as="geometry" />
         </mxCell>
         <object name="Campus_34.5" Load_flow_parameters="" vn_kv="34.5" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="6">
-          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+          <mxCell style="shape=line;strokeWidth=3;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
             <mxGeometry x="860" y="640" width="300" height="12" as="geometry" />
           </mxCell>
         </object>
@@ -36,9 +36,7 @@
           </mxCell>
         </object>
         <mxCell id="10" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=8;placeholderId=10;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="8">
-          <mxGeometry x="1" y="0.5" width="72" height="72" relative="1" as="geometry">
-            <mxPoint x="8" y="-36" as="offset" />
-          </mxGeometry>
+          <mxGeometry x="1" y="0.5" width="72" height="72" relative="1" as="geometry"><mxPoint x="8" y="-36" as="offset"/></mxGeometry>
         </mxCell>
         <mxCell id="9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=0.044444444444444446;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="8" target="4">
           <mxGeometry relative="1" as="geometry" />
@@ -57,9 +55,7 @@
           </mxCell>
         </object>
         <mxCell id="13" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=12;placeholderId=13;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="12">
-          <mxGeometry width="64" height="64" relative="1" as="geometry">
-            <mxPoint x="-32" y="-72" as="offset" />
-          </mxGeometry>
+          <mxGeometry width="64" height="64" relative="1" as="geometry"><mxPoint x="-32" y="-72" as="offset"/></mxGeometry>
         </mxCell>
         <object from_bus="0" to_bus="1" length_km="20" parallel="1" df="1" parameters="true" name="Line_B" Load_flow_parameters="" r_ohm_per_km="0.05" x_ohm_per_km="0.4" c_nf_per_km="9" g_us_per_km="0" max_i_ka="2" type="ol" r0_ohm_per_km="0.15" x0_ohm_per_km="1.2" c0_nf_per_km="5" endtemp_degree="250" OPF_parameters="" max_loading_percent="100" Economic_parameters="" cost_per_unit_by_currency="0" id="14">
           <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;;shapeELXXX=Line" edge="1" parent="1" source="2" target="4" placeholderId="15">
@@ -72,9 +68,7 @@
           </mxCell>
         </object>
         <mxCell id="15" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=14;placeholderId=15;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="14">
-          <mxGeometry width="64" height="64" relative="1" as="geometry">
-            <mxPoint x="-32" y="-92" as="offset" />
-          </mxGeometry>
+          <mxGeometry width="64" height="64" relative="1" as="geometry"><mxPoint x="-32" y="-92" as="offset"/></mxGeometry>
         </mxCell>
         <object name="Utility_Grid" Load_flow_parameters="" vm_pu="1.02" va_degree="0" Short_circuit_parameters="" s_sc_max_mva="8000" s_sc_min_mva="4000" rx_max="0.1" rx_min="0.1" r0x0_max="0.1" x0x_max="1.0" r0x0_min="0.1" x0x_min="1.0" Harmonic_parameters="" spectrum="defaultvsource" spectrum_csv="" OPF_coupling_parameters="" max_p_mw="0" min_p_mw="0" max_q_mvar="0" min_q_mvar="0" controllable="false" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" Economic_parameters="" cost_per_unit_by_currency="{}" placeholderId="19" id="16">
           <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-ext-grid.svg;shapeELXXX=External Grid" vertex="1" parent="1">
@@ -85,9 +79,7 @@
           <mxGeometry x="0.5" y="-0.25" relative="1" as="geometry" />
         </mxCell>
         <mxCell id="19" value="Click Simulate to generate results" style="shapeELXXX=ResultExternalGrid;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=16;placeholderId=19;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="16">
-          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry">
-            <mxPoint x="8" y="-28" as="offset" />
-          </mxGeometry>
+          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry"><mxPoint x="8" y="-28" as="offset"/></mxGeometry>
         </mxCell>
         <mxCell id="18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;;shapeELXXX=NotEditableLine" edge="1" parent="1" source="16" target="2">
           <mxGeometry relative="1" as="geometry" />
@@ -101,12 +93,10 @@
           <mxGeometry x="0.5" relative="1" as="geometry" />
         </mxCell>
         <mxCell id="22" value="DataCenter_Load" vertex="1" parent="20">
-          <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
+          <mxGeometry x="0.5" y="1.1607" relative="1" as="geometry"/>
         </mxCell>
         <mxCell id="24" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=20;placeholderId=24;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="20">
-          <mxGeometry x="1" y="0.5" width="48" height="48" relative="1" as="geometry">
-            <mxPoint x="8" y="-24" as="offset" />
-          </mxGeometry>
+          <mxGeometry x="1" y="0.5" width="48" height="48" relative="1" as="geometry"><mxPoint x="8" y="-24" as="offset"/></mxGeometry>
         </mxCell>
         <mxCell id="23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;jettySize=0;orthogonalLoop=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="20" target="6">
           <mxGeometry relative="1" as="geometry" />
@@ -120,9 +110,7 @@
           <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
         </mxCell>
         <mxCell id="28" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=25;placeholderId=28;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="25">
-          <mxGeometry x="1" y="0.5" width="50" height="50" relative="1" as="geometry">
-            <mxPoint x="8" y="-25" as="offset" />
-          </mxGeometry>
+          <mxGeometry x="1" y="0.5" width="50" height="50" relative="1" as="geometry"><mxPoint x="8" y="-25" as="offset"/></mxGeometry>
         </mxCell>
         <mxCell id="27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;jettySize=0;orthogonalLoop=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.72;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="25" target="6">
           <mxGeometry relative="1" as="geometry" />

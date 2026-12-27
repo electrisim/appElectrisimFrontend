@@ -1,8 +1,8 @@
 /* =========================================================================
  *  Electrisim - Network Health Dashboard
  *  -----------------------------------------------------------------------
- *  A floating, draggable analytics panel that appears automatically after a
- *  successful Power Flow simulation. It turns the raw pandapower / OpenDSS
+ *  An analytics panel that appears automatically after a successful Power Flow
+ *  simulation, docked at the right; pulled by its title it floats. It turns the raw pandapower / OpenDSS
  *  result JSON into instant, engineer-friendly insights:
  *
  *    - Network Health Score (0-100, animated SVG gauge)
@@ -24,7 +24,8 @@
     if (typeof window === 'undefined') return;
 
     /* ---------------------------------------------------------------------
-     *  Constants & thresholds — kept consistent with loadFlow.js color rules
+     *  Limits and colours: those of the diagram (utils/studyColours.js; that they agree is
+     *  tested in scripts/study-colours.test.js)
      * ------------------------------------------------------------------- */
     const VOLTAGE_OK_LOW       = 0.95;
     const VOLTAGE_OK_HIGH      = 1.05;
@@ -33,10 +34,13 @@
     const LOADING_WARNING      = 80;
     const LOADING_DANGER       = 100;
 
-    const COLOR_GOOD    = '#16a34a';
-    const COLOR_WARN    = '#f59e0b';
-    const COLOR_DANGER  = '#dc2626';
+    const COLOR_GOOD    = '#1f9059';
+    const COLOR_WARN    = '#e8960c';
+    const COLOR_DANGER  = '#b8101c';
     const COLOR_INFO    = '#2563eb';
+    // For words and figures: amber on white is too pale to read.
+    const TEXT_GOOD     = '#157343';
+    const TEXT_WARN     = '#a35a00';
     const COLOR_TEXT    = '#0f172a';
     const COLOR_MUTED   = '#64748b';
     const COLOR_BORDER  = '#e2e8f0';
@@ -94,16 +98,16 @@
         : 0);
 
     function classifyVoltage(vmPu) {
-        const v = num(vmPu);
-        if (v === null) return 'unknown';
-        if (v >= VOLTAGE_DANGER_HIGH || v <= VOLTAGE_DANGER_LOW) return 'danger';
+        if (num(vmPu) === null) return 'unknown';
+        const v = Number(num(vmPu).toFixed(3));
+        if (v >  VOLTAGE_DANGER_HIGH || v <  VOLTAGE_DANGER_LOW) return 'danger';
         if (v >  VOLTAGE_OK_HIGH    || v <  VOLTAGE_OK_LOW)     return 'warn';
         return 'good';
     }
 
     function classifyLoading(loading) {
-        const l = num(loading);
-        if (l === null) return 'unknown';
+        if (num(loading) === null) return 'unknown';
+        const l = Number(num(loading).toFixed(1));
         if (l > LOADING_DANGER)  return 'danger';
         if (l > LOADING_WARNING) return 'warn';
         return 'good';
@@ -136,6 +140,19 @@
             const n = row?.name;
             if (n && !/^mxCell[#_]\d+$/i.test(String(n))) return String(n).replace(/_/g, '#');
             return row?.id != null ? String(row.id) : '—';
+        };
+    }
+
+    /** The cell of a row of the results. */
+    function makeCellResolver(graph) {
+        let map = null;
+        return (row) => {
+            try {
+                map = map || window.buildGraphCellLookupMap(graph);
+                return window.resolveGraphCellForResult(map, row, graph);
+            } catch (e) {
+                return null;
+            }
         };
     }
 
@@ -315,7 +332,8 @@
         const named = (kind, name) => (String(name).toLowerCase().startsWith(kind.toLowerCase()) ? `${name}` : `${kind} ${name}`);
         const band = (vm) => `${vm.toFixed(3)} pu, ${vm < 1 ? `below ${VOLTAGE_OK_LOW}` : `above ${VOLTAGE_OK_HIGH}`} pu`;
         for (const e of loadEntities) {
-            if (e.loading_percent > LOADING_DANGER) {
+            const state = classifyLoading(e.loading_percent);
+            if (state === 'danger') {
                 issues.push({
                     severity: 'danger',
                     title: `${named(e.kind, e.dialogName || e.name || e.id)} overloaded`,
@@ -324,7 +342,7 @@
                     cellName: e.name || null,
                     type: 'loading',
                 });
-            } else if (e.loading_percent > LOADING_WARNING) {
+            } else if (state === 'warn') {
                 issues.push({
                     severity: 'warn',
                     title: `${named(e.kind, e.dialogName || e.name || e.id)} highly loaded`,
@@ -336,7 +354,8 @@
             }
         }
         for (const b of busVms) {
-            if (b.vm_pu >= VOLTAGE_DANGER_HIGH || b.vm_pu <= VOLTAGE_DANGER_LOW) {
+            const state = classifyVoltage(b.vm_pu);
+            if (state === 'danger') {
                 issues.push({
                     severity: 'danger',
                     title: `${named('Bus', b.dialogName || b.name)}: voltage far too ${b.vm_pu < 1 ? 'low' : 'high'}`,
@@ -345,7 +364,7 @@
                     cellName: b.name || null,
                     type: 'voltage',
                 });
-            } else if (b.vm_pu > VOLTAGE_OK_HIGH || b.vm_pu < VOLTAGE_OK_LOW) {
+            } else if (state === 'warn') {
                 issues.push({
                     severity: 'warn',
                     title: `${named('Bus', b.dialogName || b.name)}: voltage ${b.vm_pu < 1 ? 'low' : 'high'}`,
@@ -356,18 +375,18 @@
                 });
             }
         }
-        // sort by severity (danger first), then by detail magnitude
+        // Over the limit first
         issues.sort((a, b) => {
             if (a.severity !== b.severity) return a.severity === 'danger' ? -1 : 1;
             return 0;
         });
 
-        // Voltage histogram bins (8 bins covering 0.85..1.15)
-        const histMin = 0.85, histMax = 1.15, bins = 8;
+        // Voltage histogram: steps of 0.025 p.u., so that the limits lie between two bars
+        const histMin = 0.85, histMax = 1.15, bins = 12;
         const histogram = new Array(bins).fill(0);
         for (const b of busVms) {
             const idx = Math.min(bins - 1, Math.max(0,
-                Math.floor(((b.vm_pu - histMin) / (histMax - histMin)) * bins)));
+                Math.floor(((b.vm_pu - histMin) / (histMax - histMin)) * bins + 1e-6)));
             histogram[idx]++;
         }
         const histLabels = [];
@@ -411,6 +430,7 @@
             issues,
             histogram, histLabels, histMin, histMax,
             healthScore,
+            status: scoreStatus(healthScore, converged),
             counts: {
                 buses: buses.length,
                 lines: lines.length,
@@ -468,16 +488,14 @@
         }
 
         const validIk = busRows.map(r => r.ikss_ka).filter(v => v !== null && v > 0);
-        const maxIk = validIk.length ? Math.max(...validIk) : null;
-        const minIk = validIk.length ? Math.min(...validIk) : null;
-        const maxIp = busRows.reduce((m, r) => (r.ip_ka !== null ? Math.max(m, r.ip_ka) : m), -Infinity);
-        const maxIth = busRows.reduce((m, r) => (r.ith_ka !== null ? Math.max(m, r.ith_ka) : m), -Infinity);
-        const maxXr = busRows.reduce((m, r) => (r.xr !== null ? Math.max(m, r.xr) : m), -Infinity);
-
-        let maxBus = null;
-        if (maxIk !== null) {
-            maxBus = busRows.find(r => r.ikss_ka === maxIk) || null;
-        }
+        /** The busbar with the highest value, or the lowest one. */
+        const extreme = (key, sign = 1) => busRows.reduce((best, r) => (
+            r[key] > 0 && Number.isFinite(r[key]) && (!best || (r[key] - best[key]) * sign > 0) ? r : best), null);
+        const maxBus = extreme('ikss_ka');
+        const minBus = extreme('ikss_ka', -1);
+        const [ipBus, ithBus, xrBus] = [extreme('ip_ka'), extreme('ith_ka'), extreme('xr')];
+        const maxIk = maxBus ? maxBus.ikss_ka : null;
+        const minIk = minBus ? minBus.ikss_ka : null;
 
         const linesSc = Array.isArray(d.lines_sc) ? d.lines_sc : [];
         const trafosSc = Array.isArray(d.trafos_sc) ? d.trafos_sc : [];
@@ -523,21 +541,6 @@
                 });
             }
         }
-        if (maxIk !== null && validIk.length >= 3) {
-            const sorted = [...validIk].sort((a, b) => a - b);
-            const median = sorted[Math.floor(sorted.length / 2)];
-            for (const r of busRows) {
-                if (r.ikss_ka !== null && r.ikss_ka > median * 5) {
-                    issues.push({
-                        severity: 'danger',
-                        title: `High fault level — ${r.dialogName || r.name || r.id}`,
-                        detail: `Ikss ${fmt(r.ikss_ka, 2)} kA is well above the study median (${fmt(median, 2)} kA).`,
-                        cellId: r.id, cellName: r.name,
-                    });
-                }
-            }
-        }
-
         const duties = Array.isArray(d.device_duties) ? d.device_duties : [];
         let dutyFail = 0;
         let dutyRated = 0;
@@ -582,20 +585,11 @@
             }
         }
 
-        const histMin = 0;
-        const histMax = maxIk ? maxIk * 1.05 : 1;
-        const bins = 8;
-        const histogram = new Array(bins).fill(0);
-        const histLabels = [];
-        for (let i = 0; i < bins; i++) {
-            const lo = histMin + (histMax - histMin) * (i / bins);
-            histLabels.push(lo.toFixed(2));
-        }
-        for (const v of validIk) {
-            const idx = Math.min(bins - 1, Math.max(0,
-                Math.floor(((v - histMin) / (histMax - histMin || 1)) * bins)));
-            histogram[idx]++;
-        }
+        // By the classes of the diagram
+        const levels = window.ElectrisimStudyColours
+            ? window.ElectrisimStudyColours.faultClasses() : [{ colour: COLOR_INFO, label: '', short: '' }];
+        const levelOf = (ka) => (window.ElectrisimStudyColours ? window.ElectrisimStudyColours.faultClass(ka) : 0);
+        const histogram = levels.map((_, i) => validIk.filter(v => levelOf(v) === i).length);
 
         const converged = !d.error && busRows.length > 0 && validIk.length > 0;
         let healthScore = 0;
@@ -612,19 +606,19 @@
         }
         healthScore = Math.max(0, Math.min(100, healthScore));
 
-        return {
+        const metrics = {
             studyMode: 'shortcircuit',
             isAnsi,
             converged,
             healthScore,
             maxIk, minIk,
-            maxIp: maxIp >= 0 ? maxIp : null,
-            maxIth: maxIth >= 0 ? maxIth : null,
-            maxXr: maxXr >= 0 ? maxXr : null,
-            maxBus,
-            top5,
+            maxIp: ipBus ? ipBus.ip_ka : null,
+            maxIth: ithBus ? ithBus.ith_ka : null,
+            maxXr: xrBus ? xrBus.xr : null,
+            maxBus, minBus, ipBus, ithBus, xrBus,
+            top5: top5.map(e => ({ ...e, colour: (levels[levelOf(e.ikss_ka)] || levels[0]).colour })),
             issues,
-            histogram, histLabels, histMin, histMax,
+            histogram, levels,
             dutyFail, dutyRated, breakerCheck,
             breakers: breakerRows,
             studyParams: d.study_params || {},
@@ -637,13 +631,15 @@
             // LF-shaped placeholders for shared builders
             totalGen: null, totalLoad: null, totalLosses: null, lossPct: null,
             breakdownGen: [], breakdownLoad: [],
-            minV: null, maxV: null, minBus: null, maxBus: maxBus,
+            minV: null, maxV: null,
             busBuckets: { good: validIk.length, warn: 0, danger: 0, total: busRows.length },
             maxL: null, maxLEntity: null,
             loadingGood: 0, loadingWarn: 0, loadingDanger: 0,
             loadingHeadroomPct: 0,
             equipmentBuckets: { good: 0, warn: 0, danger: 0, total: 0 },
         };
+        metrics.status = { ...scStatus(metrics), study: scStudyLine(metrics) };
+        return metrics;
     }
 
     /* ---------------------------------------------------------------------
@@ -723,16 +719,18 @@
                 border-radius: 10px;
                 margin-bottom: 14px;
             }
+            #${PANEL_ID} .ehd-overview[hidden] { display: none; }
             #${PANEL_ID} .ehd-score-info { flex: 1; }
-            #${PANEL_ID} .ehd-score-label {
-                font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
-                color: ${COLOR_MUTED}; font-weight: 600;
+            #${PANEL_ID} .ehd-mark {
+                flex: none; width: 30px; height: 30px; border-radius: 50%; color: #fff;
+                font-size: 16px; font-weight: 700; line-height: 30px; text-align: center;
             }
+            #${PANEL_ID} .ehd-score-label { font-size: 12px; color: ${COLOR_MUTED}; }
             #${PANEL_ID} .ehd-score-status {
-                margin-top: 4px; font-size: 13px; font-weight: 600;
+                margin-top: 2px; font-size: 15px; font-weight: 600;
             }
             #${PANEL_ID} .ehd-score-detail {
-                margin-top: 2px; font-size: 11px; color: ${COLOR_MUTED};
+                margin-top: 2px; font-size: 12px; line-height: 1.35; color: ${COLOR_MUTED};
             }
 
             #${PANEL_ID} .ehd-kpi-grid {
@@ -748,34 +746,38 @@
                 overflow: hidden;
             }
             #${PANEL_ID} .ehd-kpi-label {
-                font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px;
-                color: ${COLOR_MUTED}; font-weight: 600;
+                font-size: 11.5px; color: ${COLOR_MUTED}; font-weight: 500;
             }
             #${PANEL_ID} .ehd-kpi-value {
-                margin-top: 4px; font-size: 18px; font-weight: 700; line-height: 1.1;
+                margin-top: 3px; font-size: 18px; font-weight: 650; line-height: 1.15; color: ${COLOR_TEXT};
             }
             #${PANEL_ID} .ehd-kpi-unit { font-size: 11px; color: ${COLOR_MUTED}; font-weight: 500; margin-left: 3px; }
             #${PANEL_ID} .ehd-kpi-sub {
-                margin-top: 2px; font-size: 11px; color: ${COLOR_MUTED};
+                margin-top: 2px; font-size: 11.5px; color: ${COLOR_MUTED};
+                overflow: hidden; text-overflow: ellipsis;
             }
-            #${PANEL_ID} .ehd-kpi.good   .ehd-kpi-value { color: ${COLOR_GOOD}; }
-            #${PANEL_ID} .ehd-kpi.warn   .ehd-kpi-value { color: ${COLOR_WARN}; }
+            #${PANEL_ID} .ehd-kpi.warn   .ehd-kpi-value { color: ${TEXT_WARN}; }
             #${PANEL_ID} .ehd-kpi.danger .ehd-kpi-value { color: ${COLOR_DANGER}; }
-            #${PANEL_ID} .ehd-kpi.info   .ehd-kpi-value { color: ${COLOR_INFO}; }
+            #${PANEL_ID} .ehd-kpi.warn   { border-left: 3px solid ${COLOR_WARN}; }
+            #${PANEL_ID} .ehd-kpi.danger { border-left: 3px solid ${COLOR_DANGER}; }
 
             #${PANEL_ID} .ehd-section {
                 margin-top: 14px;
             }
             #${PANEL_ID} .ehd-section-title {
-                font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px;
-                color: ${COLOR_MUTED}; font-weight: 700; margin-bottom: 8px;
-                display: flex; align-items: center; justify-content: space-between;
+                font-size: 13px; color: ${COLOR_TEXT}; font-weight: 600; margin-bottom: 6px;
+                display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
             }
-            #${PANEL_ID} .ehd-section-title .ehd-count { font-size: 10px; color: ${COLOR_MUTED}; font-weight: 600; }
+            #${PANEL_ID} .ehd-section-title .ehd-count { font-size: 11px; color: ${COLOR_MUTED}; font-weight: 400; }
+            #${PANEL_ID} .ehd-link {
+                padding: 0; border: 0; background: none; color: ${COLOR_INFO};
+                font: 500 11.5px/1.3 inherit; font-family: inherit; cursor: pointer;
+            }
+            #${PANEL_ID} .ehd-link:hover { text-decoration: underline; }
 
             #${PANEL_ID} .ehd-bar-row {
                 display: flex; align-items: center; gap: 8px;
-                font-size: 11px; margin-bottom: 6px;
+                font-size: 12px; margin-bottom: 2px;
                 cursor: pointer; padding: 4px 6px; border-radius: 6px;
                 transition: background 0.12s ease;
             }
@@ -792,7 +794,7 @@
                 display: block; height: 100%; border-radius: 4px;
                 transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
             }
-            #${PANEL_ID} .ehd-bar-value { flex: 0 0 50px; text-align: right; font-weight: 600; }
+            #${PANEL_ID} .ehd-bar-value { flex: 0 0 56px; text-align: right; font-weight: 600; white-space: nowrap; }
 
             #${PANEL_ID} .ehd-issue {
                 display: flex; align-items: flex-start; gap: 8px;
@@ -810,7 +812,7 @@
             }
             #${PANEL_ID} .ehd-issue.danger .ehd-issue-dot { background: ${COLOR_DANGER}; }
             #${PANEL_ID} .ehd-issue.warn   .ehd-issue-dot { background: ${COLOR_WARN}; }
-            #${PANEL_ID} .ehd-issue-text { font-size: 11px; line-height: 1.35; flex: 1; }
+            #${PANEL_ID} .ehd-issue-text { font-size: 12px; line-height: 1.35; flex: 1; }
             #${PANEL_ID} .ehd-issue-title { font-weight: 600; color: ${COLOR_TEXT}; }
             #${PANEL_ID} .ehd-issue-detail { color: ${COLOR_MUTED}; }
             #${PANEL_ID} table.ehd-brk { width: 100%; border-collapse: collapse; font-size: 11px; }
@@ -823,19 +825,19 @@
             #${PANEL_ID} .ehd-brk-row { cursor: pointer; }
             #${PANEL_ID} .ehd-brk-row:hover { background: #f1f5f9; }
             #${PANEL_ID} .ehd-brk-status { font-weight: 700; font-size: 10px; }
-            #${PANEL_ID} .ehd-brk-status.pass { color: ${COLOR_GOOD}; }
-            #${PANEL_ID} .ehd-brk-status.check { color: ${COLOR_WARN}; }
+            #${PANEL_ID} .ehd-brk-status.pass { color: ${TEXT_GOOD}; }
+            #${PANEL_ID} .ehd-brk-status.check { color: ${TEXT_WARN}; }
             #${PANEL_ID} .ehd-brk-status.fail { color: ${COLOR_DANGER}; }
             #${PANEL_ID} .ehd-brk-status.not_rated { color: ${COLOR_MUTED}; }
             #${PANEL_ID} .ehd-brk-note { margin-top: 4px; font-size: 10px; color: ${COLOR_MUTED}; }
             #${PANEL_ID} .ehd-no-issues {
-                padding: 10px; font-size: 12px; color: ${COLOR_GOOD};
-                background: #ecfdf5; border-radius: 6px; text-align: center;
-                border: 1px solid #bbf7d0;
+                padding: 8px 10px; font-size: 12px; color: ${TEXT_GOOD};
+                background: #f0faf4; border-radius: 6px;
+                border: 1px solid #cfe9da;
             }
 
             #${PANEL_ID} .ehd-hist {
-                width: 100%; height: 70px; display: block;
+                width: 100%; height: auto; display: block; box-sizing: border-box;
                 border: 1px solid ${COLOR_BORDER}; border-radius: 6px; background: #f8fafc;
             }
 
@@ -845,18 +847,17 @@
             #${PANEL_ID} .ehd-btn {
                 flex: 1 1 calc(50% - 4px); min-width: 110px;
                 padding: 8px 10px;
-                font-size: 12px; font-weight: 600;
+                font: 600 12px/1.3 inherit; font-family: inherit;
                 border-radius: 8px; border: 1px solid ${COLOR_BORDER};
                 background: #ffffff; color: ${COLOR_TEXT};
                 cursor: pointer; transition: all 0.15s ease;
                 display: inline-flex; align-items: center; justify-content: center; gap: 6px;
             }
-            #${PANEL_ID} .ehd-btn:hover { background: #f1f5f9; transform: translateY(-1px); }
+            #${PANEL_ID} .ehd-btn:hover { background: #f1f5f9; }
             #${PANEL_ID} .ehd-btn.primary {
-                background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-                color: #fff; border-color: transparent;
+                background: ${COLOR_INFO}; color: #fff; border-color: transparent;
             }
-            #${PANEL_ID} .ehd-btn.primary:hover { box-shadow: 0 6px 14px -4px rgba(37,99,235,0.45); }
+            #${PANEL_ID} .ehd-btn.primary:hover { background: #1d4ed8; }
             #${PANEL_ID} .ehd-btn[disabled] {
                 opacity: 0.6; cursor: progress; transform: none !important;
             }
@@ -923,74 +924,62 @@
         `;
     }
 
+    /** "1 line", "3 lines" */
+    function counted(count, one, many) {
+        return `${count} ${count === 1 ? one : many || one + 's'}`;
+    }
+
+    const SVG_FONT = 'font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif"';
+
     /* ---------------------------------------------------------------------
-     *  SVG: voltage histogram (mini bar chart with green/yellow/red banding)
+     *  SVG: small bar chart. bars: { count, colour, tip }, with the counts above them;
+     *  ticks: { at: 0..1, text } below, zones: { from, to: 0..1, colour } behind.
      * ------------------------------------------------------------------- */
-    function buildHistogram(metrics) {
-        const { histogram, histLabels, histMin, histMax } = metrics;
-        const w = 348, h = 70, padL = 22, padR = 6, padT = 8, padB = 18;
+    function buildBars({ bars, ticks, zones = [], unit }) {
+        const w = 348, h = 82, padL = 6, padR = 6, padT = 16, padB = 18;
         const innerW = w - padL - padR;
         const innerH = h - padT - padB;
-        const bars = histogram.length;
-        const barW = innerW / bars;
-        const maxCount = Math.max(1, ...histogram);
+        const barW = innerW / bars.length;
+        const most = Math.max(1, ...bars.map(b => b.count));
+        const bottom = padT + innerH;
+        const parts = zones.map(z => `<rect x="${(padL + z.from * innerW).toFixed(1)}" y="${padT}" width="${((z.to - z.from) * innerW).toFixed(1)}" height="${innerH}" fill="${z.colour}"/>`);
+        bars.forEach((bar, i) => {
+            if (!bar.count) return;
+            const bh = Math.max(3, (bar.count / most) * innerH);
+            const x = padL + i * barW + 1;
+            const middle = (x + (barW - 2) / 2).toFixed(1);
+            parts.push(`<g><title>${escHtml(bar.tip)}</title>
+                <rect x="${x.toFixed(1)}" y="${(bottom - bh).toFixed(1)}" width="${(barW - 2).toFixed(1)}" height="${bh.toFixed(1)}" fill="${bar.colour}" rx="2"/>
+                <text x="${middle}" y="${(bottom - bh - 3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="${COLOR_TEXT}" ${SVG_FONT}>${bar.count}</text></g>`);
+        });
+        parts.push(`<line x1="${padL}" x2="${w - padR}" y1="${bottom}" y2="${bottom}" stroke="#cbd5e1"/>`);
+        ticks.forEach(({ at, text, anchor }) => parts.push(`<text x="${(padL + at * innerW).toFixed(1)}" y="${h - 5}" text-anchor="${anchor || 'middle'}" font-size="10" fill="${COLOR_MUTED}" ${SVG_FONT}>${text}</text>`));
+        if (unit) parts.push(`<text x="${w - padR - 2}" y="${h - 5}" text-anchor="end" font-size="10" fill="${COLOR_MUTED}" ${SVG_FONT}>${unit}</text>`);
+        return `<svg class="ehd-hist" viewBox="0 0 ${w} ${h}" role="img">${parts.join('')}</svg>`;
+    }
 
-        // Background bands: red < 0.9, yellow 0.9–0.95, green 0.95–1.05, yellow 1.05–1.1, red > 1.1
-        const xFor = (vm) => padL + ((vm - histMin) / (histMax - histMin)) * innerW;
-        const bands = [
-            { from: histMin, to: 0.90, color: 'rgba(220,38,38,0.10)' },
-            { from: 0.90,    to: 0.95, color: 'rgba(245,158,11,0.10)' },
-            { from: 0.95,    to: 1.05, color: 'rgba(22,163,74,0.10)' },
-            { from: 1.05,    to: 1.10, color: 'rgba(245,158,11,0.10)' },
-            { from: 1.10,    to: histMax, color: 'rgba(220,38,38,0.10)' },
-        ];
-
-        let svg = `<svg class="ehd-hist" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">`;
-        for (const b of bands) {
-            const bx = xFor(Math.max(b.from, histMin));
-            const bw = xFor(Math.min(b.to, histMax)) - bx;
-            svg += `<rect x="${bx}" y="${padT}" width="${bw}" height="${innerH}" fill="${b.color}"/>`;
-        }
-
-        // Bars
-        for (let i = 0; i < bars; i++) {
-            const count = histogram[i];
-            if (!count) continue;
-            const bh = (count / maxCount) * innerH;
-            const x = padL + i * barW + 2;
-            const y = padT + innerH - bh;
-            const lo = histMin + (histMax - histMin) * (i / bars);
-            const hi = histMin + (histMax - histMin) * ((i + 1) / bars);
-            const center = (lo + hi) / 2;
-            const cls = classifyVoltage(center);
-            const color = cls === 'good' ? COLOR_GOOD : cls === 'warn' ? COLOR_WARN : COLOR_DANGER;
-            svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(barW - 4).toFixed(1)}" height="${bh.toFixed(1)}"
-                          fill="${color}" rx="2" ry="2"
-                          opacity="0">
-                        <animate attributeName="opacity" from="0" to="0.9" dur="0.5s" begin="${i * 0.05}s" fill="freeze"/>
-                        <title>${count} bus(es) in [${lo.toFixed(2)}, ${hi.toFixed(2)}] pu</title>
-                    </rect>`;
-            if (count > 0) {
-                svg += `<text x="${(x + (barW - 4) / 2).toFixed(1)}" y="${(y - 2).toFixed(1)}"
-                              text-anchor="middle" font-size="9" fill="${COLOR_TEXT}"
-                              font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">${count}</text>`;
-            }
-        }
-
-        // X axis labels (a few key ones)
-        const ticks = [0.90, 0.95, 1.00, 1.05, 1.10];
-        for (const t of ticks) {
-            const x = xFor(t);
-            svg += `<line x1="${x}" y1="${padT + innerH}" x2="${x}" y2="${padT + innerH + 3}" stroke="#94a3b8" stroke-width="1"/>`;
-            svg += `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" fill="${COLOR_MUTED}"
-                          font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">${t.toFixed(2)}</text>`;
-        }
-        svg += `<text x="2" y="${padT + 8}" font-size="9" fill="${COLOR_MUTED}"
-                      font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">buses</text>`;
-        svg += `<text x="${w - 28}" y="${h - 4}" font-size="9" fill="${COLOR_MUTED}"
-                      font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">U [pu]</text>`;
-        svg += `</svg>`;
-        return svg;
+    /** How many busbars are at which voltage; the limits are where the colours change. */
+    function buildHistogram(metrics) {
+        const { histogram, histMin, histMax } = metrics;
+        const span = histMax - histMin;
+        const at = (vm) => (vm - histMin) / span;
+        const colours = { good: COLOR_GOOD, warn: COLOR_WARN, danger: COLOR_DANGER };
+        return buildBars({
+            bars: histogram.map((count, i) => {
+                const lo = histMin + span * (i / histogram.length);
+                const hi = histMin + span * ((i + 1) / histogram.length);
+                return { count, colour: colours[classifyVoltage((lo + hi) / 2)], tip: `${counted(count, 'bus', 'buses')} at ${lo.toFixed(3)} to ${hi.toFixed(3)} p.u.` };
+            }),
+            ticks: [VOLTAGE_DANGER_LOW, VOLTAGE_OK_LOW, 1, VOLTAGE_OK_HIGH, VOLTAGE_DANGER_HIGH].map(v => ({ at: at(v), text: v.toFixed(2) })),
+            zones: [
+                { from: 0, to: at(VOLTAGE_DANGER_LOW), colour: 'rgba(184,16,28,0.08)' },
+                { from: at(VOLTAGE_DANGER_LOW), to: at(VOLTAGE_OK_LOW), colour: 'rgba(232,150,12,0.10)' },
+                { from: at(VOLTAGE_OK_LOW), to: at(VOLTAGE_OK_HIGH), colour: 'rgba(31,144,89,0.08)' },
+                { from: at(VOLTAGE_OK_HIGH), to: at(VOLTAGE_DANGER_HIGH), colour: 'rgba(232,150,12,0.10)' },
+                { from: at(VOLTAGE_DANGER_HIGH), to: 1, colour: 'rgba(184,16,28,0.08)' },
+            ],
+            unit: 'p.u.',
+        });
     }
 
     /* ---------------------------------------------------------------------
@@ -1003,9 +992,10 @@
         return metrics.top5.map((e) => {
             const pct = e.loading_percent;
             const cls = classifyLoading(pct);
-            const color = cls === 'good' ? COLOR_GOOD : cls === 'warn' ? COLOR_WARN : COLOR_DANGER;
+            const color = e.colour || (cls === 'good' ? COLOR_GOOD : cls === 'warn' ? COLOR_WARN : COLOR_DANGER);
+            const text = e.colour || cls === 'good' ? COLOR_TEXT : cls === 'warn' ? TEXT_WARN : COLOR_DANGER;
             const w = Math.min(100, pct).toFixed(0);
-            const label = e.dialogName || e.name || e.id || `${e.kind}`;
+            const label = escHtml(e.dialogName || e.name || e.id || `${e.kind}`);
             const valueText = e.displayValue != null ? e.displayValue : `${pct.toFixed(0)}%`;
             const tooltip = e.displayValue != null
                 ? `${e.kind}: ${label} — ${e.displayValue}`
@@ -1018,7 +1008,7 @@
                     <span class="ehd-bar-track">
                         <span class="ehd-bar-fill" style="width:0%; background:${color};" data-target="${w}"></span>
                     </span>
-                    <span class="ehd-bar-value" style="color:${color};">${valueText}</span>
+                    <span class="ehd-bar-value" style="color:${text};">${valueText}</span>
                 </div>
             `;
         }).join('');
@@ -1029,7 +1019,7 @@
      * ------------------------------------------------------------------- */
     function buildIssues(metrics, targets) {
         if (!metrics.issues.length) {
-            return '<div class="ehd-no-issues">All clear — no violations detected.</div>';
+            return `<div class="ehd-no-issues">${metrics.studyMode === 'shortcircuit' ? 'Nothing to report.' : 'All voltages and loadings are within their limits.'}</div>`;
         }
         return metrics.issues.slice(0, 6).map(iss => {
             const idx = targets.length;
@@ -1038,8 +1028,8 @@
                 <div class="ehd-issue ${iss.severity}" data-target-idx="${idx}">
                     <span class="ehd-issue-dot"></span>
                     <span class="ehd-issue-text">
-                        <span class="ehd-issue-title">${iss.title}</span><br/>
-                        <span class="ehd-issue-detail">${iss.detail}</span>
+                        <span class="ehd-issue-title">${escHtml(iss.title)}</span><br/>
+                        <span class="ehd-issue-detail">${escHtml(iss.detail)}</span>
                     </span>
                 </div>
             `;
@@ -1098,58 +1088,59 @@
     /* ---------------------------------------------------------------------
      *  KPI cards
      * ------------------------------------------------------------------- */
+    const placeName = (bus) => (bus ? escHtml(bus.dialogName || bus.name || bus.id) : '—');
+
     function buildScKpis(m) {
-        const ikCls = m.maxIk != null && m.maxIk > 0 ? 'info' : 'warn';
+        const last = m.isAnsi ? 'interrupting' : 'Ith';
+        const one = m.counts.buses === 1; // a short circuit at one place has no highest and lowest
         const cards = [
-            { label: 'Max Ikss', cls: ikCls, value: fmt(m.maxIk, 2), unit: 'kA', sub: m.maxBus ? (m.maxBus.dialogName || m.maxBus.name || m.maxBus.id) : '—' },
-            { label: 'Min Ikss', cls: 'info', value: fmt(m.minIk, 2), unit: 'kA', sub: `${m.busBuckets.good}/${m.busBuckets.total} buses with data` },
-            { label: 'Max Ip', cls: 'info', value: fmt(m.maxIp, 2), unit: 'kA', sub: 'Peak current' },
-            { label: 'Max Ith', cls: 'info', value: fmt(m.maxIth, 2), unit: 'kA', sub: 'Thermal / interrupting basis' },
-            { label: 'Max X/R', cls: 'info', value: fmt(m.maxXr, 1), unit: '', sub: 'Fault-point asymmetry' },
-            {
-                label: 'Duty checks', cls: m.dutyFail > 0 ? 'danger' : (m.breakerCheck > 0 ? 'warn' : 'good'),
-                value: m.dutyRated > 0 ? String(m.dutyRated - m.dutyFail) + '/' + m.dutyRated : '—',
-                unit: '',
-                sub: m.dutyRated > 0
-                    ? `${m.dutyFail} failing` + (m.breakerCheck > 0 ? ` · ${m.breakerCheck} to confirm` : '')
-                    : 'No switch ratings entered',
-            },
-        ];
-        return cards.map(c => `
-            <div class="ehd-kpi ${c.cls}">
+            { label: one ? 'Ik\u2033' : 'Highest Ik\u2033', value: fmt(m.maxIk, 2), unit: 'kA', sub: placeName(m.maxBus) },
+            one ? { label: 'X/R', value: fmt(m.maxXr, 1), unit: '', sub: 'at the place of the fault' }
+                : { label: 'Lowest Ik\u2033', value: fmt(m.minIk, 2), unit: 'kA', sub: placeName(m.minBus) },
+            { label: one ? 'ip' : 'Highest ip', value: fmt(m.maxIp, 2), unit: 'kA', sub: one ? 'peak' : placeName(m.ipBus) },
+            { label: one ? last.replace('int', 'Int') : `Highest ${last}`, value: fmt(m.maxIth, 2), unit: 'kA', sub: one ? (m.isAnsi ? 'at the opening of the breaker' : 'thermal equivalent') : placeName(m.ithBus) },
+        ].filter(c => c.value !== '—');
+        return cards.map(kpiCard).join('');
+    }
+
+    function kpiCard(c) {
+        return `
+            <div class="ehd-kpi ${c.cls || ''}"${c.tooltip ? ` title="${escapeAttr(c.tooltip)}"` : ''}>
                 <div class="ehd-kpi-label">${c.label}</div>
                 <div class="ehd-kpi-value">${c.value}<span class="ehd-kpi-unit">${c.unit}</span></div>
                 <div class="ehd-kpi-sub">${c.sub}</div>
             </div>
-        `).join('');
+        `;
     }
 
+    /** What the short circuit says about the switchgear; without ratings there is nothing to judge. */
+    function scStatus(m) {
+        if (!m.converged) return { text: 'No short-circuit currents', detail: 'The study gave no result for the busbars.', color: COLOR_DANGER, ink: COLOR_DANGER, mark: '!' };
+        const rated = counted(m.dutyRated, 'device');
+        if (m.dutyFail > 0) return { text: `${m.dutyFail} of ${rated} over the rating`, detail: 'See the list below.', color: COLOR_DANGER, ink: COLOR_DANGER, mark: '!' };
+        if (m.breakerCheck > 0) return { text: `${counted(m.breakerCheck, 'breaker')} to confirm`, detail: `${rated} compared with the rating`, color: COLOR_WARN, ink: TEXT_WARN, mark: '?' };
+        if (m.dutyRated > 0) return { text: 'Within the ratings', detail: `${rated} compared`, color: COLOR_GOOD, ink: TEXT_GOOD, mark: '✓' };
+        return { text: 'Calculated', detail: 'No switchgear ratings entered, so there is nothing to compare with.', color: COLOR_INFO, ink: COLOR_TEXT, mark: '✓' };
+    }
+
+    /** Which short circuit this is: "Three-phase, maximum, 50 Hz, IEC 60909". */
+    function scStudyLine(m) {
+        const p = m.studyParams;
+        return [
+            { '3ph': 'three-phase', '2ph': 'two-phase', '1ph': 'single-phase to ground' }[p.fault_type] || p.fault_type,
+            { max: 'maximum', min: 'minimum' }[p.fault_location],
+            p.frequency || p.frequency_hz ? `${p.frequency || p.frequency_hz} Hz` : '',
+            m.isAnsi ? 'ANSI C37' : 'IEC 60909',
+        ].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase());
+    }
+
+    /** How many busbars are in which class of short-circuit currents, in the colours of the diagram. */
     function buildScHistogram(metrics) {
-        const { histogram, histMin, histMax } = metrics;
-        const w = 348, h = 70, padL = 22, padR = 6, padT = 8, padB = 18;
-        const innerW = w - padL - padR;
-        const innerH = h - padT - padB;
-        const bars = histogram.length;
-        const barW = innerW / bars;
-        const maxCount = Math.max(1, ...histogram);
-        let svg = `<svg class="ehd-hist" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">`;
-        for (let i = 0; i < bars; i++) {
-            const count = histogram[i];
-            if (!count) continue;
-            const bh = (count / maxCount) * innerH;
-            const x = padL + i * barW + 2;
-            const y = padT + innerH - bh;
-            const lo = histMin + (histMax - histMin) * (i / bars);
-            const hi = histMin + (histMax - histMin) * ((i + 1) / bars);
-            svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(barW - 4).toFixed(1)}" height="${bh.toFixed(1)}"
-                          fill="${COLOR_INFO}" rx="2" ry="2" opacity="0.85">
-                        <title>${count} bus(es) in [${lo.toFixed(2)}, ${hi.toFixed(2)}] kA</title>
-                    </rect>`;
-        }
-        svg += `<text x="${w - 36}" y="${h - 4}" font-size="9" fill="${COLOR_MUTED}"
-                      font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif">Ikss [kA]</text>`;
-        svg += `</svg>`;
-        return svg;
+        const { histogram, levels } = metrics;
+        return buildBars({
+            bars: levels.map(({ colour, label }, i) => ({ count: histogram[i], colour, tip: `${counted(histogram[i], 'bus', 'buses')} ${label}` })),
+            ticks: levels.map(({ short }, i) => ({ at: (i + 0.5) / levels.length, text: short })),
+        });
     }
 
     function buildKpis(m) {
@@ -1173,13 +1164,13 @@
             {
                 label: 'Total Generation ⓘ', cls: 'info',
                 value: fmt(m.totalGen, 2), unit: 'MW',
-                sub: `${m.counts.generators} sources · hover for breakdown`,
+                sub: `${counted(m.counts.generators, 'source')} · hover for breakdown`,
                 tooltip: genTooltip,
             },
             {
                 label: 'Total Load ⓘ', cls: 'info',
                 value: fmt(m.totalLoad, 2), unit: 'MW',
-                sub: `${m.counts.loads} loads/motors · hover for breakdown`,
+                sub: `${counted(m.counts.loads, 'load/motor', 'loads/motors')} · hover for breakdown`,
                 tooltip: loadTooltip,
             },
             {
@@ -1190,46 +1181,35 @@
             {
                 label: 'Voltage Range', cls: vCls,
                 value: m.minV !== null && m.maxV !== null ? `${m.minV.toFixed(2)} – ${m.maxV.toFixed(2)}` : '—',
-                unit: 'pu',
+                unit: 'p.u.',
                 sub: m.busBuckets.total > 0
-                    ? `${m.busBuckets.good}/${m.busBuckets.total} buses in band`
+                    ? `${m.busBuckets.good} of ${counted(m.busBuckets.total, 'bus', 'buses')} normal`
                     : 'no buses',
             },
             {
                 label: 'Max Loading', cls: lCls,
                 value: m.maxL !== null ? fmt(m.maxL, 1) : '—', unit: '%',
-                sub: m.maxLEntity ? `${m.maxLEntity.kind}: ${m.maxLEntity.dialogName || m.maxLEntity.name || m.maxLEntity.id}` : '—',
+                sub: m.maxLEntity ? `${m.maxLEntity.kind}: ${escHtml(m.maxLEntity.dialogName || m.maxLEntity.name || m.maxLEntity.id)}` : '—',
             },
             {
-                label: 'Violations', cls: violCls,
-                value: String(violations), unit: '',
-                sub: `${m.equipmentBuckets.danger + m.busBuckets.danger} critical · ${m.equipmentBuckets.warn + m.busBuckets.warn} warning`,
+                label: 'Over a limit', cls: violCls,
+                value: String(m.equipmentBuckets.danger + m.busBuckets.danger), unit: '',
+                sub: `${m.equipmentBuckets.warn + m.busBuckets.warn} near a limit`,
             },
         ];
 
-        return cards.map(c => `
-            <div class="ehd-kpi ${c.cls}"${c.tooltip ? ` title="${escapeAttr(c.tooltip)}"` : ''}>
-                <div class="ehd-kpi-label">${c.label}</div>
-                <div class="ehd-kpi-value">${c.value}<span class="ehd-kpi-unit">${c.unit}</span></div>
-                <div class="ehd-kpi-sub">${c.sub}</div>
-            </div>
-        `).join('');
+        return cards.map(kpiCard).join('');
     }
 
     /* ---------------------------------------------------------------------
      *  Score interpretation
      * ------------------------------------------------------------------- */
-    function scoreStatus(score, converged, studyMode) {
-        if (!converged) {
-            if (studyMode === 'shortcircuit') {
-                return { text: 'No fault currents', color: COLOR_DANGER };
-            }
-            return { text: 'Did not converge',   color: COLOR_DANGER };
-        }
-        if (score >= 90)  return { text: 'Excellent',          color: COLOR_GOOD };
-        if (score >= 75)  return { text: 'Healthy',            color: COLOR_GOOD };
-        if (score >= 60)  return { text: 'Acceptable',         color: COLOR_WARN };
-        if (score >= 40)  return { text: 'Stressed',           color: COLOR_WARN };
+    function scoreStatus(score, converged) {
+        if (!converged)   return { text: 'Did not converge',   color: COLOR_DANGER };
+        if (score >= 90)  return { text: 'Excellent',          color: COLOR_GOOD, ink: TEXT_GOOD };
+        if (score >= 75)  return { text: 'Healthy',            color: COLOR_GOOD, ink: TEXT_GOOD };
+        if (score >= 60)  return { text: 'Acceptable',         color: COLOR_WARN, ink: TEXT_WARN };
+        if (score >= 40)  return { text: 'Stressed',           color: COLOR_WARN, ink: TEXT_WARN };
         return                  { text: 'Critical',            color: COLOR_DANGER };
     }
 
@@ -1361,16 +1341,15 @@
             const metrics = isSc
                 ? computeShortCircuitMetrics(dataJson, graph)
                 : computeMetrics(dataJson, graph);
-            const status  = scoreStatus(metrics.healthScore, metrics.converged, metrics.studyMode);
+            const { status } = metrics;
             const dashTitle = isSc ? 'Short-Circuit Dashboard' : 'Network Health Dashboard';
-            const top5Title = isSc ? 'Top 5 Fault Levels (Ikss)' : 'Top 5 Loaded Equipment';
-            const histTitle = isSc ? 'Ikss Distribution' : 'Voltage Profile';
+            const top5Title = isSc ? 'Highest short-circuit currents' : 'Highest loadings';
+            const histTitle = isSc ? 'Busbars by Ik\u2033 in kA' : 'Busbars by voltage';
             const histBlock = isSc ? buildScHistogram(metrics) : buildHistogram(metrics);
-            const scoreLabel = isSc ? 'Study status' : 'System status';
+            const scoreLabel = isSc ? status.study : 'System status';
             const scoreDetail = isSc
-                ? `${metrics.counts.buses} buses · ${metrics.engine}${metrics.studyParams.fault_type ? ' · ' + metrics.studyParams.fault_type : ''}`
-                : [['bus', 'buses', metrics.counts.buses], ['line', 'lines', metrics.counts.lines], ['transformer', 'transformers', metrics.counts.transformers]]
-                    .map(([one, many, n]) => `${n} ${n === 1 ? one : many}`).join(' · ');
+                ? status.detail
+                : [counted(metrics.counts.buses, 'bus', 'buses'), counted(metrics.counts.lines, 'line'), counted(metrics.counts.transformers, 'transformer')].join(' · ');
             const hideLfOnly = isSc ? 'display:none;' : '';
 
             // Console breakdown so users can audit the totals when something
@@ -1410,15 +1389,13 @@
                         <button class="ehd-icon-btn ehd-close"    title="Close"               aria-label="Close">×</button>
                     </div>
                 </div>
-                <div class="ehd-body">
+                <div class="ehd-body"><div class="ehd-overview">
                     <div class="ehd-score-row">
-                        ${buildGauge(metrics.healthScore)}
+                        ${isSc ? `<span class="ehd-mark" style="background:${status.color};">${status.mark}</span>` : buildGauge(metrics.healthScore)}
                         <div class="ehd-score-info">
-                            <div class="ehd-score-label">${scoreLabel}</div>
-                            <div class="ehd-score-status" style="color:${status.color};">${status.text}</div>
-                            <div class="ehd-score-detail">
-                                ${scoreDetail}
-                            </div>
+                            <div class="ehd-score-label">${escHtml(scoreLabel)}</div>
+                            <div class="ehd-score-status" style="color:${status.ink || status.color};">${status.text}</div>
+                            <div class="ehd-score-detail">${scoreDetail}</div>
                         </div>
                     </div>
 
@@ -1427,23 +1404,20 @@
                     <div class="ehd-section">
                         <div class="ehd-section-title">
                             <span>${top5Title}</span>
-                            <span class="ehd-count">click → focus on diagram</span>
+                            <span class="ehd-count">click to show</span>
                         </div>
                         <div class="ehd-top5">${buildTop5(metrics, targets)}</div>
                     </div>
 
-                    <div class="ehd-section">
-                        <div class="ehd-section-title">
-                            <span>${histTitle}</span>
-                            <span class="ehd-count">${metrics.busBuckets.total} buses</span>
-                        </div>
+                    <div class="ehd-section"${metrics.counts.buses > 1 ? '' : ' hidden'}>
+                        <div class="ehd-section-title"><span>${histTitle}</span></div>
                         ${histBlock}
                     </div>
 
                     <div class="ehd-section">
                         <div class="ehd-section-title">
-                            <span>Critical Issues</span>
-                            <span class="ehd-count">${metrics.issues.length}</span>
+                            <span>${isSc ? 'To check' : 'Near or over a limit'}${metrics.issues.length ? ` (${metrics.issues.length})` : ''}</span>
+                            <button class="ehd-link ehd-flash-btn" type="button" title="Shows one after the other in the diagram"${metrics.issues.length ? '' : ' hidden'}>Show all in the diagram</button>
                         </div>
                         <div class="ehd-issues">${buildIssues(metrics, targets)}</div>
                     </div>
@@ -1452,29 +1426,28 @@
                     <div class="ehd-section">
                         <div class="ehd-section-title">
                             <span>Circuit Breakers (IEC 62271-100)</span>
-                            <span class="ehd-count">${metrics.breakers.length} · click → focus</span>
+                            <span class="ehd-count">${metrics.breakers.length}</span>
                         </div>
                         ${buildBreakerTable(metrics, targets)}
                     </div>` : ''}
 
                     <div class="ehd-cta-row">
-                        <button class="ehd-btn primary ehd-flash-btn">Highlight Hot Spots</button>
+                        <button class="ehd-btn primary ehd-report-btn" title="Generate a multi-page PDF engineering report from this run">Export report (PDF)</button>
+                        <button class="ehd-btn ehd-copy-btn" title="Copy the main figures as text">Copy summary</button>
                         <button class="ehd-btn ehd-line-i-btn" style="${hideLfOnly}"
-                                title="Select one or more series Line edges first, then open this chart (|I| vs km from pandapower i_from / i_to)">Line current vs km…</button>
+                                title="Select one or more series Line edges first, then open this chart (|I| vs km from pandapower i_from / i_to)">Current along a line…</button>
                         <button class="ehd-btn ehd-wave-btn" style="${isSc ? '' : 'display:none;'}"
-                                title="See the fault current in time: peak, DC component and what the breaker sees when its contacts part">Fault current waveform…</button>
-                        <button class="ehd-btn ehd-report-btn" title="Generate a multi-page PDF engineering report from this run">Export Report</button>
-                        <button class="ehd-btn ehd-copy-btn">Copy Summary</button>
+                                title="See the fault current in time: peak, DC component and what the breaker sees when its contacts part">Current over time…</button>
                     </div>
                     <div class="ehd-cta-row ehd-compare-row" style="${hideLfOnly}">
                         <button class="ehd-btn ehd-baseline-btn"
                                 title="Pin this run as the Baseline so future runs can be compared against it">Save as Baseline</button>
-                        <button class="ehd-btn primary ehd-compare-btn"
+                        <button class="ehd-btn ehd-compare-btn"
                                 title="Open Scenario Compare against the pinned Baseline">Compare to Baseline</button>
                         <button class="ehd-btn ehd-xcheck-btn" style="display:none;">Cross-check engines</button>
                         <div class="ehd-xcheck-hint" style="display:none;"></div>
                     </div>
-                </div>
+                </div></div>
             `;
 
             document.body.appendChild(panel);
@@ -1586,10 +1559,10 @@
             panel.querySelector('.ehd-copy-btn').addEventListener('click', () => {
                 const summary = isSc
                     ? `Electrisim — Short-Circuit Summary
-Status: ${status.text} (Score ${metrics.healthScore}/100)
-Max Ikss: ${fmt(metrics.maxIk, 2)} kA | Min Ikss: ${fmt(metrics.minIk, 2)} kA
-Max Ip: ${fmt(metrics.maxIp, 2)} kA | Max Ith: ${fmt(metrics.maxIth, 2)} kA
-Buses: ${metrics.counts.buses} | Issues: ${metrics.issues.length}${(metrics.breakers || []).length
+${scStudyLine(metrics)}
+Highest Ik\u2033: ${fmt(metrics.maxIk, 2)} kA${metrics.maxBus ? ` at ${metrics.maxBus.dialogName || metrics.maxBus.name}` : ''} | Lowest Ik\u2033: ${fmt(metrics.minIk, 2)} kA${metrics.minBus ? ` at ${metrics.minBus.dialogName || metrics.minBus.name}` : ''}
+Highest ip: ${fmt(metrics.maxIp, 2)} kA | Highest ${metrics.isAnsi ? 'interrupting' : 'Ith'}: ${fmt(metrics.maxIth, 2)} kA
+Busbars: ${metrics.counts.buses} | To check: ${metrics.issues.length}${(metrics.breakers || []).length
     ? `\nBreakers (IEC 62271-100): ${metrics.breakers.length} | failing ${metrics.dutyFail} | to confirm ${metrics.breakerCheck}`
     : ''}`
                     : `Electrisim — Network Health Summary
@@ -1600,7 +1573,7 @@ Losses:      ${fmt(metrics.totalLosses, 3)} MW (${fmt(metrics.lossPct, 2)} %)
 Voltage:     min ${fmt(metrics.minV, 3)} pu | max ${fmt(metrics.maxV, 3)} pu
 Max Loading: ${fmt(metrics.maxL, 1)} %
 Buses:       ${metrics.counts.buses} | Lines: ${metrics.counts.lines} | Transformers: ${metrics.counts.transformers}
-Violations:  ${metrics.issues.length}`;
+Over a limit: ${metrics.issues.filter(i => i.severity === 'danger').length} | near a limit: ${metrics.issues.filter(i => i.severity !== 'danger').length}`;
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(summary).catch(() => {});
                 }
@@ -1760,6 +1733,17 @@ Violations:  ${metrics.issues.length}`;
                 });
             }
 
+            // All figures of the study as tables, in a tab of their own (resultTables.js)
+            if (window.ElectrisimResultTables && metrics.converged) {
+                window.ElectrisimResultTables.addTables(panel, {
+                    data: dataJson, graph, shortCircuit: isSc, nameOf: makeDisplayNameResolver(graph),
+                    cellOf: makeCellResolver(graph),
+                });
+            }
+
+            // In the panel at the right, where it covers nothing (elementPanel/dashboardDock.js)
+            if (window.ElectrisimElementPanel) window.ElectrisimElementPanel.dock(panel);
+
             return panel;
         } catch (e) {
             console.error('[NetworkHealthDashboard] failed to render:', e);
@@ -1779,4 +1763,5 @@ Violations:  ${metrics.issues.length}`;
     window.hideNetworkHealthDashboard = hide;
     window.computeNetworkHealthMetrics = computeMetrics; // exposed for testing / future use
     window.computeShortCircuitMetrics = computeShortCircuitMetrics;
+    window._networkHealthInternals = { scoreStatus }; // for scripts/smoke-test-report.js
 })();

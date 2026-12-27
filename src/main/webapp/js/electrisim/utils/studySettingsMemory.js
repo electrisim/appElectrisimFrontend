@@ -20,6 +20,7 @@ const STUDY_KEYS = {
     BessSizingDialog: 'bessSizing',
     BessPreliminaryDesignDialog: 'bessPreliminaryDesign',
     DataCenterSiteScreeningDialog: 'dataCenterSiteScreening',
+    OvervoltageCascadeDialog: 'overvoltageCascade',
     DataCenterLoadLossDialog: 'dataCenterLoadLoss',
     VoltageStabilityDialog: 'voltageStability',
     GridFormingStatcomDialog: 'gridFormingStatcom',
@@ -30,8 +31,8 @@ const STUDY_KEYS = {
     ExportAvailabilityDialog: 'exportAvailability',
     ArcFlashDialog: 'arcFlash',
     MotorStartingDialog: 'motorStarting',
-    TransientStabilityDialog: 'transientStability',
     EigenvalueAnalysisDialog: 'eigenvalueAnalysis',
+    TransientAnalysisDialog: 'transientAnalysis',
     EconomicAnalysisDialog: 'economicAnalysis'
 };
 

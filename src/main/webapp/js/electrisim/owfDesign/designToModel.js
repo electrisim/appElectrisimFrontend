@@ -1,13 +1,15 @@
 /** Draws the network of a calculated offshore wind farm design as an Electrisim diagram, with the same data the studies used. */
-import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=929da86033';
+import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=9ee781dfca';
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=95da1a1fb0';
+} from '../map/mapToElectricalModel.js?v=00d5de2bd3';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
-} from '../configureAttributes.js?v=084bbcda00';
+} from '../configureAttributes.js?v=3d8292c96b';
+import { nameShortBar } from '../utils/nameplates.js?v=36ea8937c1';
+import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { layoutDesign } from './designLayout.js?v=60d581a50e';
 
 const TYPES = {
@@ -29,9 +31,7 @@ const size = (key) => [ELECTRICAL_SYMBOLS[key].w, ELECTRICAL_SYMBOLS[key].h];
 const MARK = 'owf_design';
 
 /** Cables in the colour of their voltage, thicker than leads and with a dot at both ends, so they do not look like busbars. */
-const COLOURS = [[33, '#8d6e00'], [66, '#00796b'], [132, '#7b1fa2'], [220, '#1565c0'], [275, '#1565c0'], [330, '#ad1457'], [400, '#c62828']];
-export const voltageColour = (kv) => COLOURS.reduce((a, b) => (Math.abs(b[0] - kv) < Math.abs(a[0] - kv) ? b : a))[1];
-export const cableStyle = (kv) => `strokeWidth=3;strokeColor=${voltageColour(kv)};startArrow=oval;endArrow=oval;startFill=1;endFill=1;startSize=5;endSize=5;` +
+export const cableStyle = (kv) => `strokeWidth=3;strokeColor=${levelColour(kv)};startArrow=oval;endArrow=oval;startFill=1;endFill=1;startSize=5;endSize=5;` +
     'fontSize=11;verticalAlign=top;labelBackgroundColor=none;fontColor=#333333';
 /** Short text on a cable: type and length. */
 const cableLabel = (e) => {
@@ -124,6 +124,9 @@ export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
             edge.value.setAttribute('from_bus', elements.get(l.from).userFriendlyName);
             edge.value.setAttribute('to_bus', elements.get(l.to).userFriendlyName);
         });
+        // The name of a short bar goes left of it where no cable leaves.
+        const cableAtLeft = new Set(plan.lines.flatMap((l) => [l.exit[0] < 0.05 && l.from, l.entry[0] < 0.05 && l.to]));
+        plan.vertices.filter((v) => buses.includes(cells.get(v.name)) && !cableAtLeft.has(v.name)).forEach((v) => nameShortBar(graph, cells.get(v.name)));
         buses.forEach((bus) => window.createBusResultPlaceholder?.(graph, bus));
     } finally {
         model.endUpdate();

@@ -14,7 +14,8 @@
 export function installLazyLabelBounds(MxText) {
     if (!MxText || !MxText.prototype.updateBoundingBox || MxText.prototype.__lazyLabelBounds) return false;
     const proto = MxText.prototype;
-    const measureNow = proto.updateBoundingBox;
+    proto.__measureLabel = proto.updateBoundingBox; // labelSizes.js puts its memory of known sizes here
+    const measureNow = function () { return this.__measureLabel(...arguments); };
     proto.__lazyLabelBounds = true;
 
     function measure(text) {

@@ -1,9 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -32 36 52" width="36" height="52">
-  <line x1="0" y1="-32" x2="0" y2="-20" stroke="#1a1a2e" stroke-width="2" stroke-linecap="square"/>
-  <line x1="-15" y1="-20" x2="15" y2="-20" stroke="#1a1a2e" stroke-width="3.5"/>
-  <line x1="-9" y1="-12" x2="9" y2="-12" stroke="#1a1a2e" stroke-width="2"/>
-  <line x1="-15" y1="-4" x2="15" y2="-4" stroke="#1a1a2e" stroke-width="3.5"/>
-  <line x1="-9" y1="4" x2="9" y2="4" stroke="#1a1a2e" stroke-width="2"/>
-  <line x1="-15" y1="12" x2="15" y2="12" stroke="#1a1a2e" stroke-width="3.5"/>
+  <!-- Battery (long plate +, short plate -). Terminal: top centre. -->
+  <g fill="none" stroke="#000" stroke-width="1.2">
+    <path d="M0 -32V-19M-14 -19H14M-14 -6H14M-14 7H14"/>
+    <path stroke-width="3" d="M-7.5 -12.5H7.5M-7.5 0.5H7.5M-7.5 13.5H7.5"/>
+  </g>
 </svg>

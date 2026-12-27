@@ -1,5 +1,5 @@
 /**
- * Drawing a first network: symbols dropped on busbars are connected (utils/connectionRules.js planDocking), new
+ * Drawing a first network (what connects the elements is checked by auto-connect.test.js): new
  * symbols get their own names (utils/elementNames.js), values a study needs are asked for (utils/missingValues.js),
  * and the way to a new diagram and to a line is not blocked.
  * Run: node scripts/first-network.test.js
@@ -13,36 +13,6 @@ const read = (file) => fs.readFileSync(path.join(JS, file), 'utf8');
 const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(file)).toString('base64'));
 
 (async () => {
-    const { planDocking, pinPosition } = await load('electrisim/utils/connectionRules.js');
-    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
-    const bus = { id: 'B1', x: 100, y: 200, width: 200, height: 10 };           // the bar is at y = 205
-    const load1 = { x: 150, y: 190, width: 44, height: 56 };
-    let plan = planDocking(load1, [[0.5, 0]], [bus]);
-    assert.deepStrictEqual([plan.dx, load1.y + plan.dy], [0, 240], 'a load goes below, on the grid');
-    assert.deepStrictEqual(plan.links.map((l) => [l.bus, l.at.x, l.at.y]), [['B1', 0.36, 0.5]], 'straight up to the busbar');
-    plan = planDocking({ x: 150, y: 190, width: 56, height: 56 }, [[0.5, 1]], [bus]);
-    assert.strictEqual(190 + plan.dy + 56 < 205, true, 'an external grid (terminal below) goes above');
-    plan = planDocking({ x: 280, y: 190, width: 44, height: 56 }, [[0.5, 0]], [bus]);
-    near(280 + 22 + plan.dx, 290);                                              // not beyond the end of the busbar
-    plan = planDocking({ x: 150, y: 226, width: 44, height: 56 }, [[0.5, 0]], [bus]);
-    assert.deepStrictEqual([plan.dx, plan.dy, plan.links.length], [0, 0, 1], 'next to the busbar: connected where it is');
-    plan = planDocking({ x: 150, y: 260, width: 44, height: 56 }, [[0.5, 0]], [bus]);
-    assert.strictEqual(plan.links.length, 0, 'too far away: not connected');
-    // A transformer between two busbars takes both
-    const lower = { id: 'B2', x: 100, y: 300, width: 200, height: 10 };
-    plan = planDocking({ x: 150, y: 224, width: 37, height: 60 }, [[0.5, 0], [0.5, 1]], [bus, lower]);
-    assert.deepStrictEqual(plan.links.map((l) => l.bus).sort(), ['B1', 'B2']);
-    // A terminal on the side leaves sideways, so that the line does not cross the symbol
-    plan = planDocking({ x: 150, y: 195, width: 56, height: 20 }, [[0, 0.5], [1, 0.5]], [bus]);
-    assert.strictEqual(plan.links.length, 1, 'only one terminal of an impedance on the same busbar');
-    assert.ok(100 + plan.links[0].at.x * 200 < 150, 'to the left of the symbol');
-    // A vertical busbar
-    plan = planDocking({ x: 190, y: 300, width: 56, height: 56 }, [[0, 0.5]], [{ id: 'V', x: 200, y: 200, width: 10, height: 300 }]);
-    assert.ok(190 + plan.dx > 210 && plan.links[0].at.x === 0.5, 'beside a vertical busbar');
-    const turned = pinPosition({ x: 0, y: 0, width: 56, height: 36 }, [0, 0.5], { rotation: 90 });
-    near(turned.x, 28);
-    near(turned.y, -10);
-
     const { nextName, numberNames } = await load('electrisim/utils/elementNames.js');
     assert.strictEqual(nextName('Bus', []), 'Bus 1');
     assert.strictEqual(nextName('Bus', ['Bus', 'Bus 7', 'Bus bar 9', 'Busbar 3']), 'Bus 8');
@@ -110,28 +80,17 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     assert.deepStrictEqual(mv.fittingTransformers(types, 110, 20).map((t) => t.name), ['a', 'c']);
     assert.strictEqual(mv.fittingTransformers(types, 500, 3).length, 3, 'nothing fits: all of them');
 
-    // A click on a symbol in the panel: at the selected busbar, which grows when it is full, or in free space
-    const shared = 'data:text/javascript;base64,' + Buffer.from(read('electrisim/utils/connectionRules.js')).toString('base64');
-    const code = read('electrisim/sidebarInsert.js').replace(/import [^;]*connectionRules[^;]*;/, `import { shapeFromStyle, vertexKind } from '${shared}';`)
-        .replace(/import [^;]*elementDocking[^;]*;/, 'const terminalsOf = () => [];');
-    const { freeSpot, spotAtBus } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+    // A click on a shape in the panel that is no element of the network: in free space
+    const { freeSpot } = await load('electrisim/sidebarInsert.js');
     const view = { x: 0, y: 0, width: 1000, height: 600 };
     assert.deepStrictEqual(freeSpot({ width: 60, height: 40 }, [], view), { x: 470, y: 280 }, 'the middle of the view');
     const second = freeSpot({ width: 60, height: 40 }, [{ x: 470, y: 280, width: 60, height: 40 }], view);
     assert.ok(second.y >= 280 + 40 + 20 || Math.abs(second.x - 470) >= 80, 'beside the first one');
-    const bar = { x: 100, y: 200, width: 160, height: 10 };
-    const size = { width: 44, height: 56 };
-    let spot = spotAtBus(size, bar, [], 1);
-    assert.deepStrictEqual([spot.x, spot.extend], [160, 0], 'the middle of the busbar');
-    spot = spotAtBus(size, bar, [{ x: 160, y: 120, width: 56, height: 56 }], 1);
-    assert.deepStrictEqual([spot.x, spot.extend], [160, 0], 'a source above the bar does not take the place below');
-    spot = spotAtBus(size, bar, [{ x: 160, y: 240, width: 44, height: 56 }], 1);
-    assert.ok(spot.x >= 160 + 44 + 62 && spot.extend > 0 && spot.x + 22 < 260 + spot.extend, 'full: the busbar gets longer and reaches the new symbol');
 
     // A longer or shorter busbar does not move its leads
-    const docking = read('electrisim/elementDocking.js').replace(/^import .*$/gm, '').replace(/ELEMENT_TYPES\[/g, '({})[')
-        + '\n;export const nothing = 0;';
-    const { keepLeads } = await import('data:text/javascript;base64,' + Buffer.from(docking).toString('base64'));
+    const leadsCode = read('electrisim/utils/busbarLeads.js').replace(/^import .*$/gm, '')
+        + '\nconst shapeFromStyle = (s) => /shapeELXXX=([^;]+)/.exec(s || "")?.[1];\nconst vertexKind = () => "bus";';
+    const { keepLeads, leadsOf } = await import('data:text/javascript;base64,' + Buffer.from(leadsCode).toString('base64'));
     const busbar = { geometry: { x: 50, y: 0, width: 400, height: 10 } };
     const lead = { source: {}, target: busbar, style: 'entryX=0.25;entryY=0.5;exitX=0.5' };
     const out = { source: busbar, target: {}, style: 'exitX=1;exitY=0.5' };
@@ -143,8 +102,6 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     keepLeads({ model: { setStyle: (c, st) => { c.style = st; } } }, busbar, { x: 50, y: 0, width: 400, height: 10 });
     assert.strictEqual(out.style, 'exitX=1;exitY=0.5', 'beyond the end of a shorter bar: at the end');
     // Leads go with a deleted element; lines, which have data, stay
-    const { leadsOf } = await import('data:text/javascript;base64,' + Buffer.from(docking
-        + '\nconst shapeFromStyle = (s) => /shapeELXXX=([^;]+)/.exec(s || "")?.[1];').toString('base64'));
     const cable = { style: 'shapeELXXX=Line' }, wire = { style: 'shapeELXXX=NotEditableLine' }, chosen = { style: 'shapeELXXX=NotEditableLine' };
     assert.deepStrictEqual(leadsOf([{ edges: [cable, wire, chosen] }, chosen, { edges: [wire] }]), [wire]);
     // Dragged or clicked, a symbol gets its parameters in one place
@@ -156,6 +113,8 @@ const load = (file) => import('data:text/javascript;base64,' + Buffer.from(read(
     assert.ok(/ui\.mode == App\.MODE_DEVICE\)[\s\S]{0,260}null, null, true,/.test(gallery), 'a new diagram opens without asking where to save it');
     assert.ok(read('app.min.js').includes('suggestedName: null != a ? a : void 0'), 'and the first save proposes its name');
     // A connection drawn from busbar to busbar is a line, not a mistake
+    // One thing connects what is dropped, and a click adds an element once
+    assert.ok(!/installDocking/.test(read('electrisim/connectionLock.js')) && /isNetworkCell\(a\[0\]\) \|\| this\.addClickHandler/.test(read('app.min.js')));
     assert.ok(read('electrisim/connectionLock.js').includes("if (!edge && fixedKind === 'bus' && movingKind === 'bus') return null;"));
-    console.log('✓ First network: docking, names, missing values, new diagram and line');
+    console.log('✓ First network: names, leads, missing values, new diagram and line');
 })().catch((error) => { console.error(error); process.exit(1); });

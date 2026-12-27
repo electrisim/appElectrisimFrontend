@@ -8,7 +8,7 @@
  * connected to it needs, every connection has a pin of its own, and horizontal runs between two rows have a height of
  * their own, so that no two connections lie on top of each other and none crosses a busbar.
  */
-import { vertexSizeFromElectrisimSymbol, vertexStyleFromElectrisimSymbol } from './electricalSymbols.js?v=929da86033';
+import { vertexSizeFromElectrisimSymbol, vertexStyleFromElectrisimSymbol } from './electricalSymbols.js?v=9ee781dfca';
 import { resolveThreeWindingEdgeSides } from './utils/gridUtils.js?v=6c3ab719e9';
 
 const GAP = 70;             // between two busbars of a row

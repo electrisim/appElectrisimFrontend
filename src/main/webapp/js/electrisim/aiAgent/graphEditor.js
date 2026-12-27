@@ -5,16 +5,17 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import * as configure from '../configureAttributes.js?v=084bbcda00';
+import { busText, renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
+import * as configure from '../configureAttributes.js?v=3d8292c96b';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
-import { checkConnections } from '../utils/connectionRules.js?v=c4d8763e44';
+import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
 import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
-    snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
+    busFractionAt, snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js?v=c87bd080ad';
-import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=c78d12497c';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=84f6b0be07';
+} from './elementCatalog.js?v=0c68905214';
+import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=694e2963e5';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=fa7d3583ce';
 
 export class AgentToolError extends Error {}
 
@@ -210,7 +211,7 @@ function edgeAtTerminal(graph, cell, terminal) {
  * Run a configure function on a stand-in graph: the value it would set and the label
  * children it would add. Keeps the palette defaults in configureAttributes.js only.
  */
-function captureConfigure(fnName, options = {}) {
+function captureConfigure(fnName, options = {}, { style, w: width, h: height } = {}) {
     const fn = configure[fnName];
     if (typeof fn !== 'function') fail(`Electrisim has no ${fnName}.`);
     let value = null;
@@ -225,7 +226,7 @@ function captureConfigure(fnName, options = {}) {
         insertVertex: (_parent, _id, text, x, y, _w, _h, style) => { labels.push({ text, x, y, style }); return null; },
         setCellStyle: () => {},
     };
-    fn(stand, {}, options);
+    fn(stand, { style, geometry: { width, height } }, options);
     if (!value) fail(`${fnName} gave no data.`);
     return { value, labels };
 }
@@ -546,6 +547,8 @@ export class DiagramEditor {
             const above = def.side === 'above';
             const y = above ? b.y - h - 50 : b.y + b.h + 50;
             const occ = this.occupiedBand(y, h, [c]).filter(o => o.x + o.w > b.x - 40 && o.x < b.x + b.w + 400);
+            // The name of the bar stands over its left end: the wire of an element above it goes beside the name.
+            if (above) occ.push({ x: b.x, w: busText(nameOf(c), attrOf(c, 'vn_kv')).length * 6.4 - w / 2 - 6 });
             const slot = freeSlotOnBus({ x: b.x, w: b.w }, occ, w);
             if (slot.needWidth <= b.w) return { x: slot.x, y };
             // The bar would have to grow: only up to the next busbar on the same row.
@@ -624,16 +627,8 @@ export class DiagramEditor {
         return out;
     }
 
-    addLabels(cell, labels, name) {
-        let named = false;
-        for (const l of labels) {
-            let text = l.text;
-            if (!named && name && text != null && String(text) !== '') {
-                text = name;
-                named = true;
-            }
-            this.graph.insertVertex(cell, null, text, l.x, l.y, 0, 0, l.style, true);
-        }
+    addLabels(cell, labels) {
+        for (const l of labels) this.graph.insertVertex(cell, null, l.text, l.x, l.y, 0, 0, l.style, true);
     }
 
     connectTerminal(cell, pin, bus) {
@@ -642,7 +637,7 @@ export class DiagramEditor {
         const pinX = cb.x + pin[0] * cb.w;
         let style;
         if (isBusCell(bus)) {
-            style = connectorStyle(pin, snapBusFraction((pinX - bb.x) / (bb.w || 1)));
+            style = connectorStyle(pin, busFractionAt(bb, pinX));
         } else {
             // Switch (or another element): its free side pin.
             const def = ELEMENT_TYPES[shapeOf(bus)];
@@ -676,7 +671,7 @@ export class DiagramEditor {
         const type = dc ? 'DC Bus' : 'Bus';
         const def = ELEMENT_TYPES[type];
         if (!(vn_kv > 0)) fail('vn_kv must be a positive voltage in kV.');
-        const { value, labels } = captureConfigure(def.configure, { name, vn_kv: String(vn_kv) });
+        const { value, labels } = captureConfigure(def.configure, { name, vn_kv: String(vn_kv) }, def);
         const known = {};
         for (let i = 0; i < value.attributes.length; i++) known[value.attributes[i].nodeName] = value.attributes[i].nodeValue;
         const { values, errors } = coerceParameters(parameters || {}, known, { internal: SETTABLE_INTERNAL });
@@ -691,7 +686,7 @@ export class DiagramEditor {
         const w = Math.max(40, width || def.w);
         const cell = this.update(() => {
             const v = this.graph.insertVertex(this.graph.getDefaultParent(), null, value, pos.x, pos.y, w, def.h, def.style);
-            this.addLabels(v, labels, name);
+            this.addLabels(v, labels);
             if (!dc && typeof window !== 'undefined' && typeof window.createBusResultPlaceholder === 'function') {
                 try { window.createBusResultPlaceholder(this.graph, v); } catch (e) { /* result box is optional */ }
             }
@@ -731,7 +726,7 @@ export class DiagramEditor {
             }
         }
 
-        const { value, labels } = captureConfigure(def.configure, { name: input.name });
+        const { value, labels } = captureConfigure(def.configure, { name: input.name }, def);
         const known = {};
         for (let i = 0; i < value.attributes.length; i++) known[value.attributes[i].nodeName] = value.attributes[i].nodeValue;
         const warnings = [];
@@ -786,7 +781,7 @@ export class DiagramEditor {
             if (input.y != null) pos.y = input.y;
             if (pos.warning) warnings.push(pos.warning);
             const v = this.graph.insertVertex(this.graph.getDefaultParent(), null, value, pos.x, pos.y, def.w, def.h, def.style);
-            this.addLabels(v, labels, input.name || null);
+            this.addLabels(v, labels);
             for (const [k, bus] of Object.entries(buses)) this.connectTerminal(v, def.terminals[k], bus);
             if (type === 'Switch') configure.updateSwitchCellStyle(this.graph, v, value.getAttribute('closed'));
             if (String(value.getAttribute('in_service')).toLowerCase() === 'false') syncInServiceCellStyle(this.graph, v);
@@ -834,8 +829,8 @@ export class DiagramEditor {
             let fa, fb;
             if (!sameRow && hi - lo >= 20) {
                 const xm = this.freeLineX(a, b, lo, hi);
-                fa = snapBusFraction((xm - ba.x) / ba.w);
-                fb = snapBusFraction((xm - bb.x) / bb.w);
+                fa = busFractionAt(ba, xm);
+                fb = busFractionAt(bb, xm);
             } else {
                 const right = bb.x + bb.w / 2 > ba.x + ba.w / 2;
                 fa = right ? 0.95 : 0.05;
@@ -992,7 +987,7 @@ export class DiagramEditor {
                     continue;
                 }
                 this.model.setValue(cell, v);
-                if (values.name != null && values.name !== oldName) this.renameLabel(cell, oldName, values.name);
+                renameLabel(this.graph, cell, oldName, values.name ?? oldName);
                 if ('closed' in values && shapeOf(cell) === 'Switch') configure.updateSwitchCellStyle(this.graph, cell, values.closed);
                 if ('in_service' in values) syncInServiceCellStyle(this.graph, cell);
                 changes.push({ id: cell.id, element: label(cell), changed: diff });
@@ -1000,23 +995,6 @@ export class DiagramEditor {
         });
         this.remember(...cells);
         return { ok: true, changes };
-    }
-
-    /** Keep the name label in step with the name (the label showed the old name or the type). */
-    renameLabel(cell, oldName, newName) {
-        const n = this.model.getChildCount(cell);
-        const type = typeOf(cell);
-        for (let i = 0; i < n; i++) {
-            const ch = this.model.getChildAt(cell, i);
-            if (!ch || ch.edge || !ch.geometry?.relative) continue;
-            if (/shapeELXXX=Result/.test(String(ch.style || ''))) continue;
-            const text = typeof ch.value === 'string' ? ch.value : null;
-            if (text == null || text === '') continue;
-            if (text === oldName || text === type || text.replace(/\s/g, '') === type.replace(/\s/g, '')) {
-                this.model.setValue(ch, newName);
-                return;
-            }
-        }
     }
 
     async deleteElements({ elements, reason }) {

@@ -57,7 +57,7 @@
                             console.log('✅ New ServiceWorker installed');
                             
                             // Optionally notify user about update
-                            import('./utils/confirmDialog.js?v=29fca9f564').then(({ showConfirmDialog }) => showConfirmDialog({
+                            import('./utils/confirmDialog.js?v=f83f7cac6d').then(({ showConfirmDialog }) => showConfirmDialog({
                                 title: 'A new version of Electrisim is available',
                                 message: 'Reload now to update. Save your diagram first if it has unsaved changes.',
                                 variant: 'info',

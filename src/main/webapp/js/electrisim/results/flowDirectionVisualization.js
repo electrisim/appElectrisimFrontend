@@ -15,8 +15,8 @@
 
     // Arrow long-axis length range (px). Scaled by P magnitude relative to the
     // largest line flow in the network so big flows render as bigger arrows.
-    var ARROW_MIN_LEN = 12;
-    var ARROW_MAX_LEN = 30;
+    var ARROW_MIN_LEN = 7;
+    var ARROW_MAX_LEN = 12;
     var ARROW_THICK_RATIO = 0.82;
     // Line result boxes sit near the midpoint (relative position ~0.5 on the branch).
     var RESULT_BOX_LINE_FRACTION = 0.5;
@@ -27,44 +27,11 @@
         return t < 0 ? 0 : (t > 1 ? 1 : t);
     }
 
-    function toHex2(v) {
-        var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
-        return s.length < 2 ? '0' + s : s;
-    }
-
-    function rgbHex(r, g, b) {
-        return '#' + toHex2(r) + toHex2(g) + toHex2(b);
-    }
-
-    /**
-     * Smooth loading→color gradient (green → amber → orange → red), shared by the
-     * line stroke and its flow arrow so both convey thermal loading consistently.
-     */
+    /** The colour of a line and its flow arrow by its loading: normal, near the limit, over it (utils/studyColours.js). */
     function loadingToColor(loadingPercent) {
-        var p = Number(loadingPercent);
+        var p = Math.round(Number(loadingPercent) * 10) / 10;
         if (isNaN(p)) return ARROW_COLOR;
-        var stops = [
-            [0, [46, 125, 50]],
-            [60, [249, 168, 37]],
-            [85, [239, 108, 0]],
-            [100, [198, 40, 40]]
-        ];
-        if (p <= stops[0][0]) return rgbHex(stops[0][1][0], stops[0][1][1], stops[0][1][2]);
-        var last = stops[stops.length - 1];
-        if (p >= last[0]) return rgbHex(last[1][0], last[1][1], last[1][2]);
-        for (var i = 1; i < stops.length; i++) {
-            if (p <= stops[i][0]) {
-                var lo = stops[i - 1];
-                var hi = stops[i];
-                var t = (p - lo[0]) / (hi[0] - lo[0]);
-                return rgbHex(
-                    lo[1][0] + (hi[1][0] - lo[1][0]) * t,
-                    lo[1][1] + (hi[1][1] - lo[1][1]) * t,
-                    lo[1][2] + (hi[1][2] - lo[1][2]) * t
-                );
-            }
-        }
-        return rgbHex(last[1][0], last[1][1], last[1][2]);
+        return p > 100 ? '#b8101c' : p > 80 ? '#e8960c' : '#1f9059';
     }
 
     /** Perceptual 0..1 scale from |P| relative to the network's largest flow. */
@@ -796,7 +763,7 @@
             var mine = jobs.filter(function (job) {
                 return job.graph === graph && model.contains(job.branchCell);
             });
-            if (!mine.length) return;
+            if (!mine.length || isAnimated(graph)) return;
             if (graph.view && typeof graph.view.validate === 'function') {
                 graph.view.validate();
             }
@@ -822,6 +789,20 @@
             }
         });
         if (arrowQueue.length) scheduleArrows();
+    }
+
+    // Up to this number of busbars the flow is shown by the animation, which can be switched on and off; a load flow
+    // would take arrows away again (loadFlow.js, loadFlowAnimation.js).
+    var ANIMATED_UP_TO = 200;
+
+    function isAnimated(graph) {
+        if (typeof window.startLoadFlowPowerAnimation !== 'function') return false;
+        var cells = graph.getModel().cells || {};
+        var count = 0;
+        for (var id in cells) {
+            if (/(?:^|;)shapeELXXX=(?:DC )?Bus(?:;|$)/.test((cells[id] && cells[id].style) || '')) count += 1;
+        }
+        return count < ANIMATED_UP_TO;
     }
 
     function applyActivePowerArrow(graph, branchCell, directionInfo, arrowOpts) {
@@ -1084,7 +1065,7 @@
             '<strong>Power flow convention</strong>',
             '<span class="eflow-arrow">→</span> Arrow on <b>lines</b> = active power (P) direction.',
             '<b>Arrow size</b> ∝ P magnitude (bigger arrow = more MW).',
-            '<b>Arrow & line color</b> = loading: <span style="color:#2E7D32">green</span> → <span style="color:#F9A825">amber</span> → <span style="color:#C62828">red</span> (≥100%).',
+            '<b>Arrow & line color</b> = loading: <span style="color:#157343">green</span> up to 80 %, <span style="color:#a35a00">amber</span> up to 100 %, <span style="color:#b8101c">red</span> above.',
             '<b>Branch terminals:</b> +P/+Q = leaving bus into branch; − = into bus from branch.',
             '<b>Reactive labels:</b> “out of bus (inductive draw)” / “into bus (capacitive supply)”.',
             'On buses & loads: +Q = inductive absorbed/consumed; −Q = capacitive supplied.',
@@ -1104,7 +1085,7 @@
         setTimeout(function () { positionFlowLegendPanel(panel); }, 450);
     }
 
-    /** Recolor a line cell stroke using the smooth loading gradient (overrides 3-bucket color). */
+    /** Colours a line by its loading. */
     function applyLoadingLineColor(graph, lineCell, loadingPercent) {
         if (!graph || !lineCell) return;
         if (loadingPercent == null || loadingPercent === '') return;   // no rating, or dead: not 0 %, which is green

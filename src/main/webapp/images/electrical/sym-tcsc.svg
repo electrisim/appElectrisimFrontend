@@ -1,17 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -28 96 48">
-<line x1="-42" y1="0" x2="-30" y2="0" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="-30" y1="-14" x2="-30" y2="14" stroke="#1a1a2e" stroke-width="2.5"/>
-    <line x1="-24" y1="-14" x2="-24" y2="14" stroke="#1a1a2e" stroke-width="2.5"/>
-    <line x1="-24" y1="0" x2="-12" y2="0" stroke="#1a1a2e" stroke-width="1.5"/>
-    <line x1="-30" y1="-22" x2="8" y2="-22" stroke="#1a1a2e" stroke-width="1.5"/>
-    <polygon points="-2,-15 -2,-29 8,-22" fill="#1a1a2e"/>
-    <line x1="8" y1="-15" x2="8" y2="-29" stroke="#1a1a2e" stroke-width="1.5"/>
-    <line x1="8" y1="-22" x2="12" y2="-22" stroke="#1a1a2e" stroke-width="1.5"/>
-    <path d="M-12 0 Q-9 -8 -6 0 Q-3 8 0 0 Q3 -8 6 0 Q9 8 12 0" fill="none" stroke="#1a1a2e" stroke-width="1.5"/>
-    <line x1="-12" y1="-22" x2="-12" y2="0" stroke="#1a1a2e" stroke-width="1.5"/>
-    <line x1="12" y1="-22" x2="12" y2="0" stroke="#1a1a2e" stroke-width="1.5"/>
-    <line x1="12" y1="0" x2="42" y2="0" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="-42" y1="0" x2="-48" y2="0" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
-    <line x1="42" y1="0" x2="48" y2="0" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -28 96 48" width="96" height="48">
+  <!-- Series capacitor with thyristor-controlled reactor in parallel. Terminals: left and right, y = 0. -->
+  <g fill="none" stroke="#000" stroke-width="1.9">
+    <path stroke-width="1.6" d="M-48 0H-3.5M3.5 0H48M-30 0V-19H-22M-8 -19H2M20 -19H30V0"/>
+    <path d="M2 -19a3 3 0 0 1 6 0a3 3 0 0 1 6 0a3 3 0 0 1 6 0"/>
+    <path stroke-width="2.6" d="M-3.5 -11V11M3.5 -11V11"/>
+    <path d="M-22 -26V-12M-8 -26V-12"/>
+  </g>
+  <path fill="#000" d="M-22 -25.5V-19.5L-8 -22.5ZM-8 -18.5V-12.5L-22 -15.5Z"/>
+  <circle cx="-30" r="2" fill="#000"/>
+  <circle cx="30" r="2" fill="#000"/>
 </svg>

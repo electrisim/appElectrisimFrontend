@@ -1,14 +1,14 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // motorStarting.js - Motor starting / voltage dip analysis engine
 import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=86875ae115';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=47693030f5';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=7ebbc2da1c';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;
@@ -82,33 +82,10 @@ window.motorStartingPandaPower = function (a, b, c) {
         return false;
     }
 
-    const PASS_STYLE = 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=80;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#1B5E20;fontStyle=0;spacing=3';
-    const FAIL_STYLE = 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#FFEBEE;strokeColor=#C62828;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=85;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#B71C1C;fontStyle=0;spacing=3';
-    const NEUTRAL_STYLE = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-        || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3';
-
-    function upsertResultBox(graph, parent, resultString, style, size) {
-        const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
-        const insertFn = typeof window !== 'undefined' && window.insertResultBox;
-        const existing = findFn ? findFn(graph, parent) : null;
-        if (existing) {
-            graph.getModel().setValue(existing, resultString);
-            if (style) {
-                try { graph.setCellStyle(style, [existing]); } catch (_) {}
-            }
-        } else if (insertFn) {
-            const cell = insertFn(graph, parent, resultString, {
-                width: size.w,
-                height: size.h,
-                positionX: 0,
-                positionY: 1.0
-            });
-            if (cell && style) {
-                try { graph.setCellStyle(style, [cell]); } catch (_) {}
-            }
-        } else {
-            graph.insertVertex(parent, null, resultString, 0, 1.0, size.w, size.h, style || NEUTRAL_STYLE, true);
-        }
+    function upsertResultBox(graph, parent, resultString) {
+        const existing = window.findResultPlaceholder?.(graph, parent);
+        if (existing) graph.getModel().setValue(existing, resultString);
+        else window.insertResultBox?.(graph, parent, resultString);
     }
 
     const elementProcessors = {
@@ -128,8 +105,7 @@ window.motorStartingPandaPower = function (a, b, c) {
                 Vaft[pu]: ${formatNumber(cell.vm_after)}
                 Dip[%]: ${formatNumber(cell.dip_percent, 2)}
                 ${status}`;
-                const style = cell.pass === false ? FAIL_STYLE : PASS_STYLE;
-                upsertResultBox(graph, resultCell, resultString, style, { w: 58, h: 72 });
+                upsertResultBox(graph, resultCell, resultString);
             });
         },
         motors: (data, graph, _grafka, cellIdMap) => {
@@ -147,7 +123,7 @@ window.motorStartingPandaPower = function (a, b, c) {
                 const resultString = `${motorLabel}
                 Method: ${cell.method || 'dol'}
                 ${iStr}${tStr}`;
-                upsertResultBox(graph, resultCell, resultString, NEUTRAL_STYLE, { w: 58, h: 58 });
+                upsertResultBox(graph, resultCell, resultString);
             });
         }
     };
@@ -230,7 +206,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             // Detailed report dialog
             try {
                 if (!window.MotorStartingResultsDialog) {
-                    await import('./dialogs/MotorStartingResultsDialog.js?v=21b5cef6f3');
+                    await import('./dialogs/MotorStartingResultsDialog.js?v=9980d93c36');
                 }
                 if (window.MotorStartingResultsDialog) {
                     new window.MotorStartingResultsDialog(dataJson).show();

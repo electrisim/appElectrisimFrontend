@@ -153,7 +153,8 @@ const isBox = (c) => /shapeELXXX=Result/.test(c.style);
 const boxesOf = (bus) => bus.children.filter(isBox);
 const plantBuses = (graph) => Object.values(graph.model.cells)
     .filter((c) => /shapeELXXX=(DC )?Bus(;|$)/.test(c.style));
-const text = (c) => String(c.value).replace(/<[^>]+>/g, ' ');
+/** What the study wrote; the label shows a few figures of it. */
+const text = (c) => resultFigures.studyText(c.style, c.value);
 
 /** The second box an older version left on the bus: same style, link and place, drawn on top. */
 function addOldDuplicate(graph, bus, value) {
@@ -166,7 +167,9 @@ function addOldDuplicate(graph, bus, value) {
     return copy;
 }
 
-vm.runInThisContext(fs.readFileSync(path.join(SRC, 'results/resultBoxes.js'), 'utf8'), { filename: 'resultBoxes.js' });
+for (const file of ['resultFigures.js', 'resultLayout.js', 'resultBoxes.js']) {
+    vm.runInThisContext(fs.readFileSync(path.join(SRC, 'results', file), 'utf8').replace(/^import .*/gm, ''), { filename: file });
+}
 
 /** Load the app modules as ESM from a copy (the package has no "type": "module"). */
 async function loadModules(tmp) {

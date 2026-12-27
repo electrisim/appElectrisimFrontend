@@ -1,7 +1,7 @@
 /**
  * Styled confirmation dialog — replaces native window.confirm for Electrisim UX.
  */
-import { STUDY_MODAL_OVERLAY_STYLE } from './dialogStyles.js?v=bf7e8bca51';
+import { STUDY_MODAL_OVERLAY_STYLE } from './dialogStyles.js?v=c6070de861';
 
 const VARIANTS = {
     warning: {
@@ -36,10 +36,12 @@ const VARIANTS = {
  * @param {string} [options.message]
  * @param {string} [options.footerHint]
  * @param {'warning'|'danger'|'info'} [options.variant]
- * @param {Array<string|{text:string}>} [options.items]
+ * @param {Array<string|{text:string, hint?:string, onSelect?:Function}>} [options.items] - An item with onSelect is a link: it is
+ *   called and the dialog closes, not confirmed.
  * @param {string} [options.confirmLabel]
  * @param {string} [options.cancelLabel]
  * @param {boolean} [options.hideCancel] - One acknowledgement button. Escape still dismisses.
+ * @param {string} [options.name] - So other code can see that this question is open: isAsking(name).
  * @returns {Promise<boolean>} true if confirmed
  */
 export function showConfirmDialog(options = {}) {
@@ -51,7 +53,8 @@ export function showConfirmDialog(options = {}) {
         items = [],
         confirmLabel = 'Continue',
         cancelLabel = 'Cancel',
-        hideCancel = false
+        hideCancel = false,
+        name = ''
     } = options;
 
     const theme = VARIANTS[variant] || VARIANTS.warning;
@@ -63,6 +66,8 @@ export function showConfirmDialog(options = {}) {
             // Above simulation progress overlay (2000000001) when both could appear
             zIndex: '2000000010'
         });
+
+        if (name) overlay.dataset.question = name;
 
         const panel = document.createElement('div');
         Object.assign(panel.style, {
@@ -170,7 +175,26 @@ export function showConfirmDialog(options = {}) {
                     lineHeight: '1.45',
                     color: '#1e293b'
                 });
-                li.textContent = typeof item === 'string' ? item : item.text;
+                const text = typeof item === 'string' ? item : item.text;
+                if (item.onSelect) {
+                    const link = document.createElement('button');
+                    link.type = 'button';
+                    link.textContent = text;
+                    Object.assign(link.style, { padding: '0', border: '0', background: 'none', color: '#1d4ed8', font: 'inherit', textAlign: 'left', cursor: 'pointer' });
+                    link.addEventListener('mouseenter', () => { link.style.textDecoration = 'underline'; });
+                    link.addEventListener('mouseleave', () => { link.style.textDecoration = ''; });
+                    link.addEventListener('click', () => {
+                        item.onSelect();
+                        close(false);
+                    });
+                    li.appendChild(link);
+                } else li.textContent = text;
+                if (item.hint) {
+                    const hint = document.createElement('div');
+                    Object.assign(hint.style, { color: '#64748b', fontSize: '12px' });
+                    hint.textContent = item.hint;
+                    li.appendChild(hint);
+                }
                 ul.appendChild(li);
             });
             listWrap.appendChild(ul);
@@ -279,3 +303,6 @@ export function showConfirmDialog(options = {}) {
         (hideCancel ? confirmBtn : cancelBtn).focus();
     });
 }
+
+/** Whether a question with this name is open now. */
+export const isAsking = (name) => !!document.querySelector(`[data-question="${name}"]`);

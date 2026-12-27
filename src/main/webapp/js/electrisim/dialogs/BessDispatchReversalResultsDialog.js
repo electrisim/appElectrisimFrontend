@@ -1,5 +1,5 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
-import { closeOnEscape } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { closeOnEscape } from '../utils/dialogStyles.js?v=c6070de861';
 // BessDispatchReversalResultsDialog.js - V(t), P(t), Q(t) for BESS P-step study
 function loadChartJs() {
     return new Promise((resolve, reject) => {

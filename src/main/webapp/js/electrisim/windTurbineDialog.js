@@ -6,7 +6,7 @@
 import {
     StaticGeneratorDialog,
     defaultStaticGeneratorData
-} from './staticGeneratorDialog.js?v=958c8305ab';
+} from './staticGeneratorDialog.js?v=b5fb8be7ba';
 import {
     defaultQCap2dState,
     loadQCap2dFromAttrs,
