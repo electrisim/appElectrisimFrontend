@@ -355,7 +355,7 @@
 					'js/electrisim/sidebarInsert.js?v=181a60f39d',
 					'js/electrisim/startDialog.js?v=eaed0aba42',
 					'js/electrisim/navigatorMap.js?v=b97e478354',
-					'js/electrisim/lazy-loader.js?v=3ca5cd7c77',
+					'js/electrisim/lazy-loader.js?v=13131508bd',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -437,7 +437,7 @@
 					'js/electrisim/dcLineDialog.js?v=b00b7456f0',
 					'js/electrisim/configureAttributes.js?v=084bbcda00',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-					'js/electrisim/map/mapInitializer.js?v=aa10c12466',
+					'js/electrisim/map/mapInitializer.js?v=d08768c0c6',
 					'js/electrisim/supportingFunctions.js?v=e22d58904a',
 					'js/electrisim/loadFlow.js?v=7b578ecc91',
 					'js/electrisim/loadflowOpenDss.js?v=031302f7e2',
@@ -552,7 +552,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=67b144b757', false, function(ok)
+						addScript('js/app.min.js?v=5859e2413a', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

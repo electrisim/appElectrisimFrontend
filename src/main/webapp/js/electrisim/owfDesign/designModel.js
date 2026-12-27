@@ -51,7 +51,12 @@ export const STEPS = [
     },
     {
         id: 'code', title: 'Grid code requirements', part: 'grid_code', fields: [
-            n('voltage_step_pct', 'Voltage step when a circuit is energised', '%', 3, { min: 0.5, max: 10 }),
+            pick('rvc_limits', 'Rapid voltage change: limits', 'p28_infrequent', [['p28_infrequent', 'P28 Issue 2, up to 4 events a month (10 % for 0.1 s, 6 % until 2 s)'],
+                ['p28_very_infrequent', 'P28 Issue 2, 1 event in 3 months (12 % for 0.1 s, 10 % until 2 s)'], ['own', 'Own limit for the first 2 s']]),
+            { ...n('rvc_max_pct', 'Rapid voltage change: largest change', '%', 5, { min: 0.5, max: 20, title: 'During the first two seconds' }), when: (s) => s.code.rvc_limits === 'own' },
+            n('voltage_step_pct', 'Rapid voltage change: steady state', '%', 3, { min: 0.5, max: 10, title: 'Difference between the voltage before and after a switching operation' }),
+            pick('trafo_switching', 'Energising of transformers', 'auto', [['auto', 'Controlled switching where the limits need it'], ['uncontrolled', 'Without controlled switching'], ['controlled', 'Always with controlled switching (point on wave)']]),
+            n('rvc_remanence_pu', 'Remanent flux of the transformers', 'pu', 0.5, { min: 0, max: 0.9, title: '0.5 pu is the value of P28 Issue 2 where no other is known' }),
             n('frt_residual_pu', 'Fault ride-through: residual voltage', 'pu', 0, { min: 0, max: 0.9 }),
             n('frt_duration_ms', 'Fault ride-through: fault duration', 'ms', 150, { min: 20, max: 1000 })
         ]
@@ -120,7 +125,8 @@ export const STEPS = [
             n('min_grid_circuits', 'Grid connection circuits, at least', '', 1, { min: 1, max: 6, step: 1 }),
             n('length_allowance_pct', 'Cable length allowance', '%', 3, { min: 0, max: 50 }),
             n('landfall_km', 'Length of the landfall drilling', 'km', 1, { min: 0, max: 5 }),
-            pick('harmonic_filter', 'Harmonic filter', 'auto', [['auto', 'Add when the study needs one'], ['none', 'Do not add one']])
+            pick('harmonic_filter', 'Harmonic filter', 'auto', [['auto', 'Add when the study needs one'], ['none', 'Do not add one']]),
+            n('filter_compensation_pct', 'Shunt reactor of the harmonic filter', '% of its Mvar', 100, { min: 0, max: 120, title: 'Takes up the reactive power of the filter capacitors at 50 or 60 Hz; switched together with the filter' })
         ]
     },
     {
@@ -264,6 +270,15 @@ export function siteSummary(data) {
     };
 }
 
+/** Does a proposed cable route still end at the elements it was made for? Lines drawn by the user always fit. */
+export function routeFits(c, s) {
+    if (!c.auto) return true;
+    const near = (p, q) => !!q && distanceKm(p[0], p[1], q.lat, q.lng) < 0.05;
+    const [first, last] = [c.coords[0], c.coords[c.coords.length - 1]];
+    if (c.use === 'sea') return near(first, s.substations.find((x) => x.id === c.station)) && near(last, s.landfall || s.onshore);
+    return c.use === 'land' ? near(first, s.landfall) && near(last, s.onshore) : near(first, s.onshore) && near(last, s.grid);
+}
+
 /** What is still missing or looks wrong: { errors: [], notes: [] } in plain words. */
 export function checkInputs(data, settings) {
     const s = siteSummary(data);
@@ -279,6 +294,7 @@ export function checkInputs(data, settings) {
     if (s.turbines.length && s.grid && far(s.turbines[0], s.grid) > 400) errors.push('The grid connection point is more than 400 km from the turbines.');
     if (!s.landfall && s.grid) notes.push('No landfall: the submarine cable runs up to the onshore end.');
     if (byDesign) notes.push(s.substations.length ? 'The design places the offshore substations. Those on the map are not used.' : 'Offshore substations are placed by the design.');
+    if ((data.corridors || []).some((c) => !routeFits(c, s))) notes.push('A proposed cable route no longer fits the places and is not used. Propose the routes again, or the design takes the shortest way.');
     const curve = settings.turbine.q_curve;
     if (settings.turbine.q_type === 'own' && (curve.length < 2 || curve.some((r) => r.some((v) => !Number.isFinite(v)) || r[1] > r[2]))) {
         errors.push('The reactive capability of the turbine needs at least two complete rows with Q min below Q max.');
@@ -358,7 +374,7 @@ export function buildRequest(data, settings, codeName = '') {
     req.site = {
         turbines: s.turbines.map(point), substations: settings.options.station_mode === 'design' ? [] : s.substations.map(point),
         areas: (data.areas || []).map(ring), exclusions: (data.exclusions || []).map(ring),
-        corridors: (data.corridors || []).map((c) => ({ ...ring(c), kind: c.kind === 'line' ? 'line' : 'area', use: c.use || 'sea' }))
+        corridors: (data.corridors || []).filter((c) => routeFits(c, s)).map((c) => ({ ...ring(c), kind: c.kind === 'line' ? 'line' : 'area', use: c.use || 'sea', ...(c.station ? { station: c.station } : {}) }))
     };
     [['landfall', s.landfall], ['onshore_substation', s.onshore], ['grid_point', s.grid]].forEach(([key, node]) => {
         if (node) req.site[key] = { name: node.name, lat: round(node.lat), lng: round(node.lng) };
@@ -397,7 +413,7 @@ export function fixedOf(design) {
     return {
         export_kv: design.export_kv, circuits_per_station: design.circuits_per_station, transformers_per_circuit: design.transformers_per_circuit,
         trafo_off_mva: design.trafo_off.sn_mva, trafo_on_mva: design.trafo_on ? design.trafo_on.sn_mva : null, n_grid: Math.max(1, design.n_grid),
-        reactor_off_mvar: design.reactor_off_mvar, reactor_on_mvar: design.reactor_on_mvar, statcom_mvar: design.statcom_mvar, filter_mvar: design.filter_mvar,
+        reactor_off_mvar: design.reactor_off_mvar, reactor_on_mvar: design.reactor_on_mvar, statcom_mvar: design.statcom_mvar, filter_mvar: design.filter_mvar, filter_reactor_mvar: design.filter_reactor_mvar || 0,
         q_share_pct: round(design.q_share_pct, 3), sea: cableOf(c.sea), landfall: cableOf(c.landfall), land: cableOf(c.land), grid: cableOf(c.grid)
     };
 }

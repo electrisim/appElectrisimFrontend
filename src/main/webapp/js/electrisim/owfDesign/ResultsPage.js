@@ -1,12 +1,12 @@
 /** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=d060a1b168';
-import { RecalculatePanel } from './RecalculatePanel.js?v=0eede38ca0';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=5745883887';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables } from './designReport.js?v=03b9adee51';
+import { RecalculatePanel } from './RecalculatePanel.js?v=d3950a4569';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=685b3fb20a';
 import { countCards } from './ExportCableCount.js?v=d22ec94e5d';
-import { ReportPanel } from './ReportPanel.js?v=371d9e151c';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=fc0db3f980';
+import { ReportPanel } from './ReportPanel.js?v=65c86ceb48';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=c9cbe1a7e8';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}
@@ -121,9 +121,9 @@ export class ResultsPage {
                 tile('Offshore substations', fmt(d.stations, 0), `${n * d.transformers_per_circuit} transformers of ${fmt(d.trafo_off.sn_mva, 0)} MVA`),
                 d.trafo_on ? tile('Onshore transformers', `${n} × ${fmt(d.trafo_on.sn_mva, 0)} MVA`, `${fmt(d.trafo_on.vn_hv_kv, 0)}/${fmt(d.trafo_on.vn_lv_kv, 0)} kV`)
                     : tile('Onshore transformers', 'none', 'export at the grid voltage'),
-                tile('Shunt reactors', `${fmt(n * (d.reactor_off_mvar + d.reactor_on_mvar), 0)} Mvar`, `per circuit ${fmt(d.reactor_off_mvar, 0)} offshore, ${fmt(d.reactor_on_mvar, 0)} onshore`),
+                tile('Shunt reactors', `${fmt(n * (d.reactor_off_mvar + d.reactor_on_mvar) + (d.filter_reactor_mvar || 0), 0)} Mvar`, `per circuit ${fmt(d.reactor_off_mvar, 0)} offshore, ${fmt(d.reactor_on_mvar, 0)} onshore${d.filter_reactor_mvar ? `; ${fmt(d.filter_reactor_mvar, 0)} for the filter` : ''}`),
                 tile('STATCOM', total ? `${n} × ±${fmt(d.statcom_mvar, 0)} Mvar` : 'not needed', d.q_share_pct >= 0.5 ? `turbines give up to ${fmt(d.q_share_pct, 0)} % of their Mvar` : 'no Mvar from the turbines'),
-                tile('Harmonic filter', d.filter_mvar ? `${fmt(d.filter_mvar, 0)} Mvar` : 'none', c.harmonics ? null : 'not studied'),
+                tile('Harmonic filter', d.filter_mvar ? `${fmt(d.filter_mvar, 0)} Mvar` : 'none', d.filter_reactor_mvar ? `with a shunt reactor of ${fmt(d.filter_reactor_mvar, 0)} Mvar` : c.harmonics ? null : 'not studied'),
                 tile('Electrical losses', `${fmt(e.losses_pct, 2)} %`, `${fmt(e.losses_total_mwh / 1000, 0)} GWh per year`),
                 tile('Energy to the grid', `${fmt(e.net_mwh / 1000, 0)} GWh/a`, `capacity factor ${fmt(100 * e.capacity_factor, 0)} %`),
                 tile('Investment', million(s.capex_total), 'with your unit costs'),
@@ -225,8 +225,10 @@ export class ResultsPage {
     }
 
     _studies() {
-        const { stability, harmonics } = this.result.checks;
+        const { stability, harmonics, rvc } = this.result.checks;
         const charts = [];
+        const inrush = inrushChart(rvc);
+        if (inrush) charts.push(timeChart(inrush));
         if (stability?.series?.length) {
             charts.push(timeChart({ title: `Voltage during a three-phase fault at the connection point, ${fmt(1000 * (stability.fault[1] - stability.fault[0]), 0)} ms`,
                 time: stability.time, series: stability.series, xLabel: 'Time (s)', yLabel: 'Voltage (pu)' }));
@@ -239,9 +241,10 @@ export class ResultsPage {
             harmonicChart({ title: `Total harmonic voltages with the background of the grid${filter ? ' and the filter' : ''}`, yLabel: 'Voltage (% of nominal)', valueName: 'Farm and background', limitName: 'Planning level',
                 rows: harmonics.orders.map((r) => ({ order: r.order, value: filter ? r.filter_combined_pct : r.combined_pct, limit: r.planning_pct })) }));
         }
-        const text = ['stability', 'harmonics', 'energisation', 'grid_strength'].filter((k) => this.result.checks[k]).map((k) =>
+        const text = ['rvc', 'energisation', 'stability', 'harmonics', 'grid_strength'].filter((k) => this.result.checks[k]).map((k) =>
             el('p', { style: 'max-width:1000px' }, [state(this.result.checks[k].status), el('b', { text: ` ${CHECK_NAMES[k]}: ` }), this.result.checks[k].text]));
-        return [el('div', { class: 'owf-row' }, charts), ...text, ...this._table('harmonic_data'), ...this._table('harmonics')];
+        const assumed = rvc?.assumptions ? [el('details', { class: 'emap-note', style: 'max-width:1000px' }, [el('summary', { text: 'How the rapid voltage changes are calculated' }), el('ul', {}, rvc.assumptions.map((t) => el('li', { text: t })))])] : [];
+        return [el('div', { class: 'owf-row' }, charts), ...text, ...this._table('rvc'), ...assumed, ...this._table('harmonic_data'), ...this._table('harmonics')];
     }
 
     _cost() {

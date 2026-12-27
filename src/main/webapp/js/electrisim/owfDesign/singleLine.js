@@ -59,6 +59,7 @@ export function drawingData(result, request) {
             grid: bay(kvg, d.cables.grid ? cable(d.cables.grid) : farm, main),
             trafoOn: d.trafo_on ? bay(kvg, amps(d.trafo_on.sn_mva, kvg), main) : null,
             filter: bay(kvg, 1.3 * amps(d.filter_mvar || 1, kvg), main),
+            filterReactor: bay(kvg, 1.1 * amps(d.filter_reactor_mvar || 1, kvg), main),
             cableOn: bay(shore[0], cable(d.cables.land || d.cables.landfall || d.cables.sea), shore[1]),
             reactorOn: bay(shore[0], 1.1 * amps(d.reactor_on_mvar || 1, shore[0]), shore[1]),
             statcom: bay(shore[0], 1.1 * amps(d.statcom_mvar || 1, shore[0]), shore[1]),
@@ -425,7 +426,8 @@ function overall(data, options) {
     const right = circuits[circuits.length - 1].to;
     const filterX = right + 12;
     const parts = d.filter_mvar ? Math.max(1, data.filterParts.length) : 0;
-    const width = d.filter_mvar ? filterX + 26 + parts * 13 : right + 8;
+    const filterReactorX = d.filter_reactor_mvar ? filterX + Math.max(parts * 13, 24) + 6 : null;
+    const width = filterReactorX ? filterReactorX + 26 : d.filter_mvar ? filterX + 26 + parts * 13 : right + 8;
 
     // heights
     const own = !d.direct && !!d.cables.grid;       // the onshore substation stands apart from the connection point
@@ -519,7 +521,7 @@ function overall(data, options) {
             });
         }
         const mainFrom = Math.min(circuits[0].cx - (d.direct ? 46 : 12), own ? gx - 24 : gx - 12);
-        const mainTo = d.filter_mvar ? filterX + 8 : circuits[circuits.length - 1].cx + (d.direct ? 46 : 30);
+        const mainTo = filterReactorX ? filterReactorX + 6 : d.filter_mvar ? filterX + 8 : circuits[circuits.length - 1].cx + (d.direct ? 46 : 30);
         const couplerX = mainTo + 7;
         bus(mainFrom, double ? couplerX + 4 : mainTo, mainY, cg);
         if (double) {
@@ -550,6 +552,12 @@ function overall(data, options) {
             });
             sheet.lines(filterX - 3, p.y + 21, [['Harmonic filter', { bold: true }], `${g(d.filter_mvar)} Mvar, ${g(data.kvg)} kV`,
                 ...data.filterParts.map((f) => `${g(f.mvar_50hz)} Mvar ${f.type === 'C-type' ? 'C-type' : 'high-pass'}, order ${g(f.tuning_order, 3)}`)], { size: S });
+        }
+
+        if (filterReactorX) {
+            const p = plainBay(fromBus(filterReactorX, 'down', cg, busB, mainY), bays.filterReactor, 'main').wire(2);
+            sheet.lines(p.x + 4, p.y + 3, [['Shunt reactor', { bold: true }], ['of the filter', { bold: true }], `${g(d.filter_reactor_mvar)} Mvar`, 'switched with it'], { size: S });
+            p.reactor();
         }
 
         const ends = {};                // of the interlinks, by substation
@@ -835,7 +843,8 @@ function schedule(data, options, meta, breakers) {
                 ...(d.reactor_off_mvar ? [['Shunt reactor offshore', String(n), g(d.reactor_off_mvar), g(data.kve), 'one per export circuit']] : []),
                 ...(d.statcom_mvar ? [['STATCOM', String(n), `±${g(d.statcom_mvar)}`, g(d.direct ? data.kvg : data.kve), 'one per export circuit']] : []),
                 ...(d.filter_mvar ? (data.filterParts.length ? data.filterParts.map((f) => [`Filter, ${f.type}`, '1', g(f.mvar_50hz), g(data.kvg), `tuned to order ${g(f.tuning_order, 3)}, quality ${g(f.quality, 3)}`])
-                    : [['Harmonic filter', '1', g(d.filter_mvar), g(data.kvg), '']]) : [])]],
+                    : [['Harmonic filter', '1', g(d.filter_mvar), g(data.kvg), '']]) : []),
+                ...(d.filter_reactor_mvar ? [['Shunt reactor of the filter', '1', g(d.filter_reactor_mvar), g(data.kvg), 'switched together with the filter']] : [])]],
         ['Switchgear: circuit breaker bays', [['Place'], ['Number', 'right'], ['Rated\nvoltage kV', 'right'], ['Rated\ncurrent A', 'right'], ['Breaking\ncurrent kA', 'right'], ['Making\ncurrent kA', 'right']],
             [...kinds.values()].sort((a, b) => b.b.um - a.b.um || a.where.localeCompare(b.where) || b.b.ir - a.b.ir).map(({ where, b, count }) => [where, String(count), g(b.um), String(b.ir), b.ik ? g(b.ik) : null, b.ip ? g(b.ip) : null])],
         ['Short-circuit currents (IEC 60909, maximum)', [['Place'], ['kV', 'right'], ['I"k3\nkA', 'right'], ['I"k1\nkA', 'right'], ['ip\nkA', 'right'], ['Ith (1 s)\nkA', 'right'], ['Breaking\ncurrent kA', 'right']],

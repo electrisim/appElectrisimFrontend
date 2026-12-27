@@ -8,13 +8,13 @@ export const STATUS = { pass: 'Met', review: 'Check', fail: 'Not met' };
 
 export const CHECK_NAMES = {
     pq: 'P-Q capability', uq: 'U-Q capability', load_flow: 'Load flow', ampacity: 'Cable and transformer loading', short_circuit: 'Short circuit',
-    energisation: 'Energising an export circuit', grid_strength: 'Grid strength', stability: 'Fault ride-through', harmonics: 'Harmonics',
+    energisation: 'Energising an export circuit', rvc: 'Rapid voltage change', grid_strength: 'Grid strength', stability: 'Fault ride-through', harmonics: 'Harmonics',
     availability: 'Reliability of the export system'
 };
 export const COST_NAMES = {
     array_cables: 'Array cables', submarine_cables: 'Submarine export cables', landfall: 'Landfalls', land_cables: 'Land export cables',
     grid_cables: 'Grid connection cables', offshore_transformers: 'Offshore transformers', onshore_transformers: 'Onshore transformers',
-    shunt_reactors: 'Shunt reactors', statcoms: 'STATCOMs', harmonic_filter: 'Harmonic filter', switchgear: 'Switchgear',
+    shunt_reactors: 'Shunt reactors', statcoms: 'STATCOMs', harmonic_filter: 'Harmonic filter', filter_reactor: 'Shunt reactor of the filter', switchgear: 'Switchgear',
     auxiliary_transformers: 'Earthing and auxiliary transformers', interlinks: 'Interlinks', offshore_platforms: 'Offshore platforms', onshore_substation: 'Onshore substation'
 };
 export const LOSS_NAMES = {
@@ -22,6 +22,19 @@ export const LOSS_NAMES = {
     landfall: 'Landfalls', land: 'Land cables', trafo_on: 'Onshore transformers', grid: 'Grid connection cables',
     shunts: 'Shunt reactors and filter', statcoms: 'STATCOMs', aux: 'Auxiliary transformers', auxiliary: 'Auxiliary supply offshore'
 };
+/** Course of the voltage while a transformer is energised, for timeChart(): the case with the largest dip. */
+export function inrushChart(rvc) {
+    if (!rvc?.curves?.length) return null;
+    const worst = (c) => Math.min(...c.uncontrolled_pct);
+    const c = rvc.curves.reduce((a, b) => (worst(b) < worst(a) ? b : a));
+    const { dip, steady } = rvc.limits;
+    const allowed = (t) => -Math.max(steady, (dip.find(([until]) => t <= until + 1e-9) || [0, steady])[1]);
+    return {
+        title: `Voltage change at the connection point: ${c.name[0].toLowerCase()}${c.name.slice(1)}`, time: c.t, xLabel: 'Time (s)', yLabel: 'Change (%)', digits: 2, xDigits: 2,
+        series: [{ name: 'Controlled switching', values: c.controlled_pct }, { name: 'Without controlled switching', values: c.uncontrolled_pct }, { name: 'Permitted dip', values: c.t.map(allowed) }]
+    };
+}
+
 /** Parts of the lifetime cost, in the order of the chart. */
 export const LCC_PARTS = [['capex', 'Investment'], ['pv_losses', 'Losses'], ['pv_ens', 'Energy not exported'], ['pv_opex', 'Operation and maintenance']];
 
@@ -62,13 +75,14 @@ export function equipmentRows(result) {
     if (d.busbars) rows.push(['Onshore substation', `Busbars ${g(result.summary.grid_kv)} kV`, '1', d.busbars.onshore === 'double' ? 'double busbar' : 'single busbar', d.busbars.onshore === 'double' ? 'with bus coupler' : '']);
     if (d.reactor_on_mvar) {
         rows.push(['Onshore substation', 'Shunt reactor', String(n), `${g(d.reactor_on_mvar)} Mvar ${g(d.export_kv)} kV`,
-            `all reactors take up ${Math.round(d.compensation_pct)} % of the cable charging${d.filter_mvar ? ' and the filter' : ''}`]);
+            `all reactors take up ${Math.round(d.compensation_pct)} % of the cable charging${d.filter_mvar && !d.filter_reactor_mvar ? ' and the filter' : ''}`]);
     }
     rows.push(d.statcom_mvar ? ['Onshore substation', 'STATCOM', String(n), `±${g(d.statcom_mvar)} Mvar`,
         `with up to ${Math.round(d.q_share_pct)} % of the turbines' reactive power`]
         : ['Onshore substation', 'STATCOM', '0', 'not needed', `the turbines give up to ${Math.round(d.q_share_pct)} % of their reactive power`]);
     const filter = result.checks.harmonics?.filter;
     if (d.filter_mvar) rows.push(['Onshore substation', 'Harmonic filter', '1', `${g(d.filter_mvar)} Mvar`, filter?.summary || '']);
+    if (d.filter_reactor_mvar) rows.push(['Onshore substation', 'Shunt reactor of the harmonic filter', '1', `${g(d.filter_reactor_mvar)} Mvar ${g(result.summary.grid_kv)} kV`, 'takes up the reactive power of the filter, switched together with it']);
     if (d.cables.grid && d.grid_km) rows.push(['Grid connection', `Land cable ${d.cables.grid.name}`, String(d.n_grid), cable(d.cables.grid), `${(d.n_grid * d.grid_km).toFixed(1)} km in total`]);
     return rows;
 }
@@ -120,6 +134,12 @@ export function resultTables(result) {
         (rel?.devices || []).map((r) => [r.device, r.count, r.fr, r.mttr, r.cdf, r.fcu]), [null, 1, 4, 1, 2, 3]);
     add('short_circuit', 'Short-circuit currents, maximum case', ['Place', 'kV', "Ik'' 3-phase kA", "Ik'' 1-phase kA", 'ip kA', 'Ith kA', 'Breaking capacity kA'],
         (c.short_circuit?.rows || []).map((r) => [r.where, r.kv, r.ik3_ka, r.ik1_ka, r.ip_ka, r.ith_ka, r.breaker_ka]), [null, 1, 2, 2, 2, 2, 1]);
+    const v = c.rvc;
+    add('rvc', `Rapid voltage changes at the connection point, minimum short-circuit power${v?.limits ? `; limits: ${v.limits.name}, steady state ${g(v.limits.steady)} %` : ''}`,
+        ['Event', 'Kind', 'Largest change %', 'Limit at that time %', 'Used of the limit %', 'Change at the end %', 'Reactive power Mvar', 'Result', 'Remarks'],
+        (v?.rows || []).map((r) => [r.event, r.kind === 'switching' ? 'switching' : 'outage', r.max_pct, r.limit_pct, 100 * r.used, r.steady_pct, r.delta_q_mvar ?? null, STATUS[r.status],
+            r.method !== 'inrush' ? 'load flow before and after' : `inrush current; ${r.controlled ? `with controlled switching, without it ${r.uncontrolled_pct.toFixed(1)} %` : 'without controlled switching'}`]),
+        [null, null, 2, 1, 0, 2, 0, null, null]);
     const curve = (k, x, name, factor = 1) => {
         const [a, b] = [c[k]?.curve, c[k]?.requirement];
         if (!a || !b) return;
@@ -166,7 +186,7 @@ export function resultTables(result) {
 
 const SHEETS = [
     ['Equipment', ['equipment', 'quantities']], ['Options', ['options', 'rejected']], ['Checks', ['checks', 'pq', 'uq']],
-    ['Circuits and cables', ['circuits', 'conductors', 'ampacity', 'interlinks']], ['Cable loading', ['cable_loading']], ['Loading over output', ['cable_levels']], ['Short circuit', ['short_circuit']], ['Reliability', ['availability', 'availability_devices']], ['Harmonics', ['harmonic_data', 'harmonics']], ['Losses and cost', ['losses', 'capex', 'economics']], ['Strings', ['strings']]
+    ['Circuits and cables', ['circuits', 'conductors', 'ampacity', 'interlinks']], ['Cable loading', ['cable_loading']], ['Loading over output', ['cable_levels']], ['Short circuit', ['short_circuit']], ['Rapid voltage change', ['rvc']], ['Reliability', ['availability', 'availability_devices']], ['Harmonics', ['harmonic_data', 'harmonics']], ['Losses and cost', ['losses', 'capex', 'economics']], ['Strings', ['strings']]
 ];
 
 /** Excel report: a summary, the tables, the input data and the assumptions. `inputs`: [[step, field, value, unit]]. */

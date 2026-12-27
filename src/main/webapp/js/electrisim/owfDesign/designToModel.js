@@ -3,12 +3,12 @@ import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=929da86033';
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=27b53c9048';
+} from '../map/mapToElectricalModel.js?v=95da1a1fb0';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
 } from '../configureAttributes.js?v=084bbcda00';
-import { layoutDesign } from './designLayout.js?v=3916655bda';
+import { layoutDesign } from './designLayout.js?v=60d581a50e';
 
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],

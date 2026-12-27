@@ -4,7 +4,7 @@
  * the map, drawn as a network diagram and written as an Excel report.
  */
 import ENV from '../config/environment.js?v=d8318d17a9';
-import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=d2efb6f913';
+import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=86f9a1d124';
 import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
 import { cableStyle } from '../map/arrayCables.js?v=7768f04b10';
 import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e206492a5f';
@@ -13,29 +13,30 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=29fca9f564';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=0dd7d29706';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=ec38ffa4a8';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=7017f58cfc';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=e9938fe4d7';
 import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
 import {
     CUSTOM, EXAMPLE_SETTINGS, STEPS, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, defaultSettings, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
-    mergeResults, mergeSettings, readSeries, resultOverlay, siteSummary
-} from '../owfDesign/designModel.js?v=9ce5b509cd';
+    mergeResults, mergeSettings, readSeries, resultOverlay, routeFits, siteSummary
+} from '../owfDesign/designModel.js?v=8ee7edbd6c';
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=d060a1b168';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=03b9adee51';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=5ed2b294a2';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=8cbbf41e8b';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=bfb65d92cc';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=c66f3f78bd';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=fb5747b9d7';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
+import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=13c8e3dc1e';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
-import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=11f9b754da';
+import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=97a781cf30';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=be599c082a';
-import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f62130193f';
+import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=7236146df5';
 import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d22ec94e5d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=76d780b37f';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=9d195a17ba';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';
@@ -121,7 +122,7 @@ export class OffshoreWindDesignDialog {
         this.map.on('change', () => this._changed());
         this.map.on('selection', (ids) => {
             this._renderSelection();
-            if (ids.length) this._tab('selected');
+            if (ids.length && !this._applying) this._tab('selected');
         });
         this.map.on('mode', (mode) => this._modeChanged(mode));
         this.map.on('status', (text) => this._status(text));
@@ -201,7 +202,7 @@ export class OffshoreWindDesignDialog {
             button('Fit view', () => this.map.fitView(), { title: 'Show the whole site' }),
             (this.deleteButton = button('Delete', () => this._delete(), { title: 'Delete the selected elements (Del)' }))
         ]);
-        this.guide = new SiteGuide({ go: (id) => this._goTo(id), suggest: (n) => this._suggest(n), another: () => this._goTo('stations') });
+        this.guide = new SiteGuide({ go: (id) => this._goTo(id), suggest: (n) => this._suggest(n), another: () => this._goTo('stations'), routes: () => this._proposeRoutes() });
         this.harmonicPanel = new HarmonicDataPanel({
             settings: () => this.settings, set: (key, value) => this._set('harmonics', key, value),
             grid: () => ({ kv: Number(this.settings.grid.kv), mw: (this.map ? siteSummary(this.map.getData()).turbines.length : 0) * this.settings.turbine.p_mw })
@@ -213,10 +214,16 @@ export class OffshoreWindDesignDialog {
             map: () => this.map, turbineMw: () => this.settings.turbine.p_mw,
             use: (kind, ids, area) => this._usePublicArea(kind, ids, area)
         });
+        this.routesPanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
+        this.cableRoutes = new CableRoutesPanel(this.routesPanel, {
+            map: () => this.map, site: () => this._routeSite(), apply: (p) => this._applyRoutes(p), fits: () => this._routesFit(),
+            place: (kind, item) => this._usePlace(kind, item), corridor: (c) => this._useCorridor(c)
+        });
         this.tabs = {
             inputs: button('Input data', () => this._tab('inputs'), { role: 'tab' }),
             selected: button('Selected element', () => this._tab('selected'), { role: 'tab' }),
-            areas: button('Public areas', () => { this._view('map'); this._tab('areas'); }, { role: 'tab', title: 'Existing and planned offshore wind farm areas' })
+            areas: button('Public areas', () => { this._view('map'); this._tab('areas'); }, { role: 'tab', title: 'Existing and planned offshore wind farm areas' }),
+            routes: button('Cable routes', () => { this._view('map'); this._tab('routes'); }, { role: 'tab', title: 'Public cable corridors, landfalls and grid substations; proposed cable routes' })
         };
         this.missing = el('ul', { class: 'owf-missing' });
         this.runButton = button('Design the electrical system', () => this.run(), { class: 'emap-primary', style: 'flex:2' });
@@ -232,7 +239,7 @@ export class OffshoreWindDesignDialog {
         this.countText = el('span');
         this.mapBox = el('div', { class: 'emap-map' }, [el('div', { id: 'electrisim-owf-map', style: 'position:absolute;inset:0' }), this.stepsPage, this.page]);
         const side = el('div', { class: 'emap-side' }, [
-            el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.inputs, this.tabs.selected, this.tabs.areas]), this.inputPanel, this.selectionPanel, this.areasPanel,
+            el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.inputs, this.tabs.selected, this.tabs.areas, this.tabs.routes]), this.inputPanel, this.selectionPanel, this.areasPanel, this.routesPanel,
             el('div', { class: 'owf-foot' }, [this.missing, el('div', { class: 'emap-row', style: 'margin-top:0' }, [this.runButton, this.stopButton]), this.progress, this.message])
         ]);
         this.box = el('div', { class: 'emap owf', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Offshore Wind Farm Design', style: 'position:relative' }, [
@@ -240,7 +247,7 @@ export class OffshoreWindDesignDialog {
             el('div', { class: 'emap-main' }, [this.mapBox, sidebarGrip(side, () => this.map?.map.invalidateSize({ pan: false })), side]),
             el('div', { class: 'emap-status' }, [this.statusText, this.countText])
         ]);
-        this.overlay = el('div', { class: 'emap-overlay', style: 'z-index:10003' }, [el('style', { text: MAP_CSS + CSS + PLACE_CSS + RESIZE_CSS + GUIDE_CSS + CHART_CSS + RESULTS_CSS + PUBLIC_AREAS_CSS + HARMONIC_CSS + COUNT_CSS + PROGRESS_CSS }), this.box]);
+        this.overlay = el('div', { class: 'emap-overlay', style: 'z-index:10003' }, [el('style', { text: MAP_CSS + CSS + PLACE_CSS + RESIZE_CSS + GUIDE_CSS + CHART_CSS + RESULTS_CSS + PUBLIC_AREAS_CSS + ROUTES_CSS + HARMONIC_CSS + COUNT_CSS + PROGRESS_CSS }), this.box]);
         this._tab('inputs');
     }
 
@@ -248,8 +255,12 @@ export class OffshoreWindDesignDialog {
         this.inputPanel.style.display = name === 'inputs' ? '' : 'none';
         this.selectionPanel.style.display = name === 'selected' ? '' : 'none';
         this.areasPanel.style.display = name === 'areas' ? '' : 'none';
+        this.routesPanel.style.display = name === 'routes' ? '' : 'none';
         if (name === 'areas') this.publicAreas.show();
         else this.publicAreas.hide();
+        if (name === 'routes') this.cableRoutes.show();
+        else this.cableRoutes.hide();
+        this.tab = name;
         Object.entries(this.tabs).forEach(([key, b]) => b.setAttribute('aria-selected', String(key === name)));
     }
 
@@ -334,7 +345,88 @@ export class OffshoreWindDesignDialog {
     }
 
     _drawGuide() {
-        this.guide.draw(this.map.getData(), this.settings);
+        const data = this.map.getData();
+        const s = siteSummary(data);
+        const places = [...s.substations, s.landfall, s.onshore, s.grid].filter(Boolean);
+        const routes = s.substations.length && inPoland(places) ? this._routesFit() ? 'done' : (data.corridors || []).some((c) => c.auto) ? 'old' : 'none' : '';
+        this.guide.draw(data, this.settings, routes);
+        if (this.tab === 'routes') this.cableRoutes.refresh();
+    }
+
+    // ---- cable routes from public data ------------------------------------------------------------------------------------
+
+    /** A place that came from a proposal and was not moved since. */
+    _isProposed(node) {
+        return !!node?.proposed && node.proposed[0] === node.lat && node.proposed[1] === node.lng;
+    }
+
+    _routeSite() {
+        const data = this.map.getData();
+        const s = siteSummary(data);
+        const own = (node) => (node && !this._isProposed(node) ? { lat: node.lat, lng: node.lng, name: node.name } : null);
+        return {
+            stations: this.settings.options.station_mode === 'design' ? [] : s.substations, landfall: own(s.landfall), onshore: own(s.onshore), grid: own(s.grid),
+            zones: (data.exclusions || []).map((z) => z.coords), drawn: (data.corridors || []).filter((c) => c.kind !== 'line' && (c.use || 'sea') === 'sea').map((c) => c.coords),
+            gridKv: Number(this.settings.grid.kv)
+        };
+    }
+
+    /** Are there proposed routes for every offshore substation, and do they still end at the places? */
+    _routesFit() {
+        const data = this.map.getData();
+        const auto = (data.corridors || []).filter((c) => c.auto);
+        const s = siteSummary(data);
+        const drawnAtSea = (data.corridors || []).some((c) => c.kind === 'line' && !c.auto && (c.use || 'sea') === 'sea');
+        return auto.length > 0 && auto.every((c) => routeFits(c, s)) && (drawnAtSea || s.substations.every((x) => auto.some((c) => c.station === x.id)));
+    }
+
+    _proposeRoutes() {
+        this._view('map');
+        this._tab('routes');
+        this.cableRoutes.propose();
+    }
+
+    /** Puts the proposed places and routes on the map, in one step that can be undone. */
+    _applyRoutes(p) {
+        const { map } = this;
+        const s = siteSummary(map.getData());
+        const drawn = new Set([...map.corridors.values()].filter((c) => c.kind === 'line' && !c.auto).map((c) => c.use || 'sea'));   // the user's own routes stay
+        this._applying = true;
+        try {
+            map.transact(() => {
+                [...map.corridors.values()].filter((c) => c.auto).forEach((c) => map._dropShape(c.id));
+                [[T.LANDFALL, s.landfall, p.landfall], [T.ONSHORE_SUBSTATION, s.onshore, p.onshore], [T.GRID_POINT, s.grid, p.grid]].forEach(([type, old, place]) => {
+                    if (!place || (old && !this._isProposed(old))) return;
+                    if (old) map._dropNode(old.id);
+                    map.addNode({ type, lat: place.lat, lng: place.lng, proposed: [place.lat, place.lng], ...(type === T.GRID_POINT ? { name: place.name } : {}) });
+                });
+                p.routes.filter((r) => !drawn.has(r.use)).forEach((r) => map._insertShape({ coords: r.coords, kind: 'line', use: r.use, name: r.name, auto: true, station: r.station, source: 'proposed from public data' }, 'corridors'));
+            });
+        } finally { this._applying = false; }
+        map.map.fitBounds(L.latLngBounds(p.routes.flatMap((r) => r.coords)), { padding: [40, 40] });
+        this._status('Cable routes placed. The design follows them. Undo takes them away.' + (drawn.size ? ' Routes you drew yourself are kept.' : ''));
+    }
+
+    /** A landfall or grid substation from the public data as the user's own choice. */
+    _usePlace(kind, item) {
+        const type = kind === 'grid' ? T.GRID_POINT : T.LANDFALL;
+        const old = siteSummary(this.map.getData())[kind];
+        this.map.transact(() => {
+            if (old) this.map._dropNode(old.id);
+            this.map.addNode({ type, lat: item.lat, lng: item.lng, ...(kind === 'grid' ? { name: item.name } : {}) });
+        });
+        if (kind === 'grid' && !item.kv.includes(Number(this.settings.grid.kv))) {
+            [this.settings.grid.kv] = item.kv;
+            this._renderForm();
+            this._changed();
+            this._status(`${item.name} is the grid connection point. The grid voltage is ${item.kv[0]} kV now.`);
+        } else this._status(`${kind === 'grid' ? `${item.name} is the grid connection point.` : 'The landfall is on the map.'}`);
+    }
+
+    _useCorridor(c) {
+        this.map.transact(() => c.polygons.forEach(([outline], i) => this.map._insertShape({
+            coords: outline, name: c.polygons.length > 1 ? `${c.name}, part ${i + 1}` : c.name, use: 'sea', source: 'SIPAM, CC BY 3.0 PL, simplified' }, 'corridors')));
+        this._status(`${c.name} is a cable corridor of your site. "Propose cable routes" prefers it to the others.`);
     }
 
     /** Offshore substations in the middle of the turbines they serve; earlier ones are replaced. */
@@ -434,7 +526,7 @@ export class OffshoreWindDesignDialog {
         if (f.options) {
             const select = selectField(f.label, f.options, value, (v) => {
                 set(v);
-                if (step.id === 'cable_load' || f.key === 'circuits_rule' || f.key === 'station_mode') this._renderForm();
+                if (step.id === 'cable_load' || ['circuits_rule', 'station_mode', 'rvc_limits'].includes(f.key)) this._renderForm();
             });
             if (Math.max(...f.options.map((o) => o[1].length)) > 26) select.classList.add('owf-wide');
             return select;
@@ -665,7 +757,8 @@ export class OffshoreWindDesignDialog {
             const line = shape.kind === 'line';
             panel.append(el('h3', { text: line ? 'Cable route' : 'Cable corridor' }), named(shape),
                 selectField('Used by', USES, shape.use || 'sea', (v) => map.update(id, { use: v })),
-                el('p', { text: line ? `${polylineLengthKm(shape.coords).toFixed(1)} km. The cables follow this line.` : `${polygonAreaKm2(shape.coords).toFixed(1)} km². The cables stay inside where it can be reached.` }), remove);
+                shape.source ? el('p', { class: 'emap-note', text: `Source: ${shape.source}.` }) : '',
+                el('p', { text: line ? `${polylineLengthKm(shape.coords).toFixed(1)} km. The cables follow this line. Drag the white squares to change it.` : `${polygonAreaKm2(shape.coords).toFixed(1)} km². The cables stay inside where it can be reached.` }), remove);
             return;
         }
         const zone = map.exclusions.has(id);

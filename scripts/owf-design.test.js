@@ -131,6 +131,17 @@ ok('the array layout holds for new soil, not for other turbines', model.layoutKe
     model.layoutKey(req) !== model.layoutKey(model.buildRequest(site, moved, 'x')));
 settings.code.uq[0] = [0.9, 1, 0];
 ok('Q min above Q max is refused', model.checkInputs(site, settings).errors.some((e) => e.includes('U-Q')));
+{
+    const one = (type) => site.nodes.find((x) => x.type === type);
+    const [oss, end] = [one('offshore_substation'), one('landfall')];
+    const line = { kind: 'line', use: 'sea', auto: true, station: oss.id, name: 'Route', coords: [[oss.lat, oss.lng], [54.8, 17.2], [end.lat, end.lng]] };
+    const fresh = model.defaultSettings();
+    const sent = (nodes, extra) => model.buildRequest({ ...site, nodes, corridors: [{ ...line, ...extra }] }, fresh).site.corridors;
+    const moved = site.nodes.map((x) => (x === oss ? { ...x, lat: x.lat + 0.05 } : x));
+    ok('a proposed route is sent with its substation', sent(site.nodes)[0]?.station === oss.id);
+    ok('a proposed route is left out after its substation moved', sent(moved).length === 0 && model.checkInputs({ ...site, nodes: moved, corridors: [line] }, fresh).notes.some((n) => n.includes('no longer fits')));
+    ok('a line of the user is always sent', sent(moved, { auto: undefined }).length === 1);
+}
 ok('an empty map is refused', model.checkInputs({ nodes: [] }, settings).errors.length >= 2);
 
 // ---- import
