@@ -1,5 +1,5 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=5d7f929e81';
+import { Dialog } from './Dialog.js?v=eb24413858';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import ENV from './config/environment.js?v=d8318d17a9';
 
@@ -1050,7 +1050,7 @@ export class SwitchDialog extends Dialog {
                 return;
             }
             const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.src = 'js/vendor/chart.umd.min.js';
             script.setAttribute('data-chart-electrisim-loader', 'true');
             script.onload = () => resolve();
             script.onerror = () => reject(new Error('Chart.js failed to load'));

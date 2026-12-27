@@ -2,7 +2,7 @@
  * Edit > Copy as Picture: the selected elements, or the whole diagram, as an image on the clipboard, large enough to be
  * sharp in a report. The colours are those of paper, also while the drawing area is dark.
  */
-import { showToast } from '../connectionLock.js?v=8e4a4b0076';
+import { showToast } from '../connectionLock.js?v=e877c8ca31';
 
 const SCALE = 3;
 const LONGEST = 8000; // px: browsers have limits for images, and so have word processors

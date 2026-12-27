@@ -1,11 +1,11 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=5d7f929e81';
+import { Dialog } from './Dialog.js?v=eb24413858';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=6393ad5de0';
 import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=d0283606d3';
-import { LibraryDialogManager } from './LibraryDialogManager.js?v=1900bff369';
+import { LibraryDialogManager } from './LibraryDialogManager.js?v=f5dc2bd4fb';
 import { getThreeWindingSideBusNames } from './utils/gridUtils.js?v=6c3ab719e9';
-import { getTermLabel } from './utils/transformerTerminalLabels.js?v=40ce01759f';
+import { getTermLabel } from './utils/transformerTerminalLabels.js?v=927cf3d35e';
 
 // Default values for three-winding transformer parameters (based on pandapower documentation)
 // vk_*_percent, vkr_*_percent, pfe_kw, i0_percent are in Load Flow tab (necessary for power flow per pandapower trafo3w)
@@ -616,7 +616,7 @@ export class ThreeWindingTransformerDialog extends Dialog {
         datasheetButton.title = 'Read the ratings, voltages, uk per winding pair, losses, vector group and taps from a transformer datasheet PDF, with engineering checks';
         datasheetButton.onclick = (e) => {
             e.preventDefault();
-            import('./dialogs/TransformerDatasheetImportDialog.js?v=d93d050b54')
+            import('./dialogs/TransformerDatasheetImportDialog.js?v=68b087bcd1')
                 .then(m => m.openTransformerDatasheetImport({ ui: this.ui, dialog: this, cell: this.cell, windings: 3 }))
                 .catch((err) => {
                     console.error('Transformer datasheet import could not be opened:', err);

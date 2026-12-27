@@ -188,7 +188,9 @@ export function installAutoConnect(graph, lock) {
     settings.set(graph, set);
     patchDragSource();
     document.addEventListener('click', (evt) => {
-        if (evt.detail < 2 && evt.target.closest) addElement(graph, evt.target.closest('.esimPalette .geItem'));
+        const item = evt.detail < 2 && evt.target.closest ? evt.target.closest('.geItem') : null;
+        // Other shapes, as texts and arrows, are added by sidebarInsert.js
+        if (item && item.dragSource && item.dragSource.cells && Sidebar.prototype.isNetworkCell(item.dragSource.cells[0])) addElement(graph, item);
     });
     installLiveWires(graph, lock.isOn);
     const { model } = graph;

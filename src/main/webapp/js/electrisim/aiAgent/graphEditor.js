@@ -6,15 +6,16 @@
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
 import { busText, renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
-import * as configure from '../configureAttributes.js?v=58bda1baae';
+import * as configure from '../configureAttributes.js?v=3d8292c96b';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
 import {
     ELEMENT_TYPES, LINE_TYPE, INTERNAL_ATTRIBUTES, groupParameters, shapeOfStyle, canonicalType,
     busFractionAt, snapBusFraction, connectorStyle, lineStyle, freeSlotOnBus, centreBetween, requiredTerminals,
     isSectionMarker,
-} from './elementCatalog.js?v=a0d347d8a5';
-import { coerceParameters, closest, searchRows } from './agentTools.js?v=5567a0934b';
+} from './elementCatalog.js?v=0c68905214';
+import { arrangeNetwork, showWholeNetwork } from '../networkLayout.js?v=694e2963e5';
+import { coerceParameters, closest, searchRows } from './agentTools.js?v=fa7d3583ce';
 
 export class AgentToolError extends Error {}
 
@@ -718,6 +719,7 @@ export class DiagramEditor {
         for (const [k, b] of Object.entries(buses)) {
             if (!isBusCell(b)) continue;
             const dcBus = isDcBus(b);
+            if (type === 'B2B VSC' && k === 'to_bus') continue;      // two AC busbars, or AC and DC
             const wantDc = def.dc || (type === 'VSC' && k === 'to_bus');
             if (dcBus !== !!wantDc) {
                 fail(`${type} ${k} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}; ${label(b)} is ${dcBus ? 'a DC Bus' : 'AC'}.`);
@@ -799,7 +801,7 @@ export class DiagramEditor {
         const b = this.resolve(to_bus, { want: 'busOrSwitch', role: 'busbar' });
         if (a === b) fail('A line needs two different ends.');
         if (isBusCell(a) !== isBusCell(b)) fail('A line runs between two busbars, or between two Switches (one at each line end). Put a Switch on the busbar side too, or connect both ends to busbars.');
-        if (isBusCell(a) && (isDcBus(a) || isDcBus(b))) fail('Lines are AC: connect DC busbars with a DC Line element or a VSC.');
+        if (isBusCell(a) && isDcBus(a) !== isDcBus(b)) fail('A line cannot join an AC and a DC busbar: use a VSC between them. (Between two DC busbars a Line is a DC cable: length and r_ohm_per_km count.)');
         if (!(length_km > 0)) fail('length_km must be positive.');
         const kvA = num(attrOf(a, 'vn_kv')), kvB = num(attrOf(b, 'vn_kv'));
         if (isBusCell(a) && kvA && kvB && Math.abs(kvA - kvB) / Math.max(kvA, kvB) > 0.05) {
@@ -930,7 +932,8 @@ export class DiagramEditor {
         if (!def?.terminals?.[terminal]) fail(`${label(cell)} has the terminals ${Object.keys(def?.terminals || {}).join(', ')}.`);
         if (isBusCell(target)) {
             const wantDc = def.dc || (shapeOf(cell) === 'VSC' && terminal === 'to_bus');
-            if (isDcBus(target) !== !!wantDc) fail(`${terminal} of ${label(cell)} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}.`);
+            const either = shapeOf(cell) === 'B2B VSC' && terminal === 'to_bus';
+            if (!either && isDcBus(target) !== !!wantDc) fail(`${terminal} of ${label(cell)} must be ${wantDc ? 'a DC Bus' : 'an AC busbar'}.`);
         }
         const current = terminalsOf(this.graph, cell);
         for (const [k, peer] of Object.entries(current)) {
@@ -1028,6 +1031,15 @@ export class DiagramEditor {
             deleted: items,
             ...(stillThere.length ? { now_unconnected: stillThere.map(c => `${label(c)} (id ${c.id})`) } : {}),
         };
+    }
+
+    tidyNetwork() {
+        let busbars = 0;
+        this.update(() => { busbars = arrangeNetwork(this.graph); });
+        if (!busbars) fail('There are no busbars on this page.');
+        const ui = typeof window !== 'undefined' ? window.App?._editorUi : null;
+        if (ui?.editor?.graph === this.graph) showWholeNetwork(ui);
+        return { ok: true, arranged_busbars: busbars };
     }
 
     moveElements({ moves }) {
@@ -1173,6 +1185,7 @@ export class DiagramEditor {
             case 'set_parameters': return this.setParameters(input);
             case 'delete_elements': return this.deleteElements(input);
             case 'move_elements': return this.moveElements(input);
+            case 'tidy_network': return this.tidyNetwork();
             case 'check_network': return this.checkNetwork(input);
             case 'focus_elements': return this.focusElements(input);
             default: fail(`Unknown tool ${name}.`);

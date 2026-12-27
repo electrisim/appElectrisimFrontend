@@ -1,5 +1,5 @@
 // DataCenterSiteScreeningResultsDialog.js — comparison table + CSV export
-import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { closeOnEscape, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 const COLUMNS = [
     { key: 'site_name', label: 'Load', align: 'left' },
     { key: 'requested_mw', label: 'Requested', align: 'right' },
@@ -157,6 +157,7 @@ export class DataCenterSiteScreeningResultsDialog {
             if (e.target === overlay) overlay.remove();
         });
         document.body.appendChild(overlay);
+        closeOnEscape(overlay, () => close.click());
     }
 
     _summary() {

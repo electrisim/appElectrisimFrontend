@@ -8,19 +8,19 @@ import {
     getUqGridTemplateDisplayName,
     estimateRpcInstalledMw,
     PQ_TO_UQ_TEMPLATE
-} from './dialogs/RPCDialog.js?v=c91b124ecb';
-import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=29d5c52ee1';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
+} from './dialogs/RPCDialog.js?v=f8b583f9aa';
+import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=c5b8b75953';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=c920c74a72';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||
@@ -104,7 +104,7 @@ async function _fetchRpcResults(in_data, backendUrl, useStream, overlay, signal)
         throw new Error('empty response');
     }
     if (dataJson.error) {
-        throw new Error(dataJson.error);
+        throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
     }
     return dataJson;
 }
@@ -379,7 +379,7 @@ function rpcAnalysis(a, b, c) {
             console.error('RPC Analysis failed:', error);
             const msg = String(error && error.message ? error.message : error).toLowerCase();
             const lost = isConnectionLostError(error);
-            const text = describeRequestError(error);
+            const text = (/status: \d/.test(error?.message) && await window.electrisimRefusalReason) || describeRequestError(error);
             let hint = '';
             if (msg.includes('504') || msg.includes('gateway timeout')) {
                 hint = ' The backend took too long and the tunnel/proxy timed out (504). ' +
@@ -390,9 +390,7 @@ function rpcAnalysis(a, b, c) {
             }
             if (overlay) {
                 overlay.append('Error: ' + text + hint, { time: true });
-                overlay.setStatus('Failed');
-                overlay.setFinished();
-                await overlay.waitUntilClosed();
+                progressOverlay.closeFailedProgress(overlay, text + hint);
             }
             alert('Grid code compliance analysis failed: ' + text + hint);
         }

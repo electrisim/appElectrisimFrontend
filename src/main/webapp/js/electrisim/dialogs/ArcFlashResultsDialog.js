@@ -1,5 +1,5 @@
 // ArcFlashResultsDialog.js — IEEE 1584 / Ralph Lee results with export
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 const PPE_COLORS = {
     '0': { bg: '#d1e7dd', fg: '#0f5132', border: '#a3cfbb' },

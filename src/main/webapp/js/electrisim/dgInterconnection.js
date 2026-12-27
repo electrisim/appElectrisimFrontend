@@ -1,13 +1,12 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // dgInterconnection.js - DG Interconnection Screening (OpenDSS) entry point
-import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=56d1fe2b6d';
-import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=177d5d127c';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
+import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=869a14b53c';
+import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=c337b54d46';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 devLog('dgInterconnection.js LOADED');
 
@@ -66,23 +65,11 @@ function dgInterconnectionOpenDss(a, b, c) {
                 user_email: window.userEmail || window.USER_EMAIL || 'unknown@user.com'
             };
 
-            const networkData = prepareNetworkData(graph, studyParams, {
-                removeResultCells: false
-            });
-
-            // Restructure like BESS sizing: nested params + network elements
-            const in_data = {};
-            for (const key of Object.keys(networkData)) {
-                const item = networkData[key];
-                if (item && item.typ === 'DgInterconnectionOpenDss') {
-                    in_data.dg_interconnection_params = { ...studyParams, ...item };
-                } else {
-                    in_data[key] = item;
-                }
-            }
-            if (!in_data.dg_interconnection_params) {
-                in_data.dg_interconnection_params = studyParams;
-            }
+            // The network of the OpenDSS load flow: it has the elements only OpenDSS solves (PV systems,
+            // single-phase loads and lines, regulator controls). The pandapower collector leaves them out.
+            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=eaf1ac703f');
+            const in_data = { dg_interconnection_params: studyParams };
+            collectNetworkDataStructured(graph).forEach((element, i) => { in_data[i + 1] = element; });
 
             const url = getBackendUrl();
             overlay.append('Sending request…', { time: true });

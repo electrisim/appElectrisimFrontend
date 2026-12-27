@@ -206,6 +206,10 @@ const isStraight = (edge) => {
     const gap = first.buses[2].x - first.buses[1].x - first.buses[1].w;
     assert(gap >= 80 && first.loop(1, 2, 80).length === 2, `the coupler fits between the two busbars (${Math.round(gap)} px)`);
 
+    // An impedance is a branch as well: the busbar behind it stands below the one that feeds it.
+    const behind = planFeeders({ bus: table(['A', 20], ['B', 20]), supplies: table(['Grid', 0]), impedance: table(['X', 0, 1, 0.1, 0.2]), hanging: [] }, 0, 0);
+    assert(behind.buses[1].y > behind.buses[0].y && behind.connect(0, 1) != null, 'an impedance feeds the busbar behind it');
+
     // 3. Drawing.
     const plan = planFeeders(tables, 1000, 100);
     const { graph, parent, cells, vertex, wire, bar } = standInGraph();
@@ -293,7 +297,7 @@ const isStraight = (edge) => {
     // 5. The importer uses it.
     const sf = js('supportingFunctions.js');
     assert(/import\{planFeeders as elPlanFeeders,drawFeederTree as elDrawFeeder,drawPlacedNetwork as elDrawPlaced\}from"\.\/importFeederLayout\.js/.test(sf), 'the importer loads the layout');
-    assert(sf.includes('window._elxxxFeederPlan.cells.set(String(d.id),t)') && sf.includes('elDrawFeeder(s,ne,window._elxxxFeederPlan):window._elxxxPlacedImport&&elDrawPlaced(s,ne,window._elxxxPlacedImport)'), 'the importer hands over its busbars and draws the plan');
+    assert(sf.includes('window._elxxxFeederPlan.cells.set(String(d.id),t)') && sf.includes('window._elxxxFeederPlan?(elDrawFeeder(s,ne,window._elxxxFeederPlan),B&&B._object&&(B._object._feeders_drawn=!0)):window._elxxxPlacedImport&&elDrawPlaced(s,ne,window._elxxxPlacedImport)') && sf.includes('r._object._feeders_drawn||'), 'the importer hands over its busbars and draws the plan');
     assert(js('importRadialLayout.js').includes('stacked: true') && sf.includes('me.some(e=>e&&e.stacked)'), 'a plant outside the radial pattern is drawn as a feeder tree');
 
     console.log(failed ? `\n${failed} failed` : '\nAll import layout checks passed');

@@ -1,16 +1,16 @@
 // exportAvailability.js - availability of an offshore wind export system (Dz.U. 2022 poz. 1257, chapter 3,
 // and the TSO's verification procedure of the design availability)
-import { ExportAvailabilityDialog } from './dialogs/ExportAvailabilityDialog.js?v=804f9be3b1';
-import { ExportAvailabilityResultsDialog } from './dialogs/ExportAvailabilityResultsDialog.js?v=a25753e76c';
+import { ExportAvailabilityDialog } from './dialogs/ExportAvailabilityDialog.js?v=3d5c1c42bc';
+import { ExportAvailabilityResultsDialog } from './dialogs/ExportAvailabilityResultsDialog.js?v=6b512c64dc';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     readNdjsonStream,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getUserEmail() {
     try {

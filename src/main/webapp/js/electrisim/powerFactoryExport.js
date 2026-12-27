@@ -1,7 +1,7 @@
-// powerFactoryExport.js - the diagram as a model for DIgSILENT PowerFactory (File > Export as > PowerFactory)
-import { PowerFactoryExportDialog } from './dialogs/PowerFactoryExportDialog.js?v=ad0cfc4b38';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
-import { showConfirmDialog } from './utils/confirmDialog.js?v=97d90648d0';
+// powerFactoryExport.js - the diagram as a model for DIgSILENT PowerFactory, PSS/E or MATPOWER (File > Export as)
+import { PowerFactoryExportDialog, TARGETS } from './dialogs/PowerFactoryExportDialog.js?v=00d2bdfac9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
+import { showConfirmDialog } from './utils/confirmDialog.js?v=f83f7cac6d';
 
 /** The elements of the diagram as the studies send them, without the row of the study. */
 export function diagramElements(graph) {
@@ -24,17 +24,17 @@ export function leftOut(graph, elements) {
     return kinds;
 }
 
-/** Opens the export for the diagram. a: editor UI, b: graph. */
-function powerFactoryExport(a, b) {
+/** Opens the export for the diagram. a: editor UI, b: graph, target: a key of TARGETS. */
+function powerFactoryExport(a, b, target = 'powerfactory') {
     const graph = a?.editor?.graph || b;
     const elements = diagramElements(graph);
     const buses = Object.values(elements).filter((x) => /^Bus/.test(x.typ)).length;
     if (!buses) {
-        showConfirmDialog({ title: 'Nothing to export yet', message: 'The diagram has no busbars. Draw a network first, then export it to PowerFactory.', variant: 'info', confirmLabel: 'OK', cancelLabel: 'Close' });
+        showConfirmDialog({ title: 'Nothing to export yet', message: 'The diagram has no busbars. Draw a network first, then export it to ' + TARGETS[target].program + '.', variant: 'info', confirmLabel: 'OK', cancelLabel: 'Close' });
         return;
     }
     const title = String(a?.getCurrentFile?.()?.getTitle?.() || '').replace(/\.(drawio|xml|html|png|svg)$/i, '');
-    new PowerFactoryExportDialog({ project: (title || 'Electrisim').slice(0, 40), buses, elements: () => elements, leftOut: leftOut(graph, elements) }).show();
+    new PowerFactoryExportDialog({ target, project: (title || 'Electrisim').slice(0, 40), buses, elements: () => elements, leftOut: leftOut(graph, elements) }).show();
 }
 
 globalThis.powerFactoryExport = powerFactoryExport;

@@ -1,12 +1,12 @@
 // eigenvalueAnalysis.js - ANDES small-signal (eigenvalue) engine
-import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=814f9165ce';
+import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=018bf75582';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getUserEmail() {
     try {
@@ -64,16 +64,13 @@ async function processResults(url, obj, simProgress) {
         if (window.EigenvalueResultsDialog) {
             new window.EigenvalueResultsDialog(dataJson).show();
         } else {
-            await import('./dialogs/EigenvalueResultsDialog.js?v=9481489f92');
+            await import('./dialogs/EigenvalueResultsDialog.js?v=208c135a11');
             new window.EigenvalueResultsDialog(dataJson).show();
         }
     } catch (err) {
         const settled = await settleSimulationProgress(overlay, err, simProgress?.abortController);
         if (settled.aborted) return;
-        if (err.message === 'server') {
-            alert('Eigenvalue analysis server error. Check that the backend is running and ANDES is installed.');
-            return;
-        }
+        if (err.message === 'server') return; // the progress window has said it
         console.error('Eigenvalue analysis error:', err);
         alert('Error processing eigenvalue results: ' + (err.message || err));
     }

@@ -1,7 +1,7 @@
 // HarmonicAssessmentResultsDialog.js - results of the harmonic performance, resonance and harmonic
 // stability assessment (scope of work after CIGRE TB 766 / TB 928): one tab per deliverable,
 // impedance and compliance charts, and CSV / JSON / HTML report downloads.
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 import { requirementChartSvg, lociChartSvg, locusAt, locusPolys, scPoint, describeShape, filterSldSvg } from '../utils/harmonicAssessmentCharts.js?v=19cebd127f';
 
 const STATUS = {

@@ -1,9 +1,9 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
-import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=78690b96a3';
-import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=a8ca0c210c';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
-import { findBessPlantElements } from './bessPlantBuilder.js?v=2de7a4adea';
-import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=d278acdc50';
+import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=bcece90e9b';
+import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=7800985bf9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
+import { findBessPlantElements } from './bessPlantBuilder.js?v=0031343c49';
+import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=124e93f1f1';
 import { getBackendUrlCandidates } from './config/environment.js?v=d8318d17a9';
 import {
     startSimulationProgress,
@@ -11,7 +11,7 @@ import {
     readNdjsonStream,
     isNetworkStreamError,
     isAbortError,
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 const LOCAL_BACKEND = 'http://127.0.0.1:5000/';
 
@@ -284,8 +284,8 @@ function bessPreliminaryDesign(a, b, c) {
                 throw new Error('Empty study response from the server');
             }
             if (dataJson?.error) {
-                alert('Study error: ' + (typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error)));
-                return;
+                // thrown, not alerted: the progress window has to close too, it covers the editor
+                throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
             }
 
             overlay.append('Done.', { time: true });

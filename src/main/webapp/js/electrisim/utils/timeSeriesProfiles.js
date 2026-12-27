@@ -92,6 +92,27 @@ export function buildBatteryShiftProfile(timeSteps, ratedMw) {
     return Array.from({ length: n }, (_, i) => Math.round(day[i % 24] * p * 1000) / 1000);
 }
 
+/**
+ * What an element starts with in the dialog: a day that suits it, so a run without further input means something
+ * and gives the same result every time.
+ * @param {{ elementType: string, componentType?: string, label?: string, basePMw: number }} element
+ * @returns {{ mode: 'scale' | 'absolute', values: number[] }}
+ */
+export function buildStartProfile(element, timeSteps) {
+    const kind = `${element.componentType || ''} ${element.label || ''}`;
+    if (element.elementType === 'storage') {
+        return { mode: 'absolute', values: buildBatteryShiftProfile(timeSteps, element.basePMw) };
+    }
+    if (element.elementType === 'load') return { mode: 'scale', values: buildLoadPresetProfile('daily', timeSteps) };
+    if (/\bwind|\bwtg?\b|turbine/i.test(kind) && !/(gas|steam|hydro|water)[ -]?turbine/i.test(kind)) {
+        return { mode: 'scale', values: buildGenerationPresetProfile('wind', timeSteps) };
+    }
+    if (/\bpv|solar|photovolt/i.test(kind)) {
+        return { mode: 'scale', values: buildGenerationPresetProfile('solar', timeSteps) };
+    }
+    return { mode: 'scale', values: buildGenerationPresetProfile('constant', timeSteps) };
+}
+
 /** Random battery set points between full discharge and full charge (MW). */
 export function buildRandomBatteryProfile(timeSteps, ratedMw) {
     const n = Math.max(1, parseInt(timeSteps, 10) || 24);

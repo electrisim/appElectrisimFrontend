@@ -24,6 +24,7 @@ const MARGIN = 16; // free on both sides of a bar inside its room: loops run dow
 const NEARLY = 24; // so near to the incoming wire a feeder or device stands in line with it
 const LANE = 142; // height above a row of busbars where a loop may cross: only straight wires are there
 const SWITCH = { w: 56, h: 29, axis: 22 / 40 }; // the contacts sit a little below the middle of the symbol
+const IMPEDANCE = { w: 56, h: 21, axis: 0.5 };
 const TRANSFORMER = { long: 72, wide: 48 };
 const PLATE = 64; // the ratings beside a transformer, its results on the other side
 const THREE_WINDING = { w: 69, h: 72 };
@@ -276,7 +277,7 @@ export function layoutFeederTree(net, centreX, topY) {
 
 /**
  * The plan for the tables of an import, as the back end sends them (rows with fixed columns).
- * @param {object} tables bus, line, trafo, trafo3w, switches, supplies, generators and hanging: [table, column of
+ * @param {object} tables bus, line, trafo, trafo3w, impedance, switches, supplies, generators and hanging: [table, column of
  *                        the bus, column of the name or the name itself]
  */
 export function planFeeders(tables, centreX, topY) {
@@ -311,6 +312,7 @@ export function planFeeders(tables, centreX, topY) {
     const wide = (name) => Math.max(nameWidth(name), PLATE) + TRANSFORMER.wide + PLATE;
     rows(tables.trafo).forEach((r, i) => links.push([Number(r[2]), Number(r[3]), roomFor(TRANSFORMER.long, gates.t.get(i) || 0), wide(r[0])]));
     rows(tables.trafo3w).forEach((r) => links.push([Number(r[2]), Number(r[3]), 0], [Number(r[2]), Number(r[4]), 0]));
+    rows(tables.impedance).forEach((r) => links.push([Number(r[1]), Number(r[2]), roomFor(IMPEDANCE.w, 0)]));
     // An island starts at its external grid, else at a generator, else at its highest voltage.
     const byVoltage = buses.map((_, i) => i).sort((a, b) => Number(buses[b][1]) - Number(buses[a][1]));
     const roots = rows(tables.supplies).concat(rows(tables.generators)).map((r) => Number(r[1])).concat(byVoltage);
@@ -339,6 +341,7 @@ const TERMINAL = { Motor: 12 / 64, Load: 2 / 64, PVSystem: 1 - 88 / 112 };
 /** Both terminals of an element that stands in a line, as parts of its size before it is turned. */
 function terminalsOf(cell) {
     if (kind(cell) === 'Switch') return [[0, SWITCH.axis], [1, SWITCH.axis]];
+    if (kind(cell) === 'Impedance') return [[0, IMPEDANCE.axis], [1, IMPEDANCE.axis]];
     if (kind(cell) === 'Transformer') {
         return /sym-transformer-v/.test(cell.style || '') ? [[0.5, 4 / 90], [0.5, 86 / 90]] : [[4 / 90, 30 / 58], [86 / 90, 30 / 58]];
     }
@@ -390,7 +393,7 @@ function wiring(graph, isBus) {
     const standing = (cell) => terminalsOf(cell)
         .map((pin) => pointOf(cell, pin))
         .sort((p, q) => (Math.abs(p.y - q.y) > Math.abs(p.x - q.x) ? p.y - q.y : p.x - q.x));
-    const lengthOf = (cell) => (kind(cell) === 'Switch' ? SWITCH.w : kind(cell) === 'Transformer' ? TRANSFORMER.long : LINE_BODY);
+    const lengthOf = (cell) => (kind(cell) === 'Switch' ? SWITCH.w : kind(cell) === 'Impedance' ? IMPEDANCE.w : kind(cell) === 'Transformer' ? TRANSFORMER.long : LINE_BODY);
     /**
      * Puts an element with its axis on a piece of a wire, x and y being the middle of its length.
      * turned: the first terminal of a transformer (hv) is the lower or the right one.
@@ -399,6 +402,9 @@ function wiring(graph, isBus) {
         if (kind(cell) === 'Switch') {
             model.setStyle(cell, styleWith(cell.style, { rotation: upright ? 90 : null }));
             place(cell, x, y, SWITCH.w, SWITCH.h);
+        } else if (kind(cell) === 'Impedance') {
+            model.setStyle(cell, styleWith(cell.style, { rotation: upright ? 90 : null }));
+            place(cell, x, y, IMPEDANCE.w, IMPEDANCE.h);
         } else if (kind(cell) === 'Transformer') {
             const file = upright ? 'sym-transformer-v.svg' : 'sym-transformer.svg';
             const style = String(cell.style).replace(/sym-transformer(-v)?\.svg/, file);
@@ -508,7 +514,7 @@ function wiring(graph, isBus) {
     /** Every transformer, line body with switches and bus coupler of the import as a link. */
     const linksIn = (cells) => cells
         .filter((cell) => /^(Transformer|Line)$/.test(kind(cell)))
-        .concat(cells.filter((cell) => kind(cell) === 'Switch' && wiresOf(cell).length === 2 && wiresOf(cell).every((e) => isBus(other(e, cell)))))
+        .concat(cells.filter((cell) => /^(Switch|Impedance)$/.test(kind(cell)) && wiresOf(cell).length === 2 && wiresOf(cell).every((e) => isBus(other(e, cell)))))
         .map(linkOf)
         .filter(Boolean);
 

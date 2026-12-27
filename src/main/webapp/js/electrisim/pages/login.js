@@ -70,7 +70,7 @@
         }
         
         // Try to load stripe-subscription module (it may override our fallback with a better version)
-        import('../loginsubscription/stripe-subscription.js?v=10e0bea7f9')
+        import('../loginsubscription/stripe-subscription.js?v=9e975e0155')
             .then(() => console.log('stripe-subscription.js loaded'))
             .catch(e => console.warn('stripe-subscription.js failed to load, using fallback:', e.message));
         
@@ -84,7 +84,7 @@
                 <h2>Opening checkout</h2>
                 <p class="plan-note"><strong>${label.name} plan, ${label.price}.</strong> Taking you to the secure Stripe checkout&hellip;</p>`;
             try {
-                await import('../loginsubscription/stripe-subscription.js?v=10e0bea7f9');
+                await import('../loginsubscription/stripe-subscription.js?v=9e975e0155');
             } catch (e) { /* the fallback above still opens the checkout */ }
             try {
                 if (window.checkSubscriptionStatus && await window.checkSubscriptionStatus({ freeTier: false })) {

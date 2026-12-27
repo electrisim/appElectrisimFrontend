@@ -64,4 +64,25 @@ assert.strictEqual(boxOf(label('Load 1', { scale: 5 })).looked, 0);
 const plate = () => label('T1<br>40 MVA', { node: htmlNode, state: { cell: { plate: true } } });
 assert.strictEqual(boxOf(plate()).looked, 1);
 assert.strictEqual(boxOf(plate()).looked, 0);
+
+// With lazyLabelBounds.js, which is loaded first: no look while the labels are drawn, one for each new text afterwards.
+{
+    const lazy = fs.readFileSync(path.join(path.dirname(file), 'lazyLabelBounds.js'), 'utf8').replace(/^export /gm, '');
+    function Drawn() {}
+    Drawn.prototype.getTextRotation = () => 0;
+    Drawn.prototype.updateBoundingBox = function () {
+        looks += 1;
+        const [w, h] = [6 * this.value.length * this.scale, 14 * this.scale];
+        this.boundingBox = new Rectangle(this.bounds.x - w / 2, this.bounds.y - h / 2, w, h);
+    };
+    vm.runInNewContext(`${lazy}\n;({ installLazyLabelBounds })`, {}).installLazyLabelBounds(Drawn);
+    vm.runInNewContext(`${source}\n;({ installLabelSizes })`, { mxRectangle: Rectangle, isNameplate: () => false }).installLabelSizes(Drawn);
+    class Bounds extends Rectangle { clone() { return new Bounds(this.x, this.y, this.width, this.height); } }
+    const texts = ['Bus 1', 'Bus 1', 'Bus 22'].map((value, i) => Object.assign(new Drawn(), label(value), { bounds: new Bounds(100 * i, 50, 0, 0) }));
+    looks = 0;
+    texts.forEach((text) => text.updateBoundingBox());
+    assert.strictEqual(looks, 0, 'drawing measures nothing');
+    assert.deepStrictEqual(texts.map((text) => [text.boundingBox.x, text.boundingBox.width]), [[-15, 30], [85, 30], [182, 36]]);
+    assert.strictEqual(looks, 2, 'every text once');
+}
 console.log('label sizes: measured once, right at every zoom');

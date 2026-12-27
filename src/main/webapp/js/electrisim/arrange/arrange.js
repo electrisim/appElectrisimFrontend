@@ -5,7 +5,7 @@
  * the wires change, no data; all in one step to undo.
  */
 import { facing, terminalAt } from '../autoConnect/rules.js?v=181acf5847';
-import { layoutFeederTree, textWidth } from '../importFeederLayout.js?v=a731e5503d';
+import { layoutFeederTree, textWidth } from '../importFeederLayout.js?v=337701ebb3';
 import { NAME_LENGTH, below, busText, isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import { attribute, boxOf, isBar, kindOf, nameOf, originOf, styleOf, turnOf, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { holdsVoltage, isInService, isOpenSwitch } from '../utils/supply.js?v=160f2b9d6e';
@@ -418,7 +418,7 @@ function inDiagram(plan, old) {
     };
 }
 
-/** @returns {{ done: boolean, text: string }} what to tell: that it was done, or why not */
+/** @returns {{ done: boolean, text: string, isLarge?: boolean }} what to tell: that it was done, or why not */
 export function arrangeNetwork(graph) {
     const { model } = graph;
     const net = readNetwork(model);
@@ -426,7 +426,7 @@ export function arrangeNetwork(graph) {
     if (net.problem) return no(net.problem);
     const { bars, links, hanging, threes } = net;
     if (bars.length < 2) return no('There are not enough busbars to arrange.');
-    if (bars.length > MOST) return no(`With more than ${MOST} busbars such a diagram cannot be read.`);
+    if (bars.length > MOST) return { ...no(`With more than ${MOST} busbars such a diagram cannot be read.`), isLarge: true };
     const chains = [...links, ...hanging, ...threes.flatMap(({ ends }) => ends)];
     const parts = [...new Set([...bars, ...chains.flatMap(({ cells, edges }) => [...cells, ...edges]), ...threes.map(({ cell }) => cell)])];
     if (parts.some((cell) => graph.isCellLocked(cell))) return no('Some elements are locked.');

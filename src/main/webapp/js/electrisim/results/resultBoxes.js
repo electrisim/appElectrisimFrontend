@@ -258,9 +258,9 @@ function isNewlyWrittenResult(model, box) {
     return resultFigures.isStudyText(resultBoxPlainText(model, box));
 }
 
+/** Somebody moved these results by hand: they stay there, also in a diagram that is opened again. */
 function resultBoxUserMoved(graph, box) {
-    var moved = graph && graph._elxxxUserMovedIds;
-    return !!(moved && box && moved[String(box.id)]);
+    return !!box && styleKeyValue(styleOf(graph.getModel(), box), 'elxxxHandPos') === '1';
 }
 
 function looksLikeTransformerResult(text) {
@@ -416,18 +416,36 @@ function allCells(model) {
     return out;
 }
 
-function installResultBoxMoveMemory(graph) {
-    if (!graph || graph._elxxxResultMoveMem || !graph.addListener || typeof mxEvent === 'undefined') return;
-    graph._elxxxResultMoveMem = true;
-    graph.addListener(mxEvent.CELLS_MOVED, function (sender, evt) {
-        if (graph._elxxxPlacingResults) return;
-        var cells = evt.getProperty('cells') || [];
-        if (!graph._elxxxUserMovedIds) graph._elxxxUserMovedIds = Object.create(null);
-        var i;
-        for (i = 0; i < cells.length; i++) {
-            var st = graph.getModel().getStyle(cells[i]) || '';
-            if (isResultPlaceholderStyle(st)) graph._elxxxUserMovedIds[String(cells[i].id)] = 1;
-        }
+/**
+ * A click on the results of a busbar or a symbol took hold of the busbar or the symbol first, as with any part of a group:
+ * who dragged the results away moved the element. They are taken themselves.
+ */
+function installResultBoxGrab() {
+    if (typeof mxGraphHandler === 'undefined' || mxGraphHandler.prototype._elxxxGrab) return;
+    mxGraphHandler.prototype._elxxxGrab = true;
+    var propagate = mxGraphHandler.prototype.isPropagateSelectionCell;
+    mxGraphHandler.prototype.isPropagateSelectionCell = function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(this.graph.getModel(), cell))) return false;
+        return propagate.apply(this, arguments);
+    };
+}
+
+/** Marks the results among the cells that a drag or the arrow keys have just moved, in the same undo step. */
+function installResultBoxMoveMemory() {
+    if (mxGraph.prototype._elxxxMoveMemory) return;
+    mxGraph.prototype._elxxxMoveMemory = true;
+    var cellsMoved = mxGraph.prototype.cellsMoved;
+    mxGraph.prototype.cellsMoved = function (cells) {
+        var result = cellsMoved.apply(this, arguments);
+        if (!this._elxxxPlacingResults) markHandPlacedResultBoxes(this, cells);
+        return result;
+    };
+}
+
+function markHandPlacedResultBoxes(graph, cells) {
+    var model = graph.getModel();
+    (cells || []).forEach(function (cell) {
+        if (cell && !cell.edge && isResultPlaceholderStyle(styleOf(model, cell))) writeResultBoxStyle(model, cell, 'elxxxHandPos', '1');
     });
 }
 
@@ -623,7 +641,7 @@ function resultSpots(graph, owner, size, scene) {
 }
 
 /**
- * Finds the places of these results among everything else on the diagram. Results that the user dragged in this session
+ * Finds the places of these results among everything else on the diagram. Results that the user dragged
  * and all others stay where they are.
  */
 function placeResults(graph, boxes) {
@@ -814,7 +832,6 @@ function repositionAllResultBoxes(graph) {
     }
     var boxes = collectResultBoxes(model);
     if (!boxes.length) return;
-    installResultBoxMoveMemory(graph);
 
     graph._elxxxPlacingResults = true;
     model.beginUpdate();
@@ -1570,6 +1587,7 @@ function processClonedCellsForPlaceholders(graph, cells) {
         if (isBusStyle(style) || isLineStyle(style)) resetResultsOfClone(graph, cell);
         else if (style.includes('shapeELXXX=')) resetResultsOfClonedComponent(graph, cell);
     });
+    if (typeof window !== 'undefined' && window.electrisimRenameCopies) window.electrisimRenameCopies(graph, cells);
 }
 
 // Make these functions globally available
@@ -1808,7 +1826,17 @@ function applyResultBoxesHook() {
     //rysowanie linii łączącej obiekty
     //e - mxGraphModel 
     //g - mxCell - finalne połączenie z atrybutami source i target
-    mxConnectionHandler.prototype.connect = function (a, b, c, d) {
+    mxConnectionHandler.prototype.connect = function () {
+        // One undo step: the connection, its values and its result box
+        var model = this.graph.getModel();
+        model.beginUpdate();
+        try {
+            return connectElectrisim.apply(this, arguments);
+        } finally {
+            model.endUpdate();
+        }
+    };
+    var connectElectrisim = function (a, b, c, d) {
 
     //console.log('connect tutaj')
     if (null != b || this.isCreateTarget(c) || this.graph.allowDanglingEdges) {
@@ -1911,7 +1939,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("to_bus", g.target.mxObjectId);
 
             //INPUT
-            listaParametry.setAttribute("length_km", "0");
+            listaParametry.setAttribute("length_km", "1");
 
             listaParametry.setAttribute("parallel", "1");
             listaParametry.setAttribute("df", "1");
@@ -1936,7 +1964,7 @@ function applyResultBoxesHook() {
             listaParametry.setAttribute("r0_ohm_per_km", 0.0); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("x0_ohm_per_km", "0"); //w specyfikacji PandaPower jako nan
             listaParametry.setAttribute("c0_nf_per_km", "0"); //w specyfikacji PandaPower jako nan
-            listaParametry.setAttribute("endtemp_degree", "0");                   
+            listaParametry.setAttribute("endtemp_degree", "250");
 
            
             //listaParametry.setAttribute("max_loading_percent", "0"); //w specyfikacji PandaPower jako nan
@@ -1945,7 +1973,8 @@ function applyResultBoxesHook() {
 
             e.setValue(g, listaParametry)
 
-            g.setStyle(g.getStyle() + ";shapeELXXX=Line")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=Line")
+            window.electrisimNumberNames && window.electrisimNumberNames(this.graph, [g]);
 
             // Create result placeholder for Line - as child of edge with relative positioning
             try {
@@ -1962,7 +1991,7 @@ function applyResultBoxesHook() {
             }
 
         }else{
-            g.setStyle(g.getStyle() + ";shapeELXXX=NotEditableLine")
+            e.setStyle(g, g.getStyle() + ";shapeELXXX=NotEditableLine")
         }
 
         this.select && this.selectCells(g, f ? b : null)
@@ -1980,6 +2009,8 @@ function showInstalledFigures() {
 function waitForMxGraphAndApply() {
     if (typeof mxGraph !== 'undefined' && typeof mxConnectionHandler !== 'undefined') {
         applyResultBoxesHook();
+        installResultBoxMoveMemory();
+        installResultBoxGrab();
         if (typeof mxGraphView !== 'undefined') installSavedResults(mxGraphView);
         if (typeof Graph !== 'undefined' && resultFigures.install(Graph)) showInstalledFigures();
         return;

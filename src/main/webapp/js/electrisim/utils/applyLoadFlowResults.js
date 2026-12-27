@@ -45,13 +45,49 @@ function updateCellColor(grafka, cell, color) {
 }
 
 function processVoltageColor(grafka, cell, vmPu) {
+    // Switched off or without a source: not the red of a voltage out of its limits. The view shows it grey (diagramColours.js).
+    if (!Number(vmPu)) return void updateCellColor(grafka, cell, 'black');
     const color = voltageStroke(vmPu);
     if (color) updateCellColor(grafka, cell, color);
 }
 
+/*
+ * Lines and transformers turn black before a calculation, so that none keeps the colour of an old result. In a large
+ * network that drew the diagram twice per run, mostly to end up with the same colours: there they wait, and turn
+ * black together with the new colours if they have no result, or when the calculation fails.
+ */
+let waiting = null;
+
+/** Call before the elements are collected. */
+export function startBranchColours(large) {
+    waiting = large ? new Set() : null;
+}
+
+/** True when the branch waits for the results; otherwise the caller turns it black at once. */
+export function postponeBlack(cell) {
+    waiting?.add(cell);
+    return Boolean(waiting);
+}
+
+/** Turn black what still waits. */
+export function finishBranchColours(graph) {
+    const cells = waiting;
+    waiting = null;
+    if (!cells?.size) return;
+    const model = graph.getModel();
+    model.beginUpdate();
+    try {
+        cells.forEach((cell) => updateCellColor(graph, cell, 'black'));
+    } finally {
+        model.endUpdate();
+    }
+}
+
 function processLoadingColor(grafka, cell, loadingPercent) {
     const color = loadingStroke(loadingPercent);
-    if (color) updateCellColor(grafka, cell, color);
+    if (!color) return;
+    waiting?.delete(cell);
+    updateCellColor(grafka, cell, color);
 }
 
 function findPlaceholder(graph, parentCell) {
@@ -429,6 +465,14 @@ function clearLoadFlowSelectionPanel(graph) {
     }
 }
 
+// For results/closeResultPanels.js: the texts belong to the diagram that has just been left
+if (typeof window !== 'undefined') {
+    window.hideLoadFlowSelectionPanel = () => {
+        const ui = window.App && (window.App._editorUi || window.App._instance);
+        clearLoadFlowSelectionPanel(ui && ui.editor && ui.editor.graph);
+    };
+}
+
 /**
  * @param {mxGraph} graph
  * @param {object} dataJson - pandapower load-flow result payload
@@ -719,8 +763,10 @@ Loading[%]: ${formatNumber(cell.loading_percent, 1)}`;
             processLoadingColor(graph, resultCell, cell.loading_percent);
         });
     } finally {
+        finishBranchColours(graph);
         model.endUpdate();
-        if (graph.getView?.().refresh) graph.getView().refresh();
+        // Colours alone are drawn by the update itself; a refresh would draw the whole diagram a second time
+        if (!colorOnly && graph.getView?.().refresh) graph.getView().refresh();
         if (!colorOnly && typeof window !== 'undefined' && typeof window.repositionAllResultBoxes === 'function') {
             window.repositionAllResultBoxes(graph);
         }

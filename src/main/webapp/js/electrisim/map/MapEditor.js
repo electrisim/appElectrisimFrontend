@@ -170,7 +170,7 @@ export class MapEditor {
             try { localStorage.setItem('electrisim-map-base', e.name); } catch (err) { /* storage blocked */ }
         });
 
-        this.measureControl = L.control.polylineMeasure({
+        if (L.control.polylineMeasure) this.measureControl = L.control.polylineMeasure({
             unit: 'kilometres',
             measureControlTitleOn: 'Turn off measuring',
             measureControlTitleOff: 'Turn on measuring',

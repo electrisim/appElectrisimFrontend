@@ -3,18 +3,18 @@
  * rating, would end in an error of the server, or in nothing at all. So the user is told first, in plain words, with a way
  * to each element.
  */
-import { lightModel } from '../connectionLock.js?v=8e4a4b0076';
+import { lightModel } from '../connectionLock.js?v=e877c8ca31';
 import { FIELDS } from '../elementPanel/fields.js?v=8dc6c71a59';
 import { REFUSED, obstaclesIn, refusal } from '../elementPanel/obstacles.js?v=f654a16602';
-import { showConfirmDialog } from './confirmDialog.js?v=97d90648d0';
+import { showConfirmDialog } from './confirmDialog.js?v=f83f7cac6d';
 import { checkConnections } from './connectionRules.js?v=1e1bc3e602';
 import { attribute, nameOf, typeOf } from './networkCells.js?v=26063fe5fe';
-import { closeSimulationProgress } from './simulationProgressOverlay.js?v=c920c74a72';
+import { closeSimulationProgress } from './simulationProgressOverlay.js?v=da74fa9ffa';
 
 /** The studies that calculate the network in the diagram. */
 const STUDIES = [
     'loadFlowCalculationPandaPower', 'loadFlowCalculationOpenDss', 'contingencyAnalysisPandaPower', 'timeSeriesSimulationPanda', 'optimalPowerFlowCalculationPandaPower',
-    'shortCircuitCalculation', 'protectionCoordinationPandaPower', 'arcFlashAnalysis', 'voltageStabilityPandaPower', 'dataCenterLoadLossPandaPower', 'motorStartingAnalysis',
+    'shortCircuitCalculation', 'protectionCoordinationPandaPower', 'arcFlashAnalysis', 'voltageStabilityPandaPower', 'overvoltageCascadePandaPower', 'dataCenterLoadLossPandaPower', 'motorStartingAnalysis',
     'transientStabilityAndes', 'eigenvalueAnalysisAndes', 'gridCodePqCalculation', 'gridCodeVqCalculation', 'weakGridConnectionTB671', 'harmonicAnanalysis',
     'harmonicAssessment', 'economicAnalysisPandaPower', 'dataCenterSiteScreeningPandaPower', 'dgInterconnectionOpenDss', 'bessSizingCalculation', 'bessDispatchReversalStudy'
 ];

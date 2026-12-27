@@ -3,7 +3,7 @@
  * turn pale, the colours of the study give way to the voltage levels, and the dashboard offers to calculate again. Moving
  * things or renaming them changes nothing, and an undo back to the calculated network makes the results valid again.
  */
-import { isAsking } from '../utils/confirmDialog.js?v=97d90648d0';
+import { isAsking } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=1e1bc3e602';
 import { installResultUndo, lastStudy } from './resultUndo.js?v=383a392726';
 import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=a9c30be429';

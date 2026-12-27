@@ -2,7 +2,7 @@ import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // stripe-subscription.js - Manages subscription-related functionality
 
 import config from '../config/environment.js?v=d8318d17a9';
-import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { DIALOG_STYLES } from '../utils/dialogStyles.js?v=c6070de861';
 import { FREE_TIER_MAX_BUSES, checkFreeTier } from './freeTier.js?v=d67732fb0e';
 import { subscribeLoginUrl } from './subscribeIntent.js?v=60517b19b1';
 

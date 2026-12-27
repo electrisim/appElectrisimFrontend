@@ -1,13 +1,13 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=e088e86ae9';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=c9084a43ac';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=b5fb8be7ba';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=db8465f42b';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=36e41cbdd2';
+} from './windTurbineDialog.js?v=2751fec5bb';
 import { above, addNameplate, below, left } from './utils/nameplates.js?v=36ea8937c1';
 import {
     defaultQCap2dState,
@@ -418,7 +418,7 @@ export function configureTransformerAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
 
-    g.setAttribute("name", "Transformer");
+    g.setAttribute("name", importValueOr(options.name, "Transformer"));
 
     g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
     g.setAttribute("name", options.name ||"-");
@@ -488,7 +488,7 @@ export function configureTransformerAttributes(grafka, vertex, options = {}) {
 
 export function configureThreeWindingTransformerAttributes(grafka, vertex, options = {}) {
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", "Three winding transformer");
+    g.setAttribute("name", importValueOr(options.name, "Three winding transformer"));
 
     g.setAttribute("parameters", true);  //na potrzeby wyboru elementu z biblioteki
 
@@ -715,7 +715,7 @@ export function configureAsymmetricLoadAttributes(grafka, vertex, options = {}) 
 export function configureImpedanceAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", options.name || "Impedance");
+    g.setAttribute("name", importValueOr(options.name, "Impedance"));
 
     //INPUT
     g.setAttribute("Load_flow_parameters", "");
@@ -766,7 +766,7 @@ export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
 
     g.setAttribute("r_ohm", options.r_ohm || "0");
     g.setAttribute("x_ohm", options.x_ohm || "0");
-    g.setAttribute("vm_pu", options.vm_pu || "0");
+    g.setAttribute("vm_pu", options.vm_pu || "1");
 
     // Economic parameters
     g.setAttribute("Economic_parameters", "");
@@ -828,7 +828,7 @@ export function configureMotorAttributes(grafka, vertex, options = {}) {
 export function configureStorageAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", options.name || "Storage");
+    g.setAttribute("name", importValueOr(options.name, "Storage"));
 
     // Load flow parameters (pandapower + OpenDSS shared)
     g.setAttribute("Load_flow_parameters", "");
@@ -1069,7 +1069,7 @@ export function configureRegControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("winding", String(options.winding ?? 2));
     g.setAttribute("vreg", String(options.vreg ?? 120));
     g.setAttribute("band", String(options.band ?? 3));
-    g.setAttribute("ptratio", String(options.ptratio ?? 60));
+    g.setAttribute("ptratio", String(options.ptratio ?? ""));  // empty: from the nominal voltage
     g.setAttribute("ctprim", String(options.ctprim ?? 300));
     g.setAttribute("delaying", String(options.delaying ?? options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
@@ -1086,7 +1086,7 @@ export function configureCapControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("on_setting", String(options.on_setting ?? 115));
     g.setAttribute("off_setting", String(options.off_setting ?? 125));
     g.setAttribute("ctratio", String(options.ctratio ?? 1));
-    g.setAttribute("ptratio", String(options.ptratio ?? 1));
+    g.setAttribute("ptratio", String(options.ptratio ?? ""));  // empty: from the nominal voltage
     g.setAttribute("delay", String(options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
     grafka.getModel().setValue(vertex, g);
@@ -1218,8 +1218,8 @@ export function configureSVCAttributes(grafka, vertex, options = {}) {
     //INPUT                
     g.setAttribute("x_l_ohm", options.x_l_ohm || "0");
     g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
-    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
-    g.setAttribute("thyristor_firing_angle_degree",  options.thyristor_firing_angle_degree ||"0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "1");
+    g.setAttribute("thyristor_firing_angle_degree",  options.thyristor_firing_angle_degree ||"140");
 
     //OPTIONAL                
     g.setAttribute("controllable", options.controllable || "True");
@@ -1244,7 +1244,7 @@ export function configureTCSCAttributes(grafka, vertex, options = {}) {
     g.setAttribute("x_l_ohm", options.x_l_ohm ||"0");
     g.setAttribute("x_cvar_ohm", options.x_cvar_ohm || "0");
     g.setAttribute("set_p_to_mw", options.set_p_to_mw || "0");
-    g.setAttribute("thyristor_firing_angle_degree", options.thyristor_firing_angle_degree || "0");
+    g.setAttribute("thyristor_firing_angle_degree", options.thyristor_firing_angle_degree || "140");
 
     //OPTIONAL                
     g.setAttribute("controllable", options.controllable || "True");
@@ -1269,7 +1269,7 @@ export function configureSSCAttributes(grafka, vertex, options = {}) {
     //INPUT                
     g.setAttribute("r_ohm", options.r_ohm || "0");
     g.setAttribute("x_ohm", options.x_ohm || "0");
-    g.setAttribute("set_vm_pu", options.set_vm_pu || "0");
+    g.setAttribute("set_vm_pu", options.set_vm_pu || "1");
     g.setAttribute("vm_internal_pu", options.vm_internal_pu || "0");
     g.setAttribute("va_internal_degree", options.va_internal_degree || "0");
 
@@ -1305,8 +1305,8 @@ export function configureDCLineAttributes(grafka, vertex, options = {}) {
     g.setAttribute("p_mw", options.p_mw || "0");
     g.setAttribute("loss_percent", options.loss_percent || "0");
     g.setAttribute("loss_mw", options.loss_mw || "0");
-    g.setAttribute("vm_from_pu", options.vm_from_pu || "0");
-    g.setAttribute("vm_to_pu", options.vm_to_pu || "0");
+    g.setAttribute("vm_from_pu", options.vm_from_pu || "1");
+    g.setAttribute("vm_to_pu", options.vm_to_pu || "1");
 
     // OPF (pandapower dcline — https://pandapower.readthedocs.io/en/latest/opf/pypower_run.html)
     g.setAttribute("OPF_parameters", "");

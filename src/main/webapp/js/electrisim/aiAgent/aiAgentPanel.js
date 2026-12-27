@@ -11,9 +11,9 @@ import {
     CLAUDE_MODELS, loadAnthropicSdk, readStoredKey, storeKey, readStoredModel, storeModel,
     describeApiError, estimateCost, createClient,
 } from '../utils/claudeApi.js?v=622dc66dd0';
-import { AgentSession } from './agentLoop.js?v=32eb1a89b2';
-import { DiagramEditor, describeSelection } from './graphEditor.js?v=64b90aa576';
-import { MUTATING_TOOLS } from './agentTools.js?v=5567a0934b';
+import { AgentSession } from './agentLoop.js?v=1952ff37d0';
+import { DiagramEditor, describeSelection } from './graphEditor.js?v=7a467281b4';
+import { MUTATING_TOOLS } from './agentTools.js?v=fa7d3583ce';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,
     readOpenAiModel, storeOpenAiModel, cleanModelId, currentModelId, listOpenAiModels, pickOpenAiModel,
@@ -168,6 +168,7 @@ export function describeToolCall(name, input = {}, nm = x => x) {
         }
         case 'delete_elements': return `Delete ${list(input.elements, 3, nm)}`;
         case 'move_elements': return `Move ${list((input.moves || []).map(m => m.element), 3, nm)}`;
+        case 'tidy_network': return 'Arrange the diagram';
         case 'check_network': return 'Check the network';
         case 'focus_elements': return `Show ${list(input.elements, 3, nm)}`;
         default: return name;

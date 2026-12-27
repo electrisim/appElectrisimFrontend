@@ -1,12 +1,12 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=80a0fe6106';
-import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=598d59b8f6';
-import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=a8634ba0b5';
+import { prepareNetworkData, getEconomicProfileRelevance } from './utils/networkDataPreparation.js?v=e8e0d97e81';
+import { EconomicAnalysisDialog } from './dialogs/EconomicAnalysisDialog.js?v=165c8bbd63';
+import { EconomicAnalysisResultsDialog } from './dialogs/EconomicAnalysisResultsDialog.js?v=dceb19da29';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=c920c74a72';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getBackendUrl() {
     if (window.ENV && window.ENV.backendUrl) return window.ENV.backendUrl;
@@ -84,13 +84,12 @@ export async function economicAnalysisPandaPower(app, graph, editor) {
             if (response.status !== 200) {
                 const errText = await response.text();
                 console.error('Economic Analysis error:', errText);
-                let errMsg = 'Economic analysis failed.';
+                let errMsg = `HTTP ${response.status}`;
                 try {
                     const errJson = JSON.parse(errText);
                     if (errJson.error) errMsg = errJson.error;
                 } catch (e) {}
-                const settled = await settleSimulationProgress(overlay, new Error(errMsg), simProgress.abortController);
-                if (!settled.aborted) alert(errMsg);
+                await settleSimulationProgress(overlay, new Error(errMsg), simProgress.abortController);
                 return;
             }
 
@@ -105,7 +104,7 @@ export async function economicAnalysisPandaPower(app, graph, editor) {
                 console.error('Economic Analysis: invalid JSON response', parseErr);
                 console.error('Response text (first 500 chars):', text.substring(0, 500));
                 const settled = await settleSimulationProgress(overlay, parseErr, simProgress.abortController);
-                if (!settled.aborted) alert('Invalid response from server. Check browser console for details.');
+                if (!settled.aborted) alert('The answer of the calculation server could not be read. Please try again.');
                 return;
             }
             overlay.append('Done.', { time: true });

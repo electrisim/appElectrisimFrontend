@@ -500,19 +500,10 @@
         if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('electrisimLoadFlowView'));
     }
 
-    var arrowClearGen = 0;
-
+    // Also drops the arrows that wait to be drawn, so once is enough
     function removeStaticArrows(graph) {
         if (!graph || typeof window.clearFlowArrows !== 'function') return;
-        var gen = ++arrowClearGen;
-        var n = 0;
-        function again() {
-            if (gen !== arrowClearGen) return;
-            window.clearFlowArrows(graph);
-            n += 1;
-            if (n < 20) requestAnimationFrame(again);
-        }
-        again();
+        window.clearFlowArrows(graph);
     }
 
     function setAnimationRunning(on) {
@@ -526,7 +517,6 @@
             tell();
             return;
         }
-        arrowClearGen += 1;
         if (!active.graph || !active.dataJson) return;
         active.svg = ensureOverlay();
         active.branchCache = null;

@@ -1,5 +1,5 @@
 // VoltageStabilityRankingDialog.js - how much new load each bus can take, as ranked bars
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 const KIND_COLOURS = { voltage: '#d39e00', thermal: '#e8590c', collapse: '#c92a2a' };
 const KIND_WORDS = { voltage: 'voltage limit', thermal: 'overload', collapse: 'voltage collapse' };

@@ -16,7 +16,7 @@
  * The rules themselves are in utils/connectionRules.js.
  */
 import { installFlowArrows } from './results/flowArrows.js?v=63eb29b866';
-import { installAutoConnect } from './autoConnect/index.js?v=f210b55d16';
+import { installAutoConnect } from './autoConnect/index.js?v=258f1c5816';
 import {
     shapeFromStyle,
     vertexKind,
@@ -31,6 +31,7 @@ import {
     checkConnections,
     summariseModel
 } from './utils/connectionRules.js?v=1e1bc3e602';
+import { installBusbarLeads } from './utils/busbarLeads.js?v=52148de930';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it
@@ -300,6 +301,15 @@ function toScreen(graph, edge, point) {
 }
 
 function patchGraph(graph) {
+    // Labels and result boxes belong to their symbol. A line released on the result box of a busbar was attached
+    // to the box: it looked connected, and the busbar was not.
+    const connectable = graph.isCellConnectable;
+    graph.isCellConnectable = function (cell) {
+        const parent = cell && this.model.getParent(cell);
+        if (/^Result/.test(shapeOf(cell)) || (parent && kindOfVertex(this, parent) !== 'other' && kindOfVertex(this, parent))) return false;
+        return connectable.apply(this, arguments);
+    };
+
     // A new connection released near a busbar is connected to it.
     const ch = graph.connectionHandler;
     if (ch && !ch.__esimConnLock) {
@@ -320,6 +330,12 @@ function patchGraph(graph) {
                             showToast(`Connected to ${displayName(snap.cell)}.`);
                         }
                     }
+                }
+                // Released on the label or between two points of a busbar: connect there, not in its middle
+                const kindT = target && kindOfVertex(graph, target);
+                if ((kindT === 'bus' || kindT === 'dcbus') && this.currentPoint && !this.constraintHandler.currentConstraint) {
+                    const st = graph.view.getState(target);
+                    if (st) this.constraintHandler.currentConstraint = constraintFor(graph, { kind: kindT, x: st.x, y: st.y, width: st.width, height: st.height, state: st }, this.currentPoint);
                 }
             } catch (e) {
                 console.warn('Connection Lock: auto-connect skipped', e);
@@ -410,6 +426,8 @@ function wrongConnectionMessage(graph, edge, source, target) {
             return `${displayName(fixed)} cannot connect directly to ${displayName(moving)}: connect both to a busbar.`;
         }
         if ((fixedKind === 'bus' || fixedKind === 'dcbus') && (movingKind === 'bus' || movingKind === 'dcbus')) {
+            if (fixedKind !== movingKind) return 'An AC and a DC busbar are joined by a converter (VSC).';
+            if (fixedKind === 'dcbus') return 'Join two DC busbars with the DC Line symbol from the panel on the left.';
             return 'Join two busbars with a Line, a Switch or an Impedance, not a plain connection.';
         }
     }
@@ -552,6 +570,7 @@ export function installConnectionLock(ui) {
     patchGraph(graph);
     installSnapPreview(graph);
     installAutoConnect(graph, { ui, isOn: () => enabled, toast: showToast, flash: (cell) => flash(graph, cell) });
+    installBusbarLeads(graph);
     installFlowArrows(graph); // behind it: the arrows follow the wires, when these are straight again
     const markers = installMarkers(graph);
     graph.__esimConnLock = { refreshMarkers: force => markers.refresh(force) };

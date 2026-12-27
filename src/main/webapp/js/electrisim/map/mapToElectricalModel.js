@@ -3,7 +3,7 @@
  * Creates buses, components from palette, and lines with length_km from map coordinates
  */
 
-import { NODE_TYPES } from './MapEditor.js?v=4eb641c2a5';
+import { NODE_TYPES } from './MapEditor.js?v=d2efb6f913';
 import { OFFSHORE_66KV_AL_CABLES } from '../lineLibraryDialog.js?v=d739e1cd00';
 import { defaultCables } from './arrayCables.js?v=7768f04b10';
 import { layoutFarm, arrayVoltage, exportVoltage, usesExportSide } from './farmLayout.js?v=7d09e2e87d';
@@ -37,7 +37,7 @@ import {
     configureVscAttributes,
     configureB2bVscAttributes,
     configureLineAttributes
-} from '../configureAttributes.js?v=58bda1baae';
+} from '../configureAttributes.js?v=3d8292c96b';
 
 // ── Styles using electrical_symbols.svg from website ────────────────────────
 

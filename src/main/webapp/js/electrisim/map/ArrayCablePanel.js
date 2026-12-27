@@ -4,7 +4,7 @@
  */
 import ENV from '../config/environment.js?v=d8318d17a9';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=c920c74a72';
+import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import {
     TURBINE, SUBSTATION, DEFAULT_SETTINGS, TIME_LIMITS, buildArrayCableRequest, cableCapacityMw, cableRow, cablesFromResult,
     cableScheduleCsv, cableStyle, defaultCables, hasDefaultCables, isDefaultSet, layoutSignature, libraryCableNames,

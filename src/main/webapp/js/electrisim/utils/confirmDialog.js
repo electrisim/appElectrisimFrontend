@@ -1,7 +1,7 @@
 /**
  * Styled confirmation dialog — replaces native window.confirm for Electrisim UX.
  */
-import { STUDY_MODAL_OVERLAY_STYLE } from './dialogStyles.js?v=d9d56a8636';
+import { STUDY_MODAL_OVERLAY_STYLE } from './dialogStyles.js?v=c6070de861';
 
 const VARIANTS = {
     warning: {

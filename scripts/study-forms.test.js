@@ -30,7 +30,7 @@ const js = path.join(__dirname, '..', 'src', 'main', 'webapp', 'js', 'electrisim
     assert.ok(!saysTheSame('Shunt reactor tap changer', 'DiscreteShuntController (voltage/target step)') && !saysTheSame('', 'Enable'));
 
     // One frame for all of them: none of the study dialogs opens in that of the drawing editor.
-    const studies = ['LoadFlow', 'ShortCircuit', 'Contingency', 'OptimalPowerFlow', 'MotorStarting', 'ArcFlash', 'ProtectionCoordination', 'VoltageStability', 'HarmonicAnalysis', 'TransientStability', 'EigenvalueAnalysis', 'BessSizing', 'EconomicAnalysis'];
+    const studies = ['LoadFlow', 'ShortCircuit', 'Contingency', 'OptimalPowerFlow', 'MotorStarting', 'ArcFlash', 'ProtectionCoordination', 'VoltageStability', 'HarmonicAnalysis', 'TransientAnalysis', 'OvervoltageCascade', 'EigenvalueAnalysis', 'BessSizing', 'EconomicAnalysis'];
     for (const study of studies) {
         const source = fs.readFileSync(path.join(js, 'dialogs', `${study}Dialog.js`), 'utf8');
         assert.ok(!/ui\.showDialog\(/.test(source), `${study} does not open in a dialog of the editor`);

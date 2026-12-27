@@ -23,6 +23,8 @@ import {
     cleanModelId, readProvider, storeProvider,
 } from '../aiAgent/openaiClient.js?v=c63cfaf845';
 
+// pdf.js from this site; the CDN if that fails
+const PDFJS_LOCAL = new URL('../../vendor/pdfjs-4.10.38/', import.meta.url).href;
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 // Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.
 const ANTHROPIC_SDK_URL = new URL('../../vendor/anthropic-sdk.js', import.meta.url).href;
@@ -70,10 +72,11 @@ const GROUP_ORDER = ['Units and reference conditions', 'Frequency and connection
 let pdfjsPromise = null;
 export function loadPdfJs() {
     if (!pdfjsPromise) {
-        pdfjsPromise = import(/* webpackIgnore: true */ PDFJS_BASE + 'pdf.min.mjs').then((m) => {
-            m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+        const from = (base) => import(/* webpackIgnore: true */ base + 'pdf.min.mjs').then((m) => {
+            m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
             return m;
-        }).catch((e) => { pdfjsPromise = null; throw e; });
+        });
+        pdfjsPromise = from(PDFJS_LOCAL).catch(() => from(PDFJS_BASE)).catch((e) => { pdfjsPromise = null; throw e; });
     }
     return pdfjsPromise;
 }

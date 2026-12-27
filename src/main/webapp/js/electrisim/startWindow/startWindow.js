@@ -118,7 +118,7 @@ function startWindow(ui) {
         big('plus', 'New network', { main: true }, () => newNetwork(ui)),
         narrow && big('grid', 'Start with an example\u2026', {}, () => allExamples(ui)),
         big('open', 'Open a file\u2026', {}, () => ui.actions.get('open').funct()),
-        big('into', 'Import a model\u2026', { more: '.py, .dss', title: 'A network of pandapower (.py) or a circuit of OpenDSS (.dss)' }, () => newNetwork(ui, () => ui.importLocalFile(true))),
+        big('into', 'Import a model\u2026', { more: '.py, .dss, .raw\u2026', title: 'A network from pandapower (.py, .json), OpenDSS (.dss), PowerFactory (.dgs), PSS/E (.raw) or MATPOWER (.m)' }, () => newNetwork(ui, () => ui.importLocalFile(true))),
         recent.length && make('h2', { text: 'Recent' }),
         recent.length && make('div', { className: 'recent' }, ...recent.map((file) => make('button', { type: 'button', title: file.title, on: { click: () => { ui.hideDialog(); ui.loadFile(file.id); } } },
             make('span', { text: file.title }), make('small', { text: mxResources.get({ google: 'googleDrive', onedrive: 'oneDrive' }[file.mode] || file.mode) || '' })))),

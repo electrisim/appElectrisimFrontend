@@ -1,5 +1,5 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 function fmt(num, decimals = 3) {
     if (num === null || num === undefined || num === '' || Number.isNaN(Number(num))) return '—';

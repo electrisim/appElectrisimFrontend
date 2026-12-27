@@ -297,17 +297,46 @@ const TRAFO_TEXT = 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\ni_HV[kA]: 0.2\ni_LV[
     free(G, 'load');
 }
 
-// Dragged by the user in this session: stays. A position saved by an older version does not count as dragged.
+// Dragged by the user: stays. A position saved by an older version does not count as dragged.
 {
     const G = makeGraph();
     const gen = G.vertex('shapeELXXX=Static Generator', 40, 40, 58, 58);
     const other = G.vertex('shapeELXXX=Static Generator', 240, 40, 58, 58);
     const box = G.result(gen, gen, 'G1\nP[MW]: 15.0', '', makeGeo(0, 0.2, 60, 50, new mxPoint(-80, -10)));
     const saved = G.result(other, other, 'G2\nP[MW]: 15.0', 'shapeELXXX=Result;elxxxUserPos=1', makeGeo(0, 0.2, 60, 50, new mxPoint(-80, -10)));
-    G.graph._elxxxUserMovedIds = { [box.id]: 1 };
+    box.style += ';elxxxHandPos=1';
     repositionAllResultBoxes(G.graph);
-    assert(box.geometry.x === 0 && box.geometry.offset.x === -80 && box.geometry.offset.y === -10, 'a result dragged in this session stays');
+    assert(box.geometry.x === 0 && box.geometry.offset.x === -80 && box.geometry.offset.y === -10, 'a result dragged by hand stays');
     assert(drawn(G, saved).x >= 298, 'a result of an older version gets its place anew');
+}
+
+// Results dragged by hand are marked in the diagram, so they also stay after the file has been opened again; a drag takes
+// them and not the busbar under them.
+{
+    const G = makeGraph();
+    const bus = G.vertex('shapeELXXX=Bus', 0, 0, 200, 12);
+    const box = G.result(bus, bus, 'B1\nU[pu]: 1.0');
+    let moves = 0;
+    const had = [global.mxGraph, global.mxGraphHandler];
+    global.mxGraph = function () {};
+    mxGraph.prototype.cellsMoved = function () { moves++; };
+    installResultBoxMoveMemory();
+    installResultBoxMoveMemory();
+    const { cellsMoved } = mxGraph.prototype;
+    G.graph._elxxxPlacingResults = true;
+    cellsMoved.call(G.graph, [box, bus]);
+    assert(!resultBoxUserMoved(G.graph, box), 'a move by a study is not a move by hand');
+    G.graph._elxxxPlacingResults = false;
+    cellsMoved.call(G.graph, [box, bus]);
+    assert(moves === 2 && resultBoxUserMoved(G.graph, box), 'a drag marks the results');
+    assert(!/HandPos/.test(bus.style), 'and nothing else');
+    global.mxGraphHandler = function () {};
+    mxGraphHandler.prototype.isPropagateSelectionCell = function () { return true; };
+    installResultBoxGrab();
+    const handler = Object.assign(new mxGraphHandler(), { graph: G.graph });
+    assert(handler.isPropagateSelectionCell(box, true) === false, 'a drag takes the results themselves');
+    assert(handler.isPropagateSelectionCell(bus, true) === true, 'other parts of a group as before');
+    [global.mxGraph, global.mxGraphHandler] = had;
 }
 
 // A line: at the middle of its longest run. Its lookup must not return the result of a busbar.
@@ -473,7 +502,7 @@ const TRAFO_TEXT = 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\ni_HV[kA]: 0.2\ni_LV[
     const D = build();
     const moved = D.boxes.cable;
     moved.geometry = Object.assign(makeGeo(0, 0, 60, 44, new mxPoint(-60, 70)), { relative: true });
-    D.G.graph._elxxxUserMovedIds = { [moved.id]: 1 };
+    moved.style += ';elxxxHandPos=1';
     repositionAllResultBoxes(D.G.graph);
     assert(moved.geometry.offset.x === -60 && moved.geometry.offset.y === 70, 'the dragged result stays');
     const at = drawn(D.G, moved);

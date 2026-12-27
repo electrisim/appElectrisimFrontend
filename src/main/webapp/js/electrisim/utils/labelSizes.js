@@ -35,8 +35,11 @@ export function installLabelSizes(mxText) {
     const proto = mxText && mxText.prototype;
     if (!proto || proto.electrisimLabelSizes) return;
     proto.electrisimLabelSizes = true;
-    const { updateBoundingBox } = proto;
-    proto.updateBoundingBox = function () {
+    // Behind lazyLabelBounds.js: a label is measured when its box is asked for, after all labels are written. In front of it
+    // the look at a new text would lay out the page for every label.
+    const step = proto.__measureLabel ? '__measureLabel' : 'updateBoundingBox';
+    const updateBoundingBox = proto[step];
+    proto[step] = function () {
         const { state, style, node } = this;
         const cell = state && state.cell;
         // As the original decides that it measures the text itself.

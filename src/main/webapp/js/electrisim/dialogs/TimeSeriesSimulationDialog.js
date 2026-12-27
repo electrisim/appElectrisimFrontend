@@ -5,12 +5,14 @@ import {
     buildGenerationPresetProfile,
     buildRandomAbsoluteProfile,
     buildBatteryShiftProfile,
+    buildStartProfile,
     buildRandomBatteryProfile,
     parseProfileValues,
     formatProfileValues,
     normalizeProfileLength
-} from '../utils/timeSeriesProfiles.js?v=f87150760c';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
+} from '../utils/timeSeriesProfiles.js?v=27917e95cc';
+import { systemFrequency } from '../utils/studySettingsMemory.js?v=ddb39f7d0b';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 const LOAD_TYPES = new Set(['Load', 'Asymmetric Load']);
 const GEN_TYPES = new Set(['Generator', 'Static Generator', 'Wind Turbine', 'Asymmetric Static Generator', 'PV System', 'PVSystem']);
@@ -64,6 +66,7 @@ function collectProfileElements(graph) {
             key: technicalName,
             label: userFriendlyName,
             elementType,
+            componentType,
             basePMw
         });
     }
@@ -254,7 +257,7 @@ class TimeSeriesSimulationDialog {
         pfDetails.appendChild(pfSummary);
         const pfInner = document.createElement('div');
         pfInner.style.cssText = 'padding-bottom:4px;';
-        pfInner.appendChild(this.createNumberInput('frequency', 'Frequency (Hz)', '50', '0.1', '1000'));
+        pfInner.appendChild(this.createNumberInput('frequency', 'Frequency (Hz)', String(systemFrequency(this.graph) || 50), '0.1', '1000'));
         pfInner.appendChild(this.createSelect('algorithm', 'Algorithm', [
             { value: 'nr', label: 'Newton-Raphson (NR)' },
             { value: 'iwamoto_nr', label: 'Iwamoto Newton-Raphson' },
@@ -440,10 +443,9 @@ class TimeSeriesSimulationDialog {
         textarea.rows = 3;
         textarea.placeholder = 'e.g. 10, 12, 8, 15, … (one value per hour)';
         textarea.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccc;border-radius:4px;font-family:Consolas,monospace;font-size:12px;resize:vertical;';
-        const initial = isBattery
-            ? buildBatteryShiftProfile(initialSteps, el.basePMw)
-            : buildRandomAbsoluteProfile(initialSteps, el.basePMw);
-        textarea.value = formatProfileValues(initial);
+        const initial = buildStartProfile(el, initialSteps);
+        modeSelect.value = initial.mode;
+        textarea.value = formatProfileValues(initial.values);
         card.appendChild(textarea);
 
         const btnRow = document.createElement('div');
