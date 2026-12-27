@@ -831,6 +831,16 @@ html table.mxPopupMenu tr.geMenuSectionHeader td {
 	white-space:nowrap;
 	cursor:default;
 }
+/* The name of the element whose menu it is */
+html table.mxPopupMenu tr.esimMenuTitle td {
+	font-size:9.5pt;
+	letter-spacing:0;
+	text-transform:none;
+	color:#1e293b;
+	max-width:260px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+}
 html table.mxPopupMenu tr.geMenuSectionHeader td.mxPopupMenuIcon {
 	padding:0px;
 }

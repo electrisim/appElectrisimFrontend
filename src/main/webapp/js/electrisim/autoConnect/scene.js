@@ -3,7 +3,7 @@
  * the course of the lines. In diagram units.
  */
 import { edgeKind, isElectricalEdgeKind } from '../utils/connectionRules.js?v=1e1bc3e602';
-import { isNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
+import { isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import {
     attribute, boxOf, facesOf, isBar, kindOf, levelBar, openTerminals, otherEnd, pinOf, styleOf, terminalsIn, turnOf, typeOf, wiresOf
 } from '../utils/networkCells.js?v=26063fe5fe';

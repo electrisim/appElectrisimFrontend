@@ -15,7 +15,7 @@
  * On by default; Simulate > Connection Lock turns it off (stored in localStorage).
  * The rules themselves are in utils/connectionRules.js.
  */
-import { installAutoConnect } from './autoConnect/index.js?v=d485c0220a';
+import { installAutoConnect } from './autoConnect/index.js?v=f210b55d16';
 import {
     shapeFromStyle,
     vertexKind,

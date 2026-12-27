@@ -144,7 +144,7 @@ export function installLiveWires(graph, isOn) {
  * A connection drawn by hand is straight when its ends are nearly above each other; between two busbars in one line it
  * goes from end to end.
  */
-export function straighten(model, edge) {
+export function straighten(model, edge, near = NEAR) {
     const ends = !hasBends(edge) && endsOf(model, edge);
     if (ends && ends.every((end) => end.bar)) {
         const [left, right] = ends[0].bar.x < ends[1].bar.x ? ends : [ends[1], ends[0]];
@@ -154,7 +154,22 @@ export function straighten(model, edge) {
             return;
         }
     }
-    if (!ends || Math.abs(ends[0].x - ends[1].x) > NEAR || !ends.every((end) => end.faces)) return;
+    if (!ends || Math.abs(ends[0].x - ends[1].x) > near || !ends.every((end) => end.faces)) return;
     const taps = straightTaps(ends[0], { ...ends[1], moved: true });
     if (taps) ends.forEach((end, i) => end.bar && slide(model, edge, end, taps[i]));
+}
+
+/** A wire that shall be straight: without its bends, its tap as near to the other end as the busbar reaches. */
+export function straightenWire(model, edge) {
+    model.beginUpdate();
+    try {
+        if (hasBends(edge)) {
+            const geometry = edge.geometry.clone();
+            geometry.points = null;
+            model.setGeometry(edge, geometry);
+        }
+        straighten(model, edge, Infinity);
+    } finally {
+        model.endUpdate();
+    }
 }

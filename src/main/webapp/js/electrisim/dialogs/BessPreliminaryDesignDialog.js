@@ -13,7 +13,7 @@ import {
     findBessPlantElements,
     MAX_PCS_UNITS,
     MAX_PCS_PER_TRAFO,
-} from '../bessPlantBuilder.js?v=f21c8a413f';
+} from '../bessPlantBuilder.js?v=b09ddb682d';
 
 const WIZARD_STORE_KEY = 'electrisim.bessPreliminaryDesign.v1';
 const WIZARD_GRAPH_ATTR = 'bessPrelimWizard';

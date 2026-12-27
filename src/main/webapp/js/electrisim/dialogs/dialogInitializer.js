@@ -1,14 +1,14 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
-import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=6dcfc9e9ae';
-import { installFrameAction } from '../utils/drawingFrame.js?v=90211da89f';
-import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
-import { installColourMenu } from '../utils/diagramColours.js?v=e677a6dfc1';
+import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=ab6296d7d3';
+import { installFrameAction } from '../utils/drawingFrame.js?v=b9811142c5';
+import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
+import { installColourMenu } from '../utils/diagramColours.js?v=067bba89f6';
 import '../utils/inServiceCellStyle.js?v=594274239c';
-import { EditDataDialog } from './EditDataDialog.js?v=728c27bf6f';
+import { EditDataDialog } from './EditDataDialog.js?v=9ad83bfd02';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=896264b8dc';
 import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=cc436845a2';
-import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=d624ca28b8';
+import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=348047a86c';
 import { RegControlDialog } from './RegControlDialog.js?v=9451c8f555';
 import { CapControlDialog } from './CapControlDialog.js?v=a0c0eccbeb';
 import { StorageControllerDialog } from './StorageControllerDialog.js?v=a2882fc274';

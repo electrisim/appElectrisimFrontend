@@ -2,7 +2,7 @@
  * Nameplates and study results are measured once for every text and font. To measure a label the browser has to lay out
  * the page; done for every label it took most of the time of drawing a large network.
  */
-import { isNameplate } from './nameplates.js?v=3003cc5fc9';
+import { isNameplate } from './nameplates.js?v=36ea8937c1';
 
 const sizes = new Map(); // font and text -> [width, height] at 100 %
 

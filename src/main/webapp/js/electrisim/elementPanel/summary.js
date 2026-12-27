@@ -11,7 +11,8 @@ const GROUPS = [
 
 const number = (get, name) => Number(get(name)) || 0;
 const sum = (list) => list.reduce((total, v) => total + v, 0);
-const round = (v) => Number(v.toPrecision(4));
+/** Three digits that count, more only before the point: the figures have to fit beside each other. */
+const round = (v) => (Math.abs(v) >= 100 ? Math.round(v) : Number(v.toPrecision(3)));
 
 /** The power of an element in MW and Mvar, as it is entered. */
 function powerOf(type, get) {

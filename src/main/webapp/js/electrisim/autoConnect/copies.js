@@ -2,9 +2,9 @@
  * Copies of elements, by copy and paste, duplicating or dragging with Ctrl: the wires between them are copied too, each
  * gets a name of its own, and a single element goes to the next free place at the busbar beside it.
  */
-import { renameLabel } from '../utils/nameplates.js?v=3003cc5fc9';
+import { renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
 import { attribute, kindOf, setData, typeOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { nextName } from './plans.js?v=4a54ae686f';
+import { nextName } from './plans.js?v=56cf8a9dc6';
 
 /** Cells with everything in them. */
 function allOf(cells) {

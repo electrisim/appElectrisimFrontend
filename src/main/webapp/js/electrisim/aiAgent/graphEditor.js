@@ -5,8 +5,8 @@
 // parameters are applied on top. Each changing tool call is one model update, so it is one
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
-import { busText, renameLabel } from '../utils/nameplates.js?v=3003cc5fc9';
-import * as configure from '../configureAttributes.js?v=019df1ebf3';
+import { busText, renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
+import * as configure from '../configureAttributes.js?v=239aa91a51';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
 import {

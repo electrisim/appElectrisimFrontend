@@ -4,19 +4,20 @@
  * nothing is selected. Format.refresh in app.min.js makes the tab.
  */
 import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
-import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
-import { renameLabel } from '../utils/nameplates.js?v=3003cc5fc9';
+import { withoutVoltage } from '../utils/diagramColours.js?v=067bba89f6';
 import {
-    attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, setData, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
+    attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
 } from '../utils/networkCells.js?v=26063fe5fe';
+import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { lightModel } from '../connectionLock.js?v=63f20fa06d';
+import { lightModel } from '../connectionLock.js?v=463a88f9e8';
+import { changeData } from './changes.js?v=9db7dba90a';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
 import { FIELDS, SIDES, isTrue, numberText, shown, yesText } from './fields.js?v=8dc6c71a59';
 import { isSupplied, labelsOf, missingIn } from './missing.js?v=998160f329';
 import { resultRows } from './resultRows.js?v=11ac6f419b';
-import { summaryOf } from './summary.js?v=3a3b12b78c';
+import { summaryOf } from './summary.js?v=8b080c6330';
 
 const LIST = 7; // so many connections and problems are listed
 
@@ -38,7 +39,7 @@ const STYLE = `
 .esim-panel .row input.missing{border-color:#d97706;background:#fffbeb}
 .esim-panel .unit{width:35px;color:#64748b;white-space:nowrap}
 .esim-panel .value{font-variant-numeric:tabular-nums;white-space:nowrap}
-.esim-panel .note{width:104px;color:#64748b;text-align:right;white-space:nowrap}
+.esim-panel .note{min-width:104px;color:#64748b;text-align:right;white-space:nowrap}
 .esim-panel .part{margin:7px 0 1px;color:#64748b}
 .esim-panel .said{margin:3px 0;color:#475569;overflow-wrap:anywhere}
 .esim-panel .link{display:flex;align-items:center;gap:7px;width:100%;box-sizing:border-box;margin:0 -6px;padding:3px 6px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -46,6 +47,7 @@ const STYLE = `
 .esim-panel .link .side{width:20px;color:#64748b}
 .esim-panel .link .far{margin-left:auto;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .esim-panel .dot{flex:none;width:9px;height:9px;border-radius:50%}
+.esim-panel .dot.none{box-sizing:border-box;border:1.5px dashed #8390a0}
 .esim-panel .problem{color:#b91c1c}
 .esim-panel .warning{color:#a16207}
 .esim-panel .good{color:#15803d}
@@ -101,25 +103,7 @@ function goTo(cell) {
 
 const reader = (cell) => (name) => attribute(cell, name);
 
-/** Changes a value of one or more elements, as one step to undo. */
-function change(cells, name, text) {
-    const graph = graphOf();
-    const { model } = graph;
-    model.beginUpdate();
-    try {
-        for (const cell of cells) {
-            const before = attribute(cell, name);
-            const value = typeof text === 'function' ? text(before) : text;
-            if (before === value) continue;
-            setData(model, cell, { [name]: value });
-            if (name === 'name') renameLabel(graph, cell, before, value);
-            if (name === 'closed' && window.updateSwitchCellStyle) window.updateSwitchCellStyle(graph, cell, isTrue(value));
-            if (name === 'in_service') syncInServiceCellStyle(graph, cell);
-        }
-    } finally {
-        model.endUpdate();
-    }
-}
+const change = (cells, name, text) => changeData(graphOf(), cells, name, text);
 
 /* ------------------------------------------------------------------ parts */
 
@@ -237,6 +221,14 @@ const problemRow = ({ severity, title, detail, cellId }, withLink) => {
 
 const heading = (text) => make('h3', { text });
 
+/** Why an element has no voltage, with the way to what cuts it off. */
+function noVoltage(graph, cell) {
+    if (!withoutVoltage(graph).has(cell) || isOutOfService(cell)) return [];
+    const reasons = cutOffBy(graph.model, cell);
+    return [heading('No voltage'), ...(reasons.length ? reasons.slice(0, LIST).map((reason) => link(reason, { far: isOpenSwitch(reason) ? 'open' : 'out of service' })) :
+        [make('div', { className: 'hint', text: 'It has no way to an external grid.' })])];
+}
+
 /* ------------------------------------------------------------------ the panel */
 
 function elementContent(cells) {
@@ -272,6 +264,7 @@ function elementContent(cells) {
     if (!isWire) rows.push(make('button', { className: 'more', type: 'button', text: 'All data…', on: { click: () => ui.actions.get('editData').funct() } }));
     const wired = connections(model, cell);
     if (wired.length) rows.push(heading('Connected to'), ...wired);
+    rows.push(...noVoltage(graph, cell));
     const wrong = problemsIn(graph).filter((p) => p.cellId === cell.id && !/^(?:unconnected|open-end)$/.test(p.code));
     if (wrong.length) rows.push(heading('Check'), ...wrong.map((p) => problemRow(p, false)));
     const results = resultsOf(model, cell);
@@ -308,6 +301,11 @@ function networkContent() {
     if (!list.length) rows.push(make('div', { className: 'good', text: '✓ Everything is connected and the voltages fit.' }));
     rows.push(...list.slice(0, LIST).map((p) => problemRow(p, true)));
     if (list.length > LIST) rows.push(make('button', { className: 'more', type: 'button', text: `All ${list.length} problems…`, on: { click: () => window.ElectrisimConnectionLock.check() } }));
+    const dead = cells.filter((cell) => withoutVoltage(graph).has(cell));
+    if (dead.length) {
+        rows.push(make('button', { className: 'link', type: 'button', title: 'Select them in the diagram', on: { click: () => graph.setSelectionCells(dead) } },
+            make('span', { className: 'dot none' }), make('span', { text: `${dead.length} element${dead.length > 1 ? 's' : ''} without voltage` })));
+    }
     if (bars.length && !isSupplied(elements)) rows.push(make('div', { className: 'warning', text: 'There is no external grid that supplies the network.' }));
     const open = elements.map((element) => ({ ...element, names: missingIn(element.type, element.get) })).filter(({ names }) => names.length);
     if (open.length) {

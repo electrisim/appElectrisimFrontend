@@ -51,7 +51,7 @@ function page() {
     let M;
     try {
         fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-        ['drawingFrame.js', 'diagramColours.js', 'voltageLevels.js', 'studyColours.js'].forEach((f) => fs.copyFileSync(path.join(SRC, f), path.join(dir, f)));
+        ['drawingFrame.js', 'diagramColours.js', 'voltageLevels.js', 'studyColours.js', 'supply.js', 'connectionRules.js'].forEach((f) => fs.copyFileSync(path.join(SRC, f), path.join(dir, f)));
         M = await import(pathToFileURL(path.join(dir, 'drawingFrame.js')).href);
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });

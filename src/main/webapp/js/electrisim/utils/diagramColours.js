@@ -3,12 +3,16 @@
  * level, each winding of a transformer that of its side. A load flow or a short circuit colours the diagram by its
  * results; then everything else is black. View > Diagram Colours keeps the levels or turns them off.
  *
+ * What gets no voltage, behind an open switch or without a way to a grid, is grey and its wires are dashed (supply.js);
+ * a cross marks what is out of service.
+ *
  * They exist in the view only: on the screen, in exports and in print. The cells and the saved diagram keep their style,
  * and a wire or busbar that somebody gave a colour of its own keeps that. The same goes for the connection points of the
  * wires on the busbars.
  */
 import { elementType, isBusbar, legendOf, levelColour, voltagesOf } from './voltageLevels.js?v=a25dcbf8f5';
 import { dutyColor, isAnalysisStroke } from './studyColours.js?v=4643376743';
+import { isOutOfService, unsuppliedOf } from './supply.js?v=160f2b9d6e';
 
 export const COLOUR_MODES = {
     auto: 'Voltage Levels, Results after a Study',
@@ -16,6 +20,12 @@ export const COLOUR_MODES = {
     off: 'Black'
 };
 const KEY = 'electrisimDiagramColours';
+
+/** Paler than low voltage; that of elements out of service looks the same behind their opacity (inServiceCellStyle.js). */
+const NO_VOLTAGE = { color: '#a3acb8', dark: '#6f7885' };
+const OUT_OF_SERVICE = { color: '#192f4d', dark: '#d6edff' };
+const CROSS = '#b45309';
+const isOut = (cell) => /(?:^|;)electrisimOutOfService=1/.test(cell.style || '');
 
 let mode = null;
 
@@ -63,31 +73,42 @@ function voltagesIn(model) {
         }
         v = voltagesOf(model);
         v.studied = studyOf(model);
+        v.none = unsuppliedOf(model);
         known.set(model, v);
     }
     return v;
 }
 
-/**
- * The voltages of the diagram if it is drawn in their colours now, or null. A graph can have a mode of its own
- * (electrisimColours): the previews of the template gallery.
- */
+/** The voltages of the diagram if it is drawn in their colours now, or null. */
 function shownVoltages(graph) {
-    const now = (graph && graph.electrisimColours) || colourMode();
+    const now = graph && colourModeOf(graph);
     if (now === 'off' || !graph || !graph.model) return null;
     const v = voltagesIn(graph.model);
     return v.studied && now === 'auto' ? null : v;
 }
 
+/** A graph can have a mode of its own (electrisimColours): the previews of the template gallery. */
+const colourModeOf = (graph) => graph.electrisimColours || colourMode();
+
+/** Whether a cell is shown as one that gets no voltage: with the voltage levels and beside the results of a study. */
+export function isDead(graph, cell) {
+    if (!graph || !graph.model || colourModeOf(graph) === 'off') return false;
+    return voltagesIn(graph.model).none.has(cell);
+}
+
+/** What has no voltage in a diagram, known until it changes. */
+export const withoutVoltage = (graph) => voltagesIn(graph.model).none;
+
 /** The colour of the level at which a cell is, '' to draw it black. */
 export function levelInk(graph, cell) {
+    if (isDead(graph, cell)) return (isOut(cell) ? OUT_OF_SERVICE : NO_VOLTAGE)[canvasInk(graph) ? 'dark' : 'color'];
     const v = shownVoltages(graph);
     return v ? levelColour(v.kv.get(cell), !!canvasInk(graph)) : '';
 }
 
 /** The wires of a transformer with the colours of their levels: [[wire, colour], …]. */
 export function windingInks(graph, cell) {
-    const v = shownVoltages(graph);
+    const v = !isDead(graph, cell) && shownVoltages(graph);
     return ((v && v.windings.get(cell)) || []).map(([wire, kv]) => [wire, levelColour(kv, !!canvasInk(graph))]);
 }
 
@@ -98,22 +119,24 @@ export function windingInks(graph, cell) {
 export function diagramLegend(graph) {
     if (!graph || !graph.model) return null;
     const v = shownVoltages(graph);
+    const dark = !!canvasInk(graph);
+    const none = colourModeOf(graph) !== 'off' && voltagesIn(graph.model).none.size ? [{ colour: dark ? NO_VOLTAGE.dark : NO_VOLTAGE.color, label: 'without voltage' }] : [];
     if (v) {
-        const dark = !!canvasInk(graph);
         const rows = legendOf([...v.kv].filter(([cell]) => isBusbar(cell)).map(([, kv]) => kv)).map((e) => ({ colour: dark ? e.dark : e.color, label: e.label }));
-        return rows.length ? { title: 'Voltage levels', rows } : null;
+        return rows.length ? { title: 'Voltage levels', rows: [...rows, ...none] } : null;
     }
     const { studied } = voltagesIn(graph.model);
     if (!studied) return null;
     const loading = (of) => [0, 60, 85, 100].map((p) => ({ colour: dutyColor(p), label: `${p} % ${p ? '' : of}`.trim() }));
-    if (studied === 'short circuit') return { title: 'Short circuit', rows: loading('of the highest fault current, branches: of the rated current') };
+    if (studied === 'short circuit') return { title: 'Short circuit', rows: [...loading('of the highest fault current, branches: of the rated current'), ...none] };
     return {
         title: 'Load flow',
         rows: [
             { colour: 'green', label: '0.95 to 1.05 p.u.', area: true },
             { colour: 'orange', label: '0.90 to 0.95, 1.05 to 1.10 p.u.', area: true },
             { colour: 'red', label: 'below 0.90, above 1.10 p.u.', area: true },
-            ...loading('loading')
+            ...loading('loading'),
+            ...none
         ]
     };
 }
@@ -126,11 +149,39 @@ export function strokeInk(state) {
     const cell = state && state.cell;
     if (!graph || !cell || !elementType(cell)) return '';
     const own = strokeOf(cell).toLowerCase();
-    if (own && !/^(?:none|black|default|#000|#000000)$/.test(own)) {
+    if (own && !/^(?:none|black|default|#000|#000000)$/.test(own) && !(own === '#9e9e9e' && isOut(cell))) {
         if (!analysis.has(own)) analysis.set(own, isAnalysisStroke(own));
         if (!analysis.get(own) || !voltagesIn(graph.model).studied) return '';
     }
     return levelInk(graph, cell);
+}
+
+/** The point halfway along a wire. */
+function halfway(points) {
+    const parts = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+    let rest = parts.reduce((sum, d) => sum + d, 0) / 2;
+    const at = parts.findIndex((d) => (rest <= d ? true : ((rest -= d), false)));
+    const [a, b, k] = [points[at], points[at + 1], parts[at] ? rest / parts[at] : 0];
+    return [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k];
+}
+
+/** The cross on an element that is out of service. */
+function paintCross(canvas, { bounds, points, scale }) {
+    const route = points && points.filter(Boolean);
+    if (route ? route.length < 2 : !bounds) return;
+    const [x, y] = (route ? halfway(route) : [bounds.getCenterX(), bounds.getCenterY()]).map((v) => v / scale);
+    const k = route ? 6 : Math.max(5, Math.min(10, 0.25 * Math.min(bounds.width, Math.max(bounds.height, 20)) / scale));
+    canvas.setAlpha(1);
+    canvas.setShadow(false);
+    canvas.setDashed(false);
+    canvas.setStrokeColor(CROSS);
+    canvas.setStrokeWidth(1.8);
+    canvas.begin();
+    canvas.moveTo(x - k, y - k);
+    canvas.lineTo(x + k, y + k);
+    canvas.moveTo(x + k, y - k);
+    canvas.lineTo(x - k, y + k);
+    canvas.stroke();
 }
 
 /** Paints wires, busbars and stencils in their ink, for the screen, exports and print alike. */
@@ -138,17 +189,22 @@ export function installStrokeInk(Shape) {
     const proto = Shape && Shape.prototype;
     if (!proto || proto.electrisimStrokeInk) return;
     proto.electrisimStrokeInk = true;
-    const paint = proto.paint;
+    const { paint: draw } = proto;
+    const paint = function (canvas) {
+        draw.apply(this, arguments);
+        if (this.state && isOutOfService(this.state.cell)) paintCross(canvas, this);
+    };
     proto.paint = function () {
         const ink = strokeInk(this.state);
         this.levelInk = ink;
         if (!ink) return paint.apply(this, arguments);
-        const own = this.stroke;
+        const { stroke, isDashed } = this;
         this.stroke = ink;
+        if (this.state.cell.edge && isDead(this.state.view.graph, this.state.cell)) this.isDashed = true;
         try {
             return paint.apply(this, arguments);
         } finally {
-            this.stroke = own;
+            Object.assign(this, { stroke, isDashed });
         }
     };
 }

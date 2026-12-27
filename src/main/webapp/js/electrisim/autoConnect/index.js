@@ -8,12 +8,12 @@
  */
 import { attribute, boxOf, isBar, kindOf, levelBar, terminalsIn, typeOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { enteredVoltage, spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
-import { placeFor } from './clickToAdd.js?v=7aef30eeef';
-import { installCopies, renameCopies } from './copies.js?v=4b77d749e2';
-import { attach, numbered, planFor, told } from './plans.js?v=4a54ae686f';
+import { placeFor } from './clickToAdd.js?v=9ee03d673b';
+import { installCopies, renameCopies } from './copies.js?v=a3e7dc6352';
+import { attach, numbered, planFor, told } from './plans.js?v=56cf8a9dc6';
 import { lineOf } from './rules.js?v=181acf5847';
-import { survey } from './scene.js?v=c8094f8f6f';
-import { followMoves, installLiveWires, straighten } from './straightWires.js?v=ca2392c155';
+import { survey } from './scene.js?v=aa51de7e15';
+import { followMoves, installLiveWires, straighten } from './straightWires.js?v=cb3f84c3ff';
 
 const settings = new WeakMap(); // graph -> { isOn, preview, done }
 const isAlt = (evt) => !!(evt && mxEvent.isAltDown(evt));
@@ -149,15 +149,18 @@ function patchDragSource() {
     };
 }
 
-/** A click on an element of the palette adds it as if it was dropped at the best place. */
-function addOnClick(graph, evt) {
-    const item = evt.target.closest && evt.target.closest('.esimPalette .geItem');
+/**
+ * Adds an element of the palette as if it was dropped there.
+ * @param {HTMLElement} item its entry in the palette
+ * @param {{ x, y }} [point] of the diagram where its middle goes; else the best place at what is selected
+ */
+export function addElement(graph, item, point) {
     const source = item && item.dragSource;
-    if (!source || !source.cells || evt.detail > 1 || !graph.isEnabled() || graph.isCellLocked(graph.getDefaultParent())) return;
+    if (!source || !source.cells || !graph.isEnabled() || graph.isCellLocked(graph.getDefaultParent())) return;
     const [cell] = source.cells;
     const { scale, translate } = graph.view;
     const box = source.cells.length === 1 ? cell : { geometry: { width: 180, height: 300 } };
-    const at = placeFor(graph, box);
+    const at = point ? { x: point.x - box.geometry.width / 2, y: point.y - box.geometry.height / 2 } : placeFor(graph, box);
     source.currentGraph = graph;
     source.currentDropTarget = null;
     source.currentPoint = new mxPoint((at.x + translate.x) * scale, (at.y + translate.y) * scale);
@@ -184,7 +187,9 @@ export function installAutoConnect(graph, lock) {
     };
     settings.set(graph, set);
     patchDragSource();
-    document.addEventListener('click', (evt) => addOnClick(graph, evt));
+    document.addEventListener('click', (evt) => {
+        if (evt.detail < 2 && evt.target.closest) addElement(graph, evt.target.closest('.esimPalette .geItem'));
+    });
     installLiveWires(graph, lock.isOn);
     const { model } = graph;
 

@@ -11,7 +11,7 @@
  * moves the imported cells there and wires them. drawPlacedNetwork does the wiring alone, for a
  * network whose busbars have coordinates.
  */
-import { busText, NAME_LENGTH } from './utils/nameplates.js?v=3003cc5fc9';
+import { busText, NAME_LENGTH } from './utils/nameplates.js?v=36ea8937c1';
 
 const ROW = 200; // from one row of busbars to the next
 const COLUMN = 170; // least room for a busbar

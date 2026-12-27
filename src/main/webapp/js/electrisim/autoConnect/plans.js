@@ -9,13 +9,13 @@
  * and each wire { cell, terminal, pin, to, toTerminal?, x }: from a terminal of an element (or the end of a line, 0 or 1),
  * which will be at pin, to a busbar at x or to the terminal of a switch.
  */
-import { isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=3003cc5fc9';
+import { isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import {
     attribute, boxOf, isBar, kindOf, levelBar, nameOf, originOf, setData, terminalsIn, turnOf, typeOf
 } from '../utils/networkCells.js?v=26063fe5fe';
 import { spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
 import { cutLine, inLine, planBar, planElement, planLine, planSwitch, tapAt, terminalAt } from './rules.js?v=181acf5847';
-import { described, fittingBars, survey } from './scene.js?v=c8094f8f6f';
+import { described, fittingBars, survey } from './scene.js?v=aa51de7e15';
 
 const middleOf = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 

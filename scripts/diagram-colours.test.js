@@ -1,7 +1,7 @@
 /**
  * Colours of the voltage levels on the diagram (js/electrisim/utils/voltageLevels.js, diagramColours.js and the painter in
- * transformerTerminalLabels.js): the palette, which wire and element is at which voltage, when the colours are shown, and
- * the windings of transformers.
+ * transformerTerminalLabels.js): the palette, which wire and element is at which voltage, what has none (supply.js), when
+ * the colours are shown, and the windings of transformers.
  * Run: node scripts/diagram-colours.test.js
  */
 const assert = require('assert');
@@ -86,7 +86,7 @@ const apart = (a, b, eyes) => {
 };
 
 (async () => {
-    const M = await load('utils/voltageLevels.js', 'utils/diagramColours.js', 'utils/transformerTerminalLabels.js');
+    const M = await load('utils/voltageLevels.js', 'utils/diagramColours.js', 'utils/transformerTerminalLabels.js', 'utils/supply.js');
     const { VOLTAGE_LEVELS, levelColour, legendOf, voltagesOf } = M;
 
     // ----- palette
@@ -142,6 +142,79 @@ const apart = (a, b, eyes) => {
         const w = [d.wire(a, b), d.wire(a, z), d.wire(z, a), d.wire(a, a)];
         const { kv } = voltagesOf(d.model);
         assert.deepStrictEqual(w.map((x) => kv.get(x)), [110, 20, 20, 20]);
+    }
+
+    // ----- what has no voltage, and why
+    {
+        const d = diagram();
+        const name = new Map();
+        const put = (label, cell) => { name.set(cell, label); return cell; };
+        const grid = put('grid', d.element('External Grid'));
+        const [a, b, c] = ['a', 'b', 'c'].map((n) => put(n, d.bus('20')));
+        const trafo = put('trafo', d.element('Transformer', { in_service: 'true' }));
+        const state = { closed: 'false' };
+        const cb = put('cb', d.element('Switch'));
+        cb.value.getAttribute = (k) => (k === 'closed' ? state.closed : null);
+        const load = put('load', d.element('Load'));
+        const line = put('line', d.wire(b, cb, 'shapeELXXX=Line'));
+        const lineState = {};
+        line.value = { getAttribute: (k) => lineState[k] || null };
+        put('w1', d.wire(grid, a));
+        put('w2', d.wire(a, trafo));
+        put('w3', d.wire(trafo, b));
+        put('w4', d.wire(cb, c));
+        put('w5', d.wire(c, load));
+        d.element('Result');
+        d.element('RegControl');
+        const none = () => [...M.unsuppliedOf(d.model)].map((cell) => name.get(cell)).sort().join(' ');
+        const why = (cell) => M.cutOffBy(d.model, cell).map((x) => name.get(x)).sort().join(' ');
+        assert.strictEqual(none(), 'c load w4 w5', 'behind the open switch; the switch and the line to it have a voltage');
+        assert.strictEqual(why(load), 'cb');
+        state.closed = 'true';
+        assert.strictEqual(none(), '');
+        lineState.in_service = 'False';
+        assert.strictEqual(none(), 'c cb line load w4 w5', 'a line out of service');
+        assert.strictEqual(why(load), 'line');
+        lineState.in_service = 'true';
+        trafo.value.getAttribute = (k) => (k === 'in_service' ? 'false' : null);
+        assert.strictEqual(none(), 'b c cb line load trafo w2 w3 w4 w5', 'a transformer out of service with both its wires');
+        assert.strictEqual(why(load), 'trafo');
+        assert.strictEqual(why(line), 'trafo');
+        // A second way: only what is out of service is without voltage.
+        const tie = put('tie', d.element('Switch', { closed: 'true' }));
+        put('w6', d.wire(a, tie));
+        put('w7', d.wire(tie, c));
+        assert.strictEqual(none(), 'trafo w2 w3');
+        grid.value.getAttribute = (k) => (k === 'in_service' ? 'false' : null);
+        assert.strictEqual(none(), '', 'without any source nothing is marked: the network is still being drawn');
+        // A generator holds the voltage only as the slack.
+        const gen = put('gen', d.element('Generator', { slack: 'false' }));
+        put('w8', d.wire(gen, c));
+        assert.strictEqual(none(), '');
+        gen.value.getAttribute = (k) => (k === 'slack' ? 'true' : null);
+        assert.strictEqual(none(), 'grid trafo w1 w2 w3');
+
+        // Between two open switches there is no voltage, though both have one from the other side.
+        const e = diagram();
+        const [bar, s1, s2] = [e.bus('20'), e.element('Switch', { closed: 'false' }), e.element('Switch', { closed: 'false' })];
+        const island = e.wire(s1, s2, 'shapeELXXX=Line');
+        [[e.element('External Grid'), bar], [bar, s1], [s2, bar]].forEach(([p, q]) => e.wire(p, q));
+        assert.deepStrictEqual([...M.unsuppliedOf(e.model)], [island]);
+        assert.deepStrictEqual(M.cutOffBy(e.model, island), [s1, s2]);
+
+        // Shown in grey, also beside the results of a study, but not in black.
+        const f = diagram();
+        const [live, dead] = [f.bus('110', 'strokeColor=green'), f.bus('20', 'strokeColor=green')];
+        f.wire(f.element('External Grid'), live);
+        const inks = () => [live, dead].map((cell) => M.strokeInk(f.state(cell)));
+        assert.deepStrictEqual(inks(), ['', '#a3acb8'], 'the results stay on what has a voltage');
+        assert(M.diagramLegend(f.graph).rows.some((row) => row.label === 'without voltage'));
+        dead.style += ';electrisimOutOfService=1';
+        f.fire('execute');
+        assert.deepStrictEqual(inks(), ['', '#192f4d'], 'darker behind the opacity of what is out of service');
+        M.setColourMode('off');
+        assert.deepStrictEqual(inks(), ['', '']);
+        M.setColourMode('auto');
     }
 
     // ----- when the colours are shown

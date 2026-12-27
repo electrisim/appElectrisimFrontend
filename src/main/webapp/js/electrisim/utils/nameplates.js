@@ -127,6 +127,8 @@ const inLines = (name) => name.split(/\s+(?!(?:[kMG]?(?:W|Wh|Wp|VA|var|V|A)|km|%
     return lines;
 }, []);
 
+const isOut = (cell) => /^(?:false|0|no)$/i.test(String(dataOf(cell)('in_service') || '').trim());
+
 /** The text of the nameplate of an element. beside: it stands left of a busbar, not over it. */
 export function nameplateHtml(cell, beside = false) {
     const get = dataOf(cell);
@@ -136,9 +138,10 @@ export function nameplateHtml(cell, beside = false) {
     const name = given && given !== '-' ? given : type;
     const isBar = /^(?:DC )?Bus$/.test(type);
     const title = isBar && !beside ? escapeHtml(name) : inLines(name).map(escapeHtml).join('<br>');
-    if (!ratings) return title;
+    const out = isOut(cell) ? `${isBar && !beside ? '&nbsp;&nbsp;' : '<br>'}<font color="#b45309" style="font-size: 75%">out of service</font>` : '';
+    if (!ratings) return title + out;
     const level = isBar ? levelBeside(name, get('vn_kv')) : '';
-    return title + (level && `&nbsp;&nbsp;${level}`) + ratingOf(type, get).map((line) => `<br><font style="font-size: 75%">${escapeHtml(line)}</font>`).join('');
+    return title + (level && `&nbsp;&nbsp;${level}`) + ratingOf(type, get).map((line) => `<br><font style="font-size: 75%">${escapeHtml(line)}</font>`).join('') + out;
 }
 
 export const isNameplate = (cell) => !!(cell && cell.vertex && cell.value && cell.value.getAttribute && cell.value.getAttribute(MARK) === '1');

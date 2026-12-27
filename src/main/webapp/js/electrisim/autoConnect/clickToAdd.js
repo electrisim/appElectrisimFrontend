@@ -5,7 +5,7 @@
  */
 import { boxOf, facesOf, isBar, levelBar, otherEnd, terminalsIn, turnOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { LINE, WIRE, firstLine, firstPlace, lineOf } from './rules.js?v=181acf5847';
-import { described, survey } from './scene.js?v=c8094f8f6f';
+import { described, survey } from './scene.js?v=aa51de7e15';
 
 /** The busbar to which something goes that is added while a cell is selected: the lowest one it is connected to. */
 function barAt(model, cell) {
