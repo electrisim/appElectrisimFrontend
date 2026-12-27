@@ -1,5 +1,5 @@
 // DataCenterSiteScreeningDialog.js — site screening parameters (pandapower)
-import { Dialog } from '../Dialog.js?v=5039510947';
+import { Dialog } from '../Dialog.js?v=2b8057333f';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 function loadDisplayName(graph, cell) {

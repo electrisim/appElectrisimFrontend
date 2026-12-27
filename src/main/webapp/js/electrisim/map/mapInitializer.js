@@ -3,7 +3,7 @@ import { devLog } from '../utils/devLog.js?v=d72973e05e';
  * Map Editor initializer - adds Map Editor button and menu integration
  */
 
-import { MapEditorDialog } from '../dialogs/MapEditorDialog.js?v=ec38ffa4a8';
+import { MapEditorDialog } from '../dialogs/MapEditorDialog.js?v=02d89b3b4f';
 
 // Define early so it's always available (e.g. from console)
 window.showMapEditorDialog = function (retryCount) {

@@ -24,6 +24,7 @@ export const STUDY_WORDS = {
     'Voltage Stability Margin (P-V Curves)': 'pv curve nose collapse loadability q-v',
     'Data Center Load Loss': 'datacenter ride-through ups fault voltage dip',
     'Motor Starting': 'inrush voltage dip locked rotor acceleration',
+    'Overvoltage Cascade': 'overvoltage trip chain reactive power reactor load rejection',
     'Transient Stability (ANDES)': 'rms dynamic rotor angle critical clearing time swing',
     'Eigenvalue Analysis (ANDES)': 'small signal modes damping oscillation',
     'Grid-Forming STATCOM EMT Test': 'electromagnetic transient gfm supercapacitor',

@@ -1285,6 +1285,25 @@
       },
       "image": "tutorials/arc_flash.webp"
     },
+    "tutorials/overvoltage_cascade.drawio": {
+      "bytes": 57587,
+      "pages": 1,
+      "stats": {
+        "buses": 6,
+        "lines": 8,
+        "transformers": 0,
+        "generators": 6,
+        "extGrids": 1,
+        "loads": 3,
+        "motors": 0,
+        "storage": 0,
+        "switches": 0,
+        "kv": [
+          400
+        ]
+      },
+      "image": "tutorials/overvoltage_cascade.webp"
+    },
     "tutorials/data_center_load_loss.drawio": {
       "bytes": 50596,
       "pages": 1,

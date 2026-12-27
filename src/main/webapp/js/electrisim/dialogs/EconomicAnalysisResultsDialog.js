@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog.js?v=5039510947';
+import { Dialog } from '../Dialog.js?v=2b8057333f';
 import { DIALOG_STYLES, attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 export class EconomicAnalysisResultsDialog extends Dialog {

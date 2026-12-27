@@ -26,6 +26,7 @@ export const STUDY_NEEDS = {
     timeSeriesSimulationPanda: { study: 'Time Series Simulation' },
     voltageStabilityPandaPower: { study: 'Voltage Stability' },
     transientStabilityAndes: { study: 'Transient Stability' },
+    overvoltageCascadePandaPower: { study: 'Overvoltage Cascade' },
     eigenvalueAnalysisAndes: { study: 'Eigenvalue Analysis' },
     harmonicAnanalysis: { study: 'Harmonic Analysis' },
     arcFlashAnalysis: { study: 'Arc Flash' },

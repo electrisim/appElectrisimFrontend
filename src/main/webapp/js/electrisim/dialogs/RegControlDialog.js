@@ -1,4 +1,4 @@
-import { OpenDssControlDialog } from './openDssControlDialog.js?v=7f47914912';
+import { OpenDssControlDialog } from './openDssControlDialog.js?v=235ed912e7';
 
 export class RegControlDialog extends OpenDssControlDialog {
     constructor(editorUi) {

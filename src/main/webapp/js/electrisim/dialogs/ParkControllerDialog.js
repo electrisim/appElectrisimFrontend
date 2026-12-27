@@ -2,8 +2,8 @@
  * Park Controller (steady-state) — pandapower plant Q/V/PF/tanφ control.
  * Tabs: Machines | General | Distribution (formatting aligned with transformerBaseDialog).
  */
-import { Dialog } from '../Dialog.js?v=5039510947';
-import { listMachineCandidates } from '../utils/machineQCapabilityPreview.js?v=b0d9f89346';
+import { Dialog } from '../Dialog.js?v=2b8057333f';
+import { listMachineCandidates } from '../utils/machineQCapabilityPreview.js?v=cc3f9adad6';
 
 export const PARK_CONTROL_MODES = [
     'Voltage Control',
