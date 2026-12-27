@@ -4,7 +4,7 @@ import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils
 import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=2c300cfb97';
 import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e39b2ba757';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a8121ff85d';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=61ec5838ed';
 import {
     startSimulationProgress,
     settleSimulationProgress,

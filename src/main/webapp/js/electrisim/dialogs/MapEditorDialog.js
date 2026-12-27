@@ -14,7 +14,7 @@ import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
 import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
 import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=d395e27798';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=97d90648d0';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';

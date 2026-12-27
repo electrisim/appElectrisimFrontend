@@ -41,6 +41,7 @@ const VARIANTS = {
  * @param {string} [options.confirmLabel]
  * @param {string} [options.cancelLabel]
  * @param {boolean} [options.hideCancel] - One acknowledgement button. Escape still dismisses.
+ * @param {string} [options.name] - So other code can see that this question is open: isAsking(name).
  * @returns {Promise<boolean>} true if confirmed
  */
 export function showConfirmDialog(options = {}) {
@@ -52,7 +53,8 @@ export function showConfirmDialog(options = {}) {
         items = [],
         confirmLabel = 'Continue',
         cancelLabel = 'Cancel',
-        hideCancel = false
+        hideCancel = false,
+        name = ''
     } = options;
 
     const theme = VARIANTS[variant] || VARIANTS.warning;
@@ -64,6 +66,8 @@ export function showConfirmDialog(options = {}) {
             // Above simulation progress overlay (2000000001) when both could appear
             zIndex: '2000000010'
         });
+
+        if (name) overlay.dataset.question = name;
 
         const panel = document.createElement('div');
         Object.assign(panel.style, {
@@ -299,3 +303,6 @@ export function showConfirmDialog(options = {}) {
         (hideCancel ? confirmBtn : cancelBtn).focus();
     });
 }
+
+/** Whether a question with this name is open now. */
+export const isAsking = (name) => !!document.querySelector(`[data-question="${name}"]`);

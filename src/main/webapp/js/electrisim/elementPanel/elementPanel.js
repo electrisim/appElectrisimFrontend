@@ -11,7 +11,7 @@ import {
 import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { lightModel } from '../connectionLock.js?v=8e4a4b0076';
-import { outdatedNote } from '../results/resultAge.js?v=cba2a6822f';
+import { outdatedNote } from '../results/resultAge.js?v=d6c427e012';
 import { changeData } from './changes.js?v=9db7dba90a';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';

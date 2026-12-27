@@ -3,6 +3,7 @@
  * turn pale, the colours of the study give way to the voltage levels, and the dashboard offers to calculate again. Moving
  * things or renaming them changes nothing, and an undo back to the calculated network makes the results valid again.
  */
+import { isAsking } from '../utils/confirmDialog.js?v=97d90648d0';
 import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=1e1bc3e602';
 import { installResultUndo, lastStudy } from './resultUndo.js?v=383a392726';
 import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=a7fec07327';
@@ -71,7 +72,7 @@ function calculateAgain(ui) {
     const press = (tries) => {
         const button = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Calculate' && b.offsetParent);
         if (button) button.click();
-        else if (tries) window.setTimeout(() => press(tries - 1), 40);
+        else if (tries) window.setTimeout(() => press(isAsking('study-check') ? tries : tries - 1), 40);
     };
     press(75);
 }

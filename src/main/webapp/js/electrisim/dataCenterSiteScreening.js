@@ -1,7 +1,7 @@
 import { DataCenterSiteScreeningDialog } from './dialogs/DataCenterSiteScreeningDialog.js?v=d7670a4ebb';
 import { DataCenterSiteScreeningResultsDialog } from './dialogs/DataCenterSiteScreeningResultsDialog.js?v=f8e478e5ce';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=a8121ff85d';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=61ec5838ed';
 import {
     startSimulationProgress,
     settleSimulationProgress,

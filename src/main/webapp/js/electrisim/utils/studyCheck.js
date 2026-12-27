@@ -6,7 +6,7 @@
 import { lightModel } from '../connectionLock.js?v=8e4a4b0076';
 import { FIELDS } from '../elementPanel/fields.js?v=8dc6c71a59';
 import { REFUSED, obstaclesIn, refusal } from '../elementPanel/obstacles.js?v=f654a16602';
-import { showConfirmDialog } from './confirmDialog.js?v=d395e27798';
+import { showConfirmDialog } from './confirmDialog.js?v=97d90648d0';
 import { checkConnections } from './connectionRules.js?v=1e1bc3e602';
 import { attribute, nameOf, typeOf } from './networkCells.js?v=26063fe5fe';
 import { closeSimulationProgress } from './simulationProgressOverlay.js?v=c920c74a72';
@@ -31,6 +31,7 @@ function obstaclesOf(graph) {
 async function ask(graph, list) {
     let [shown] = list;
     const goesOn = await showConfirmDialog({
+        name: 'study-check',
         title: 'The network is not complete yet',
         message: `${list.length > 1 ? 'These points keep' : 'This keeps'} the study from being calculated:`,
         items: [

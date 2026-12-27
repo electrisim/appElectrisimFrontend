@@ -34,8 +34,16 @@ function network() {
 (async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'el-age-'));
     fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-    ['results', 'utils'].forEach((folder) => fs.mkdirSync(path.join(tmp, folder)));
-    ['results/resultAge.js', 'results/resultUndo.js', ...['connectionRules', 'diagramColours', 'studyColours', 'supply', 'voltageLevels'].map((f) => `utils/${f}.js`)].forEach((file) => fs.copyFileSync(path.join(js, file), path.join(tmp, file)));
+    /** Copies a module and everything it imports. */
+    (function copy(file) {
+        const to = path.join(tmp, file);
+        if (fs.existsSync(to)) return copy;
+        const text = fs.readFileSync(path.join(js, file), 'utf8').replace(/\.js\?v=[0-9a-f]+/g, '.js');
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.writeFileSync(to, text);
+        for (const [, from] of text.matchAll(/^\s*(?:import|\}) .*?from '(\.[^']+)'/gm)) copy(path.join(path.dirname(file), from));
+        return copy;
+    }('results/resultAge.js'));
     const { networkKey } = await import(pathToFileURL(path.join(tmp, 'results/resultAge.js')).href);
     fs.rmSync(tmp, { recursive: true, force: true });
 
