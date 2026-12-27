@@ -8,13 +8,13 @@ import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../m
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
-import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=315c0d02a3';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=a36c16beb3';
+import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=234b669e40';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=021e55384d';
 import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
 import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
 import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
-import { showConfirmDialog } from '../utils/confirmDialog.js?v=29fca9f564';
+import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';

@@ -1,5 +1,5 @@
 // DataCenterSiteScreeningResultsDialog.js — comparison table + CSV export
-import { closeOnEscape, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { closeOnEscape, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 const COLUMNS = [
     { key: 'site_name', label: 'Load', align: 'left' },
     { key: 'requested_mw', label: 'Requested', align: 'right' },

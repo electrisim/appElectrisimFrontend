@@ -1,14 +1,14 @@
 // transientStability.js - transient analysis: stability over seconds (ANDES) and instantaneous waveforms (EMT, with an
 // ATP-EMTP input file) from one window and one list of events
-import { TransientAnalysisDialog } from './dialogs/TransientAnalysisDialog.js?v=d06faeb491';
+import { TransientAnalysisDialog } from './dialogs/TransientAnalysisDialog.js?v=41adcbdb4a';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getUserEmail() {
     try {
@@ -58,7 +58,7 @@ async function runTransientAnalysis(graph, values) {
         } else {
             window.__electrisimLastTransientResult = data;
             // this file is loaded with the app, the results window only when there are results
-            const { TransientAnalysisResultsDialog } = await import('./dialogs/TransientAnalysisResultsDialog.js?v=8f3e76e65f');
+            const { TransientAnalysisResultsDialog } = await import('./dialogs/TransientAnalysisResultsDialog.js?v=c51dc1fd06');
             new TransientAnalysisResultsDialog(data).show();
             simProgress.overlay.append('Done.', { time: true });
         }

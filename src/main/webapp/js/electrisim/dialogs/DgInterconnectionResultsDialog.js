@@ -126,7 +126,7 @@ export class DgInterconnectionResultsDialog {
             overlay.appendChild(box);
             document.body.appendChild(overlay);
             closeBtn.onclick = () => overlay.remove();
-            import('../utils/dialogStyles.js?v=bf7e8bca51').then((m) => m.closeOnEscape(overlay, () => overlay.remove()));
+            import('../utils/dialogStyles.js?v=c6070de861').then((m) => m.closeOnEscape(overlay, () => overlay.remove()));
         }
     }
 }

@@ -28,6 +28,11 @@ const EXPANDED_LOG = {
     maxHeight: 'min(70vh, 720px)'
 };
 
+/** Closes the progress window of a study, whoever opened it. */
+export function closeSimulationProgress() {
+    _removeExistingOverlays();
+}
+
 function _removeExistingOverlays() {
     [OVERLAY_ID, LEGACY_OVERLAY_ID].forEach((id) => {
         const el = document.getElementById(id);

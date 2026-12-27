@@ -8,8 +8,8 @@
 // History is append-only: assistant turns go back exactly as received (thinking blocks are bound
 // to the conversation), the system prompt and the tool list never change within a session.
 
-import { ELEMENT_TYPES, LINE_TYPE } from './elementCatalog.js?v=c87bd080ad';
-import { apiTools, validateToolInput, toolResultBlock } from './agentTools.js?v=84f6b0be07';
+import { ELEMENT_TYPES, LINE_TYPE } from './elementCatalog.js?v=0c68905214';
+import { apiTools, validateToolInput, toolResultBlock } from './agentTools.js?v=fa7d3583ce';
 
 export const MAX_MODEL_CALLS = 50;
 const MAX_JSON_RETRIES = 2;

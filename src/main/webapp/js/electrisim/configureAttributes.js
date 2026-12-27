@@ -1,13 +1,14 @@
 // Export all configure functions and make them globally available
 
-import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=07e7fef414';
-import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=3b6af351d7';
+import { qCapabilityCurve15MwOffshoreWtgJson } from './staticGeneratorDialog.js?v=b5fb8be7ba';
+import { defaultStorageQCapabilityJson } from './utils/storageQCapability.js?v=db8465f42b';
 import {
     defaultWindPowerCurveJson,
     DEFAULT_WIND_SPEED_MS,
     WIND_POWER_CURVE_DEFAULT_RATED_MW,
     computeWindTurbinePMw
-} from './windTurbineDialog.js?v=04f46150ba';
+} from './windTurbineDialog.js?v=2751fec5bb';
+import { above, addNameplate, below, left } from './utils/nameplates.js?v=36ea8937c1';
 import {
     defaultQCap2dState,
     serializeQCap2d,
@@ -23,6 +24,19 @@ export function importValueOr(value, fallback) {
     const s = String(value).trim();
     if (s === "" || /^(null|undefined|none|nan)$/i.test(s)) return fallback;
     return s;
+}
+
+/** An upright transformer has its wires above and below: its name stands on the left. Results go to the right. */
+const beside = (vertex, lying) => (/sym-(?:3w-)?transformer-v/.test(vertex.style || '') ? left : lying);
+
+/**
+ * The name of a busbar stands over its left end. labelY: -0.5 = above, 1.1 = below, as a part of the height. Imported
+ * busbars are only 2 high, where the name would lie on the bar.
+ */
+function atBar(vertex, labelY = -0.5) {
+    const { height } = { height: 10, ...vertex.geometry };
+    const lies = Math.abs(labelY - 0.5) * height < BUS_LABEL_DISTANCE;
+    return [0, lies ? 0.5 + (labelY < 0.5 ? -1 : 1) * BUS_LABEL_DISTANCE / height : labelY, "align=left;"];
 }
 
 /** Default scaling for load/gen/sgen etc.: use "1" when value is "0", null, undefined, or empty */
@@ -77,8 +91,7 @@ export function configureExternalGridAttributes(grafka, vertex, options = {}) {
     grafka.getModel().setValue(vertex, g);
     
     
-    //podpisz external grid
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'External Grid'), 0.5, -0.25, 0, 0, null, true);
+    addNameplate(grafka, vertex, above());
             
 }
 
@@ -171,7 +184,7 @@ export function configureGeneratorAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Generator'), 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.92));
 }
 
 export function configureStaticGeneratorAttributes(grafka, vertex, options = {}) {
@@ -242,7 +255,9 @@ export function configureStaticGeneratorAttributes(grafka, vertex, options = {})
     grafka.getModel().setValue(vertex, g)
 
     //podpisz 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Static Generator'), 0.5, 1.1, 0, 0, null, true);
+    // The symbol with its terminal at the bottom has the name above, clear of the wire.
+    var terminalBelow = /sym-static-gen-down/.test(vertex.style || "");
+    addNameplate(grafka, vertex, terminalBelow ? above() : below(0.88));
     
 }
 
@@ -333,7 +348,7 @@ export function configureWindTurbineAttributes(grafka, vertex, options = {}) {
     g.setAttribute("dyn_dg_Tg", options.dyn_dg_Tg != null ? String(options.dyn_dg_Tg) : "");
 
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Wind Turbine', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.92));
 }
 
 export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, options = {}) {
@@ -359,9 +374,12 @@ export function configureAsymmetricStaticGeneratorAttributes(grafka, vertex, opt
     grafka.getModel().setValue(vertex, g)
 
     //podpisz 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Asymmetric Static Generator'), 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.88));
 
 }
+
+/** From the middle of a busbar to the middle of its name. */
+const BUS_LABEL_DISTANCE = 10;
 
 export function configureBusAttributes(grafka, vertex, options = {}) {
     // Create XML document
@@ -393,9 +411,7 @@ export function configureBusAttributes(grafka, vertex, options = {}) {
 
     // Set the new value for the vertex
     grafka.getModel().setValue(vertex, g);
-    //set label (labelY: -0.5 = above, 1.1 = below; default above). Label on left (x=0, align=left)
-    var ly = options.labelY != null ? options.labelY : -0.5;
-    grafka.insertVertex(vertex, null, options.name || "Bus" , 0, ly, 0, 0, "align=left", true);   
+    addNameplate(grafka, vertex, atBar(vertex, options.labelY));
 }
 
 export function configureTransformerAttributes(grafka, vertex, options = {}) {
@@ -467,7 +483,7 @@ export function configureTransformerAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    // grafka.insertVertex(umieszczonaCell, null, 'Transformer', -0.25, 0, 0, 0, null, true);
+    addNameplate(grafka, vertex, beside(vertex, below(0.83)));
 }
 
 export function configureThreeWindingTransformerAttributes(grafka, vertex, options = {}) {
@@ -539,7 +555,7 @@ export function configureThreeWindingTransformerAttributes(grafka, vertex, optio
     g.setAttribute("max_loading_percent", options.max_loading_percent != null ? String(options.max_loading_percent) : "0");
 
     grafka.getModel().setValue(vertex, g)
-    //this.currentGraph.insertVertex(umieszczonaCell, null, 'Three Winding Transformer', -0.25, 0, 0, 0, null, true);             
+    addNameplate(grafka, vertex, beside(vertex, above(0.2)));
 
 
 }
@@ -575,7 +591,7 @@ export function configureShuntReactorAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    // grafka.insertVertex(umieszczonaCell, null, 'Shunt Reactor', -0.25, 0, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureCapacitorAttributes(grafka, vertex, options = {}) {            
@@ -601,7 +617,7 @@ export function configureCapacitorAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    //this.currentGraph.insertVertex(umieszczonaCell, null, 'Capacitor', -0.25, 0, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.96));
 }
 
 export function configureLoadAttributes(grafka, vertex, options = {}) {
@@ -662,7 +678,7 @@ export function configureLoadAttributes(grafka, vertex, options = {}) {
     // Top-center pin; value must be empty — a visible label here is drawn at the port and would cover the tie line
     grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
     // Visible name below icon (aligned with Generator / Static Gen); synced on Apply via EditDataDialog.applyLoadValues
-    grafka.insertVertex(vertex, null, options.name || 'Load', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureAsymmetricLoadAttributes(grafka, vertex, options = {}) {
@@ -693,12 +709,13 @@ export function configureAsymmetricLoadAttributes(grafka, vertex, options = {}) 
     grafka.getModel().setValue(vertex, g)
 
     grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureImpedanceAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", options.name || "Impedance");
+    g.setAttribute("name", importValueOr(options.name, "Impedance"));
 
     //INPUT
     g.setAttribute("Load_flow_parameters", "");
@@ -712,7 +729,7 @@ export function configureImpedanceAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Impedance'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.9));
 }
 
 export function configureWardAttributes(grafka, vertex, options = {}) {
@@ -732,7 +749,7 @@ export function configureWardAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'Ward'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.95));
 }
 
 export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
@@ -760,7 +777,7 @@ export function configureExtendedWardAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'ExtendedWard'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.95));
 }
 
 export function configureMotorAttributes(grafka, vertex, options = {}) {
@@ -805,12 +822,13 @@ export function configureMotorAttributes(grafka, vertex, options = {}) {
 
     // Top feed from busbar — slightly below SVG circle apex so the stroke meets the visible ring (image padding)
     grafka.insertVertex(vertex, null, '', 0.5, 0.3, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(1.03));
 }
 
 export function configureStorageAttributes(grafka, vertex, options = {}) {
 
     var g = mxUtils.createXmlDocument().createElement("object");
-    g.setAttribute("name", options.name || "Storage");
+    g.setAttribute("name", importValueOr(options.name, "Storage"));
 
     // Load flow parameters (pandapower + OpenDSS shared)
     g.setAttribute("Load_flow_parameters", "");
@@ -901,7 +919,7 @@ export function configureStorageAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, options.name || 'Storage', 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(/sym-storage-v/.test(vertex.style || '') ? 0.95 : 0.82));
 }
 
 export function configureLoad1phAttributes(grafka, vertex, options = {}) {
@@ -919,7 +937,7 @@ export function configureLoad1phAttributes(grafka, vertex, options = {}) {
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
     grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
-    grafka.insertVertex(vertex, null, options.name || 'Load 1ph', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureSource1phAttributes(grafka, vertex, options = {}) {
@@ -933,7 +951,7 @@ export function configureSource1phAttributes(grafka, vertex, options = {}) {
     g.setAttribute("conn", (options.conn || "wye").toLowerCase());
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Source 1ph', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureGenerator1phAttributes(grafka, vertex, options = {}) {
@@ -950,7 +968,7 @@ export function configureGenerator1phAttributes(grafka, vertex, options = {}) {
     g.setAttribute("spectrum", options.spectrum || "defaultgen");
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Generator 1ph', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.92));
 }
 
 export function configureTransformer1phAttributes(grafka, vertex, options = {}) {
@@ -971,7 +989,8 @@ export function configureTransformer1phAttributes(grafka, vertex, options = {}) 
     g.setAttribute("vkr_half_percent", String(options.vkr_half_percent ?? 0));
     g.setAttribute("in_service", String(options.in_service !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Transformer 1ph', 0.5, 1.1, 0, 0, null, true);
+    // Below the horizontal symbol, so beside the one turned by 90 degrees, whose leads go up and down.
+    addNameplate(grafka, vertex, below(0.88));
 }
 
 export function configureLine1phAttributes(grafka, edge, options = {}) {
@@ -1039,7 +1058,7 @@ export function configurePVSystemAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "0");
 
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'PVSystem', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, above()); // terminal at the bottom
 }
 
 export function configureRegControlAttributes(grafka, vertex, options = {}) {
@@ -1055,7 +1074,7 @@ export function configureRegControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("delaying", String(options.delaying ?? options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'RegControl', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureCapControlAttributes(grafka, vertex, options = {}) {
@@ -1071,7 +1090,7 @@ export function configureCapControlAttributes(grafka, vertex, options = {}) {
     g.setAttribute("delay", String(options.delay ?? 15));
     g.setAttribute("enabled", String(options.enabled !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'CapControl', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureStorageControllerAttributes(grafka, vertex, options = {}) {
@@ -1084,7 +1103,7 @@ export function configureStorageControllerAttributes(grafka, vertex, options = {
     g.setAttribute("pct_reserve", String(options.pct_reserve ?? options.reserve ?? 20));
     g.setAttribute("enabled", String(options.enabled !== false));
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'StorageController', 0.5, 1.1, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureWindTurbineControllerAttributes(grafka, vertex, options = {}) {
@@ -1213,7 +1232,7 @@ export function configureSVCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'SVC'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureTCSCAttributes(grafka, vertex, options = {}) {
@@ -1238,7 +1257,7 @@ export function configureTCSCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'TCSC'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.88));
 }
 
 export function configureSSCAttributes(grafka, vertex, options = {}) {
@@ -1273,7 +1292,7 @@ export function configureSSCAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g)
 
-    grafka.insertVertex(vertex, null, importValueOr(options.name, 'SSC'), 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureDCLineAttributes(grafka, vertex, options = {}) {
@@ -1366,7 +1385,7 @@ export function configureDcBusAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || "DC Bus", 0, -0.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, atBar(vertex, options.labelY));
 }
 
 export function configureLoadDcAttributes(grafka, vertex, options = {}) {
@@ -1382,6 +1401,7 @@ export function configureLoadDcAttributes(grafka, vertex, options = {}) {
     
     grafka.getModel().setValue(vertex, g);
     grafka.insertVertex(vertex, null, '', 0.5, 0, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureSourceDcAttributes(grafka, vertex, options = {}) {
@@ -1396,7 +1416,7 @@ export function configureSourceDcAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'Source DC', 0.5, -0.25, 0, 0, null, true);
+    addNameplate(grafka, vertex, [0.9, 0.5, "align=left;"]); // terminals at top and bottom
 }
 
 /** Update Switch cell style to show closed or open symbol based on closed attribute */
@@ -1488,6 +1508,7 @@ export function configureSwitchAttributes(grafka, vertex, options = {}) {
 
     grafka.getModel().setValue(vertex, g);
     updateSwitchCellStyle(grafka, vertex, closed);
+    addNameplate(grafka, vertex, above(0.12));
 }
 
 export function configureVscAttributes(grafka, vertex, options = {}) {
@@ -1510,7 +1531,7 @@ export function configureVscAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'VSC', 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below());
 }
 
 export function configureB2bVscAttributes(grafka, vertex, options = {}) {
@@ -1533,7 +1554,7 @@ export function configureB2bVscAttributes(grafka, vertex, options = {}) {
     g.setAttribute("cost_per_unit_by_currency", options.cost_per_unit_by_currency || "{}");
     
     grafka.getModel().setValue(vertex, g);
-    grafka.insertVertex(vertex, null, options.name || 'B2B VSC', 0.5, 1.5, 0, 0, null, true);
+    addNameplate(grafka, vertex, below(0.96));
 }
 
 // Make all configure functions globally available for app.min.js

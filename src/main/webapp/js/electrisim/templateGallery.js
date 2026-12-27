@@ -145,6 +145,12 @@
         return fmtKvValue(list[0]) + '–' + fmtKvValue(list[list.length - 1]) + ' kV';
     }
 
+    /** "9 buses · 345 kV" */
+    function networkFacts(t) {
+        var kv = fmtKv(t.stats.kv);
+        return plural(t.stats.buses, 'bus', 'buses') + (kv ? ' · ' + kv : '');
+    }
+
     function fmtBytes(n) {
         if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
         return Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -233,16 +239,72 @@
         };
     }
 
+    var symbolFiles = {};
+
+    /** The SVG text of every symbol file that the styles of a page mention, by address. */
+    function loadSymbols(node) {
+        var found = mxUtils.getXml(node).match(/images\/electrical\/sym-[\w-]+\.svg/g) || [];
+        return Promise.all(found.filter(function (url, i) { return found.indexOf(url) === i && !(url in symbolFiles); }).map(function (url) {
+            return fetchText(url).catch(function () { return ''; }).then(function (text) { symbolFiles[url] = text; });
+        }));
+    }
+
+    /**
+     * A symbol in the colours of the voltage levels. Circle i and lead i of a transformer belong to winding i
+     * (HV, MV, LV), so each side gets its own.
+     */
+    function inLevelInk(svg, cell, volts) {
+        var levels = window.ElectrisimVoltageLevels;
+        var type = elementType(cell.style);
+        var attr = function (name) { return cell.value && cell.value.getAttribute ? parseFloat(cell.value.getAttribute(name)) : NaN; };
+        var ink = levels.levelColour(volts.kv.get(cell)) || '#000';
+        var windings = (type === 'Transformer' ? ['vn_hv_kv', 'vn_lv_kv'] : type === 'Three Winding Transformer' ? ['vn_hv_kv', 'vn_mv_kv', 'vn_lv_kv'] : [])
+            .map(function (name) { return levels.levelColour(attr(name)) || ink; });
+        if (windings.length) {
+            var i = 0;
+            svg = svg.replace(/<circle /g, function (circle) { return circle + 'stroke="' + (windings[i++] || ink) + '" '; })
+                .replace(/<path([^>]*) d="([^"]+)"\/>/, function (all, attributes, d) {
+                    return d.split(/(?=M)/).map(function (lead, k) {
+                        return '<path' + attributes + ' stroke="' + (windings[k] || ink) + '" d="' + lead + '"/>';
+                    }).join('');
+                });
+        }
+        return svg.replace(/#000\b/g, ink);
+    }
+
+    /**
+     * The style of a symbol whose strokes are linePx thick once the drawing is scaled by s; without this
+     * the symbols fade next to the wires.
+     */
+    function boldSymbolStyle(style, cell, volts, s, linePx) {
+        var geo = cell.geometry;
+        var url = (/(?:^|;)image=(images\/electrical\/sym-[\w-]+\.svg)/.exec(style) || [])[1];
+        var svg = url && symbolFiles[url];
+        var box = svg && (/viewBox="([^"]+)"/.exec(svg) || [])[1];
+        if (!box || !geo) return style;
+        box = box.split(/\s+/);
+        var scale = Math.min(geo.width / box[2], geo.height / box[3]) * s;
+        var wide = svg.replace(/stroke-width="([\d.]+)"/g, function (all, w) {
+            return 'stroke-width="' + (w * Math.min(3.2, Math.max(1, linePx / (1.4 * scale)))).toFixed(2) + '"';
+        });
+        return mxUtils.setStyle(style.replace(url, 'data:image/svg+xml,' + encodeURIComponent(inLevelInk(wide, cell, volts))), 'previewSymbol', '1');
+    }
+
     /**
      * Draws a template page into a width x height canvas: only the network (notes, result boxes
      * and flow arrows are left out), no labels, and line widths that stay visible when the whole
      * network is scaled down.
      */
     function renderPreview(ui, node, width, height) {
+        return loadSymbols(node).then(function () { return drawPreview(ui, node, width, height); });
+    }
+
+    function drawPreview(ui, node, width, height) {
         width = width || PREVIEW_W;
         height = height || PREVIEW_H;
         return new Promise(function (resolve, reject) {
             var graph = ui.createTemporaryGraph(ui.editor.graph.getStylesheet());
+            graph.electrisimColours = 'levels'; // not those of the last study
             var container = graph.container;
             document.body.appendChild(container);
             var cleaned = false;
@@ -295,8 +357,9 @@
 
                 if (hasElements) {
                     var dense = buses > 400;
-                    var linePx = dense ? 1.3 : 2.4;
-                    var busPx = dense ? 2 : 4.5;
+                    var linePx = dense ? 0.9 : 1.4;
+                    var busPx = dense ? 2 : 3.4;
+                    var volts = window.ElectrisimVoltageLevels.voltagesOf(model);
                     model.beginUpdate();
                     try {
                         for (var id2 in model.cells) {
@@ -308,6 +371,10 @@
                                 st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, linePx / s).toFixed(2));
                             } else if (elementType(c2.style) === 'Bus') {
                                 st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, busPx / s).toFixed(2));
+                            } else if (/shape=mxgraph\.electrical\./.test(st)) {
+                                st = mxUtils.setStyle(st, 'strokeWidth', Math.max(cur, linePx / s).toFixed(2));
+                            } else {
+                                st = boldSymbolStyle(st, c2, volts, s, linePx);
                             }
                             model.setStyle(c2, st);
                         }
@@ -434,6 +501,15 @@
         return xmlCache[t.url];
     }
 
+    /** A new diagram from a template, named after it; where to save it is asked when it is saved. */
+    function openTemplate(ui, t) {
+        return loadTemplateXml(ui, t).then(function (xml) {
+            return new Promise(function (resolve) {
+                ui.createFile(t.title.replace(/[\\/:*?"<>|]+/g, '-') + '.drawio', xml, t.libs || null, null, resolve, null, null, true, t.clibs || null);
+            });
+        });
+    }
+
     // Live previews for templates without a generated image, one at a time.
     var liveQueue = Promise.resolve();
 
@@ -482,7 +558,7 @@
         '.etg-name img{margin:0!important}',
         '.etg-name input:focus,.etg-name select:focus{outline:none;border-color:var(--etg-accent);box-shadow:0 0 0 3px rgba(47,111,222,.15)}',
         '.etg-search{position:relative;flex:0 1 300px;min-width:200px;margin-left:auto}',
-        '.etg-search input{width:100%;height:32px;padding:0 32px 0 34px;border:1px solid var(--etg-border);border-radius:16px;background:var(--etg-panel);font:inherit;color:inherit}',
+        '.etg-search.etg-search input{width:100%;height:32px;padding:0 32px 0 34px;border:1px solid var(--etg-border);border-radius:16px;background:var(--etg-panel);font:inherit;color:inherit}',
         '.etg-search input:focus{outline:none;border-color:var(--etg-accent);background:var(--etg-bg);box-shadow:0 0 0 3px rgba(47,111,222,.15)}',
         '.etg-search>.etg-icon{position:absolute;left:11px;top:8px;width:16px;height:16px;color:var(--etg-muted);pointer-events:none}',
         '.etg-search-clear{position:absolute;right:6px;top:6px;width:20px;height:20px;padding:2px;border:0;border-radius:50%;background:none;color:var(--etg-muted);cursor:pointer;display:none}',
@@ -796,9 +872,7 @@
             if (t.blank) {
                 parts.push('Start from scratch');
             } else if (t.stats && t.stats.buses) {
-                parts.push(plural(t.stats.buses, 'bus', 'buses'));
-                var kv = fmtKv(t.stats.kv);
-                if (kv) parts.push(kv);
+                parts.push(networkFacts(t));
             } else if (t.pages > 1) {
                 parts.push(plural(t.pages, 'page', 'pages'));
             } else if (t.stats && !withCategory) {
@@ -1490,7 +1564,11 @@
         renderPreview: renderPreview,
         pickModel: pickModel,
         computeStats: computeStats,
-        Dialog: TemplateGalleryDialog
+        Dialog: TemplateGalleryDialog,
+        // For the window at the start (startWindow/startWindow.js)
+        catalogue: loadCatalogue,
+        open: openTemplate,
+        facts: function (t) { return t.stats && t.stats.buses ? networkFacts(t) : ''; }
     };
 
     (function tryInstall(attempt) {

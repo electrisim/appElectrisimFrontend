@@ -1,15 +1,15 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
 import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=e75321536f';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=e6bb22f9b9';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=757fb5d887';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=820cde7188';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;
@@ -85,11 +85,6 @@ window.arcFlashPandaPower = function (a, b, c) {
 
     const elementProcessors = {
         arc_flash: (data, graph, _grafka, cellIdMap) => {
-            const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
-            const insertFn = typeof window !== 'undefined' && window.insertResultBox;
-            const fallbackStyle = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;elxxxAutoPos=1';
-
             data.forEach((cell) => {
                 const resultCell = resolveCell(cell, graph, cellIdMap);
                 if (!resultCell) {
@@ -107,15 +102,9 @@ window.arcFlashPandaPower = function (a, b, c) {
 IE ${formatNumber(cell.incident_energy_cal_cm2, 2)}
 PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
 
-                const parent = resultCell;
-                const existing = findFn ? findFn(graph, parent) : null;
-                if (existing) {
-                    graph.getModel().setValue(existing, resultString);
-                } else if (insertFn) {
-                    insertFn(graph, parent, resultString, { width: 48, height: 48, positionX: 0, positionY: 1.0 });
-                } else {
-                    graph.insertVertex(parent, null, resultString, 0, 1.0, 48, 48, fallbackStyle, true);
-                }
+                const existing = window.findResultPlaceholder?.(graph, resultCell);
+                if (existing) graph.getModel().setValue(existing, resultString);
+                else window.insertResultBox?.(graph, resultCell, resultString);
             });
         }
     };

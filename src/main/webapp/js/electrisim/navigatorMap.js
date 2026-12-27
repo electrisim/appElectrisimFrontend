@@ -18,6 +18,8 @@
  *
  * The map surface stays light in dark mode: the voltage colours are validated on it.
  */
+import './utils/voltageLevels.js?v=a25dcbf8f5';
+
 (function () {
     'use strict';
 
@@ -25,7 +27,7 @@
 
     var LS_MODE = 'electrisimNavigatorMap';          // 'auto' | 'show' | 'hide'
     var LS_WIDTH = 'electrisimNavigatorMapWidth';
-    var DEFAULT_WIDTH = 240;
+    var DEFAULT_WIDTH = 200;
     var MIN_WIDTH = 170;
     var MAX_WIDTH = 560;
     var MARGIN = 12;            // px between the panel and the scrollbars
@@ -38,17 +40,12 @@
     var STYLE_ID = 'electrisim-navigator-style';
     var LABEL = 'Navigator';
 
-    // Voltage bands. Fixed, so a band keeps its colour in every model. Colours: a categorical
-    // set that passes the all-pairs colour-vision checks on the light map surface (worst CVD
-    // dE 8.3, normal vision 17.2); the bar width is the second encoding.
-    var BANDS = [
-        { key: 'ehv', min: 300, color: '#ec4647', bar: 3.4, line: 1.5 },
-        { key: 'hv', min: 200, color: '#008a17', bar: 3.0, line: 1.35 },
-        { key: 'hv1', min: 100, color: '#257de0', bar: 2.6, line: 1.2 },
-        { key: 'sub', min: 30, color: '#f2a600', bar: 2.3, line: 1.1 },
-        { key: 'mv', min: 1, color: '#00b894', bar: 2.0, line: 1.0 },
-        { key: 'lv', min: 0, color: '#64748b', bar: 1.8, line: 0.9 }
-    ];
+    // Voltage bands, in the colours they have on the canvas (utils/voltageLevels.js); the bar width is the second encoding.
+    var LEVELS = window.ElectrisimVoltageLevels;
+    var WIDTHS = [[3.4, 1.5], [3.0, 1.35], [2.6, 1.2], [2.3, 1.1], [2.1, 1.05], [2.0, 1.0], [1.8, 0.9]];
+    var BANDS = LEVELS.VOLTAGE_LEVELS.map(function (level, i) {
+        return { key: level.key, min: level.min, color: level.color, bar: WIDTHS[i][0], line: WIDTHS[i][1] };
+    });
     var COLORS = {
         surface: '#f8fafc',
         edge: '#b6c0ce',
@@ -66,43 +63,15 @@
     // Pure helpers (exported for scripts/navigator-map.test.js)
     // ------------------------------------------------------------------------------------
 
-    function parseKv(value) {
-        if (value == null) return NaN;
-        var n = Number(String(value).trim().replace(',', '.'));
-        return isFinite(n) ? n : NaN;
-    }
+    var parseKv = LEVELS.parseKv;
+    var bandIndex = LEVELS.levelIndex;
+    var formatKv = LEVELS.formatKv;
 
-    function bandIndex(kv) {
-        if (!(kv > 0)) return -1;
-        for (var i = 0; i < BANDS.length; i++) {
-            if (kv >= BANDS[i].min) return i;
-        }
-        return -1;
-    }
-
-    function formatKv(kv) {
-        var r = Math.round(kv * 1000) / 1000;
-        return String(r);
-    }
-
-    /** levels: { "<kv>": count } -> [{ band, label }] in band order, only bands that occur. */
+    /** levels: { "<kv>": count } -> [{ band, color, label }] in band order, only bands that occur. */
     function legendEntries(levels) {
-        var byBand = {};
-        Object.keys(levels || {}).forEach(function (k) {
-            var kv = parseKv(k);
-            var bi = bandIndex(kv);
-            if (bi < 0) return;
-            (byBand[bi] = byBand[bi] || []).push(kv);
+        return LEVELS.legendOf(Object.keys(levels || {}).map(parseKv)).map(function (e) {
+            return { band: e.index, color: e.color, label: e.label };
         });
-        var out = [];
-        for (var i = 0; i < BANDS.length; i++) {
-            var list = byBand[i];
-            if (!list) continue;
-            list.sort(function (a, b) { return b - a; });
-            var shown = list.slice(0, 3).map(formatKv).join('/');
-            out.push({ band: i, color: BANDS[i].color, label: shown + (list.length > 3 ? '/…' : '') + ' kV' });
-        }
-        return out;
     }
 
     function clampWidth(w, areaWidth) {
@@ -116,7 +85,7 @@
     function mapHeight(w, bw, bh, maxH) {
         var aspect = bw > 0 && bh > 0 ? bh / bw : 0.6;
         var h = (w - 2 * PAD) * aspect + 2 * PAD;
-        h = Math.max(w * 0.42, Math.min(w * 1.15, h));
+        h = Math.max(w * 0.42, Math.min(w * 0.8, h)); // a tall network must not make it cover half of the diagram
         if (maxH > 0) h = Math.min(h, maxH);
         return Math.max(60, Math.round(h));
     }

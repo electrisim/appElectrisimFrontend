@@ -1,13 +1,13 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
 // bessSizing.js - BESS Sizing calculation function
-import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=5a2aaf6921';
+import { BessSizingDialog } from './dialogs/BessSizingDialog.js?v=c97f9f04fa';
 import { escapeHtml } from './utils/htmlEscape.js?v=82651b2fd5';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 devLog('bessSizing.js LOADED');
 

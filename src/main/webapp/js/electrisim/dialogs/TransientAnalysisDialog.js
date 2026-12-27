@@ -1,8 +1,8 @@
 // TransientAnalysisDialog.js - settings of the transient analysis: one list of events for the EMT waveforms and for
 // the ANDES stability study
-import { Dialog } from '../Dialog.js?v=a18d553b13';
+import { Dialog } from '../Dialog.js?v=eb24413858';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=36a1c1a550';
+import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=aa634895f9';
 
 /** Shapes the study knows: what the list calls them, whether a breaker can be put there, and its sides. */
 const TYPES = {

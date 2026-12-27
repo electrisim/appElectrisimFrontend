@@ -1,5 +1,5 @@
 // AnsiShortCircuitResultsDialog.js — ANSI/IEEE C37 short-circuit results with device duty table
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 function fmt(num, decimals = 3) {
     if (num === null || num === undefined || num === '' || Number.isNaN(Number(num))) return '—';

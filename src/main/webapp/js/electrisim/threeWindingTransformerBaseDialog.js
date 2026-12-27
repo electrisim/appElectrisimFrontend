@@ -1,11 +1,11 @@
 import { devLog } from './utils/devLog.js?v=d72973e05e';
-import { Dialog } from './Dialog.js?v=a18d553b13';
+import { Dialog } from './Dialog.js?v=eb24413858';
 import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=6393ad5de0';
 import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=d0283606d3';
-import { LibraryDialogManager } from './LibraryDialogManager.js?v=e2a902446b';
+import { LibraryDialogManager } from './LibraryDialogManager.js?v=f5dc2bd4fb';
 import { getThreeWindingSideBusNames } from './utils/gridUtils.js?v=6c3ab719e9';
-import { getTermLabel } from './utils/transformerTerminalLabels.js?v=d56dd34130';
+import { getTermLabel } from './utils/transformerTerminalLabels.js?v=927cf3d35e';
 
 // Default values for three-winding transformer parameters (based on pandapower documentation)
 // vk_*_percent, vkr_*_percent, pfe_kw, i0_percent are in Load Flow tab (necessary for power flow per pandapower trafo3w)

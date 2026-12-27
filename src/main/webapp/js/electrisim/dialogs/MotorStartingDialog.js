@@ -1,5 +1,5 @@
 // MotorStartingDialog.js - Motor starting / voltage dip study parameters
-import { Dialog } from '../Dialog.js?v=a18d553b13';
+import { Dialog } from '../Dialog.js?v=eb24413858';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 function parseCellStyle(style) {

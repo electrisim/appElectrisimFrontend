@@ -1,4 +1,4 @@
-import { OpenDssControlDialog } from './openDssControlDialog.js?v=9446716db8';
+import { OpenDssControlDialog } from './openDssControlDialog.js?v=51269ebaff';
 
 const HINT = {
     PeakShave: 'Discharges as much as needed to keep the watched power at or below the target.',

@@ -1,5 +1,5 @@
 // OvervoltageCascadeDialog.js - settings of the Overvoltage Cascade study (pandapower)
-import { Dialog } from '../Dialog.js?v=a18d553b13';
+import { Dialog } from '../Dialog.js?v=eb24413858';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 const UNIT_SHAPES = /(?:^|;)shapeELXXX=(Static Generator|Generator|Wind Turbine|Storage)(?:;|$)/;

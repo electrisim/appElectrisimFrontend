@@ -27,12 +27,13 @@
     function voltageRgb(vm) {
         var d = Math.abs(Number(vm) - 1);
         if (!isFinite(d)) return [160, 170, 160];
+        // The colours of the busbars (utils/studyColours.js): normal up to 5 %, near the limit up to 10 %, over it beyond.
         var stops = [
-            [0, [56, 196, 72]],
-            [0.03, [120, 210, 60]],
-            [0.05, [230, 210, 40]],
-            [0.08, [235, 140, 30]],
-            [0.1, [210, 50, 45]]
+            [0.03, [31, 144, 89]],
+            [0.05, [150, 178, 60]],
+            [0.065, [232, 150, 12]],
+            [0.09, [232, 120, 12]],
+            [0.105, [184, 16, 28]]
         ];
         if (d <= stops[0][0]) return stops[0][1];
         var last = stops[stops.length - 1];
@@ -163,7 +164,6 @@
         savePref(on);
         stopLoadFlowDiagramColour();
         if (!graph || !resultJson) {
-            syncLegend(false);
             return;
         }
         active.graph = graph;
@@ -171,7 +171,6 @@
         if (typeof window.buildGraphCellLookupMap === 'function') {
             try { window.__electrisimLfColourLookup = window.buildGraphCellLookupMap(graph); } catch (_) { /* ignore */ }
         }
-        syncLegend(on);
         if (!on) return;
         bind(graph);
         paint();
@@ -183,19 +182,12 @@
             detach();
             removeCanvas();
             active.canvas = null;
-            syncLegend(false);
             return;
         }
         if (active.graph && active.dataJson) {
             bind(active.graph);
             paint();
         }
-        syncLegend(true);
-    }
-
-    function syncLegend(on) {
-        var box = document.querySelector('#electrisim-loadflow-animation-legend .lf-colour');
-        if (box) box.checked = !!on;
     }
 
     window.startLoadFlowDiagramColour = startLoadFlowDiagramColour;

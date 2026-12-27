@@ -1,5 +1,5 @@
 // OvervoltageCascadeResultsDialog.js - results of the Overvoltage Cascade study
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=bf7e8bca51';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 
 const INK = '#191919';
 const MUTED = '#666666';

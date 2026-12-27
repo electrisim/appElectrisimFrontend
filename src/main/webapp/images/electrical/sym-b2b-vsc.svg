@@ -1,13 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -26 144 52">
-<rect x="-56" y="-22" width="50" height="44" fill="none" stroke="#1a1a2e" stroke-width="2" rx="3"/>
-    <rect x="6" y="-22" width="50" height="44" fill="none" stroke="#1a1a2e" stroke-width="2" rx="3"/>
-    <text x="-31" y="5" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#1a1a2e">VSC</text>
-    <text x="31" y="5" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#1a1a2e">VSC</text>
-    <line x1="-6" y1="-10" x2="6" y2="-10" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="-6" y1="10" x2="6" y2="10" stroke="#1a1a2e" stroke-width="1"/>
-    <line x1="-56" y1="0" x2="-66" y2="0" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="56" y1="0" x2="66" y2="0" stroke="#1a1a2e" stroke-width="2"/>
-    <line x1="-66" y1="0" x2="-72" y2="0" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
-    <line x1="66" y1="0" x2="72" y2="0" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -26 144 52" width="144" height="52">
+  <!-- Back-to-back converter with DC link. Terminals: left and right centre. -->
+  <g fill="none" stroke="#000" stroke-width="1.9">
+    <rect x="-58" y="-22" width="44" height="44"/>
+    <path stroke-width="1.6" d="M-58 22L-14 -22M-53.6 -10.16c2.64 -4.4 5.28 -4.4 7.92 0s5.28 4.4 7.92 0M-33.8 7.96h14.96M-33.8 13.02h14.96"/>
+    <rect x="14" y="-22" width="44" height="44"/>
+    <path stroke-width="1.6" d="M14 -22L58 22M37.76 -10.16c2.64 -4.4 5.28 -4.4 7.92 0s5.28 4.4 7.92 0M18.84 7.96h14.96M18.84 13.02h14.96"/>
+    <path stroke-width="1.6" d="M-72 0H-58M58 0H72M-14 -15H14M-14 15H14M0 -15V-3M0 3V15"/>
+    <path stroke-width="2.4" d="M-8 -3H8M-8 3H8"/>
+  </g>
 </svg>

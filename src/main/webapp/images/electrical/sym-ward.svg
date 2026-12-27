@@ -1,6 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-41 -24 82 44">
-    <rect x="-22" y="-14" width="44" height="28" fill="none" stroke="#1a1a2e" stroke-width="2" stroke-dasharray="5,3"/>
-    <text x="0" y="6" text-anchor="middle" font-family="serif" font-size="12" fill="#1a1a2e">W</text>
-    <line x1="0" y1="-14" x2="0" y2="-22" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-41 -24 82 44" width="82" height="44">
+  <!-- Ward equivalent of a network. Terminal: top centre. -->
+  <g fill="none" stroke="#000" stroke-width="1.8">
+    <rect x="-24" y="-14" width="48" height="29" stroke-dasharray="6 3"/>
+    <path stroke-width="1.5" d="M0 -24V-14"/>
+  </g>
+  <g class="upright">
+    <text x="0" y="6.2" font-family="Arial, Helvetica, sans-serif" font-size="16" text-anchor="middle" fill="#000">W</text>
+  </g>
 </svg>

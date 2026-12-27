@@ -34,7 +34,9 @@ export const STUDY_WORDS = {
     'Offshore Wind Export Availability': 'reliability energy not supplied outage',
     'Harmonic Analysis': 'thd ieee 519 distortion resonance filter power quality',
     'Harmonic Assessment (CIGRE TB 766 / TB 928)': 'thd iec 61000 emission converter stability filter',
-    'BESS Studies': 'battery storage sizing preliminary design dispatch reversal',
+    'BESS Preliminary Design': 'battery storage sizing',
+    'BESS Sizing for Busbar Requirements': 'battery storage',
+    'BESS Dispatch Reversal (OpenDER)': 'battery storage charge discharge',
     'Offshore Wind Farm Design': 'export cable substation array',
     'Cable Current Rating (IEC 60287)': 'ampacity ampere capacity temperature sizing',
     'Grid-Forming STATCOM Sizing (Supercapacitors)': 'supercapacitor inertia gfm',
@@ -88,7 +90,9 @@ export function addMenuSearch(menu) {
     menu.div.append(none);
 
     let active = null;
-    const rows = () => [...menu.tbody.children];
+    // Every group has a table body of its own when they stand side by side (Menus.arrangeInColumns)
+    const bodies = () => [...menu.table.children].filter((body) => body.tagName === 'TBODY');
+    const rows = () => bodies().flatMap((body) => [...body.children]);
     const visibleItems = () => rows().filter((r) => isItem(r) && r.style.display !== 'none');
 
     function setActive(row) {
@@ -116,6 +120,7 @@ export function addMenuSearch(menu) {
                 row.style.display = searching ? 'none' : ''; // separators
             }
         });
+        bodies().forEach((body) => { body.style.display = [...body.children].some((row) => row.style.display !== 'none') ? '' : 'none'; });
         const items = visibleItems();
         none.hidden = items.length > 0;
         none.textContent = items.length ? '' : `No study matches "${query.trim()}". Try another word.`;

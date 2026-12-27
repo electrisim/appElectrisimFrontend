@@ -8,19 +8,19 @@ import {
     getUqGridTemplateDisplayName,
     estimateRpcInstalledMw,
     PQ_TO_UQ_TEMPLATE
-} from './dialogs/RPCDialog.js?v=e48212fece';
-import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=a9fee33d88';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=172854d539';
+} from './dialogs/RPCDialog.js?v=f8b583f9aa';
+import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=c5b8b75953';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
 import {
     createSimulationProgressOverlay,
     isAbortError,
     isNetworkStreamError,
     readNdjsonStream
-} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 // The two helpers below are newer than the module: a browser that still holds an older copy of
 // simulationProgressOverlay.js (from earlier in the page session, or its 4 h cache) would fail to
 // load this whole study on a named import, so they are read from the namespace with a fallback.
-import * as progressOverlay from './utils/simulationProgressOverlay.js?v=0dd7d29706';
+import * as progressOverlay from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 const isConnectionLostError = progressOverlay.isConnectionLostError || (() => false);
 const describeRequestError = progressOverlay.describeRequestError ||

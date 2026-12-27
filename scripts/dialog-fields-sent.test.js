@@ -69,7 +69,7 @@ for (const [file, type] of Object.entries(DIALOGS)) {
 const app = read('app.min.js');
 const place = app.slice(app.indexOf('mxDragSource.prototype.placeElement'), app.indexOf('mxDragSource.prototype.removeListeners'));
 const NO_PARAMETERS = new Set(['Busbar', 'Pandapower Network']);
-const kinds = new Set([...app.matchAll(/shapeELXXX=([A-Z0-9][A-Za-z0-9 ]*)/g)].map((m) => m[1]));
+const kinds = new Set([...app.matchAll(/shapeELXXX=([A-Z0-9][A-Za-z0-9 ]*)/g), ...app.matchAll(/\bentry\("sym-[\w-]+", "([^"]+)"/g)].map((m) => m[1]));
 assert.ok(kinds.size > 35, 'palette symbols found');
 assert.deepStrictEqual([...kinds].filter((k) => !NO_PARAMETERS.has(k) && !place.includes(`shapeELXXX == "${k}"`)), [], 'symbols without parameters');
 

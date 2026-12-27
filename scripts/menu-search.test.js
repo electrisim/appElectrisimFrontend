@@ -19,7 +19,7 @@ const WEBAPP = path.join(__dirname, '../src/main/webapp');
     assert(found('short circuit').includes('Short Circuit'));
     assert.deepStrictEqual(found('n-1'), ['Contingency Analysis']);
     assert.deepStrictEqual(found('ampacity'), ['Cable Current Rating (IEC 60287)']);
-    assert.deepStrictEqual(found('BATTERY'), ['BESS Studies']);
+    assert.strictEqual(found('BATTERY').filter((l) => /^BESS /.test(l)).length, 3);
     assert(found('pq').includes('Grid Code Compliance (P-Q)') && found('p-q').includes('Grid Code Compliance (P-Q)'));
     assert(found('relay').includes('Protection Coordination'));
     assert(found('harmonic filter').length === 2);

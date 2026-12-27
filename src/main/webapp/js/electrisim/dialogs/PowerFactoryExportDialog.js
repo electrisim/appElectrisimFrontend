@@ -5,7 +5,7 @@
  */
 import ENV from '../config/environment.js?v=d8318d17a9';
 import { el, downloadText, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=81e2a3b6b1';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=e51f46f0db';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 const CSS = `
