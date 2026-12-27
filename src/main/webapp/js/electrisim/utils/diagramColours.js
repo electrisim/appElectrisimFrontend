@@ -1,7 +1,7 @@
 /**
  * Colours of the network on the diagram, as in PowerFactory: busbars, wires and symbols have the colour of their voltage
  * level, each winding of a transformer that of its side. A load flow or a short circuit colours the diagram by its
- * results; then everything else is black. View > Diagram Colours keeps the levels or turns them off.
+ * results, as long as they are not out of date; then everything else is black. View > Diagram Colours keeps the levels or turns them off.
  *
  * What gets no voltage, behind an open switch or without a way to a grid, is grey and its wires are dashed (supply.js);
  * a cross marks what is out of service.
@@ -60,6 +60,15 @@ function studyOf(model) {
     return cells.some((cell) => /^(?:green|orange|red)$/.test(strokeOf(cell)) && isBusbar(cell)) ? 'load flow' : '';
 }
 
+const outdated = new WeakSet(); // models whose results no longer fit the network (results/resultAge.js)
+
+export const isOutdated = (graph) => !!graph && outdated.has(graph.model);
+
+export function setOutdated(graph, now) {
+    if (now) outdated.add(graph.model);
+    else outdated.delete(graph.model);
+}
+
 const known = new WeakMap(); // model -> its voltages, until it changes
 
 function voltagesIn(model) {
@@ -84,7 +93,7 @@ function shownVoltages(graph) {
     const now = graph && colourModeOf(graph);
     if (now === 'off' || !graph || !graph.model) return null;
     const v = voltagesIn(graph.model);
-    return v.studied && now === 'auto' ? null : v;
+    return v.studied && now === 'auto' && !isOutdated(graph) ? null : v;
 }
 
 /** A graph can have a mode of its own (electrisimColours): the previews of the template gallery. */

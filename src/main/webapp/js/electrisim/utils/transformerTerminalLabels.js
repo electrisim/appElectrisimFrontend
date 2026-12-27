@@ -7,8 +7,8 @@
  * (symbolImage.js) and the colours of the voltage levels (diagramColours.js) get there the same way.
  */
 
-import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=067bba89f6';
-import { installLegend, refreshLegend } from './drawingFrame.js?v=b9811142c5';
+import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=a7fec07327';
+import { installLegend, refreshLegend } from './drawingFrame.js?v=f75265a2b8';
 import { installLabelSizes } from './labelSizes.js?v=5fb10b1b2e';
 import { installNameplates } from './nameplates.js?v=36ea8937c1';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';

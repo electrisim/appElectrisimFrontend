@@ -4,13 +4,14 @@
  * nothing is selected. Format.refresh in app.min.js makes the tab.
  */
 import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
-import { withoutVoltage } from '../utils/diagramColours.js?v=067bba89f6';
+import { isOutdated, withoutVoltage } from '../utils/diagramColours.js?v=a7fec07327';
 import {
     attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
 } from '../utils/networkCells.js?v=26063fe5fe';
 import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { lightModel } from '../connectionLock.js?v=463a88f9e8';
+import { outdatedNote } from '../results/resultAge.js?v=69806b3bec';
 import { changeData } from './changes.js?v=9db7dba90a';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
@@ -54,6 +55,8 @@ const STYLE = `
 .esim-panel .more{margin-top:10px;padding:5px 10px;width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:inherit;font:inherit;cursor:pointer}
 .esim-panel .more:hover{background:#f1f5f9}
 .esim-panel .back{margin:0 0 10px -4px;padding:2px 4px;border:0;background:none;color:#2563eb;font:inherit;cursor:pointer}
+.esim-panel .esim-outdated{margin:10px 0 0;flex-wrap:wrap}
+.esim-panel .esim-outdated span{flex:1 0 100%}
 .esim-panel .hint{color:#64748b;margin:6px 0 0}
 `;
 
@@ -269,7 +272,7 @@ function elementContent(cells) {
     if (wrong.length) rows.push(heading('Check'), ...wrong.map((p) => problemRow(p, false)));
     const results = resultsOf(model, cell);
     if (results.length) {
-        rows.push(heading('Last results'), ...results.flatMap((row, i) => [
+        rows.push(heading(isOutdated(graph) ? 'Last results, out of date' : 'Last results'), ...results.flatMap((row, i) => [
             row.at && row.at !== (results[i - 1] || {}).at && make('div', { className: 'part', text: row.at }), resultRow(row)]));
     }
     return rows;
@@ -285,6 +288,7 @@ function networkContent() {
         rows.push(make('p', { className: 'hint', text: 'Nothing is drawn yet.' }));
         return rows;
     }
+    if (isOutdated(graph)) rows.push(outdatedNote(ui));
     rows.push(heading('Elements'), ...summaryOf(elements).map(({ name, count, note }) => make('div', { className: 'row tight' },
         make('label', { text: name }), make('span', { className: 'value', text: String(count) }), make('span', { className: 'note', text: note }))));
     const bars = cells.filter(isBar).map((bar) => Number(attribute(bar, 'vn_kv')) || 0);
