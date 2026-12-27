@@ -123,12 +123,11 @@ export function windingInks(graph, cell) {
 
 /**
  * What the colours on the diagram mean now: { title, study, rows: [{ colour, label, short, state }] }, or null when it is black.
- * short: title and labels where there is little room; state: of the results of a load flow.
+ * dark: for the dark canvas; short: title and labels where there is little room; state: of the results of a load flow.
  */
-export function diagramLegend(graph) {
+export function diagramLegend(graph, dark = !!canvasInk(graph)) {
     if (!graph || !graph.model) return null;
     const v = shownVoltages(graph);
-    const dark = !!canvasInk(graph);
     const none = colourModeOf(graph) !== 'off' && voltagesIn(graph.model).none.size ? [{ colour: dark ? NO_VOLTAGE.dark : NO_VOLTAGE.color, label: 'without voltage' }] : [];
     if (v) {
         const rows = legendOf([...v.kv].filter(([cell]) => isBusbar(cell)).map(([, kv]) => kv)).map((e) => ({ colour: dark ? e.dark : e.color, label: e.label }));
