@@ -595,9 +595,10 @@
 								// Load SAFE performance optimizer FIRST
 								'js/electrisim/safe-performance-optimizer.js?v=fe0bcd0e49',
 								'js/electrisim/resizableDialogs.js?v=8b800ebb4d',
-								'js/electrisim/templateGallery.js?v=1b671cfb60',
+								'js/electrisim/templateGallery.js?v=e8ee94efca',
+								'js/electrisim/startWindow/startWindow.js?v=0e56f71943',
 								'js/electrisim/navigatorMap.js?v=23abb7a239',
-								'js/electrisim/lazy-loader.js?v=5e98739678',
+								'js/electrisim/lazy-loader.js?v=f759293ca3',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',

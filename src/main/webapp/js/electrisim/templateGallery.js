@@ -145,6 +145,12 @@
         return fmtKvValue(list[0]) + '–' + fmtKvValue(list[list.length - 1]) + ' kV';
     }
 
+    /** "9 buses · 345 kV" */
+    function networkFacts(t) {
+        var kv = fmtKv(t.stats.kv);
+        return plural(t.stats.buses, 'bus', 'buses') + (kv ? ' · ' + kv : '');
+    }
+
     function fmtBytes(n) {
         if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
         return Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -493,6 +499,15 @@
             xmlCache[t.url].catch(function () { delete xmlCache[t.url]; });
         }
         return xmlCache[t.url];
+    }
+
+    /** A new diagram from a template, named after it; where to save it is asked when it is saved. */
+    function openTemplate(ui, t) {
+        return loadTemplateXml(ui, t).then(function (xml) {
+            return new Promise(function (resolve) {
+                ui.createFile(t.title.replace(/[\\/:*?"<>|]+/g, '-') + '.drawio', xml, t.libs || null, null, resolve, null, null, true, t.clibs || null);
+            });
+        });
     }
 
     // Live previews for templates without a generated image, one at a time.
@@ -857,9 +872,7 @@
             if (t.blank) {
                 parts.push('Start from scratch');
             } else if (t.stats && t.stats.buses) {
-                parts.push(plural(t.stats.buses, 'bus', 'buses'));
-                var kv = fmtKv(t.stats.kv);
-                if (kv) parts.push(kv);
+                parts.push(networkFacts(t));
             } else if (t.pages > 1) {
                 parts.push(plural(t.pages, 'page', 'pages'));
             } else if (t.stats && !withCategory) {
@@ -1543,7 +1556,11 @@
         renderPreview: renderPreview,
         pickModel: pickModel,
         computeStats: computeStats,
-        Dialog: TemplateGalleryDialog
+        Dialog: TemplateGalleryDialog,
+        // For the window at the start (startWindow/startWindow.js)
+        catalogue: loadCatalogue,
+        open: openTemplate,
+        facts: function (t) { return t.stats && t.stats.buses ? networkFacts(t) : ''; }
     };
 
     (function tryInstall(attempt) {
