@@ -114,8 +114,8 @@ function page() {
         styles.forEach((style, i) => bus(p.graph, '110', 0, i * 100, style));
         return rows(p.graph.getLabel({ style: 'electrisimFrame=legend' }));
     };
-    assert.deepStrictEqual(legendOf('strokeColor=green', 'strokeColor=red').slice(0, 4), ['Load flow', '0.95 to 1.05 p.u.', '0.90 to 0.95, 1.05 to 1.10 p.u.', 'below 0.90, above 1.10 p.u.']);
-    assert.strictEqual(legendOf('strokeColor=#2e7d32;elStudyColour=1')[0], 'Short circuit');
+    assert.deepStrictEqual(legendOf('strokeColor=green', 'strokeColor=red').slice(0, 4), ['Load flow', '0.95 to 1.05 p.u., loading up to 80 %', '0.90 to 1.10 p.u., loading up to 100 %', 'beyond: over the limit']);
+    assert.deepStrictEqual(legendOf('strokeColor=#5295f2;elStudyColour=1').slice(0, 3), ['Short-circuit current Ik\u2033', 'up to 2.5 kA', '2.5 to 6.3 kA']);
     assert.deepStrictEqual(legendOf(), [''], 'no network, no legend');
     console.log('drawing frame: ok');
 })().catch((e) => {

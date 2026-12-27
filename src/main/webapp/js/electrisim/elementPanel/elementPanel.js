@@ -4,14 +4,15 @@
  * nothing is selected. Format.refresh in app.min.js makes the tab.
  */
 import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
-import { isOutdated, withoutVoltage } from '../utils/diagramColours.js?v=a7fec07327';
+import { isOutdated, withoutVoltage } from '../utils/diagramColours.js?v=d6bb7a0208';
 import {
     attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
 } from '../utils/networkCells.js?v=26063fe5fe';
 import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { lightModel } from '../connectionLock.js?v=8e4a4b0076';
-import { outdatedNote } from '../results/resultAge.js?v=d6c427e012';
+import { outdatedNote } from '../results/resultAge.js?v=6735e29a0f';
+import '../results/resultTables.js?v=f83683bddd';
 import { changeData } from './changes.js?v=9db7dba90a';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';

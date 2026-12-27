@@ -2,7 +2,7 @@
 // stability assessment of a converter-based plant (CIGRE TB 766 / TB 928, IEC 61000-3-6).
 import { Dialog } from '../Dialog.js?v=08e4ecc951';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { listExternalGrids } from './WeakGridConnectionDialog.js?v=8e2f4adc85';
+import { listExternalGrids } from './WeakGridConnectionDialog.js?v=80dad17ca8';
 import {
     requirementCurves, requirementChartSvg, locusFromValues, locusAt, locusPolys, lociChartSvg, scPoint, describeShape,
     converterAdmittance, parseAdmittanceTable, sourceSpectrum, negativeBands, conductanceChartSvg, spectrumChartSvg, parseOrderValues

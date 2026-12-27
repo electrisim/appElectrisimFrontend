@@ -11,7 +11,7 @@
  * wires on the busbars.
  */
 import { elementType, isBusbar, legendOf, levelColour, voltagesOf } from './voltageLevels.js?v=a25dcbf8f5';
-import { dutyColor, isAnalysisStroke } from './studyColours.js?v=4643376743';
+import { STATES, faultClasses, isAnalysisStroke, strokeShade, strokeState } from './studyColours.js?v=8c748c23c0';
 import { isOutOfService, unsuppliedOf } from './supply.js?v=160f2b9d6e';
 
 export const COLOUR_MODES = {
@@ -122,8 +122,8 @@ export function windingInks(graph, cell) {
 }
 
 /**
- * What the colours on the diagram mean now: { title, rows: [{ colour, label, area }] }, or null when it is black.
- * area: the colour of a state, not of a line.
+ * What the colours on the diagram mean now: { title, study, rows: [{ colour, label, short, state }] }, or null when it is black.
+ * short: title and labels where there is little room; state: of the results of a load flow.
  */
 export function diagramLegend(graph) {
     if (!graph || !graph.model) return null;
@@ -136,21 +136,35 @@ export function diagramLegend(graph) {
     }
     const { studied } = voltagesIn(graph.model);
     if (!studied) return null;
-    const loading = (of) => [0, 60, 85, 100].map((p) => ({ colour: dutyColor(p), label: `${p} % ${p ? '' : of}`.trim() }));
-    if (studied === 'short circuit') return { title: 'Short circuit', rows: [...loading('of the highest fault current, branches: of the rated current'), ...none] };
+    if (studied === 'short circuit') return { title: 'Short-circuit current Ik\u2033', short: 'Short circuit, Ik\u2033 in kA', study: studied, rows: [...faultClasses(dark), ...none] };
+    const shade = (state) => (dark ? STATES[state].dark : STATES[state].color);
     return {
         title: 'Load flow',
+        study: studied,
         rows: [
-            { colour: 'green', label: '0.95 to 1.05 p.u.', area: true },
-            { colour: 'orange', label: '0.90 to 0.95, 1.05 to 1.10 p.u.', area: true },
-            { colour: 'red', label: 'below 0.90, above 1.10 p.u.', area: true },
-            ...loading('loading'),
+            { colour: shade('good'), label: '0.95 to 1.05 p.u., loading up to 80 %', short: 'normal', state: 'good' },
+            { colour: shade('warn'), label: '0.90 to 1.10 p.u., loading up to 100 %', short: 'near a limit', state: 'warn' },
+            { colour: shade('bad'), label: 'beyond: over the limit', short: 'over a limit', state: 'bad' },
             ...none
         ]
     };
 }
 
-const analysis = new Map();
+/** The elements in each state after a load flow: { good, warn, bad }. */
+export function resultStates(graph) {
+    const states = { good: [], warn: [], bad: [] };
+    Object.values(graph.model.cells || {}).forEach((cell) => {
+        const state = elementType(cell) && strokeState(strokeOf(cell));
+        if (state && !isDead(graph, cell)) states[state].push(cell);
+    });
+    return states;
+}
+
+/** The colour of the result that a study wrote into a cell, '' without one. */
+const resultInk = (graph, cell) => (voltagesIn(graph.model).studied ? strokeShade(strokeOf(cell), !!canvasInk(graph)) : '');
+
+/** The ink of a symbol that is an image, '' for the black of its file. */
+export const symbolInk = (graph, cell) => levelInk(graph, cell) || resultInk(graph, cell) || canvasInk(graph);
 
 /** The colour in which a wire, busbar or drawn symbol appears instead of the black of its style; '' to leave it as it is. */
 export function strokeInk(state) {
@@ -158,11 +172,9 @@ export function strokeInk(state) {
     const cell = state && state.cell;
     if (!graph || !cell || !elementType(cell)) return '';
     const own = strokeOf(cell).toLowerCase();
-    if (own && !/^(?:none|black|default|#000|#000000)$/.test(own) && !(own === '#9e9e9e' && isOut(cell))) {
-        if (!analysis.has(own)) analysis.set(own, isAnalysisStroke(own));
-        if (!analysis.get(own) || !voltagesIn(graph.model).studied) return '';
-    }
-    return levelInk(graph, cell);
+    const plain = !own || /^(?:none|black|default|#000|#000000)$/.test(own) || (own === '#9e9e9e' && isOut(cell));
+    if (!plain && !(isAnalysisStroke(own) && voltagesIn(graph.model).studied)) return ''; // a colour that somebody gave it
+    return levelInk(graph, cell) || resultInk(graph, cell);
 }
 
 /** The point halfway along a wire. */
@@ -207,13 +219,15 @@ export function installStrokeInk(Shape) {
         const ink = strokeInk(this.state);
         this.levelInk = ink;
         if (!ink) return paint.apply(this, arguments);
-        const { stroke, isDashed } = this;
+        const { stroke, strokewidth, isDashed } = this;
         this.stroke = ink;
+        // Over a limit: wider, so that it stands out without colours too.
+        if (ink === strokeShade('red', !!canvasInk(this.state.view.graph)) && strokeState(strokeOf(this.state.cell)) === 'bad') this.strokewidth = strokewidth * 1.5;
         if (this.state.cell.edge && isDead(this.state.view.graph, this.state.cell)) this.isDashed = true;
         try {
             return paint.apply(this, arguments);
         } finally {
-            Object.assign(this, { stroke, isDashed });
+            Object.assign(this, { stroke, strokewidth, isDashed });
         }
     };
 }

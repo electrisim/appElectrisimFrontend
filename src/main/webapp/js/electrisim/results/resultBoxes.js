@@ -1,4 +1,4 @@
-import './resultFigures.js?v=a4a110ce95';
+import './resultFigures.js?v=6e869c75a9';
 import './resultLayout.js?v=9ded2cd127';
 
 //-----CREATION OF RESULT CELLS for ALL ELEMENTS, INCLUDING BUS AND LINE-----

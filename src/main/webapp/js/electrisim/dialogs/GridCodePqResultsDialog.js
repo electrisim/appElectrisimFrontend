@@ -1,7 +1,7 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
-import { RPCResultsDialog } from './RPCResultsDialog.js?v=a44890147d';
+import { RPCResultsDialog } from './RPCResultsDialog.js?v=43480dc52b';
 import {
     getGridTemplateRequirementsMw,
     getGridTemplateDisplayName,

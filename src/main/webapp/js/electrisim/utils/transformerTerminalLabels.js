@@ -7,8 +7,8 @@
  * (symbolImage.js) and the colours of the voltage levels (diagramColours.js) get there the same way.
  */
 
-import { canvasInk, installConnectionPoints, installStrokeInk, levelInk, refreshInk, windingInks } from './diagramColours.js?v=a7fec07327';
-import { installLegend, refreshLegend } from './drawingFrame.js?v=f75265a2b8';
+import { installConnectionPoints, installStrokeInk, refreshInk, symbolInk, windingInks } from './diagramColours.js?v=d6bb7a0208';
+import { installLegend, refreshLegend } from './drawingFrame.js?v=78857514d1';
 import { installLabelSizes } from './labelSizes.js?v=5fb10b1b2e';
 import { installNameplates } from './nameplates.js?v=36ea8937c1';
 import { INK, clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=17cc49f433';
@@ -489,7 +489,7 @@ function symbolImage(shape) {
         return null; // drawn for the small scale of the gallery (boldSymbolStyle in templateGallery.js) or the palette
     }
     const turn = shapeTurn(shape);
-    const ink = levelInk(graph, state.cell) || canvasInk(graph);
+    const ink = symbolInk(graph, state.cell);
     const transformer = transformerImage(state, mxUtils, turn, ink);
     if (transformer) {
         return transformer;

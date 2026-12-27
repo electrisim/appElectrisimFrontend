@@ -16,7 +16,7 @@
     var LINE_HEIGHT = 11;
     /** In the style of cells that hold the look and the label of this file; others are drawn with them by the view. */
     var MARK = 'elxxxFigures';
-    var TONES = { bad: '#e53935', warn: '#d96500', good: '#2e8b34' };
+    var TONES = { bad: '#b8101c', warn: '#a35a00', good: '#157343' };
     var KEEP_KEYS = ['connectedTo', 'placeholderId', 'elxxxFull', 'elxxxOpen'];
 
     // ----- numbers
@@ -91,10 +91,10 @@
         return { pu: 'p.u.', mvar: 'Mvar', kvar: 'kvar', deg: '\u00b0', degree: '\u00b0', ohm: '\u03a9' }[String(unit).toLowerCase()] || unit;
     }
 
-    /** Limits of the colours that a load flow gives busbars and branches (utils/applyLoadFlowResults.js). */
+    /** Limits of the colours that a load flow gives busbars and branches (utils/studyColours.js). */
     function voltageTone(pu) {
-        var v = parseFloat(Number(pu).toFixed(2));
-        return v >= 1.1 || v <= 0.9 ? 'bad' : v > 1.05 || v <= 0.95 ? 'warn' : '';
+        var v = parseFloat(Number(pu).toFixed(3));
+        return v > 1.1 || v < 0.9 ? 'bad' : v > 1.05 || v < 0.95 ? 'warn' : '';
     }
 
     function loadingTone(percent) {

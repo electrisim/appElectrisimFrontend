@@ -70,7 +70,7 @@ const RED = tone('L\nP_from[MW]: 1.0\nLoading[%]: 129.0');
 const ORANGE = tone('L\nP_from[MW]: 1.0\nLoading[%]: 85.0');
 assert(RED && ORANGE && RED !== ORANGE);
 assert.strictEqual(tone('L\nP_from[MW]: 1.0\nLoading[%]: 80.0'), '');
-for (const [pu, colour] of [['0.900', RED], ['0.950', ORANGE], ['0.960', ''], ['1.050', ''], ['1.060', ORANGE], ['1.100', RED]]) {
+for (const [pu, colour] of [['0.899', RED], ['0.900', ORANGE], ['0.949', ORANGE], ['0.950', ''], ['1.050', ''], ['1.051', ORANGE], ['1.100', ORANGE], ['1.101', RED]]) {
     assert.strictEqual(tone('B\nU[pu]: ' + pu + '\nU[kV]: 20.0'), colour, pu + ' p.u.');
 }
 

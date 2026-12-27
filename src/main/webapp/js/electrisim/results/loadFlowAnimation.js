@@ -9,7 +9,6 @@
     var FLOW_EPS = 0.001;
     var COLOR_P = '#F9A825';
     var COLOR_Q = '#1565C0';
-    var LEGEND_ID = 'electrisim-loadflow-animation-legend';
     var OVERLAY_ID = 'electrisim-loadflow-animation-overlay';
     var LS_KEY = 'electrisimAnimatePowerFlow';
 
@@ -18,7 +17,6 @@
         graph: null,
         branches: [],
         svg: null,
-        legend: null,
         phaseP: 0,
         phaseQ: 0,
         lastTs: 0,
@@ -486,38 +484,6 @@
         return { x: rect.left, y: rect.top };
     }
 
-    function ensureLegendStyles() {
-        if (document.getElementById('electrisim-lf-anim-legend-style')) return;
-        var style = document.createElement('style');
-        style.id = 'electrisim-lf-anim-legend-style';
-        style.textContent = [
-            '#' + LEGEND_ID + '{position:fixed;z-index:6;left:20px;bottom:20px;max-width:300px;box-sizing:border-box;',
-            'padding:7px 10px 7px 12px;border-radius:8px;background:#fff;color:#1a1d21;',
-            'border:1px solid #dbe2ea;box-shadow:0 3px 12px rgba(15,23,42,.12);',
-            'font:13px/1.35 "Segoe UI",system-ui,sans-serif;pointer-events:auto;}',
-            '#' + LEGEND_ID + ' .lf-head{display:flex;align-items:center;justify-content:space-between;gap:14px;}',
-            // What the arrows and colours mean is said while they are shown.
-            '#' + LEGEND_ID + ' .lf-arrows,#' + LEGEND_ID + ' .lf-colours{display:none;margin-top:9px;}',
-            '#' + LEGEND_ID + '.lf-animated .lf-arrows,#' + LEGEND_ID + '.lf-coloured .lf-colours{display:block;}',
-            '#' + LEGEND_ID + ' .lf-close{border:0;background:transparent;color:#64748b;font-size:18px;line-height:1;width:22px;height:22px;border-radius:6px;cursor:pointer;padding:0;}',
-            '#' + LEGEND_ID + ' .lf-close:hover{background:#f1f5f9;color:#0f172a;}',
-            '#' + LEGEND_ID + ' .lf-title{font-size:12px;font-weight:600;color:#334155;white-space:nowrap;}',
-            '#' + LEGEND_ID + ' .lf-switch{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;color:#475569;}',
-            '#' + LEGEND_ID + ' .lf-switch input{position:absolute;opacity:0;width:0;height:0;}',
-            '#' + LEGEND_ID + ' .lf-knob{width:36px;height:20px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .15s;}',
-            '#' + LEGEND_ID + ' .lf-knob:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s;}',
-            '#' + LEGEND_ID + ' .lf-switch input:checked + .lf-knob{background:#0f766e;}',
-            '#' + LEGEND_ID + ' .lf-switch input:checked + .lf-knob:after{transform:translateX(16px);}',
-            '#' + LEGEND_ID + ' .lf-row{display:flex;align-items:center;gap:10px;margin:0 0 6px;}',
-            '#' + LEGEND_ID + ' .lf-mark{width:44px;height:22px;flex:0 0 44px;}',
-            '#' + LEGEND_ID + ' .lf-name{font-weight:650;font-size:13px;color:#0f172a;}',
-            '#' + LEGEND_ID + ' .lf-sub{display:block;font-size:12px;color:#64748b;font-weight:400;}',
-            '#' + LEGEND_ID + ' .lf-scale{height:8px;border-radius:99px;margin-top:4px;background:linear-gradient(90deg,#d2322d 0%,#ebb01e 35%,#38c448 50%,#ebb01e 65%,#d2322d 100%);}',
-            '#' + LEGEND_ID + ' .lf-note{margin-top:6px;font-size:12px;color:#475569;}'
-        ].join('');
-        document.head.appendChild(style);
-    }
-
     function chevronMark(color, kind) {
         var tail = '';
         if (kind === 'inductive') {
@@ -529,81 +495,9 @@
             '<polygon points="36,11 18,4 18,18" fill="' + color + '"/></svg>';
     }
 
-    function ensureLegend(animationOn) {
-        ensureLegendStyles();
-        if (typeof window.hideFlowConventionLegend === 'function') window.hideFlowConventionLegend();
-        var el = document.getElementById(LEGEND_ID);
-        if (!el) {
-            el = document.createElement('div');
-            el.id = LEGEND_ID;
-            el.innerHTML = [
-                '<div class="lf-head"><span class="lf-title">Power flow</span>',
-                '<span style="display:flex;align-items:center;gap:8px"><label class="lf-switch"><span>Colour</span><input type="checkbox" class="lf-colour"><span class="lf-knob"></span></label><label class="lf-switch"><span>Animate</span><input type="checkbox" class="lf-animate"><span class="lf-knob"></span></label>',
-                '<button type="button" class="lf-close" aria-label="Close">×</button></span></div>',
-                '<div class="lf-arrows"><div class="lf-row">' + chevronMark(COLOR_P) + '<div><span class="lf-name">Active power</span><span class="lf-sub">P · MW · arrow travels with the flow</span></div></div>',
-                '<div class="lf-row">' + chevronMark(COLOR_Q, 'inductive') + '<div><span class="lf-name">Inductive Q</span><span class="lf-sub">Coil · line absorbs reactive power</span></div></div>',
-                '<div class="lf-row">' + chevronMark(COLOR_Q, 'capacitive') + '<div><span class="lf-name">Capacitive Q</span><span class="lf-sub">Bars · line supplies reactive power</span></div></div></div>',
-                '<div class="lf-colours"><div class="lf-scale" aria-hidden="true"></div>',
-                '<div class="lf-note">Green is about 1 pu. Yellow and red mark buses further from nominal.</div></div>'
-            ].join('');
-            var input = el.querySelector('.lf-animate');
-            if (input) {
-                input.addEventListener('change', function () {
-                    setAnimationRunning(input.checked);
-                    explain(el);
-                });
-            }
-            var colourInput = el.querySelector('.lf-colour');
-            if (colourInput) {
-                colourInput.checked = typeof window.readSavedColourDiagram === 'function' && window.readSavedColourDiagram();
-                colourInput.addEventListener('change', function () {
-                    if (typeof window.setLoadFlowDiagramColour === 'function') {
-                        window.setLoadFlowDiagramColour(colourInput.checked);
-                    }
-                    explain(el);
-                });
-            }
-            var closeBtn = el.querySelector('.lf-close');
-            if (closeBtn) {
-                closeBtn.addEventListener('click', function () {
-                    removeLegend();
-                });
-            }
-            document.body.appendChild(el);
-            keepInDiagram(el);
-        }
-        var box = el.querySelector('.lf-animate');
-        if (box) box.checked = !!animationOn;
-        var colourBox = el.querySelector('.lf-colour');
-        if (colourBox && typeof window.readSavedColourDiagram === 'function') colourBox.checked = window.readSavedColourDiagram();
-        explain(el);
-        return el;
-    }
-
-    /** The legend explains only what is switched on. */
-    function explain(el) {
-        el.classList.toggle('lf-animated', el.querySelector('.lf-animate').checked);
-        el.classList.toggle('lf-coloured', el.querySelector('.lf-colour').checked);
-    }
-
-    /** In the lower left corner of the diagram, not over the palette. */
-    function keepInDiagram(el) {
-        var container = active.graph && active.graph.container;
-        if (!container) return;
-        function place() {
-            if (!el.isConnected) {
-                if (watch) watch.disconnect();
-                window.removeEventListener('resize', place);
-                return;
-            }
-            var box = container.getBoundingClientRect();
-            el.style.left = Math.round(box.left + 12) + 'px';
-            el.style.bottom = Math.round(window.innerHeight - box.bottom + 18) + 'px';
-        }
-        var watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
-        if (watch) watch.observe(container);
-        window.addEventListener('resize', place);
-        place();
+    /** The bar at the bottom shows the switches and what the arrows mean (statusBar/statusBar.js). */
+    function tell() {
+        if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('electrisimLoadFlowView'));
     }
 
     var arrowClearGen = 0;
@@ -623,14 +517,13 @@
 
     function setAnimationRunning(on) {
         savePref(!!on);
-        var box = document.querySelector('#' + LEGEND_ID + ' input');
-        if (box) box.checked = !!on;
         if (!on) {
             if (active.raf) cancelAnimationFrame(active.raf);
             active.raf = null;
             removeOverlay();
             active.svg = null;
             removeStaticArrows(active.graph);
+            tell();
             return;
         }
         arrowClearGen += 1;
@@ -639,11 +532,7 @@
         active.branchCache = null;
         active.lastTs = 0;
         if (!active.raf) active.raf = requestAnimationFrame(paintFrame);
-    }
-
-    function removeLegend() {
-        var el = document.getElementById(LEGEND_ID);
-        if (el && el.parentNode) el.parentNode.removeChild(el);
+        tell();
     }
 
     function removeOverlay() {
@@ -818,7 +707,6 @@
         }
         detachListeners();
         removeOverlay();
-        removeLegend();
         active.graph = null;
         active.branches = [];
         active.branchCache = null;
@@ -829,6 +717,7 @@
         } catch (_) {
             window.__electrisimLfAnimLookup = null;
         }
+        tell();
     }
 
     function startLoadFlowPowerAnimation(graph, resultJson, animate) {
@@ -848,8 +737,9 @@
         active.phaseQ = 0;
         active.lastTs = 0;
         active.branchCache = null;
-        ensureLegend(run);
+        if (typeof window.hideFlowConventionLegend === 'function') window.hideFlowConventionLegend();
         savePref(run);
+        tell();
 
         active.visibleHandler = function () { /* next frame handles pause */ };
         document.addEventListener('visibilitychange', active.visibleHandler);
@@ -863,6 +753,20 @@
         else removeStaticArrows(graph);
     }
 
+    window.loadFlowView = {
+        isThere: function () { return !!(active.graph && active.dataJson); },
+        isAnimated: function () { return !!active.svg; },
+        animate: setAnimationRunning,
+        isColoured: function () { return typeof window.readSavedColourDiagram === 'function' && window.readSavedColourDiagram(); },
+        colour: function (on) { if (typeof window.setLoadFlowDiagramColour === 'function') window.setLoadFlowDiagramColour(on); },
+        arrows: function () {
+            return [
+                { svg: chevronMark(COLOR_P), text: 'P', title: 'Active power: the arrows travel with it' },
+                { svg: chevronMark(COLOR_Q, 'inductive'), text: 'Q', title: 'Reactive power; the coil: the branch absorbs it' },
+                { svg: chevronMark(COLOR_Q, 'capacitive'), text: 'Q', title: 'Reactive power; the bars: the branch supplies it' }
+            ];
+        }
+    };
     window.startLoadFlowPowerAnimation = startLoadFlowPowerAnimation;
     window.stopLoadFlowPowerAnimation = stopLoadFlowPowerAnimation;
     window.readSavedAnimatePowerFlow = readPref;

@@ -49,9 +49,9 @@ eq('more than three levels in a band are cut',
 eq('no levels, no legend', nav._legendEntries({}), []);
 
 // sizing
-eq('width is clamped', [nav._clampWidth(50, 2000), nav._clampWidth(5000, 2000), nav._clampWidth('x', 2000)], [170, 560, 240]);
+eq('width is clamped', [nav._clampWidth(50, 2000), nav._clampWidth(5000, 2000), nav._clampWidth('x', 2000)], [170, 560, 200]);
 eq('width never exceeds half the diagram area', nav._clampWidth(400, 600), 300);
-eq('tall content is limited to 1.15 x width', nav._mapHeight(200, 100, 1000, 0), 230);
+eq('tall content is limited to 0.8 x width', nav._mapHeight(200, 100, 1000, 0), 160);
 eq('wide content gets at least 0.42 x width', nav._mapHeight(200, 1000, 10, 0), 84);
 eq('height respects the room left', nav._mapHeight(200, 100, 1000, 120), 120);
 

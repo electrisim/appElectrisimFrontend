@@ -5,7 +5,7 @@
  * those of ISO 7200; a double-click edits them. The legend shows what the colours mean at the moment: the voltage levels
  * of this page or, after a study, its limits.
  */
-import { diagramLegend } from './diagramColours.js?v=a7fec07327';
+import { diagramLegend } from './diagramColours.js?v=d6bb7a0208';
 
 const MARK = 'electrisimFrame';
 const MARGIN = 30;
@@ -62,8 +62,8 @@ export function contentBounds(graph) {
 /** Rows of a legend and the room they take. */
 export function legendHtml(legend) {
     if (!legend) return '';
-    return `<b>${legend.title}</b>` + legend.rows.map(({ colour, label, area }) =>
-        `<br><font color="${colour}"><b>${area ? '&#9632;' : '&#9473;&#9473;'}</b></font>&nbsp;&nbsp;${escapeHtml(label)}`).join('');
+    return `<b>${legend.title}</b>` + legend.rows.map(({ colour, label }) =>
+        `<br><font color="${colour}"><b>&#9473;&#9473;</b></font>&nbsp;&nbsp;${escapeHtml(label)}`).join('');
 }
 
 /** Puts the frame around what is on the page; title and date as given, the rest to fill in. Returns its cells. */

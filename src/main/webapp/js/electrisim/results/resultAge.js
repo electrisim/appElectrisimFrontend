@@ -6,7 +6,7 @@
 import { isAsking } from '../utils/confirmDialog.js?v=97d90648d0';
 import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=1e1bc3e602';
 import { installResultUndo, lastStudy } from './resultUndo.js?v=383a392726';
-import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=a7fec07327';
+import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=d6bb7a0208';
 
 /** Data that no study reads. */
 const NO_INPUT = /^(?:id|name|label|placeholders?|placeholderId|tooltip|link|nameplate|timestamp|term_label_\d|geo_\w+|latitude|longitude|lat|lng|lon)$|cost|[Ee]conomic|_parameters$/;
@@ -66,7 +66,7 @@ const STYLE = `
 `;
 
 /** Runs the last study once more, with the settings that its dialog remembers. */
-function calculateAgain(ui) {
+export function calculateAgain(ui) {
     const shortCircuit = Object.values(ui.editor.graph.model.cells).some((cell) => /(?:^|;)elStudyColour=1/.test(cell.style || ''));
     ui.actions.get(shortCircuit ? 'shortCircuitCalculation' : 'loadFlowCalculationPandaPower').funct();
     const press = (tries) => {
@@ -129,6 +129,7 @@ export function installResultAge(ui) {
             document.body.classList.toggle('esimOutdated', now);
             graph.view.validate();
             if (ui.format) ui.format.refresh();
+            ui.fireEvent(new mxEventObject('electrisimResultsChanged'));
         }
         tell();
     };

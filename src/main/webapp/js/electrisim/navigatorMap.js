@@ -27,7 +27,7 @@ import './utils/voltageLevels.js?v=a25dcbf8f5';
 
     var LS_MODE = 'electrisimNavigatorMap';          // 'auto' | 'show' | 'hide'
     var LS_WIDTH = 'electrisimNavigatorMapWidth';
-    var DEFAULT_WIDTH = 240;
+    var DEFAULT_WIDTH = 200;
     var MIN_WIDTH = 170;
     var MAX_WIDTH = 560;
     var MARGIN = 12;            // px between the panel and the scrollbars
@@ -85,7 +85,7 @@ import './utils/voltageLevels.js?v=a25dcbf8f5';
     function mapHeight(w, bw, bh, maxH) {
         var aspect = bw > 0 && bh > 0 ? bh / bw : 0.6;
         var h = (w - 2 * PAD) * aspect + 2 * PAD;
-        h = Math.max(w * 0.42, Math.min(w * 1.15, h));
+        h = Math.max(w * 0.42, Math.min(w * 0.8, h)); // a tall network must not make it cover half of the diagram
         if (maxH > 0) h = Math.min(h, maxH);
         return Math.max(60, Math.round(h));
     }

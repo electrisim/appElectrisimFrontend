@@ -5,7 +5,7 @@ import { createDialogBracketGroup } from './utils/dialogBracketGroup.js?v=6393ad
 import { rowDefsThreeWindingTransformerLibrary, gridOptionsThreeWindingTransformerLibrary, columnDefsThreeWindingTransformerLibrary } from './threeWindingTransformerLibraryDialog.js?v=d0283606d3';
 import { LibraryDialogManager } from './LibraryDialogManager.js?v=1900bff369';
 import { getThreeWindingSideBusNames } from './utils/gridUtils.js?v=6c3ab719e9';
-import { getTermLabel } from './utils/transformerTerminalLabels.js?v=663867eab4';
+import { getTermLabel } from './utils/transformerTerminalLabels.js?v=c57e244a7c';
 
 // Default values for three-winding transformer parameters (based on pandapower documentation)
 // vk_*_percent, vkr_*_percent, pfe_kw, i0_percent are in Load Flow tab (necessary for power flow per pandapower trafo3w)

@@ -86,8 +86,9 @@ const apart = (a, b, eyes) => {
 };
 
 (async () => {
-    const M = await load('utils/voltageLevels.js', 'utils/diagramColours.js', 'utils/transformerTerminalLabels.js', 'utils/supply.js');
+    const M = await load('utils/voltageLevels.js', 'utils/diagramColours.js', 'utils/transformerTerminalLabels.js', 'utils/supply.js', 'utils/studyColours.js');
     const { VOLTAGE_LEVELS, levelColour, legendOf, voltagesOf } = M;
+    const GOOD = M.STATES.good.color;
 
     // ----- palette
     for (const [name, ground, key] of [['white paper', '#ffffff', 'color'], ['the dark canvas', '#2a2a2a', 'dark']]) {
@@ -207,13 +208,13 @@ const apart = (a, b, eyes) => {
         const [live, dead] = [f.bus('110', 'strokeColor=green'), f.bus('20', 'strokeColor=green')];
         f.wire(f.element('External Grid'), live);
         const inks = () => [live, dead].map((cell) => M.strokeInk(f.state(cell)));
-        assert.deepStrictEqual(inks(), ['', '#a3acb8'], 'the results stay on what has a voltage');
+        assert.deepStrictEqual(inks(), [GOOD, '#a3acb8'], 'the results stay on what has a voltage');
         assert(M.diagramLegend(f.graph).rows.some((row) => row.label === 'without voltage'));
         dead.style += ';electrisimOutOfService=1';
         f.fire('execute');
-        assert.deepStrictEqual(inks(), ['', '#192f4d'], 'darker behind the opacity of what is out of service');
+        assert.deepStrictEqual(inks(), [GOOD, '#192f4d'], 'darker behind the opacity of what is out of service');
         M.setColourMode('off');
-        assert.deepStrictEqual(inks(), ['', '']);
+        assert.deepStrictEqual(inks(), [GOOD, GOOD]);
         M.setColourMode('auto');
     }
 
@@ -243,12 +244,15 @@ const apart = (a, b, eyes) => {
         hv.style = hv.style.replace('strokeColor=#000000;', '');
         line.style += ';strokeColor=#5b8a2f';
         d.fire('execute');
-        assert.deepStrictEqual([hv, mv, line].map(ink), ['', '', ''], 'after a study its colours are shown and nothing else');
+        assert.deepStrictEqual([hv, mv, line].map(ink), [GOOD, '', GOOD], 'after a study its colours are shown and nothing else, also those of earlier versions');
         assert.strictEqual(M.levelInk(d.graph, mv), '');
         M.setColourMode('levels');
         assert.deepStrictEqual([hv, mv, line, own].map(ink), [levelColour(400), teal, levelColour(400), ''], 'the levels can be kept');
         M.setColourMode('off');
-        assert.deepStrictEqual([hv, mv, line].map(ink), ['', '', ''], 'and turned off');
+        assert.deepStrictEqual([hv, mv, line].map(ink), [GOOD, '', GOOD], 'and turned off');
+        d.canvas.edge = '#f0f0f0';
+        assert.strictEqual(ink(hv), M.strokeShade('green', true), 'the results have a light version too');
+        d.canvas.edge = '#000000';
         assert.strictEqual(store.electrisimDiagramColours, 'off', 'the choice is remembered');
         M.setColourMode('nonsense');
         assert.strictEqual(M.colourMode(), 'auto');

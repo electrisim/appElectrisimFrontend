@@ -1,7 +1,7 @@
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=d9d56a8636';
-import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=1f37fd0d3f';
+import { applyLoadFlowResultsToGraph } from '../utils/applyLoadFlowResults.js?v=da1473a6a3';
 import {
     buildUqChartGeometry,
     getUqGridTemplateRequirementsMw,
