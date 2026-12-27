@@ -4,6 +4,8 @@ import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerm
 import { installFrameAction } from '../utils/drawingFrame.js?v=f75265a2b8';
 import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import { installColourMenu } from '../utils/diagramColours.js?v=a7fec07327';
+import { elementTooltip } from '../utils/elementTooltip.js?v=e21821b799';
+import { installSelectionLook } from '../utils/selectionLook.js?v=8cf28bae75';
 import '../utils/inServiceCellStyle.js?v=594274239c';
 import { EditDataDialog } from './EditDataDialog.js?v=5d91bbfd05';
 import { LoadFlowDialog } from './LoadFlowDialog.js?v=896264b8dc';
@@ -129,7 +131,7 @@ function openEditDataForCell(ui, graph, cell, evt) {
 /**
  * Draw.io dumps every XML attribute into the hover tooltip. That grey box sits
  * above parameter dialogs (tooltip z-index 10005). For Electrisim cells show
- * only name + type, for results all the study wrote; while a dialog is open show nothing.
+ * what an engineer wants to know (elementTooltip.js), for results all the study wrote; while a dialog is open show nothing.
  */
 function installElectricalCellTooltips() {
     const GraphCtor = window.Graph;
@@ -150,15 +152,7 @@ function installElectricalCellTooltips() {
             if (type === 'FaultMarker') return 'Fault location';
             if (type.indexOf('Result') === 0) return window.resultFigures ? window.resultFigures.tooltip(cell) : '';
             if (type === 'FlowArrow' || type === 'NotEditableLine') return '';
-            let name = '';
-            try {
-                name = cell.value && cell.value.getAttribute ? (cell.value.getAttribute('name') || '') : '';
-            } catch (e) { /* ignore */ }
-            const esc = (s) => (typeof mxUtils !== 'undefined' && mxUtils.htmlEntities)
-                ? mxUtils.htmlEntities(String(s))
-                : String(s);
-            if (name) return esc(name) + ' (' + esc(type) + ')';
-            return esc(type);
+            return elementTooltip(this, cell);
         }
         return typeof original === 'function' ? original.apply(this, arguments) : '';
     };
@@ -171,7 +165,8 @@ function guardTooltipWhileDialogOpen(graph) {
     const originalShow = th.show;
     th.show = function (text, x, y) {
         if (isElectrisimDialogOpen()) return;
-        return originalShow.apply(this, arguments);
+        // Beside the pointer, not on what it points at.
+        return originalShow.call(this, text, x + 14, y);
     };
     th._electrisimDialogGuard = true;
 }
@@ -200,6 +195,7 @@ function installDoubleClickEditData(retryCount) {
     installColourMenu(ui);
     installFrameAction(ui);
     installRatingsAction(ui);
+    installSelectionLook(ui);
     guardTooltipWhileDialogOpen(graph);
     const previousDblClick = graph.dblClick;
     const DOUBLE_MS = 400;

@@ -253,7 +253,7 @@
                                 .then(function (m) { m.installResultAge(app); })
                                 .catch(function (e) { console.warn('Age of results not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
-                            import('../elementMenu/elementMenu.js?v=0867d12942')
+                            import('../elementMenu/elementMenu.js?v=dd97b15a35')
                                 .then(function (m) { m.installElementMenu(app); })
                                 .catch(function (e) { console.warn('Element menu not installed:', e); });
                         });
@@ -577,7 +577,7 @@
 								'js/electrisim/resizableDialogs.js?v=32679fc7a9',
 								'js/electrisim/templateGallery.js?v=1b671cfb60',
 								'js/electrisim/navigatorMap.js?v=6bb587843d',
-								'js/electrisim/lazy-loader.js?v=7e65e25496',
+								'js/electrisim/lazy-loader.js?v=9854d69ca5',
 								// Then load performance utilities
 								'js/electrisim/utils/domCache.js?v=4f00b64461',
 								'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -603,7 +603,7 @@
 								'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 								'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
                                 'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-                                'js/electrisim/dialogs/dialogInitializer.js?v=80e6b32a85',
+                                'js/electrisim/dialogs/dialogInitializer.js?v=d110b87745',
 								'js/electrisim/dialogs/BessSizingDialog.js?v=e23a5f35cb',
 								'js/electrisim/dialogs/RPCDialog.js?v=16181dcc60',
 								'js/electrisim/dialogs/RPCResultsDialog.js?v=f2b18997ab',

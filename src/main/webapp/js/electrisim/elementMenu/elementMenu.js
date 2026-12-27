@@ -6,7 +6,7 @@ import { addElement } from '../autoConnect/index.js?v=f210b55d16';
 import { straightenWire } from '../autoConnect/straightWires.js?v=cb3f84c3ff';
 import { changeData } from '../elementPanel/changes.js?v=9db7dba90a';
 import { isTrue, yesText } from '../elementPanel/fields.js?v=8dc6c71a59';
-import { attribute, isBar, kindOf, nameOf, openTerminals, turnOf, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
+import { attribute, isBar, kindOf, nameOf, openTerminals, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
 import { isInService } from '../utils/supply.js?v=160f2b9d6e';
 import { formatKv, levelIndex, voltagesOf } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { entriesOf } from './entries.js?v=cfe51c4aa7';
@@ -77,7 +77,7 @@ function run(ui, cells, at, { id }) {
             const close = !parts.every((part) => isTrue(attribute(part, 'closed')));
             return changeData(graph, parts, 'closed', (before) => yesText(close, before));
         }
-        case 'turn': return graph.setCellStyles('rotation', String((turnOf(cell) + 90) % 360), parts);
+        case 'turn': return graph.turnShapes(parts);
         case 'fault': return faultAt(ui, cell);
         case 'busbar': return add('Bus');
         case 'divide': return add('Bus', at);
