@@ -171,11 +171,12 @@ class Graph {
     actions.elementRatings.run();
     assert.strictEqual(text(plate), 'Fans | 2 MW, cos φ 0.89');
 
-    // ----- a label is measured once for every text and font
+    // ----- a label is measured once for every text and font (those that are drawn as SVG: label-sizes.test.js)
     let measured = 0;
+    const html = { ownerSVGElement: {}, firstChild: { firstChild: { nodeName: 'foreignObject' } } };
     class Text {
         constructor(cell, value, scale, more) {
-            Object.assign(this, { state: { cell }, style: {}, node: { ownerSVGElement: {} }, value, scale, family: 'Arial', size: 12, bounds: new mxRectangle(10, 20, 0, 0), margin: { x: -0.5, y: 0 }, overflow: 'visible', ...more });
+            Object.assign(this, { state: { cell }, style: {}, node: html, value, scale, family: 'Arial', size: 12, bounds: new mxRectangle(10, 20, 0, 0), margin: { x: -0.5, y: 0 }, overflow: 'visible', ...more });
             this.updateBoundingBox();
         }
         getTextRotation() { return 0; }
