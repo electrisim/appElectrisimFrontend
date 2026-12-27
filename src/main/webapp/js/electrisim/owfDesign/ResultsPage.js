@@ -1,12 +1,12 @@
 /** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
-import { el } from '../map/mapDom.js?v=7fcf2447d5';
-import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=6e9ad20f71';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=622a4c950a';
-import { RecalculatePanel } from './RecalculatePanel.js?v=b6a6c6f24f';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=5135cb1bc1';
-import { countCards } from './ExportCableCount.js?v=7ec7de65f6';
-import { ReportPanel } from './ReportPanel.js?v=6ed4cf8271';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=2887845cde';
+import { el } from '../map/mapDom.js?v=f81fa3089c';
+import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=d060a1b168';
+import { RecalculatePanel } from './RecalculatePanel.js?v=0eede38ca0';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=5745883887';
+import { countCards } from './ExportCableCount.js?v=d22ec94e5d';
+import { ReportPanel } from './ReportPanel.js?v=371d9e151c';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=fc0db3f980';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}

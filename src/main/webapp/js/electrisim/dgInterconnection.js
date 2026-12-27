@@ -1,13 +1,12 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // dgInterconnection.js - DG Interconnection Screening (OpenDSS) entry point
-import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=a0cfde9c77';
-import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=6e1a3531cd';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=6870c5e81a';
+import { DgInterconnectionDialog } from './dialogs/DgInterconnectionDialog.js?v=977e5c5146';
+import { DgInterconnectionResultsDialog } from './dialogs/DgInterconnectionResultsDialog.js?v=11b3148690';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=15351947af';
+} from './utils/simulationProgressOverlay.js?v=0dd7d29706';
 
 devLog('dgInterconnection.js LOADED');
 
@@ -66,23 +65,11 @@ function dgInterconnectionOpenDss(a, b, c) {
                 user_email: window.userEmail || window.USER_EMAIL || 'unknown@user.com'
             };
 
-            const networkData = prepareNetworkData(graph, studyParams, {
-                removeResultCells: false
-            });
-
-            // Restructure like BESS sizing: nested params + network elements
-            const in_data = {};
-            for (const key of Object.keys(networkData)) {
-                const item = networkData[key];
-                if (item && item.typ === 'DgInterconnectionOpenDss') {
-                    in_data.dg_interconnection_params = { ...studyParams, ...item };
-                } else {
-                    in_data[key] = item;
-                }
-            }
-            if (!in_data.dg_interconnection_params) {
-                in_data.dg_interconnection_params = studyParams;
-            }
+            // The network of the OpenDSS load flow: it has the elements only OpenDSS solves (PV systems,
+            // single-phase loads and lines, regulator controls). The pandapower collector leaves them out.
+            const { collectNetworkDataStructured } = await import('./loadflowOpenDss.js?v=031302f7e2');
+            const in_data = { dg_interconnection_params: studyParams };
+            collectNetworkDataStructured(graph).forEach((element, i) => { in_data[i + 1] = element; });
 
             const url = getBackendUrl();
             overlay.append('Sending request…', { time: true });

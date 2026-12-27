@@ -2,9 +2,9 @@
  * Harmonic data of the Offshore Wind Farm Design: background distortion and limits of the TSO, emission and converter models of
  * the turbines and STATCOMs. The same data and charts as in the Harmonic Assessment study.
  */
-import { el, numberField, selectField } from '../map/mapDom.js?v=7fcf2447d5';
-import { parseAdmittanceTable, parseLoci, parseOrderValues, requirementChartSvg, requirementCurves, sourceSpectrum, spectrumChartSvg } from '../utils/harmonicAssessmentCharts.js?v=343b00a24d';
-import { STEPS } from './designModel.js?v=c921bdccdc';
+import { el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
+import { parseAdmittanceTable, parseLoci, parseOrderValues, requirementChartSvg, requirementCurves, sourceSpectrum, spectrumChartSvg } from '../utils/harmonicAssessmentCharts.js?v=19cebd127f';
+import { STEPS } from './designModel.js?v=9ce5b509cd';
 
 export const HARMONIC_CSS = `
 .emap .owf-text textarea{width:100%;min-height:92px;font:12px/1.5 Consolas,monospace;border:1px solid #c5ced6;border-radius:4px;padding:6px 8px;resize:vertical}

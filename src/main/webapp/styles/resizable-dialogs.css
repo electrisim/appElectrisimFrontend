@@ -19,3 +19,33 @@ div.mxWindow.geResizable::after {
 	cursor: nwse-resize;
 	pointer-events: none;
 }
+
+/* Element dialogs: one row per parameter, name and explanation on the left, field on the right.
+   The rows carry inline styles that gave each of them 114 px whatever they held, so the 22 fields of a
+   transformer took five screens. Here a row is as high as its text needs. */
+.geDialog form > div[style*="min-height: 80px"],
+.geDialog form div[style*="display: grid"][style*="min-height: 80px"] {
+	min-height: 0 !important;
+	padding: 8px 12px !important;
+	gap: 16px !important;
+	align-items: center !important;
+	border-radius: 6px !important;
+}
+.geDialog form div[style*="min-height: 80px"] > div[style*="min-height: 60px"] {
+	min-height: 0 !important;
+}
+.geDialog form div[style*="min-height: 80px"] > div:first-child {
+	gap: 2px !important;
+}
+.geDialog form div[style*="min-height: 80px"] > div:first-child > * {
+	margin-bottom: 0 !important;
+}
+.geDialog form div[style*="min-height: 80px"] input[type="text"],
+.geDialog form div[style*="min-height: 80px"] input[type="number"],
+.geDialog form div[style*="min-height: 80px"] select {
+	padding-top: 6px !important;
+	padding-bottom: 6px !important;
+}
+.geDialog form[style*="gap: 16px"] {
+	gap: 8px !important;
+}

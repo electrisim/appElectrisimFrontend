@@ -4,7 +4,7 @@
 // OpenDSS has no park controller, plant supervisory controller, STATCOM or tap control. The
 // backend therefore runs the pandapower load flow (which has them) on this request first and
 // writes its result (turbine Q, STATCOM Q, reactor steps, tap positions) into the OpenDSS data.
-import { prepareNetworkData } from './networkDataPreparation.js?v=6870c5e81a';
+import { prepareNetworkData } from './networkDataPreparation.js?v=7ebbc2da1c';
 
 const SETTINGS_ATTR = 'electrisim_study_settings';
 
@@ -27,12 +27,14 @@ function savedLoadFlowSettings(graph) {
  * @param {object} graph - mxGraph
  * @param {string|number} frequency - base frequency of the harmonic study (Hz)
  * @param {string} userEmail
+ * @param {boolean} [controlUnlessSaved=true] - tap and reactor control when the diagram has no Load Flow
+ *        settings yet; the Load Flow dialog itself starts with them switched off
  * @returns {object|null} request for the pandapower load flow, or null when it cannot be built
  */
-export function buildHarmonicOperatingPointNetwork(graph, frequency, userEmail) {
+export function buildHarmonicOperatingPointNetwork(graph, frequency, userEmail, controlUnlessSaved = true) {
     try {
         const saved = savedLoadFlowSettings(graph);
-        const flag = (key) => (key in saved ? !!saved[key] : true);
+        const flag = (key) => (key in saved ? !!saved[key] : controlUnlessSaved);
         const rc2 = flag('run_control_trafo2w');
         const rc3 = flag('run_control_trafo3w');
         const rcs = flag('run_control_shunt');

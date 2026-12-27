@@ -7,7 +7,7 @@
  * that is the diagram root; coordinates would be wrong and labels would not appear on the symbol.
  */
 
-import { clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=d00476f390';
+import { clockHourFromDegrees, renderVectorGroupSymbols } from './transformerVectorGroupSymbol.js?v=a46267a7c6';
 
 export const TERM_LABEL_ATTRS = ['term_label_0', 'term_label_1', 'term_label_2'];
 

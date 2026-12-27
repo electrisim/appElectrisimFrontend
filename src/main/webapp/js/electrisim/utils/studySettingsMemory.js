@@ -35,6 +35,9 @@ const STUDY_KEYS = {
     EconomicAnalysisDialog: 'economicAnalysis'
 };
 
+// Studies that do not remember their settings here, but start with the frequency of the network too
+const FREQUENCY_ONLY = new Set(['DgInterconnectionDialog', 'BessDispatchReversalDialog']);
+
 /** True for the simulation input dialogs (the ones whose settings are remembered). */
 export function isSimulationStudyDialog(dialog) {
     return !!STUDY_KEYS[dialog?.constructor?.name];
@@ -71,11 +74,13 @@ function _readAll(graph) {
     return {};
 }
 
-/** Write the whole settings map onto the diagram root (undoable; marks the diagram modified). */
-function _writeAll(graph, all) {
+/** Write attributes onto the diagram root (undoable; marks the diagram modified). */
+function _writeRoot(graph, attributes) {
     const model = graph?.getModel?.();
     const root = model?.getRoot?.();
     if (!root) return false;
+    // The same study with the same settings again: nothing to save, no redraw of the whole diagram, no undo step
+    if (Object.entries(attributes).every(([key, value]) => root.value?.getAttribute?.(key) === String(value))) return true;
     let node;
     if (root.value && typeof root.value.cloneNode === 'function') {
         node = root.value.cloneNode(true);
@@ -84,7 +89,7 @@ function _writeAll(graph, all) {
     } else {
         return false;
     }
-    node.setAttribute(SETTINGS_ATTR, JSON.stringify(all));
+    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
     model.beginUpdate();
     try {
         model.setValue(root, node);
@@ -92,6 +97,33 @@ function _writeAll(graph, all) {
         model.endUpdate();
     }
     return true;
+}
+
+// The frequency belongs to the network, not to one study: the import of a network sets it, and so does the last
+// study that was run. Every study dialog starts with it. A 60 Hz network calculated at 50 Hz has 17 % less line
+// charging, and nothing on the screen says so.
+const FREQUENCY_ATTR = 'electrisim_system_frequency_hz';
+
+/** Frequency of the network on this diagram in Hz, or null when it is not known. */
+export function systemFrequency(graph) {
+    const hz = Number(graph?.getModel?.()?.getRoot?.()?.value?.getAttribute?.(FREQUENCY_ATTR));
+    return hz > 0 ? hz : null;
+}
+
+export function setSystemFrequency(graph, hz) {
+    return _writeRoot(graph, { [FREQUENCY_ATTR]: String(hz) });
+}
+
+/** Parameter lists of a dialog with a frequency field; a dialog with tabs has one per tab. */
+function _frequencyLists(dialog) {
+    const lists = [dialog.parameters, ...Object.values(dialog)].filter((list) =>
+        Array.isArray(list) && list.some((param) => param?.id === 'frequency'));
+    return [...new Set(lists)];
+}
+
+function _applySystemFrequency(dialog, graph) {
+    const hz = systemFrequency(graph);
+    if (hz) _frequencyLists(dialog).forEach((list) => _applySaved(list, { frequency: String(hz) }));
 }
 
 function _applySaved(parameters, saved) {
@@ -170,8 +202,9 @@ export function rememberStudySettings(dialog, callback) {
     // A dialog with tabs keeps only the open tab in `parameters`: it can list all of them in
     // rememberedParameters() and give their values in rememberedValues(values).
     const parameters = typeof dialog?.rememberedParameters === 'function' ? dialog.rememberedParameters() : dialog?.parameters;
-    if (!studyKey || !Array.isArray(parameters)) return callback;
     const graph = _graphOf(dialog);
+    if (FREQUENCY_ONLY.has(dialog?.constructor?.name)) _applySystemFrequency(dialog, graph);
+    if (!studyKey || !Array.isArray(parameters)) return callback;
     if (graph) {
         const saved = _readAll(graph)[studyKey];
         if (saved && typeof saved === 'object') {
@@ -180,13 +213,17 @@ export function rememberStudySettings(dialog, callback) {
             if (typeof dialog.applyRememberedSettings === 'function') dialog.applyRememberedSettings(saved, _applySaved);
             else _applySaved(parameters, saved);
         }
+        if (studyKey !== 'cableAmpacity') _applySystemFrequency(dialog, graph); // a cable alone has its own
     }
     return (values) => {
         if (values && graph) {
             try {
                 const all = _readAll(graph);
                 all[studyKey] = typeof dialog.rememberedValues === 'function' ? dialog.rememberedValues(values) : _snapshot(dialog);
-                _writeAll(graph, all);
+                const attributes = { [SETTINGS_ATTR]: JSON.stringify(all) };
+                const hz = Number(values.frequency ?? _snapshot(dialog).frequency);
+                if (hz > 0 && studyKey !== 'cableAmpacity') attributes[FREQUENCY_ATTR] = String(hz);
+                _writeRoot(graph, attributes);
             } catch (e) {
                 console.warn(`studySettingsMemory: could not save ${studyKey} settings`, e);
             }

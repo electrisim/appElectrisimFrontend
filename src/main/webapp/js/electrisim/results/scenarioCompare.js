@@ -1297,7 +1297,8 @@
             r.vm_pu_base < 0.95 || r.vm_pu_base > 1.05 || r.vm_pu_curr < 0.95 || r.vm_pu_curr > 1.05).length;
         if (outside) {
             items.push(`${outside} bus${outside === 1 ? '' : 'es'} sit outside 0.95–1.05 pu. OpenDSS models loads as `
-                + 'constant impedance outside that range (its Vminpu / Vmaxpu); pandapower keeps them constant power.');
+                + 'constant impedance outside that range (its Vminpu / Vmaxpu); pandapower keeps them constant power. '
+                + 'The OpenDSS setting "Constant power as set" makes both the same.');
         }
         const ar = delta.addedRemoved || { added: [], removed: [] };
         const only = (ar.added || []).length + (ar.removed || []).length;
@@ -1978,7 +1979,7 @@
         };
         panel.querySelector('.esc-close').addEventListener('click', closeAll);
         panel.querySelector('.esc-close-btn').addEventListener('click', closeAll);
-        import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+        import('../utils/dialogStyles.js?v=bf7e8bca51').then(({ attachBackdropCloseHandler }) => {
             attachBackdropCloseHandler(overlay, panel, closeAll);
         });
 

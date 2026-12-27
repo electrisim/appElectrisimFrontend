@@ -580,6 +580,8 @@
         var ui = this.ui;
         ['pageSelected', 'fileLoaded', 'darkModeChanged'].forEach(function (name) {
             if (ui.addListener) ui.addListener(name, invalidateContent);
+            // The editor, not the EditorUi, reports a new page or file
+            if (ui.editor && ui.editor.addListener) ui.editor.addListener(name, invalidateContent);
         });
         if (ui.editor && ui.editor.addListener) ui.editor.addListener('resetGraphView', invalidateContent);
 

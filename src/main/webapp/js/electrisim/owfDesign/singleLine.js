@@ -3,7 +3,7 @@
  * array cable system with every turbine, and the equipment schedule. Symbols after IEC 60617.
  * No DOM access; checked by scripts/owf-single-line.test.js.
  */
-import { Sheet, textWidth } from '../utils/vectorDrawing.js?v=344240f4b7';
+import { Sheet, textWidth } from '../utils/vectorDrawing.js?v=ecaa69fcf6';
 
 export const PAPER = { A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
 const MARGIN = { left: 20, other: 10 };             // ISO 5457: room for binding on the left

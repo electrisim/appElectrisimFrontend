@@ -1,6 +1,6 @@
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, STUDY_MODAL_OVERLAY_STYLE, attachBackdropCloseHandler, getStudyModalDialogBoxStyle, preventAccidentalFormSubmit, STUDY_MODAL_CONTENT_WRAPPER_STYLE } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { Dialog } from '../Dialog.js?v=5039510947';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, STUDY_MODAL_OVERLAY_STYLE, attachBackdropCloseHandler, getStudyModalDialogBoxStyle, preventAccidentalFormSubmit, STUDY_MODAL_CONTENT_WRAPPER_STYLE } from '../utils/dialogStyles.js?v=bf7e8bca51';
 
 function cellAttribute(cell, name) {
     const value = cell && cell.value;
@@ -105,17 +105,6 @@ export class HarmonicAnalysisDialog extends Dialog {
                 options: [
                     { value: 'controlled', label: 'Controlled load flow (controllers, STATCOM, tap and reactor steps applied)', default: true },
                     { value: 'opendss', label: 'OpenDSS load flow only' }
-                ]
-            },
-            {
-                id: 'mode',
-                label: 'Initial Solution Mode',
-                type: 'radio',
-                options: [
-                    { value: 'Snapshot', label: 'Snapshot (single power flow)', default: true },
-                    { value: 'Daily', label: 'Daily' },
-                    { value: 'Dutycycle', label: 'Dutycycle' },
-                    { value: 'Yearly', label: 'Yearly' }
                 ]
             },
             {

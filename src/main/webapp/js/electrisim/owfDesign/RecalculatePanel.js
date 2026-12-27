@@ -1,8 +1,8 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
-import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=7fcf2447d5';
-import { STUDIES, fixedOf } from './designModel.js?v=c921bdccdc';
-import { CHECK_NAMES } from './designReport.js?v=622a4c950a';
-import { fmt } from './designCharts.js?v=6e9ad20f71';
+import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
+import { STUDIES, fixedOf } from './designModel.js?v=9ce5b509cd';
+import { CHECK_NAMES } from './designReport.js?v=d060a1b168';
+import { fmt } from './designCharts.js?v=5ed2b294a2';
 
 const SECTIONS = {
     sea: { copper: [500, 630, 800, 1000, 1200, 1400, 1600, 1800, 2000], aluminium: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500] },

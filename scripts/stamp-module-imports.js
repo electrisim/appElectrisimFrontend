@@ -18,6 +18,15 @@
  * menu entry reaches every browser with the deploy. A file can also hold a table of all module stamps between
  * "// @module-stamps-begin" and "// @module-stamps-end" (lazy-loader.js, which builds its paths at
  * run time); it is rewritten here. Other paths built at run time (import(modulePath)) are not stamped.
+ * In the HTML pages the local stylesheets ("styles/....css", "mxgraph/....css") are stamped as well, with a
+ * hash of the file.
+ *
+ * Startup preloads: the block of index.html between "<!-- @startup-preload-begin" and
+ * "@startup-preload-end -->" lists every script the editor runs at startup (the lists of
+ * boot/appLoader.js) and every module those import, so the browser downloads them all at once instead
+ * of finding them one round trip after another. It is rewritten here too.
+ *
+ * The stamps are the same on every system: line endings and path separators do not change them.
  *
  * Run:  node scripts/stamp-module-imports.js           rewrites the files whose stamps are out of date
  *       node scripts/stamp-module-imports.js --check   lists them and exits 1 (part of npm test)
@@ -44,6 +53,12 @@ function walk(dir, out) {
 const jsFiles = walk(path.join(ROOT, 'js'), []);
 const htmlFiles = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).map((f) => path.join(ROOT, f));
 const text = new Map([...jsFiles, ...htmlFiles].map((f) => [f, fs.readFileSync(f, 'utf8')]));
+const INDEX = path.join(ROOT, 'index.html');
+const LOADER = path.join(ROOT, 'js', 'electrisim', 'boot', 'appLoader.js');
+/** Path from the site root with forward slashes, on Windows too. */
+const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+/** Git may check a file out with CRLF line endings; its stamp must not depend on that. */
+const hashOf = (src) => crypto.createHash('sha256').update(src.replace(/\r\n/g, '\n'));
 
 /** The site file a specifier names, or null (bare names, URLs, missing files). */
 function resolve(fromFile, spec) {
@@ -58,14 +73,17 @@ function resolve(fromFile, spec) {
 }
 
 // Specifier patterns. Group 1 is everything before the path, group 2 the quote, group 3 the path.
-const JS_PATTERNS = [
+const STATIC_PATTERNS = [
     /(\bfrom\s*)(['"])([^'"\n]+?)\2/g, // import ... from '...', export ... from '...'
-    /((?:^|[;{}\s])import\s*)(['"])([^'"\n]+?)\2/g, // import '...'
+    /((?:^|[;{}\s])import\s*)(['"])([^'"\n]+?)\2/g // import '...'
+];
+const JS_PATTERNS = [
+    ...STATIC_PATTERNS,
     /(\bimport\s*\(\s*)(['"`])([^'"`$\n]+?)\2(?=\s*\))/g // import('...')
 ];
-// Page-relative paths: resolved against the site root, in index.html and js/electrisim only.
+// Page-relative paths: resolved against the site root, in the HTML pages and js/electrisim only.
 const PAGE_PATTERN = /()(['"`])(js\/(?:electrisim\/[A-Za-z0-9_.\/-]+?|app\.min)\.m?js(?:\?v=[A-Za-z0-9._-]*)?)\2/g;
-const PAGE_FILES = (f) => f === path.join(ROOT, 'index.html') || f.startsWith(path.join(ROOT, 'js', 'electrisim') + path.sep);
+const PAGE_FILES = (f) => f.endsWith('.html') || f.startsWith(path.join(ROOT, 'js', 'electrisim') + path.sep);
 const HTML_PATTERN = /(<script\b(?=[^>]*\btype\s*=\s*["']module["'])[^>]*?\bsrc\s*=\s*)(["'])([^"']+)\2/gi;
 
 function specifiers(file) {
@@ -77,9 +95,9 @@ function specifiers(file) {
         re.lastIndex = 0;
         let m;
         while ((m = re.exec(src))) {
-            const target = page ? resolve(path.join(ROOT, 'index.html'), m[3]) : resolve(file, m[3]);
+            const target = page ? resolve(INDEX, m[3]) : resolve(file, m[3]);
             const index = m.index + m[1].length + 1;
-            if (target && !found.has(index)) found.set(index, { index, spec: m[3], target });
+            if (target && !found.has(index)) found.set(index, { index, spec: m[3], target, isStatic: STATIC_PATTERNS.includes(re) });
         }
     }
     return [...found.values()].sort((a, b) => a.index - b.index);
@@ -103,7 +121,7 @@ for (const [f, src] of text) {
         unstamped = unstamped.slice(0, s.index) + s.spec.replace(STAMP_RE, '') + unstamped.slice(s.index + s.spec.length);
     }
     unstamped = withoutTable(unstamped);
-    ownHash.set(f, crypto.createHash('sha256').update(unstamped).digest('hex'));
+    ownHash.set(f, hashOf(unstamped).digest('hex'));
 }
 
 // stamp(module) = hash over the module and everything it imports (cycles included).
@@ -119,10 +137,53 @@ function stamp(file) {
         for (const d of deps(f)) stack.push(d);
     }
     const h = crypto.createHash('sha256');
-    for (const f of [...seen].sort()) h.update(path.relative(ROOT, f) + '\0' + ownHash.get(f) + '\n');
+    for (const line of [...seen].map((f) => rel(f) + '\0' + ownHash.get(f) + '\n').sort()) h.update(line);
     const v = h.digest('hex').slice(0, 10);
     stampCache.set(file, v);
     return v;
+}
+
+// Local stylesheets of the pages: <link ... href="styles/....css">, stamped with a hash of the file.
+const CSS_RE = /(<link\b[^>]*?\bhref=")((?:styles|mxgraph|js)\/[^"?]+\.css)(\?v=[^"]*)?(")/g;
+function stampStylesheets(html) {
+    return html.replace(CSS_RE, (all, before, file, _, after) => {
+        const p = path.join(ROOT, file);
+        return fs.existsSync(p) ? `${before}${file}?v=${hashOf(fs.readFileSync(p, 'utf8')).digest('hex').slice(0, 10)}${after}` : all;
+    });
+}
+
+// Startup preloads of index.html, from the script lists of boot/appLoader.js.
+const PRELOAD_RE = /([ \t]*)(<!-- @startup-preload-begin[^\n]*?-->\r?\n)([\s\S]*?)([ \t]*<!-- @startup-preload-end -->)/;
+function startupPreloads(indent) {
+    const src = text.get(LOADER);
+    const list = (name) => {
+        const m = src.match(new RegExp('var ' + name + ' = \\[([\\s\\S]*?)\\n\\s*\\];'));
+        if (!m) throw new Error(`${rel(LOADER)}: script list ${name} not found`);
+        const body = m[1].replace(/^\s*\/\/.*$/gm, '');
+        return [...body.matchAll(/'([^']+)'/g)].map((x) => path.join(ROOT, x[1].replace(STAMP_RE, '')));
+    };
+    // Classic scripts in the order they run: the literal paths of addScript(...) and of bootScripts
+    const classic = [...src.matchAll(/addScript\('([^']+)', false/g)].map((x) => x[1]);
+    const at = classic.findIndex((x) => /app\.min\.js/.test(x)) + 1;
+    classic.splice(at, 0, ...list('bootScripts').map((f) => rel(f)), 'js/PostConfig.js', 'shapes/mxElectrical.js');
+    const seen = new Set();
+    const modules = [];
+    const visit = (f) => {
+        if (seen.has(f) || !text.has(f)) return;
+        seen.add(f);
+        modules.push(f);
+        specs.get(f).filter((x) => x.isStatic).forEach((x) => visit(x.target));
+    };
+    [...list('electrisimScripts'), ...list('authScripts')].forEach(visit);
+    // The editor starts connectionLock.js itself, with import()
+    specs.get(LOADER).filter((x) => /connectionLock\.js/.test(x.spec)).forEach((x) => visit(x.target));
+    const url = (f) => (fs.existsSync(f) && text.has(f) && f.startsWith(path.join(ROOT, 'js')) &&
+        (f.startsWith(ELECTRISIM + path.sep) || /app\.min\.js$/.test(f)) ? `${rel(f)}?v=${stamp(f)}` : rel(f));
+    return [
+        ...[...new Set(classic.map((x) => x.replace(STAMP_RE, '')))]
+            .map((x) => `${indent}<link rel="preload" href="${url(path.join(ROOT, x))}" as="script">`),
+        ...modules.map((f) => `${indent}<link rel="modulepreload" href="${url(f)}">`)
+    ];
 }
 
 const stale = [];
@@ -137,14 +198,20 @@ for (const [f, src] of text) {
         const indent = (m[2].match(/^[ \t]*/) || [''])[0];
         const eol = m[1].endsWith('\r\n') ? '\r\n' : '\n';
         const rows = tableModules.filter((x) => x !== f)
-            .map((x) => [path.relative(ELECTRISIM, x).split(path.sep).join('/').replace(/\.js$/, ''), stamp(x)])
+            .map((x) => [rel(x).replace(/^js\/electrisim\//, '').replace(/\.js$/, ''), stamp(x)])
             .sort((a, b) => (a[0] < b[0] ? -1 : 1))
             .map(([k, v]) => `${indent}    '${k}': '${v}',`);
         const table = `${indent}const MODULE_STAMPS = {${eol}${rows.join(eol)}${eol}${indent}};`;
         out = out.replace(TABLE_RE, (_, a, __, c) => a + table + c);
     }
+    if (f.endsWith('.html')) out = stampStylesheets(out);
+    if (f === INDEX) {
+        if (!PRELOAD_RE.test(out)) throw new Error('index.html: the @startup-preload block is missing');
+        const eol = /\r\n/.test(out) ? '\r\n' : '\n';
+        out = out.replace(PRELOAD_RE, (_, indent, begin, __, end) => indent + begin + startupPreloads(indent).join(eol) + eol + end);
+    }
     if (out !== src) {
-        stale.push(path.relative(ROOT, f));
+        stale.push(rel(f));
         if (!CHECK) fs.writeFileSync(f, out);
     }
 }

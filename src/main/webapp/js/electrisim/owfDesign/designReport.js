@@ -2,7 +2,7 @@
  * Offshore Wind Farm Design: the result as tables, for the results page and for the Excel report.
  * No DOM access; checked by scripts/owf-design.test.js.
  */
-import { XlsxWorkbook } from '../utils/xlsxWriter.js?v=45b2f93b1b';
+import { XlsxWorkbook } from '../utils/xlsxWriter.js?v=ef7f379497';
 
 export const STATUS = { pass: 'Met', review: 'Check', fail: 'Not met' };
 

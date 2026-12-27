@@ -1,9 +1,9 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // auth-handler.js - Handles authentication for app
 
-import config from '../config/environment.js?v=99cfb3065e';
-import { INTENT_KEY, NEWSLETTER_KEY, hasSubscribeIntent, oauthStartUrl, planLabel } from './subscribeIntent.js?v=80fd3f44a5';
-import { subscribeToNewsletter } from './newsletter.js?v=1627cf4310';
+import config from '../config/environment.js?v=d8318d17a9';
+import { INTENT_KEY, NEWSLETTER_KEY, hasSubscribeIntent, oauthStartUrl, planLabel } from './subscribeIntent.js?v=60517b19b1';
+import { subscribeToNewsletter } from './newsletter.js?v=457ea03e0f';
 
 const API_BASE_URL = config.apiBaseUrl;
 

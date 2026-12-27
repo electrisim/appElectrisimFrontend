@@ -15,14 +15,16 @@ import {
     CABLE_PARAMETERS, CANONICAL_UNIT, buildRows, extractCableParameters, describeConditions,
     buildAiInstructions, AI_RESULT_SCHEMA, parseAiAnswerText, parametersFromAiJson,
     applyCatalogueEntry, pickCatalogueEntry,
-} from '../utils/cableDatasheetParser.js?v=81179a97fb';
-import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js?v=f694e12ac8';
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
+} from '../utils/cableDatasheetParser.js?v=7b2e684583';
+import { evaluateCable, formatCheckReport, chosen, sig } from '../utils/cableDatasheetChecker.js?v=6538356454';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 import {
     OPENAI_MODELS, askOpenAiForJsonText, readOpenAiKey, storeOpenAiKey, readOpenAiModel, storeOpenAiModel,
     cleanModelId, readProvider, storeProvider,
-} from '../aiAgent/openaiClient.js?v=68db1d2a89';
+} from '../aiAgent/openaiClient.js?v=c63cfaf845';
 
+// pdf.js from this site; the CDN if that fails
+const PDFJS_LOCAL = new URL('../../vendor/pdfjs-4.10.38/', import.meta.url).href;
 const PDFJS_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 // Bundled in this repository (scripts/vendor-anthropic-sdk.js), not loaded from a CDN: the user's key passes through it.
 const ANTHROPIC_SDK_URL = new URL('../../vendor/anthropic-sdk.js', import.meta.url).href;
@@ -70,10 +72,11 @@ const GROUP_ORDER = ['Units and reference conditions', 'Frequency and connection
 let pdfjsPromise = null;
 export function loadPdfJs() {
     if (!pdfjsPromise) {
-        pdfjsPromise = import(/* webpackIgnore: true */ PDFJS_BASE + 'pdf.min.mjs').then((m) => {
-            m.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs';
+        const from = (base) => import(/* webpackIgnore: true */ base + 'pdf.min.mjs').then((m) => {
+            m.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
             return m;
-        }).catch((e) => { pdfjsPromise = null; throw e; });
+        });
+        pdfjsPromise = from(PDFJS_LOCAL).catch(() => from(PDFJS_BASE)).catch((e) => { pdfjsPromise = null; throw e; });
     }
     return pdfjsPromise;
 }
@@ -771,7 +774,7 @@ export function openCableDatasheetImport({ ui, lineDialog, cell } = {}) {
             if (state.project.frequencyHz !== 50) row.name += ` (${state.project.frequencyHz} Hz)`;
             try {
                 saveUserLineType(row);
-                import('../lineLibraryDialog.js?v=5adfa03d7e').then((m) => {
+                import('../lineLibraryDialog.js?v=d739e1cd00').then((m) => {
                     const lib = m.rowDefsLineLibrary;
                     if (Array.isArray(lib)) {
                         const i = lib.findIndex(r => r.name === row.name);

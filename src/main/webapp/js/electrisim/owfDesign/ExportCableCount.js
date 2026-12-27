@@ -1,6 +1,6 @@
 /** Number of export cables: the calculation of the server (owf_sizing.circuits_needed), in words and as a table. */
-import { el } from '../map/mapDom.js?v=7fcf2447d5';
-import { courseChart, fmt } from './designCharts.js?v=6e9ad20f71';
+import { el } from '../map/mapDom.js?v=f81fa3089c';
+import { courseChart, fmt } from './designCharts.js?v=5ed2b294a2';
 
 export const COUNT_CSS = `
 .owf-count{border:1px solid #dde3e8;border-radius:6px;padding:9px 11px;margin-top:8px;max-width:1080px}

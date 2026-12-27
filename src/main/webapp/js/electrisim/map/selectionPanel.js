@@ -1,5 +1,5 @@
 /** Side panel of the map windows for several selected elements, and the ways to select them. Shared by both map windows. */
-import { el } from './mapDom.js?v=7fcf2447d5';
+import { el } from './mapDom.js?v=f81fa3089c';
 
 /**
  * @param {object} map MapEditor

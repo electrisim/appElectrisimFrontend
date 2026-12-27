@@ -4,9 +4,9 @@
  * The panels and buttons around the map are in dialogs/MapEditorDialog.js and map/ArrayCablePanel.js.
  */
 
-import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=7cb8671de2';
-import { cableStyle } from './arrayCables.js?v=f816c635ca';
-import { escapeHtml } from '../utils/htmlEscape.js?v=6ff35c4836';
+import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=e206492a5f';
+import { cableStyle } from './arrayCables.js?v=7768f04b10';
+import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 
 const MIN_SUBSTATION_DISTANCE_KM = 0.3;
 const ZONE_MARGIN_KM = 0.05; // placed turbines stay this far from exclusion zones: the study refuses one at the edge
@@ -170,7 +170,7 @@ export class MapEditor {
             try { localStorage.setItem('electrisim-map-base', e.name); } catch (err) { /* storage blocked */ }
         });
 
-        this.measureControl = L.control.polylineMeasure({
+        if (L.control.polylineMeasure) this.measureControl = L.control.polylineMeasure({
             unit: 'kilometres',
             measureControlTitleOn: 'Turn off measuring',
             measureControlTitleOff: 'Turn on measuring',

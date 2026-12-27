@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=c71ae0180e';
-import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=f94554c6e5';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { Dialog } from './Dialog.js?v=5039510947';
+import { createEconomicTabContent, buildCostPerUnitByCurrency } from './utils/economicTabHelper.js?v=a1fd8841d0';
 
 // Default values for B2B VSC parameters (based on pandapower documentation)
 // B2B VSC connects an AC bus to a DC bus - bus connections are detected from diagram edges
@@ -75,16 +75,16 @@ export class B2bVscDialog extends Dialog {
                 id: 'control_mode_ac',
                 label: 'AC Control Mode',
                 symbol: 'control_mode_ac',
-                description: 'Control mode for AC side: vm_pu (voltage) or q_mvar (reactive power)',
+                description: 'Control at the second (right) busbar. vm_pu: holds the AC voltage. q_mvar: takes a fixed reactive power. slack: grid-forming, for an AC network without another source (offshore wind farm, passive island); its active power then follows from that network',
                 type: 'select',
-                options: ['vm_pu', 'q_mvar'],
+                options: ['vm_pu', 'q_mvar', 'slack'],
                 value: this.data.control_mode_ac
             },
             {
                 id: 'control_value_ac',
                 label: 'AC Control Value',
                 symbol: 'control_value_ac',
-                description: 'AC control setpoint (voltage in p.u. or reactive power in MVar)',
+                description: 'Voltage in p.u. (vm_pu and slack) or reactive power in Mvar (q_mvar; positive is absorbed, negative supplied)',
                 type: 'number',
                 value: this.data.control_value_ac.toString(),
                 step: '0.01'
@@ -93,7 +93,7 @@ export class B2bVscDialog extends Dialog {
                 id: 'control_mode_dc',
                 label: 'DC Control Mode',
                 symbol: 'control_mode_dc',
-                description: 'Control mode for DC side: vm_pu (voltage) or p_mw (active power)',
+                description: 'Between two AC busbars: p_mw, a fixed transfer; the DC link is part of the converter. Between an AC and a DC busbar as in a VSC',
                 type: 'select',
                 options: ['p_mw', 'vm_pu'],
                 value: this.data.control_mode_dc
@@ -102,7 +102,7 @@ export class B2bVscDialog extends Dialog {
                 id: 'control_value_dc',
                 label: 'DC Control Value',
                 symbol: 'control_value_dc',
-                description: 'DC control setpoint (voltage in p.u. or active power in MW)',
+                description: 'MW from the first (left) to the second (right) busbar (p_mw), or the DC voltage in p.u. (vm_pu)',
                 type: 'number',
                 value: this.data.control_value_dc.toString(),
                 step: '0.1'
@@ -127,7 +127,7 @@ export class B2bVscDialog extends Dialog {
     }
     
     getDescription() {
-        return '<strong>Configure B2B VSC Parameters</strong><br>Dual DC&ndash;bus stacked VSC (pandapower <code>vsc_stacked</code>). See <a href="https://pandapower.readthedocs.io/en/v3.4.0/elements/vsc_stacked.html" target="_blank" rel="noopener noreferrer">pandapower VSC Stacked</a> and <a href="https://electrisim.com/documentation.html#b2b-vsc" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
+        return '<strong>Configure B2B VSC Parameters</strong><br>Two converters with a common DC link between two AC networks, for example of different frequency. See the <a href="https://electrisim.com/documentation.html#b2b-vsc" target="_blank" rel="noopener noreferrer">Electrisim documentation</a>.';
     }
     
     show(callback) {

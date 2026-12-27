@@ -297,7 +297,7 @@
         s.id = STYLE_ID;
         s.textContent = `
 #${PANEL_ID} {
-  position:fixed; z-index:100020; width:700px; max-width:96vw;
+  position:fixed; z-index:9995; width:700px; max-width:96vw;
   top:72px; right:12px;
   max-height:calc(100vh - 80px);
   overflow-y:auto;
@@ -705,11 +705,9 @@ ${legend}
     function showLineCurrentCharacteristicPanel(graph) {
         ensureStyle();
 
-        const j = window.__electrisimLastLoadFlowResultJson || null;
         const g = resolveGraph(graph);
-        const linesArr = Array.isArray(j?.lines) ? j.lines : [];
 
-        document.getElementById(PANEL_ID)?.remove();
+        document.getElementById(PANEL_ID)?.electrisimClose?.();
 
         const panel = document.createElement('div');
         panel.id = PANEL_ID;
@@ -742,7 +740,7 @@ ${legend}
     <input type="checkbox" class="lic-y-focus" />
     <span><strong>Amplify plateau on chart</strong> — when one |I| is much larger than the rest, zoom the Y-axis so small trends are visible; the spike is clipped at the top but marked with <strong style="color:#ea580c">▲</strong> (hover for kA — always in table).</span>
   </label>
-  <p class="lic-hint">Select a chain of Line edges, run load flow, then open this chart. Each coloured band is one line segment; dashed verticals mark bus junctions, labelled in km above the chart. Values come from pandapower <code>i_from_ka</code> / <code>i_to_ka</code> oriented along the traced path.</p>
+  <p class="lic-hint">Run a load flow and select connected lines in the diagram: the chart follows the selection. Each coloured band is one line segment; dashed verticals mark bus junctions, labelled in km above the chart. Values come from pandapower <code>i_from_ka</code> / <code>i_to_ka</code> oriented along the traced path.</p>
 </div>`;
 
         document.body.appendChild(panel);
@@ -766,40 +764,21 @@ ${legend}
             statusEl.innerHTML = html;
         }
 
-        panel.querySelector('.lic-close').addEventListener('click', () => panel.remove());
+        let ordered = null;             // the selected lines as a path
+        let linesArr = [];
 
-        if (!j) {
-            writeStatus(
-                `<span style="color:#dc2626">No load‑flow results in memory.</span> Run pandapower load flow successfully first.`
-            );
+        function message(html) {
+            ordered = null;
             chartHost.innerHTML = '';
-            return;
-        }
-        if (!g) {
-            writeStatus('<span style="color:#dc2626">Diagram graph unavailable.</span>');
-            chartHost.innerHTML = '';
-            return;
-        }
-
-        const selected = (g.getSelectionCells() || []).filter(isAcLineCell);
-        if (selected.length === 0) {
-            writeStatus(
-                `<span style="color:#b45309">Select <b>one or more</b> AC Line edges forming a feeders path,</span> then reopen this chart from the dashboard.`
-            );
-            chartHost.innerHTML = '';
-            return;
-        }
-
-        const orderOutcome = orderLinesAsChain(selected);
-        if (!orderOutcome.ordered || orderOutcome.ordered.length === 0) {
-            writeStatus(`<span style="color:#b45309">${escapeHtml(orderOutcome.error || 'Could not build line chain.')}</span>`);
-            chartHost.innerHTML = '';
-            return;
+            pngBtn.disabled = true;
+            svgBtn.disabled = true;
+            writeStatus(html);
         }
 
         function redraw() {
+            if (!ordered) return;
             try {
-                const prof = buildSeries(orderOutcome.ordered, linesArr, {
+                const prof = buildSeries(ordered, linesArr, {
                     useAbs: absEl.checked
                 });
                 const svg = renderSvg(prof, {
@@ -820,52 +799,66 @@ ${legend}
                     `✓ Profile with <b>${prof.points.length}</b> knee points from pandapower <code>i_from</code>/<code>i_to</code> (see table for exact kA).`
                 );
             } catch (err) {
-                chartHost.innerHTML = '';
-                pngBtn.disabled = true;
-                svgBtn.disabled = true;
-                writeStatus(`<span style="color:#dc2626">${escapeHtml(err.message || String(err))}</span>`);
+                message(`<span style="color:#dc2626">${escapeHtml(err.message || String(err))}</span>`);
             }
         }
 
-        absEl.addEventListener('change', redraw);
-        yFocusEl.addEventListener('change', redraw);
-        interpEl.addEventListener('change', redraw);
-        ratedEl.addEventListener('change', redraw);
-        redraw();
+        /** The chart of the lines that are selected now. */
+        function refresh() {
+            const results = window.__electrisimLastLoadFlowResultJson || null;
+            if (!results) return message('<span style="color:#dc2626">No load‑flow results in memory.</span> Run a load flow first.');
+            if (!g) return message('<span style="color:#dc2626">Diagram graph unavailable.</span>');
+            const selected = (g.getSelectionCells() || []).filter(isAcLineCell);
+            if (!selected.length) {
+                return message('<span style="color:#b45309">Select one or more connected AC lines in the diagram.</span> Hold Shift or Ctrl to add a line.');
+            }
+            const outcome = orderLinesAsChain(selected);
+            if (!outcome.ordered || !outcome.ordered.length) {
+                return message(`<span style="color:#b45309">${escapeHtml(outcome.error || 'Could not build line chain.')}</span>`);
+            }
+            linesArr = Array.isArray(results.lines) ? results.lines : [];
+            ordered = outcome.ordered;
+            redraw();
+        }
+
+        [absEl, yFocusEl, interpEl, ratedEl].forEach((el) => el.addEventListener('change', redraw));
 
         /* drag header */
         const header = panel.querySelector('.lic-header');
-        let drag = false,
-            sx = 0,
-            sy = 0,
-            sl = 0,
-            st = 0;
-        header.addEventListener('mousedown', (e) => {
-            if (e.target.closest('.lic-close')) return;
-            drag = true;
-            sx = e.clientX;
-            sy = e.clientY;
-            const r = panel.getBoundingClientRect();
-            sl = r.left;
-            st = r.top;
-            panel.style.position = 'fixed';
-            panel.style.right = 'auto';
-            panel.style.left = sl + 'px';
-            panel.style.top = st + 'px';
-            e.preventDefault();
-        });
-        document.addEventListener('mouseup', () => {
-            drag = false;
-        });
-        document.addEventListener('mousemove', (e) => {
-            if (!drag) return;
-            const nl = sl + (e.clientX - sx);
-            const nt = st + (e.clientY - sy);
+        let grip = null;
+        const move = (e) => {
+            if (!grip) return;
             const maxL = window.innerWidth - panel.offsetWidth - 4;
             const maxT = window.innerHeight - 24;
-            panel.style.left = Math.max(4, Math.min(maxL, nl)) + 'px';
-            panel.style.top = Math.max(4, Math.min(maxT, nt)) + 'px';
+            panel.style.right = 'auto';
+            panel.style.left = Math.max(4, Math.min(maxL, e.clientX - grip.x)) + 'px';
+            panel.style.top = Math.max(4, Math.min(maxT, e.clientY - grip.y)) + 'px';
+        };
+        const release = () => { grip = null; };
+        header.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.lic-close')) return;
+            const r = panel.getBoundingClientRect();
+            grip = { x: e.clientX - r.left, y: e.clientY - r.top };
+            e.preventDefault();
         });
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', release);
+
+        const selection = g && g.getSelectionModel && g.getSelectionModel();
+        const follow = () => {
+            // closeResultPanels.js and other code may take the panel away without its button
+            if (panel.isConnected) refresh();
+            else panel.electrisimClose();
+        };
+        if (selection) selection.addListener(mxEvent.CHANGE, follow);
+        panel.electrisimClose = () => {
+            panel.remove();
+            if (selection) selection.removeListener(follow);
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', release);
+        };
+        panel.querySelector('.lic-close').addEventListener('click', panel.electrisimClose);
+        refresh();
     }
 
     window.showLineCurrentCharacteristicPanel = showLineCurrentCharacteristicPanel;
