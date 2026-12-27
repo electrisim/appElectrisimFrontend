@@ -113,15 +113,14 @@
 	white-space:nowrap;
 	margin-top:-5px;
 	font-size:12px;
-	padding:4px 6px 4px 6px;
-	background-color:rgb(242, 147, 30);
-	border:rgb(240, 135, 5);
-	color:#000000 !important;
-	border-radius:3px;
-	opacity:0.8;
+	padding:4px 8px;
+	background-color:#fffbeb;
+	border:1px solid #fcd34d;
+	color:#92400e !important;
+	border-radius:5px;
 }
 .geStatusAlertOrange:hover {
-	opacity:1;
+	background-color:#fef3c7;
 }
 .geStatusMessage {
 	white-space:nowrap;
@@ -1611,18 +1610,84 @@ table.geProperties tr td {
 	overflow-y : hidden;
 }
 /* Buttons of the toolbar that say what they do (Toolbar.addStudyButton) */
-.geToolbar .esimToolButton {
-	margin:0 2px;
-	padding:4px 9px;
-	border:1px solid #cbd5e1;
-	border-radius:4px;
+.geToolbar .esimToolButton, .geToolbar [data-esim=studies] {
+	box-sizing:border-box;
+	height:26px !important;
+	margin:-1px 3px 0;
+	padding:0 10px !important;
+	border:1px solid #cbd5e1 !important;
+	border-radius:5px;
 	background:#fff;
 	color:#1e293b;
 	font-size:13px;
-	line-height:15px;
+	line-height:24px;
 	white-space:nowrap;
 }
 .geToolbar .esimToolButton:hover {
-	border-color:#94a3b8;
+	border-color:#94a3b8 !important;
 	background:#f1f5f9;
+}
+.geToolbar [data-esim=studies] {
+	border-color:#719b1b !important;
+	background:#82b120;
+	color:#141d05;
+	font-weight:600;
+}
+.geToolbar [data-esim=studies]:hover {
+	background:#8fc123;
+}
+.geToolbar [data-esim=studies]::after {
+	content:"";
+	display:inline-block;
+	width:5px;
+	height:5px;
+	margin:0 1px 3px 7px;
+	border:solid currentColor;
+	border-width:0 1.6px 1.6px 0;
+	transform:rotate(45deg);
+}
+.geToolbar .esimAgentButton {
+	border-color:#c4b5fd !important;
+	color:#5b21b6;
+}
+.geToolbar .esimAgentButton:hover {
+	border-color:#8b5cf6 !important;
+	background:#f5f3ff;
+}
+/* Only while a text or a drawn shape is selected (Toolbar.init) */
+.geToolbar:not(.esimDrawing) [data-esim=tool] {
+	display:none !important;
+}
+/* The groups of the study menu side by side (Menus.arrangeInColumns) */
+html table.esimColumns {
+	display:block;
+	box-sizing:border-box;
+	width:min(1030px, calc(100vw - 24px));
+	padding:4px 6px;
+	columns:3 316px;
+	column-gap:8px;
+}
+html table.esimColumns > tbody {
+	display:block;
+	break-inside:avoid;
+	padding-bottom:8px;
+}
+html table.esimColumns > tbody:empty {
+	display:none;
+}
+html table.esimColumns tr {
+	display:flex;
+	align-items:center;
+	border-radius:4px;
+}
+html table.esimColumns td.mxPopupMenuItem {
+	padding:6px 6px 6px 24px;
+}
+html table.esimColumns td.mxPopupMenuItem:nth-child(2) {
+	flex:1;
+	white-space:nowrap;
+}
+html table.mxPopupMenu.esimColumns tr.geMenuSectionHeader td:not(.mxPopupMenuIcon) {
+	padding:6px 6px 3px 24px;
+	border-top:0;
 }
