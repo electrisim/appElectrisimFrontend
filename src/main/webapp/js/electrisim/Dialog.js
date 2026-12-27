@@ -15,7 +15,7 @@ import {
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
 } from './utils/dialogStyles.js?v=d9d56a8636';
-import { compactForms, compactSize } from './utils/compactForms.js?v=6f2096a74c';
+import { compactForms, compactSize } from './utils/compactForms.js?v=4c35e01bfd';
 import { tidyStudyFrame } from './utils/studyForms.js?v=79e5ac4282';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 

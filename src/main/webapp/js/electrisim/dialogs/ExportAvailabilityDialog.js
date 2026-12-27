@@ -1,8 +1,8 @@
 // ExportAvailabilityDialog.js - settings for the availability of an offshore wind export system
 // (Polish regulation Dz.U. 2022 poz. 1257, chapter 3, and the TSO's verification procedure of the design availability)
-import { Dialog } from '../Dialog.js?v=08e4ecc951';
+import { Dialog } from '../Dialog.js?v=5d7f929e81';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=db9bc3d8ee';
+import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=3622028bb2';
 
 export class ExportAvailabilityDialog extends Dialog {
     constructor(editorUi) {

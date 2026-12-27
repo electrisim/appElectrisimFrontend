@@ -558,7 +558,7 @@
         '.etg-name img{margin:0!important}',
         '.etg-name input:focus,.etg-name select:focus{outline:none;border-color:var(--etg-accent);box-shadow:0 0 0 3px rgba(47,111,222,.15)}',
         '.etg-search{position:relative;flex:0 1 300px;min-width:200px;margin-left:auto}',
-        '.etg-search input{width:100%;height:32px;padding:0 32px 0 34px;border:1px solid var(--etg-border);border-radius:16px;background:var(--etg-panel);font:inherit;color:inherit}',
+        '.etg-search.etg-search input{width:100%;height:32px;padding:0 32px 0 34px;border:1px solid var(--etg-border);border-radius:16px;background:var(--etg-panel);font:inherit;color:inherit}',
         '.etg-search input:focus{outline:none;border-color:var(--etg-accent);background:var(--etg-bg);box-shadow:0 0 0 3px rgba(47,111,222,.15)}',
         '.etg-search>.etg-icon{position:absolute;left:11px;top:8px;width:16px;height:16px;color:var(--etg-muted);pointer-events:none}',
         '.etg-search-clear{position:absolute;right:6px;top:6px;width:20px;height:20px;padding:2px;border:0;border-radius:50%;background:none;color:var(--etg-muted);cursor:pointer;display:none}',

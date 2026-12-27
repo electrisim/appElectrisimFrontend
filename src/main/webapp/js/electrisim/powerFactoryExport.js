@@ -1,6 +1,6 @@
 // powerFactoryExport.js - the diagram as a model for DIgSILENT PowerFactory (File > Export as > PowerFactory)
-import { PowerFactoryExportDialog } from './dialogs/PowerFactoryExportDialog.js?v=35d6c3fdca';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8d4788634c';
+import { PowerFactoryExportDialog } from './dialogs/PowerFactoryExportDialog.js?v=ad0cfc4b38';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=80a0fe6106';
 import { showConfirmDialog } from './utils/confirmDialog.js?v=97d90648d0';
 
 /** The elements of the diagram as the studies send them, without the row of the study. */

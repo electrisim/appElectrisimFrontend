@@ -130,3 +130,16 @@ html td.mxWindowTitle {
 	color:#0f172a;
 	font:600 12.5px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
 }
+
+/* a phone: the buttons at the bottom in two lines when they do not fit in one */
+@media (max-width:520px) {
+	.geDialog div[style*="space-between"]:has(> div > button.es-primary) {
+		flex-wrap:wrap;
+	}
+	.geDialog div[style*="space-between"] > div:has(> button.es-primary) {
+		margin-left:auto;
+	}
+	.geDialog div[style*="space-between"] > div > button {
+		white-space:nowrap;
+	}
+}

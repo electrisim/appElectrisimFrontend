@@ -3,13 +3,10 @@
  * tested in Node (scripts/column-titles.test.js).
  */
 import { FIELDS } from './fields.js?v=8dc6c71a59';
+import { UNIT_ENDINGS } from '../utils/unitNames.js?v=88e16ee453';
 
-/** By the end of a field name; the longest first. */
-const UNITS = [
-    ['ohm_per_km', '\u03a9/km'], ['nf_per_km', 'nF/km'], ['us_per_km', '\u00b5S/km'], ['eur_per_mwh', 'EUR/MWh'], ['eur_per_mw2', 'EUR/MW\u00b2'],
-    ['percent', '%'], ['degree', '\u00b0'], ['mvar', 'Mvar'], ['kvar', 'kvar'], ['mva', 'MVA'], ['kva', 'kVA'], ['mwh', 'MWh'], ['ohm', '\u03a9'], ['mw', 'MW'], ['kw', 'kW'],
-    ['kv', 'kV'], ['ka', 'kA'], ['pu', 'p.u.'], ['km', 'km'], ['ms', 'ms'], ['s', 's']
-];
+/** Prices are only read here: elsewhere the currency is chosen. */
+const UNITS = [['eur_per_mwh', 'EUR/MWh'], ['eur_per_mw2', 'EUR/MW\u00b2'], ...UNIT_ENDINGS];
 
 /** The rest of a field name, without its unit. */
 const NAMES = {

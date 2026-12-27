@@ -5,6 +5,8 @@
  * make it the same way: a grid with a label and its explanation in the first cell and the input in the second. Such rows
  * are recognised here and get their look from one style sheet; nothing else of the dialogs is touched.
  */
+import { isUnit, spelled, unitOfField } from './unitNames.js?v=88e16ee453';
+
 const ROW = 'esim-row';
 const STYLE_ID = 'esim-compact-forms';
 const FIGURES = 'table,canvas,svg,[class*="ag-"]';
@@ -28,13 +30,31 @@ const STYLE = `
 .${ROW}:not(.wide) input:not([type=checkbox]):not([type=radio]):focus,.${ROW}:not(.wide) select:focus{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.18)!important}
 .${ROW} input[type=number]{text-align:right}
 .${ROW} input[type=checkbox]{width:17px!important;height:17px!important;margin:5px 0!important}
+@media (max-width:520px){
+.${ROW},.${ROW}.wide{grid-template-columns:minmax(0,1fr)!important;gap:5px!important;padding:9px 4px 10px!important}
+.${ROW}:not(.wide)>:nth-child(2){justify-content:flex-start!important}
+.${ROW}:not(.wide) input:not([type=checkbox]):not([type=radio]),.${ROW}:not(.wide) select{height:34px!important;font-size:16px!important}
+}
 `;
 
-/** "Active Power (p_mw) [MW]" of the input p_mw is its name, its name in the data and its unit. */
+/**
+ * The name of a value, its name in the data and its unit. The dialogs write them in three ways: "Active Power (p_mw) [MW]",
+ * "Active Power (MW)" and only "Rated Voltage (vn_kv)".
+ */
 export function labelParts(text, id) {
-    const [, start, unit] = /^(.*?)\s*(?:\[([^\]]*)\])?$/.exec(String(text).trim());
-    const code = id && start.endsWith(`(${id})`) ? id : '';
-    return { name: code ? start.slice(0, -code.length - 2).trim() : start, code, unit: unit || '' };
+    const field = String(id || '').replace(/^esim-[a-z]+-/, '');
+    let name = String(text).trim();
+    const drop = (part) => { name = name.split(`(${part})`).join('').replace(/\s{2,}/g, ' ').trim(); };
+    const inBrackets = [...name.matchAll(/\(([^()]*)\)/g)].map(([, inside]) => inside);
+    const code = inBrackets.find((inside) => field && inside.toLowerCase() === field.toLowerCase()) || '';
+    if (code) drop(code);
+    const [, start, given = ''] = /^(.*?)\s*(?:\[([^\]]*)\])?$/.exec(name);
+    name = start;
+    const own = given ? '' : inBrackets.find((inside) => inside !== code && isUnit(inside)) || '';
+    if (own) drop(own);
+    const percent = /^% (.+)$/.exec(name);
+    if (percent) [, name] = percent;
+    return { name, code, unit: spelled(given || own || (percent ? '%' : '')) };
 }
 
 /** The row of a value: { row, text, control } when the label is in one, else null. */
@@ -48,18 +68,21 @@ function rowOf(label) {
 
 function compactRow(label) {
     const found = rowOf(label);
-    if (!found || found.row.classList.contains(ROW)) return;
+    if (!found) return;
     const { row, control } = found;
-    row.classList.add(ROW);
-    if (row.parentElement.tagName === 'FORM') row.parentElement.classList.add('esim-form');
-    // One input or a list of choices; tables, texts and pairs of inputs keep their room.
-    const inputs = control.querySelectorAll('input:not([type=hidden]),select,textarea,button,table,canvas,svg');
-    if (inputs.length !== 1 || inputs[0].tagName === 'TEXTAREA') row.classList.add('wide');
-    if (label.children.length) return;
-    const { name, code, unit } = labelParts(label.textContent, label.htmlFor);
+    if (!row.classList.contains(ROW)) {
+        row.classList.add(ROW);
+        if (row.parentElement.tagName === 'FORM') row.parentElement.classList.add('esim-form');
+        // One input or a list of choices; tables, texts and pairs of inputs keep their room.
+        const inputs = control.querySelectorAll('input:not([type=hidden]),select,textarea,button,table,canvas,svg');
+        if (inputs.length !== 1 || inputs[0].tagName === 'TEXTAREA') row.classList.add('wide');
+    }
+    if (label.children.length) return; // done, until the dialog writes another text
+    const wide = row.classList.contains('wide');
+    const { name, code, unit: written } = labelParts(label.textContent, label.htmlFor);
+    const unit = written || (!wide && control.querySelector('input[type=number]') ? unitOfField(code || label.htmlFor) : '');
     if (!code && !unit) return;
     const part = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
-    const wide = row.classList.contains('wide');
     label.replaceChildren(name, ...(code ? [part('esim-code', code)] : []), ...(unit ? [part(wide ? 'esim-code' : 'esim-own-unit', ` ${unit}`)] : []));
     if (unit && !wide) control.dataset.unit = unit;
 }

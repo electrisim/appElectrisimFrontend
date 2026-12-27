@@ -16,8 +16,11 @@ async function load() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'el-titles-'));
     try {
         fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-        ['columnTitles.js', 'fields.js'].forEach((f) => fs.copyFileSync(path.join(WEB, 'js/electrisim/elementPanel', f), path.join(dir, f)));
-        return await import(pathToFileURL(path.join(dir, 'columnTitles.js')).href);
+        ['elementPanel/columnTitles.js', 'elementPanel/fields.js', 'utils/unitNames.js'].forEach((f) => {
+            fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+            fs.copyFileSync(path.join(WEB, 'js/electrisim', f), path.join(dir, f));
+        });
+        return await import(pathToFileURL(path.join(dir, 'elementPanel/columnTitles.js')).href);
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }

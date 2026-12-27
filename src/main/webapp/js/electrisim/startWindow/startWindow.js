@@ -18,8 +18,8 @@ const STYLE = `
 .esim-welcome .big{display:flex;align-items:center;gap:11px;width:100%;height:44px;margin:0 0 9px;padding:0 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#1e293b;font:inherit;font-size:14.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .esim-welcome .big small{margin-left:auto;color:#64748b;font-size:12.5px;font-weight:400}
 .esim-welcome .big:hover{background:#f1f5f9}
-.esim-welcome .big.main{border-color:#2563eb;background:#2563eb;color:#fff}
-.esim-welcome .big.main:hover{background:#1d4ed8}
+.esim-welcome button.big.main{border-color:#2563eb;background:#2563eb;color:#fff}
+.esim-welcome button.big.main:hover{border-color:#1d4ed8;background:#1d4ed8}
 .esim-welcome svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .esim-welcome h2{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px;font-size:14.5px;font-weight:600;color:#0f172a}
 .esim-welcome .own h2{margin:16px 0 4px;font-size:13px}
@@ -46,6 +46,7 @@ const STYLE = `
 const ICONS = {
     plus: 'M12 5v14M5 12h14',
     open: 'M3 18V6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 8.7V11M3 18l2.7-6a1.5 1.5 0 0 1 1.4-1h14.4l-2.8 7.1a1.5 1.5 0 0 1-1.4.9H4.5A1.5 1.5 0 0 1 3 18z',
+    grid: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
     into: 'M12 3.5V15M7.5 10.5L12 15l4.5-4.5M4 15.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3.5'
 };
 
@@ -78,9 +79,14 @@ function recentFiles(ui) {
     return (Array.isArray(list) ? list : []).filter((file) => file && file.id && file.title).slice(0, 6);
 }
 
+function allExamples(ui) {
+    ui.hideDialog();
+    ui.actions.get('new').funct();
+}
+
 function examplesOf(ui, gallery) {
     const grid = make('div', { className: 'grid' });
-    const all = make('button', { type: 'button', className: 'link', text: 'All examples\u2026', on: { click: () => { ui.hideDialog(); ui.actions.get('new').funct(); } } });
+    const all = make('button', { type: 'button', className: 'link', text: 'All examples\u2026', on: { click: () => allExamples(ui) } });
     const part = make('div', { className: 'examples' }, make('h2', {}, 'Start with an example', all), grid);
     gallery.catalogue(ui).then((list) => {
         all.textContent = `All ${list.length} examples\u2026`;
@@ -105,10 +111,12 @@ function startWindow(ui) {
     if (!document.getElementById('esim-welcome-style')) document.head.append(make('style', { id: 'esim-welcome-style', textContent: STYLE }));
     const big = (name, text, { main, more, title = '' }, click) => make('button', { type: 'button', title, className: `big${main ? ' main' : ''}`, on: { click } }, icon(name), text, more && make('small', { text: more }));
     const recent = recentFiles(ui);
+    const narrow = isNarrow();
     const own = make('div', { className: 'own' },
         make('div', { className: 'brand' }, make('img', { src: 'images/logo_Electrisim_removebg-preview.png', alt: '' }),
             make('div', {}, make('b', { text: 'Electrisim' }), make('span', { text: 'Draw a power network and calculate it' }))),
         big('plus', 'New network', { main: true }, () => newNetwork(ui)),
+        narrow && big('grid', 'Start with an example\u2026', {}, () => allExamples(ui)),
         big('open', 'Open a file\u2026', {}, () => ui.actions.get('open').funct()),
         big('into', 'Import a model\u2026', { more: '.py, .dss', title: 'A network of pandapower (.py) or a circuit of OpenDSS (.dss)' }, () => newNetwork(ui, () => ui.importLocalFile(true))),
         recent.length && make('h2', { text: 'Recent' }),
@@ -116,8 +124,8 @@ function startWindow(ui) {
             make('span', { text: file.title }), make('small', { text: mxResources.get({ google: 'googleDrive', onedrive: 'oneDrive' }[file.mode] || file.mode) || '' })))),
         make('div', { className: 'help' }, ...HELP.map(([text, href]) => make('a', { text, href, target: '_blank', rel: 'noopener' }))));
     const gallery = window.ElectrisimTemplateGallery;
-    const box = make('div', { className: 'esim-welcome' }, own, !isNarrow() && gallery && gallery.catalogue && examplesOf(ui, gallery));
-    box.setAttribute(MARK, isNarrow() ? 'narrow' : 'wide');
+    const box = make('div', { className: 'esim-welcome' }, own, !narrow && gallery && gallery.catalogue && examplesOf(ui, gallery));
+    box.setAttribute(MARK, narrow ? 'narrow' : 'wide');
     return box;
 }
 
