@@ -1,7 +1,7 @@
 // VoltageStabilityDialog.js - settings for the voltage stability margin study (P-V curves, pandapower)
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=fc828cad8b';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=c73db72449';
+import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=53405ac54f';
 
 export class VoltageStabilityDialog extends Dialog {
     constructor(editorUi) {
@@ -37,7 +37,8 @@ export class VoltageStabilityDialog extends Dialog {
                             ? `Compare the ${selected.length} selected buses: how much new load each can take`
                             : 'Compare all buses: how much new load each can take',
                         default: many
-                    }
+                    },
+                    { value: 'outages', label: 'All loads grow together, after each line or transformer outage: which outage leaves the least room' }
                 ]
             },
             {

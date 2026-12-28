@@ -8,9 +8,9 @@ import {
     getUqGridTemplateDisplayName,
     estimateRpcInstalledMw,
     PQ_TO_UQ_TEMPLATE
-} from './dialogs/RPCDialog.js?v=b23f5eebed';
-import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=c6ac30957d';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=086bfc94c3';
+} from './dialogs/RPCDialog.js?v=84a93008e7';
+import { RPCResultsDialog } from './dialogs/RPCResultsDialog.js?v=ccd9e45b72';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
 import {
     createSimulationProgressOverlay,
     isAbortError,

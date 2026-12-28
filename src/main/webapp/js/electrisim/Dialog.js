@@ -1,6 +1,6 @@
 import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // Dialog.js - Base class for all dialogs
-import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=529108cd8a';
+import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=8e3bfff85d';
 import {
     DIALOG_STYLES,
     attachBackdropCloseHandler,
@@ -24,6 +24,18 @@ try {
     EventListenerRegistry = perfUtils.globalEventRegistry;
 } catch (e) {
     console.warn('Performance utils not available, using basic event handling');
+}
+
+/** A small table typed as text, one row per line. */
+export function createTextArea(param) {
+    const area = document.createElement('textarea');
+    area.id = param.id;
+    area.value = param.value || '';
+    area.rows = param.rows || 5;
+    area.placeholder = param.placeholder || '';
+    area.spellcheck = false;
+    area.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid #ced4da;border-radius:4px;background:#fff;padding:8px 10px;font:12px/1.5 Consolas,Menlo,monospace;resize:vertical;';
+    return area;
 }
 
 export class Dialog {
@@ -145,6 +157,7 @@ export class Dialog {
         if (this.parameters && Array.isArray(this.parameters)) {
             this.parameters.forEach(param => {
                 const formGroup = document.createElement('div');
+                if (param.when) formGroup.dataset.when = JSON.stringify(param.when);
                 Object.assign(formGroup.style, {
                     marginBottom: '6px',
                     width: '100%',
@@ -270,6 +283,9 @@ export class Dialog {
                         input.selectedIndex = 0;
                     }
                     this.inputs.set(param.id, input);
+                } else if (param.type === 'textarea') {
+                    input = createTextArea(param);
+                    this.inputs.set(param.id, input);
                 } else if (param.type === 'custom' && typeof this.createCustomParameter === 'function') {
                     input = this.createCustomParameter(param);
                 } else {
@@ -308,6 +324,12 @@ export class Dialog {
                 if (input != null) formGroup.appendChild(input);
                 form.appendChild(formGroup);
             });
+        }
+
+        if (form.querySelector('[data-when]')) {
+            const sync = () => this.syncConditionalFields(form);
+            this.addEventListener(form, 'change', sync);
+            sync();
         }
 
         // Append form to content area
@@ -511,6 +533,19 @@ export class Dialog {
         });
         
         return height;
+    }
+
+    /**
+     * Shows a field with `when: { mode: 'a b' }` only while the field `mode` has one of these values
+     * ('true' / 'false' for a checkbox). All conditions of a field must hold.
+     */
+    syncConditionalFields(form) {
+        const fields = (this.parameters || []).filter((p) => p.type !== 'section');
+        const values = Object.fromEntries(this.readFormValues(fields).map((v, i) => [fields[i].id, String(v)]));
+        form.querySelectorAll('[data-when]').forEach((group) => {
+            const when = JSON.parse(group.dataset.when);
+            group.style.display = Object.entries(when).every(([id, wanted]) => wanted.split(' ').includes(values[id])) ? '' : 'none';
+        });
     }
 
     getFormValues() {

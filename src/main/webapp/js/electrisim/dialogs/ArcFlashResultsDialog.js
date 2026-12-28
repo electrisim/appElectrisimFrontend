@@ -1,4 +1,5 @@
 // ArcFlashResultsDialog.js — IEEE 1584 / Ralph Lee results with export
+import { printArcFlashLabels } from '../arcFlashLabels.js?v=d5b8c83574';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
 
 const PPE_COLORS = {
@@ -102,6 +103,9 @@ export class ArcFlashResultsDialog {
             const txtBtn = this._button('Download report (.txt)', '#198754');
             txtBtn.onclick = () => this._downloadTxt();
             footer.appendChild(txtBtn);
+            const labelBtn = this._button('Print labels', '#6c757d');
+            labelBtn.onclick = () => printArcFlashLabels(this._buses(), this.results.parameters);
+            footer.appendChild(labelBtn);
         }
         const closeBtn = this._button('Close', '#007bff');
         closeBtn.onclick = () => overlay.remove();

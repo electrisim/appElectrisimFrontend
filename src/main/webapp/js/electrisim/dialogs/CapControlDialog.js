@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=fc828cad8b';
 
 export class CapControlDialog extends Dialog {
     constructor(editorUi) {

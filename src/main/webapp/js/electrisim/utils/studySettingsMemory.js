@@ -35,13 +35,18 @@ const STUDY_KEYS = {
     EconomicAnalysisDialog: 'economicAnalysis'
 };
 
+/** The key of a dialog's settings: its own (one class for many studies) or by its class name. */
+function studyKeyOf(dialog) {
+    return dialog?.studySettingsKey || STUDY_KEYS[dialog?.constructor?.name];
+}
+
 /** True for the simulation input dialogs (the ones whose settings are remembered). */
 export function isSimulationStudyDialog(dialog) {
-    return !!STUDY_KEYS[dialog?.constructor?.name];
+    return !!studyKeyOf(dialog);
 }
 
 // Field types whose value is a plain string/boolean that can be stored and restored.
-const REMEMBERED_TYPES = new Set(['text', 'number', 'select', 'checkbox', 'radio']);
+const REMEMBERED_TYPES = new Set(['text', 'number', 'select', 'checkbox', 'radio', 'textarea']);
 
 // Custom fields (e.g. text areas) opt in with `remember: true`.
 function _remembered(param) {
@@ -166,7 +171,7 @@ function _snapshot(dialog) {
  * that also saves what the user ran with. Dialogs that are not simulation tabs are returned unchanged.
  */
 export function rememberStudySettings(dialog, callback) {
-    const studyKey = STUDY_KEYS[dialog?.constructor?.name];
+    const studyKey = studyKeyOf(dialog);
     // A dialog with tabs keeps only the open tab in `parameters`: it can list all of them in
     // rememberedParameters() and give their values in rememberedValues(values).
     const parameters = typeof dialog?.rememberedParameters === 'function' ? dialog.rememberedParameters() : dialog?.parameters;

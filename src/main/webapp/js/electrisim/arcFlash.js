@@ -1,10 +1,10 @@
 import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
 import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=c73a52d30d';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=3a7e46f96d';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=6b3486a3a5';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=e02d23a294';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=d1f48dd73e';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=086bfc94c3';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -222,6 +222,12 @@ PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
     if (b.isEnabled() && !b.isCellLocked(b.getDefaultParent())) {
         const dialog = new ArcFlashDialog(a);
         dialog.show(async function (values) {
+            if (values?.method === 'dguv' || values?.method === 'open_air') {
+                const { runNetworkStudy } = await import('./networkStudy.js?v=72dd58a4ff');
+                if (values.method === 'dguv') await runNetworkStudy('arc_flash_dguv', b, values);
+                else await runNetworkStudy('arc_flash_open_air', b, { clearing_s: values.clearing_s, distance_mm: values.air_distance_mm, gap_mm: values.gap_mm, rating_cal: values.rating_cal });
+                return;
+            }
             simProgress = startSimulationProgress({
                 title: 'Arc flash progress',
                 statusText: 'Running arc flash…',

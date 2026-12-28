@@ -1,5 +1,5 @@
 // DataCenterLoadLossDialog.js - settings of the Data Center Load Loss study (pandapower)
-import { Dialog } from '../Dialog.js?v=c71ae0180e';
+import { Dialog } from '../Dialog.js?v=fc828cad8b';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
 
 const CURVE_HELP =

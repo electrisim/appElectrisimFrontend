@@ -1,9 +1,9 @@
 // voltageStability.js - Voltage Stability Margin (P-V curves) study runner
-import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=26e657c9a9';
+import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=fa0e87fe02';
 import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1b51688414';
 import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=047bab9bed';
 import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=086bfc94c3';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -98,7 +98,14 @@ async function runVoltageStabilityStudy(graph, values) {
 function voltageStabilityPandaPower(a, b, c) {
     const graph = b;
     if (!graph.isEnabled() || graph.isCellLocked(graph.getDefaultParent())) return;
-    new VoltageStabilityDialog(a).show((values) => runVoltageStabilityStudy(graph, values));
+    new VoltageStabilityDialog(a).show(async (values) => {
+        if (values.mode !== 'outages') {
+            runVoltageStabilityStudy(graph, values);
+            return;
+        }
+        const { runNetworkStudy } = await import('./networkStudy.js?v=72dd58a4ff');
+        runNetworkStudy('pv_contingency', graph, { frequency: values.frequency });
+    });
 }
 
 globalThis.voltageStabilityPandaPower = voltageStabilityPandaPower;
