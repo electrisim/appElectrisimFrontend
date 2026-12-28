@@ -2,7 +2,7 @@
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { STUDIES, fixedOf } from './designModel.js?v=69c8ae0c0d';
 import { CHECK_NAMES } from './designReport.js?v=6c926e27c4';
-import { fmt } from './designCharts.js?v=5ed2b294a2';
+import { fmt } from './designCharts.js?v=0c9770cf65';
 
 const SECTIONS = {
     sea: { copper: [500, 630, 800, 1000, 1200, 1400, 1600, 1800, 2000], aluminium: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500] },

@@ -1,11 +1,11 @@
 /** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
+import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=0c9770cf65';
 import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=6c926e27c4';
-import { RecalculatePanel } from './RecalculatePanel.js?v=43e9c78a46';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=e6bc81b113';
-import { countCards } from './ExportCableCount.js?v=8a81be13a8';
-import { ReportPanel } from './ReportPanel.js?v=94b4112866';
+import { RecalculatePanel } from './RecalculatePanel.js?v=af5e61418d';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=d798c9da44';
+import { countCards } from './ExportCableCount.js?v=3d5c3d4312';
+import { ReportPanel } from './ReportPanel.js?v=131e4013b1';
 import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=d08d7f57fc';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}

@@ -13,7 +13,7 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=88f65642d4';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=bf3ae5e13b';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=f8b583f9aa';
@@ -24,9 +24,9 @@ import {
 } from '../owfDesign/designModel.js?v=69c8ae0c0d';
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=6c926e27c4';
-import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=5ed2b294a2';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=dbfb21cd1e';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=6927f1cff5';
+import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=0c9770cf65';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=501e102168';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=714a9930c0';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=13c8e3dc1e';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
@@ -34,9 +34,9 @@ import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=1bc9b295d5';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=bae71655a1';
 import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=01231659fb';
-import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=8a81be13a8';
-import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=9a4fb63014';
+import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=3d5c3d4312';
+import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=c059db5e33';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=4bd17c62ea';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';

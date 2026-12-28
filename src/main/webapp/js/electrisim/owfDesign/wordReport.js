@@ -3,7 +3,7 @@
  * recommendations. No DOM access: pictures come as PNG bytes (ReportPanel.js). Checked by scripts/owf-word-report.test.js.
  */
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
-import { countFacts } from './ExportCableCount.js?v=8a81be13a8';
+import { countFacts } from './ExportCableCount.js?v=3d5c3d4312';
 import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=6c926e27c4';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
