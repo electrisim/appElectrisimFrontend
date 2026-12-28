@@ -37,7 +37,7 @@ export const STUDY_WORDS = {
     'BESS Preliminary Design': 'battery storage sizing',
     'BESS Sizing for Busbar Requirements': 'battery storage',
     'BESS Dispatch Reversal (OpenDER)': 'battery storage charge discharge',
-    'Microgrid Design': 'commune gmina community energy cooperative cluster solar pv photovoltaic battery storage heat pump tariff price self-sufficiency island',
+    'Microgrid Design (Beta)': 'commune gmina community energy cooperative cluster solar pv photovoltaic battery storage heat pump tariff price self-sufficiency island',
     'Offshore Wind Farm Design': 'export cable substation array',
     'Cable Current Rating (IEC 60287)': 'ampacity ampere capacity temperature sizing',
     'Grid-Forming STATCOM Sizing (Supercapacitors)': 'supercapacitor inertia gfm',

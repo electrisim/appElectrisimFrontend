@@ -19,8 +19,8 @@ import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=59f1
 import { SOURCES, communeDetails, communeList, where } from '../microgrid/communeData.js?v=0e0777cfba';
 import { CommunePicker, PICKER_CSS } from '../microgrid/CommunePicker.js?v=b1ea939c3f';
 import { COLORS, MAP_EXTRA_CSS, MicrogridMap } from '../microgrid/MicrogridMap.js?v=9e20479e19';
-import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=c65957b1a8';
-import { buildWorkbook } from '../microgrid/designReport.js?v=c71fa07b1f';
+import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=e9a982068e';
+import { buildWorkbook } from '../microgrid/designReport.js?v=9e404d3441';
 import { layoutMicrogrid } from '../microgrid/networkLayout.js?v=eec9969d15';
 import {
     EXAMPLE_ID, GROUPS, buildRequest, busCount, checkInputs, communeSettings, defaultSettings, demandGwh, exampleSettings, g, inputRows, mergeSettings, readSeries, signature, siteHa, usedSites
@@ -108,7 +108,7 @@ export class MicrogridDesignDialog {
             results: button('Results', () => this._view('results'), { 'aria-pressed': 'false', disabled: true })
         };
         const head = el('div', { class: 'emap-head' }, [
-            el('h2', { text: 'Microgrid Design' }), this.viewButtons.map, this.viewButtons.progress, this.viewButtons.results, el('span', { class: 'emap-sep' }),
+            el('h2', { text: 'Microgrid Design (Beta)' }), this.viewButtons.map, this.viewButtons.progress, this.viewButtons.results, el('span', { class: 'emap-sep' }),
             button('Choose commune…', () => this._pick()), button('Load example', () => this._example(), { title: 'Commune Lesznowola near Warsaw' }), button('Open…', () => this.fileInput.click(), { title: 'Open a saved design (.json)' }),
             button('Save', () => this._save(), { title: 'Save the input data and the result as a file' }), this.fileInput, el('span', { class: 'emap-gap' }), button('Close', () => this._close())
         ]);
@@ -132,7 +132,7 @@ export class MicrogridDesignDialog {
         const side = el('div', { class: 'emap-side' }, [this.panel, el('div', { class: 'mg-foot' }, [this.missing, el('div', { class: 'emap-row', style: 'margin-top:0' }, [this.runButton, this.stopButton]), this.message])]);
         this.statusText = el('span', { role: 'status' });
         this.countText = el('span');
-        this.box = el('div', { class: 'emap mg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Microgrid Design', style: 'position:relative' }, [
+        this.box = el('div', { class: 'emap mg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Microgrid Design (Beta)', style: 'position:relative' }, [
             head, this.tools, el('div', { class: 'emap-main' }, [this.mapBox, sidebarGrip(side, () => this.map?.map.invalidateSize({ pan: false })), side]), el('div', { class: 'emap-status' }, [this.statusText, this.countText])
         ]);
         this.overlay = el('div', { class: 'emap-overlay', style: 'z-index:10003' }, [el('style', { text: MAP_CSS + RESIZE_CSS + CHART_CSS + RESULTS_CSS + PROGRESS_CSS + PICKER_CSS + MG_RESULTS_CSS + MAP_EXTRA_CSS + CSS }), this.box]);

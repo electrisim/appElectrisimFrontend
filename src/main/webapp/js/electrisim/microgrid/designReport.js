@@ -74,9 +74,9 @@ export function buildWorkbook(r, inputs = [], date = new Date()) {
     const first = book.sheet('Summary');
     first.width(1, 30);
     first.width(2, 95);
-    first.set(1, 1, `Microgrid of the commune ${r.commune.name}`, title);
-    [['Date', date.toISOString().slice(0, 10)], ...facts(r)].forEach(([a, b], i) => { first.set(3 + i, 1, a, { ...text, font: { bold: true } }); first.set(3 + i, 2, b, wrap); });
-    let row = 5 + facts(r).length;
+    first.set(1, 1, `Microgrid of the commune ${r.commune.name} (Beta)`, title);
+    [['Date', date.toISOString().slice(0, 10)], ['Status', 'Microgrid Design is in Beta. The results are a first estimate.'], ...facts(r)].forEach(([a, b], i) => { first.set(3 + i, 1, a, { ...text, font: { bold: true } }); first.set(3 + i, 2, b, wrap); });
+    let row = 6 + facts(r).length;
     [['Notes', [...r.checks.problems, ...r.notes]], ['Assumptions and limits', r.assumptions]].forEach(([name, list]) => {
         if (!list.length) return;
         first.set(row++, 1, name, h2);

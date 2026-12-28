@@ -2,7 +2,7 @@
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt } from '../owfDesign/designCharts.js?v=0c9770cf65';
 import { tableElement } from '../owfDesign/ResultsPage.js?v=172d1fdf67';
-import { FORMS, resultTables } from './designReport.js?v=c71fa07b1f';
+import { FORMS, resultTables } from './designReport.js?v=9e404d3441';
 import { cashChart, durationChart, monthChart, outageChart, weekChart } from './charts.js?v=9e901fea05';
 
 export const MG_RESULTS_CSS = `
@@ -56,6 +56,7 @@ export class MicrogridResults {
         this.host.replaceChildren(
             el('h3', { text: `Microgrid of the commune ${result.commune.name}: ${result.goal.name.toLowerCase()}` }),
             ...(stale ? [el('div', { class: 'emap-warning', style: 'max-width:1080px;margin-bottom:8px', text: 'The input data have changed since this design was calculated. Click "Design again".' })] : []),
+            el('p', { class: 'emap-note', style: 'max-width:1080px;margin:0 0 8px', text: 'This study is in Beta. The results are a first estimate: check the input data, prices and legal conditions before you use them for a decision.' }),
             el('div', { class: `owf-banner owf-${s.status}`, role: 'status', text: STATUS[s.status] || `Points to look at in the network: ${checks.problems.join(' ')}` }),
             el('div', { class: 'owf-actions' }, [el('button', { type: 'button', class: 'emap-primary', text: 'Draw the network diagram', title: 'Draws the medium-voltage network for every Electrisim study', onclick: this.actions.draw }),
                 el('button', { type: 'button', text: 'Excel report', onclick: this.actions.excel }), el('button', { type: 'button', text: 'Show on the map', onclick: this.actions.map })]),

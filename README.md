@@ -21,7 +21,7 @@ The editor is built on draw.io (mxGraph). Electrisim adds the electrical symbol 
 | **Short Circuit & Protection** | Short Circuit (IEC 60909 with breaking current, DC component and IEC 62271-100 breaker check; ANSI/IEEE C37; OpenDSS) · Protection Coordination · Arc Flash (IEEE 1584) |
 | **Stability & Dynamics** | Voltage Stability Margin (P-V curves) · Motor Starting · Transient Stability (ANDES) & EMT Waveforms (linked, with an ATP-EMTP input file) · Eigenvalue Analysis (ANDES) · Grid-Forming STATCOM EMT Test |
 | **Grid Connection & Power Quality** | Grid Code Compliance (P-Q) · Grid Code Compliance (V-Q) · Weak Grid Connection (CIGRE TB 671) · Harmonic Analysis |
-| **Planning & Sizing** | BESS Studies (Preliminary Design, Sizing for Busbar Requirements, Dispatch Reversal with OpenDER) · Microgrid Design (a commune of Poland with solar farms, battery and heat pumps, and the price for its customers) · Grid-Forming STATCOM Sizing · Data Center Site Screening (Beta) · Economic Analysis |
+| **Planning & Sizing** | BESS Studies (Preliminary Design, Sizing for Busbar Requirements, Dispatch Reversal with OpenDER) · Microgrid Design (Beta; a commune of Poland with solar farms, battery and heat pumps, and the price for its customers) · Grid-Forming STATCOM Sizing · Data Center Site Screening (Beta) · Economic Analysis |
 
 Each study dialog remembers its last settings. Short circuit, protection coordination and motor starting can run at 50 or 60 Hz.
 
