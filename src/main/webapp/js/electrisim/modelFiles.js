@@ -13,6 +13,8 @@ const KINDS = {
     raw: { route: '/import-network', name: 'PSS/E', format: 'psse' },
     rawx: { route: '/import-network', name: 'PSS/E', format: 'psse' },
     m: { route: '/import-network', name: 'MATPOWER', format: 'matpower' },
+    uct: { route: '/import-grid-file', name: 'UCTE' },
+    ucte: { route: '/import-grid-file', name: 'UCTE' },
     json: { route: '/import-network', name: 'pandapower', format: 'pandapower-json' }
 };
 /** Files people try that cannot be read, and what to do instead. */
@@ -106,7 +108,7 @@ export async function importModelFile(ui, name, content, file) {
         const response = await fetch((window.ENV?.backendUrl || 'http://localhost:5000') + kind.route, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-            body: JSON.stringify({ content: await readText(content, file), format: kind.format || kind.name.toLowerCase() })
+            body: JSON.stringify({ content: await readText(content, file), format: kind.format || kind.name.toLowerCase(), ...(kind.name === 'UCTE' ? { fileName: name } : {}) })
         });
         const text = await response.text();
         if (!response.ok) {

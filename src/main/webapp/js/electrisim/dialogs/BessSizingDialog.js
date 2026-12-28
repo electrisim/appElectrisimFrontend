@@ -1,6 +1,6 @@
 import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // BessSizingDialog.js - Dialog for BESS Sizing parameters
-import { Dialog } from '../Dialog.js?v=eb24413858';
+import { Dialog } from '../Dialog.js?v=62521e0fc5';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js?v=c6070de861';
 

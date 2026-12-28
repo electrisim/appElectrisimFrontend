@@ -11,7 +11,7 @@ import {
     formatProfileValues,
     normalizeProfileLength
 } from '../utils/timeSeriesProfiles.js?v=27917e95cc';
-import { systemFrequency } from '../utils/studySettingsMemory.js?v=ddb39f7d0b';
+import { systemFrequency } from '../utils/studySettingsMemory.js?v=1ec3e23719';
 import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 const LOAD_TYPES = new Set(['Load', 'Asymmetric Load']);

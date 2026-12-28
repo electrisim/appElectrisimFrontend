@@ -3,11 +3,11 @@ import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymb
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, STATIC_GEN_STYLE, STORAGE_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE, VSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=e5d882e269';
+} from '../map/mapToElectricalModel.js?v=121b947f30';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureStaticGeneratorAttributes, configureStorageAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes
-} from '../configureAttributes.js?v=7543cfbf82';
+} from '../configureAttributes.js?v=412f6d6634';
 import { nameShortBar } from '../utils/nameplates.js?v=36ea8937c1';
 import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { layoutDesign } from './designLayout.js?v=922d5463ca';

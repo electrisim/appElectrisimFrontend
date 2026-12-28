@@ -1,8 +1,8 @@
 // transientStability.js - transient analysis: stability over seconds (ANDES) and instantaneous waveforms (EMT, with an
 // ATP-EMTP input file) from one window and one list of events
-import { TransientAnalysisDialog } from './dialogs/TransientAnalysisDialog.js?v=a30ef78748';
+import { TransientAnalysisDialog } from './dialogs/TransientAnalysisDialog.js?v=09b8a0e59d';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=92ea0d114c';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
 import {
     startSimulationProgress,
     settleSimulationProgress,

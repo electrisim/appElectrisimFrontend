@@ -6,7 +6,7 @@
 // step in Edit > Undo, and a whole request can be undone from the agent panel.
 
 import { busText, renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
-import * as configure from '../configureAttributes.js?v=7543cfbf82';
+import * as configure from '../configureAttributes.js?v=412f6d6634';
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
 import { checkConnections } from '../utils/connectionRules.js?v=764d67059d';
 import {

@@ -1,8 +1,8 @@
 // overvoltageCascade.js - Overvoltage Cascade: one trip raises the voltage, and generating units trip one after the other
-import { OvervoltageCascadeDialog } from './dialogs/OvervoltageCascadeDialog.js?v=c825d81f4a';
+import { OvervoltageCascadeDialog } from './dialogs/OvervoltageCascadeDialog.js?v=a345e2b83c';
 import { OvervoltageCascadeResultsDialog } from './dialogs/OvervoltageCascadeResultsDialog.js?v=fd14569b8c';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=92ea0d114c';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
 import {
     startSimulationProgress,
     settleSimulationProgress,
