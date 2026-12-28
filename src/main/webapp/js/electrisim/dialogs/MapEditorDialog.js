@@ -15,7 +15,7 @@ import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js
 import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
-import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
+import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=56838cb79e';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions

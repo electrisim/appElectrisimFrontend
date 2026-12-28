@@ -10,7 +10,7 @@ import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
 import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=bf3ae5e13b';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=11692a386a';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { CHART_CSS } from '../owfDesign/designCharts.js?v=0c9770cf65';
 import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=501e102168';

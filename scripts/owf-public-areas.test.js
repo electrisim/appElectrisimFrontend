@@ -28,7 +28,7 @@ const areas = lib.readAreas(data.ROWS, data.SCALE);
 
 ok('date of the copy', /^20\d\d-\d\d-\d\d$/.test(data.DOWNLOADED));
 ok('number of areas', areas.length > 400, areas.length);
-ok('European and US areas', new Set(areas.map((a) => a.source)).size === 2);
+ok('European, Polish and US sources', new Set(areas.map((a) => a.source)).size === 3);
 ok('every source has a credit', areas.every((a) => lib.SOURCES[a.source]?.short));
 const rings = areas.flatMap((a) => a.polygons.flat());
 ok('outlines have 3 to 400 corners', rings.every((r) => r.length >= 3 && r.length <= 400));
@@ -41,6 +41,15 @@ const horns = lib.findAreas(areas, { search: 'horns rev i', country: 'Denmark' }
 ok('Horns Rev I: 160 MW, 19.6 km² published', horns && horns.mw === 160 && Math.abs(horns.km2 - 19.62) < 0.3, horns && horns.km2);
 const vineyard = lib.findAreas(areas, { search: 'vineyard wind 1' })[0];
 ok('Vineyard Wind 1: 65,296 acres published', vineyard && Math.abs(vineyard.km2 / (65296 * 0.00404686) - 1) < 0.02, vineyard && vineyard.km2);
+const first = (search) => lib.findAreas(areas, { search })[0];
+const baltica = first('Baltica 3');
+ok('Baltica 3: 1050 MW and 130.78 km² in the permit', baltica && baltica.name === 'Baltica 3' && baltica.mw === 1050 && Math.abs(baltica.km2 / 130.78 - 1) < 0.01, baltica && `${baltica.name} ${baltica.km2}`);
+ok('Polish wind farms by the names people use', ['Baltica 2', 'Baltic Power', 'Baltyk 2', 'Bałtyk 3', 'BC-Wind', 'Baltica 1'].every((n, i) => first(n)?.name === ['Baltica 2', 'Baltic Power', 'Bałtyk II', 'Bałtyk III', 'BC-Wind, eastern part', 'Baltica 1'][i]),
+    ['Baltica 2', 'Baltic Power', 'Baltyk 2', 'Bałtyk 3', 'BC-Wind', 'Baltica 1'].map((n) => first(n)?.name).join('|'));
+ok('a number is not found inside another one', lib.findAreas(areas, { search: 'Baltica 3' }).map((a) => a.name).join() === 'Baltica 3,PZP_45' && lib.findAreas(areas, { search: 'pzp_4' }).length >= 4,
+    lib.findAreas(areas, { search: 'Baltica 3' }).map((a) => a.name).join());
+ok('all permits in Poland have a name', areas.filter((a) => a.source === 2).length >= 20 && !areas.some((a) => /maksymalnej|infrastruktur/i.test(a.name)));
+ok('the areas of the sea plan name their wind farms', /Baltica 3/.test(first('PZP_45 with').note));
 ok('search ignores accents', lib.findAreas(areas, { search: 'samso' }).some((a) => a.name === 'Samsø'));
 ok('search with a country', lib.findAreas(areas, { search: 'poland' }).length >= 5);
 ok('filters combine', lib.findAreas(areas, { country: 'Belgium', status: 'Production' }).every((a) => a.country === 'Belgium' && a.status === 'Production'));

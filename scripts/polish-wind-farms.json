@@ -1,0 +1,85 @@
+{
+ "about": "Names of the Polish offshore wind farms by the number of their permit in SIPAM (owf_id): many permits have no name there, only a power. The second text: other names people search for. Used by update-offshore-wind-areas.js and update-cable-route-data.py.",
+ "farms": {
+  "mgm.owf.0000008": [
+   "Energa MFW 2 (14.E.2)",
+   ""
+  ],
+  "mgm.owf.0000009": [
+   "Energa MFW 1 (14.E.1)",
+   ""
+  ],
+  "mgm.owf.0000010": [
+   "Orlen Neptun 14.E.3",
+   ""
+  ],
+  "mgm.owf.0000011": [
+   "Orlen Neptun 14.E.4",
+   ""
+  ],
+  "mgm.owf.0000012": [
+   "Baltica 7",
+   ""
+  ],
+  "mgm.owf.0000013": [
+   "Baltica 9",
+   ""
+  ],
+  "mgm.owf.0000014": [
+   "F.E.W. Baltic II",
+   ""
+  ],
+  "mgm.owf.0000015": [
+   "Bałtyk II",
+   "Bałtyk 2, Bałtyk Środkowy II"
+  ],
+  "mgm.owf.0000016": [
+   "Baltica 2",
+   ""
+  ],
+  "mgm.owf.0000017": [
+   "Baltica 2+",
+   ""
+  ],
+  "mgm.owf.0000018": [
+   "Bałtyk III",
+   "Bałtyk 3, Bałtyk Środkowy III"
+  ],
+  "mgm.owf.0000019": [
+   "Baltica 3",
+   ""
+  ],
+  "mgm.owf.0000020": [
+   "Baltic Power",
+   ""
+  ],
+  "mgm.owf.0000021": [
+   "Orlen Neptun 46.E.1",
+   ""
+  ],
+  "mgm.owf.0000022": [
+   "BC-Wind, western part",
+   ""
+  ],
+  "mgm.owf.0000024": [
+   "BC-Wind, eastern part",
+   ""
+  ],
+  "mgm.owf.0000025": [
+   "Bałtyk I",
+   "Bałtyk 1, Bałtyk Północny"
+  ],
+  "mgm.owf.0000026": [
+   "Baltica 5",
+   ""
+  ],
+  "mgm.owf.0000027": [
+   "Baltica 1+",
+   ""
+  ],
+  "mgm.owf.0000028": [
+   "Baltica 1",
+   ""
+  ]
+ }
+}

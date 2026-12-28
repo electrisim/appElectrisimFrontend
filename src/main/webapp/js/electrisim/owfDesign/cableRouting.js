@@ -46,7 +46,7 @@ export function readRouteData(m, land) {
 let loading = null;
 export function loadRouteData() {
     loading ||= (async () => {
-        const m = await import('./cableRouteData.js?v=4475cbd048');
+        const m = await import('./cableRouteData.js?v=e2c610719f');
         const answer = await fetch(new URL(`../../../data/coast-pl.bin?v=${m.DOWNLOADED}`, import.meta.url));
         if (!answer.ok) throw new Error('The land data could not be loaded.');
         const land = new Uint8Array(await new Response(answer.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());

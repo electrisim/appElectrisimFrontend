@@ -3,7 +3,7 @@
  * proposal of cable routes, landfall and onshore substation made with them (cableRouting.js).
  */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { CREDIT, covered, loadRouteData, proposeRoutes } from './cableRouting.js?v=14f7eb328c';
+import { CREDIT, covered, loadRouteData, proposeRoutes } from './cableRouting.js?v=95ac40b515';
 
 const PANE = 'cable-routes';
 const LAYERS = [
