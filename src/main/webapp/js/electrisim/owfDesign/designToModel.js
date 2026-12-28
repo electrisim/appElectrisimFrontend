@@ -3,7 +3,7 @@ import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymb
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, STATIC_GEN_STYLE, STORAGE_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE, VSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=121b947f30';
+} from '../map/mapToElectricalModel.js?v=b7fea40a78';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureStaticGeneratorAttributes, configureStorageAttributes, configureSwitchAttributes,
     configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes

@@ -13,7 +13,7 @@ const LINE = 16;
 export const LAND_COST = { [OPEN]: 1, [FOREST]: 2.2, [BUILT]: 10, [WATER]: 8, [STRICT]: 60 };
 const NATURA_FACTOR = 1.8;
 const LINE_FACTOR = 0.85;
-export const SEA_COST = { corridor: 1, ownFarm: 1.3, outside: 3, otherFarm: 8, closed: 12, wreck: 6 };
+export const SEA_COST = { corridor: 1, beside: 4, ownFarm: 1.3, outside: 3, otherFarm: 8, closed: 12, wreck: 6 };
 const KM_LAT = 111.2;
 const kmLng = (lat) => 111.32 * Math.cos(lat * Math.PI / 180);
 
@@ -139,13 +139,50 @@ function landGrid(data, points, zones, margin = 8) {
     return g;
 }
 
-function seaGrid(data, points, zones, own, drawn) {
+// ---- existing corridors ------------------------------------------------------------------------------------------------------------
+
+/** "Bałtyk II and III" -> ["Bałtyk II", "Bałtyk III"]; B-Wind and C-Wind are one project, BC-Wind. */
+function projectsOf(name) {
+    const m = /^(.+) (\S+) and (\S+)$/.exec(name);
+    return m ? [`${m[1]} ${m[2]}`, `${m[1]} ${m[3]}`] : [name === 'B-Wind' ? 'BC-Wind' : name];
+}
+
+/**
+ * The existing corridors an export cable can follow: every project with a cable permit (all its pieces, those it shares with another
+ * project included), nearest to `from` first. Returns [{ key, name, permit, pieces, landfalls, km }].
+ */
+export function corridorChoices(data, from = null) {
+    const names = [...new Set(data.corridors.filter((c) => c.kind).flatMap((c) => projectsOf(c.name)))];
+    const all = names.map((name) => {
+        const pieces = data.corridors.filter((c) => c.kind && projectsOf(c.name).includes(name));
+        return {
+            key: name, name, permit: true, pieces, landfalls: data.landfalls.filter((l) => l.name.split(/, (?!HVDC)/).some((n) => projectsOf(n).includes(name))),
+            km: from ? Math.min(...pieces.flatMap((c) => c.polygons.flatMap(([outline]) => outline.map((p) => distanceKm(from.lat, from.lng, p[0], p[1]))))) : 0
+        };
+    });
+    return from ? all.sort((a, b) => a.km - b.km) : all.sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+}
+
+/** One area for cables of the sea plan as a choice. */
+export const planChoice = (data, c) => ({ key: `#${c.id}`, name: c.name, permit: false, pieces: [c], landfalls: data.landfalls.filter((l) => l.name.split(', ').includes(c.name)), km: 0 });
+
+/** The choices at a point of the map: a click often hits several corridors that lie on top of each other. */
+export function corridorsAt(data, lat, lng, choices) {
+    const here = data.corridors.filter((c) => inShape(lat, lng, c.polygons));
+    return [...choices.filter((g) => g.pieces.some((c) => here.includes(c))), ...here.filter((c) => !c.kind).map((c) => planChoice(data, c))];
+}
+
+export const choiceOf = (data, key, choices) => (key?.startsWith('#') ? planChoice(data, data.corridors[Number(key.slice(1))]) : choices.find((g) => g.key === key)) || null;
+
+const ringsOf = (group) => group.pieces.flatMap((c) => c.polygons.map(([outline]) => outline));
+
+function seaGrid(data, points, zones, own, drawn, chosen) {
     const g = makeGrid(points, 15, 0.18, 260000);
-    g.cost.fill(SEA_COST.outside);
+    g.cost.fill(chosen ? SEA_COST.beside : SEA_COST.outside);
     const set = (v) => (i) => { g.cost[i] = v; };
     data.zones.forEach((z) => g.fill(z.polygons, set(SEA_COST.closed)));
     data.farms.forEach((f) => g.fill(f.polygons, set(own(f) ? SEA_COST.ownFarm : SEA_COST.otherFarm)));
-    data.corridors.forEach((c) => g.fill(c.polygons, set(SEA_COST.corridor * (drawn.length ? 1.6 : 1))));
+    data.corridors.forEach((c) => g.fill(c.polygons, set(chosen ? SEA_COST.beside : SEA_COST.corridor * (drawn.length ? 1.6 : 1))));
     data.wrecks.forEach(([lat, lng]) => {
         const i = g.index(lat, lng);
         const [a, b] = g.at(i);
@@ -315,6 +352,18 @@ export function describe(data, coords, use, own = () => false) {
     return out;
 }
 
+/** km of a route for which test(lat, lng) holds. */
+function lengthInside(coords, test) {
+    let km = 0;
+    for (let i = 1; i < coords.length; i++) {
+        const [a, b] = [coords[i - 1], coords[i]];
+        const len = lengthKm([a, b]);
+        const n = Math.max(1, Math.ceil(len / 0.075));
+        for (let k = 0; k < n; k++) if (test(...[0, 1].map((x) => a[x] + (b[x] - a[x]) * (k + 0.5) / n))) km += len / n;
+    }
+    return km;
+}
+
 const exact = (from, coords, to) => {
     const inner = coords.slice(1, -1);
     return [[from.lat, from.lng], ...inner, [to.lat, to.lng]].map((p) => p.map((v) => Number(v.toFixed(6))));
@@ -369,11 +418,15 @@ function substationPlaces(data, g, fromSea, fromGrid, grid, n = 3) {
 /**
  * Proposes what is missing on the site and the cable routes.
  * site: { stations: [{ id, name, lat, lng }], landfall, onshore, grid (each { lat, lng } or null), zones: [ring], drawn: [ring of a corridor for the submarine cable],
- *         gridKv: only substations with this voltage }
+ *         gridKv: only substations with this voltage, corridor: one of corridorChoices() the submarine cables have to follow,
+ *         part: 'sea' = only the submarine cables and the landfall, while there is nothing on land }
  * Returns { landfall, onshore, grid, places: { landfall, onshore, grid } (the alternatives), routes: [{ use, station, coords, facts }], notes }.
  */
 export function proposeRoutes(data, site) {
-    const { stations, zones = [], drawn = [] } = site;
+    const { stations, zones = [], corridor = null } = site;
+    const chosen = corridor ? ringsOf(corridor) : null;
+    const drawn = [...(site.drawn || []), ...(chosen || [])];
+    const seaOnly = site.part === 'sea' && !site.onshore && !site.grid;
     if (!stations.length) throw new Error('Place the offshore substation first.');
     const given = [site.landfall, site.onshore, site.grid].filter(Boolean);
     if (!covered(data, [...stations, ...given])) throw new Error('The public route data cover the Polish coast only. Draw the cable routes here, or use a corridor from your own files.');
@@ -382,23 +435,25 @@ export function proposeRoutes(data, site) {
     const mean = { lat: stations.reduce((s, p) => s + p.lat, 0) / stations.length, lng: stations.reduce((s, p) => s + p.lng, 0) / stations.length };
 
     // ---- landfall and grid substation: the cheapest way through one of the known landfalls
-    const ends = site.onshore ? [site.onshore] : site.grid ? [site.grid] : data.substations.filter((s) => !s.private && (!site.gridKv || s.kv.includes(site.gridKv)))
+    const ends = seaOnly ? [] : site.onshore ? [site.onshore] : site.grid ? [site.grid] : data.substations.filter((s) => !s.private && (!site.gridKv || s.kv.includes(site.gridKv)))
         .sort((a, b) => distanceKm(a.lat, a.lng, mean.lat, mean.lng) - distanceKm(b.lat, b.lng, mean.lat, mean.lng)).slice(0, 6);
-    if (!ends.length) throw new Error(`No substation of ${site.gridKv} kV near the Polish coast is in the data. Place the grid connection point on the map.`);
+    if (!ends.length && !seaOnly) throw new Error(`No substation of ${site.gridKv} kV near the Polish coast is in the data. Place the grid connection point on the map.`);
     const reach = Math.min(...stations.map((s) => Math.min(...data.landfalls.map((l) => distanceKm(s.lat, s.lng, l.lat, l.lng)))));
-    const landfalls = site.landfall ? [site.landfall]
+    const landfalls = site.landfall ? [site.landfall] : corridor?.landfalls.length ? corridor.landfalls
         : data.landfalls.filter((l) => distanceKm(l.lat, l.lng, mean.lat, mean.lng) < 2.2 * reach + 40);
-    const sea = seaGrid(data, [...stations, ...landfalls], zones, own, drawn);
-    const land = landGrid(data, [...landfalls, ...ends], zones);
+    const sea = seaGrid(data, [...stations, ...landfalls, ...(chosen || []).flat().map(([lat, lng]) => ({ lat, lng }))], zones, own, drawn, !!chosen);
+    const land = seaOnly ? null : landGrid(data, [...landfalls, ...ends], zones);
     const seaFields = stations.map((s) => spread(sea, snap(sea, s.lat, s.lng)));
     const seaCell = landfalls.map((l) => snap(sea, l.lat, l.lng));
-    const landCell = landfalls.map((l) => snap(land, l.lat, l.lng));
+    const landCell = landfalls.map((l) => (land ? snap(land, l.lat, l.lng) : 0));
     const pairs = [];
+    const atSea = (i) => Math.max(...seaFields.map((f) => f.cost[seaCell[i]]));
+    if (seaOnly) landfalls.forEach((l, i) => { if (seaCell[i] >= 0 && Number.isFinite(atSea(i))) pairs.push({ end: null, l, i, cost: atSea(i) }); });
     ends.forEach((end) => {
         const field = spread(land, snap(land, end.lat, end.lng));
         landfalls.forEach((l, i) => {
             if (seaCell[i] < 0 || landCell[i] < 0) return;
-            const cost = Math.max(...seaFields.map((f) => f.cost[seaCell[i]])) + field.cost[landCell[i]];
+            const cost = atSea(i) + field.cost[landCell[i]];
             if (Number.isFinite(cost)) pairs.push({ end, l, i, cost });
         });
     });
@@ -407,7 +462,30 @@ export function proposeRoutes(data, site) {
     const { end, l: landfall, i: at } = pairs[0];
     const grid = site.grid || (site.onshore ? null : end);
     const unique = (list) => list.filter((x, i) => list.indexOf(x) === i);
-    const places = { landfall: site.landfall ? [] : unique(pairs.filter((p) => p.end === end).map((p) => p.l)).slice(0, 3), grid: site.grid || site.onshore ? [] : unique(pairs.map((p) => p.end)).slice(0, 3), onshore: [] };
+    const places = { landfall: site.landfall ? [] : unique(pairs.filter((p) => p.end === end).map((p) => p.l)).slice(0, 3), grid: seaOnly || site.grid || site.onshore ? [] : unique(pairs.map((p) => p.end)).slice(0, 3), onshore: [] };
+
+    // ---- routes at sea; through the chosen corridor, also where another way would be a little cheaper
+    const seaRoutes = () => {
+        let back = null;
+        const inside = chosen && ((lat, lng) => chosen.some((ring) => inPolygon(lat, lng, ring)));
+        return stations.map((s, k) => {
+            let cells = wayBack(seaFields[k], seaCell[at]).reverse();
+            if (inside && !cells.some((c) => inside(...sea.at(c)))) {
+                back ||= spread(sea, seaCell[at]);
+                let via = -1;
+                for (let i = 0, least = Infinity; i < sea.cost.length; i++) {
+                    const cost = seaFields[k].cost[i] + back.cost[i];
+                    if (cost < least && inside(...sea.at(i))) { least = cost; via = i; }
+                }
+                if (via >= 0) cells = [...wayBack(seaFields[k], via).reverse(), ...wayBack(back, via).slice(1)];
+            }
+            const coords = exact(s, straighten(sea, cells), landfall);
+            const facts = describe(data, coords, 'sea', own);
+            if (inside) facts.chosen = lengthInside(coords, inside);
+            return { use: 'sea', station: s.id, name: `Submarine cable route ${s.name || ''}`.trim(), coords, facts };
+        });
+    };
+    if (seaOnly) return { landfall, onshore: null, grid: null, places, routes: seaRoutes(), notes, corridor };
 
     // ---- onshore substation
     const fromSea = spread(land, landCell[at]);
@@ -421,10 +499,7 @@ export function proposeRoutes(data, site) {
     }
 
     // ---- routes
-    const routes = stations.map((s, k) => {
-        const coords = exact(s, straighten(sea, wayBack(seaFields[k], seaCell[at]).reverse()), landfall);
-        return { use: 'sea', station: s.id, name: `Submarine cable route ${s.name || ''}`.trim(), coords, facts: describe(data, coords, 'sea', own) };
-    });
+    const routes = seaRoutes();
     const onLand = (use, name, field, to, a, b) => {
         const cell = snap(land, to.lat, to.lng);
         if (cell < 0 || !Number.isFinite(field.cost[cell])) { notes.push(`${name}: no way was found on land.`); return; }
@@ -435,5 +510,5 @@ export function proposeRoutes(data, site) {
     if (grid && distanceKm(onshore.lat, onshore.lng, grid.lat, grid.lng) > 0.1) onLand('grid', 'Grid connection route', fromGrid, onshore, grid, onshore);
     const last = routes[routes.length - 1];
     if (last.use === 'grid') last.coords.reverse();
-    return { landfall, onshore, grid, places, routes, notes };
+    return { landfall, onshore, grid, places, routes, notes, corridor };
 }

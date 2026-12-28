@@ -79,7 +79,7 @@ export class SiteGuide {
         this.root = el('nav', { class: 'owf-guide', 'aria-label': 'Steps to describe the site' });
     }
 
-    /** routes: '' = no public route data here, 'none', 'old' (a place was moved since) or 'done' */
+    /** routes: '' = no public route data here, 'none', 'old' (a place was moved since), 'sea' (only the part at sea) or 'done' */
     draw(data, settings, routes = '') {
         const steps = siteSteps(data, settings);
         const now = steps.find((s) => !s.done && !s.optional) || null;
@@ -99,7 +99,8 @@ export class SiteGuide {
             next.append(landfall.done ? 'The site is complete. Check the input data, then design the electrical system.' : 'Ready. A landfall splits the export cable into its part at sea and on land.');
         }
         if (routes === 'old') next.append('A place was moved: the proposed cable routes no longer fit.');
-        if (routes && routes !== 'done') next.append(button(routes === 'old' ? 'Propose the routes again' : 'Propose cable routes', () => this.host.routes(), { title: 'Routes at sea and on land, landfall and onshore substation from public data' }));
+        if (routes === 'none') next.append(button('Use an existing corridor', () => this.host.corridors(), { title: 'Cable permits and the corridors of the sea plan: the export cables follow the one you choose' }));
+        if (routes && routes !== 'done') next.append(button({ old: 'Propose the routes again', sea: 'Propose the routes on land' }[routes] || 'Propose cable routes', () => this.host.routes(), { title: 'Routes at sea and on land, landfall and onshore substation from public data' }));
         if (s.substations.length && now?.id !== 'stations') next.append(button('Another offshore substation', () => this.host.another()));
         this.root.replaceChildren(el('ol', {}, steps.map((x, i) => el('li', { class: x.done ? 'done' : x === now ? 'now' : null }, [
             el('button', { type: 'button', 'aria-current': x === now ? 'step' : null, onclick: () => this.host.go(x.id) }, [el('i', { text: x.done ? '✓' : String(i + 1) }), x.value ? `${x.name}: ${x.value}` : x.name])]))), next);

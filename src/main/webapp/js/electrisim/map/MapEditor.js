@@ -459,7 +459,8 @@ export class MapEditor {
         poly.bindTooltip(() => escapeHtml(a.name), { sticky: true });
         poly.on('click', (e) => {
             stop(e);
-            if (this.mode === 'select') this.select(id, isMulti(e));
+            if (this.mode === 'select' && a.existing && this.onExistingCorridor) this.onExistingCorridor(e.latlng);    // the panel of the public corridors is open
+            else if (this.mode === 'select') this.select(id, isMulti(e));
             else this._mapClick(e.latlng);
         });
         this.shapes.set(id, poly);
