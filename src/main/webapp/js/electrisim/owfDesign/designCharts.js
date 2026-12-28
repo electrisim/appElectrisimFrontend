@@ -5,8 +5,8 @@ export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600'];
 const INK = '#191919';
 const MUTED = '#666666';
 const GRID = '#e6e6e6';
-const [W, H] = [560, 320];
-const BOX = { left: 58, right: 18, top: 14, bottom: 42 };
+export const [W, H] = [560, 320];
+export const BOX = { left: 58, right: 18, top: 14, bottom: 42 };
 
 export const CHART_CSS = `
 .owf-chart{position:relative;margin:0 0 18px;max-width:640px}
@@ -32,7 +32,7 @@ export const fmt = (v, digits = 1) => {
     return /^-[0.,]*$/.test(text) ? text.slice(1) : text.replace('-', '−');
 };
 
-function s(tag, attrs = {}, text) {
+export function s(tag, attrs = {}, text) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
     Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
     if (text !== undefined) node.textContent = text;
@@ -47,19 +47,19 @@ export function ticks(lo, hi, count = 6) {
     const step = [1, 2, 2.5, 5, 10].map((k) => k * base).find((k) => k >= raw * 0.999);
     const from = Math.floor(lo / step + 1e-9) * step;
     const to = Math.ceil(hi / step - 1e-9) * step;
-    const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) + (String(step / base).includes('.') ? 1 : 0);
+    const digits = Math.max(0, (String(step / base).includes('.') ? 1 : 0) - Math.floor(Math.log10(step) + 1e-9));
     const out = [];
     for (let v = from; v <= to + step / 2; v += step) out.push(Number(v.toFixed(digits)));
     return { values: out, digits, lo: out[0], hi: out[out.length - 1] };
 }
 
-function legend(items) {
+export function legend(items) {
     return el('div', { class: 'owf-legend' }, items.map(([label, color, kind = '']) => el('span', {}, [
         el('i', { class: kind, style: kind ? `border-color:${color}` : `background:${color}` }), label])));
 }
 
 /** Frame with axes; returns the parts a chart draws into. */
-function frame(title, x, y, xLabel, yLabel) {
+export function frame(title, x, y, xLabel, yLabel) {
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': title });
     const X = (v) => BOX.left + (v - x.lo) / (x.hi - x.lo) * (W - BOX.left - BOX.right);
     const Y = (v) => H - BOX.bottom - (v - y.lo) / (y.hi - y.lo) * (H - BOX.top - BOX.bottom);
@@ -163,7 +163,7 @@ export function turbineChart({ rows, pMw }) {
     return c.figure;
 }
 
-/** Curves over time with a crosshair; limits: [[value, name]]. */
+/** Curves over time with a crosshair; limits: [[value, name]]. A series may bring its own color. */
 export function timeChart({ title, time, series, xLabel, yLabel, limits = [], digits = 3, xDigits = null, limitDigits = null }) {
     const values = series.flatMap((r) => r.values).filter(Number.isFinite);
     const y = ticks(Math.min(0, ...values), Math.max(...values, ...limits.map((l) => l[0])), 6);
@@ -175,7 +175,7 @@ export function timeChart({ title, time, series, xLabel, yLabel, limits = [], di
         s('text', { x: W - BOX.right, y: c.Y(v) - 4, 'text-anchor': 'end', fill: MUTED }, `${name} ${fmt(v, limitDigits ?? (digits && 2))}`)));
     series.forEach((r, i) => c.svg.append(s('path', {
         d: 'M' + r.values.map((v, k) => `${c.X(time[k]).toFixed(1)} ${c.Y(v).toFixed(1)}`).join('L'),
-        fill: 'none', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linejoin': 'round'
+        fill: 'none', stroke: r.color || SERIES[i], 'stroke-width': 2, 'stroke-linejoin': 'round'
     })));
     const cross = s('line', { y1: BOX.top, y2: H - BOX.bottom, stroke: MUTED, visibility: 'hidden' });
     const area = s('rect', { x: BOX.left, y: BOX.top, width: W - BOX.left - BOX.right, height: H - BOX.top - BOX.bottom, fill: 'transparent' });
@@ -191,7 +191,7 @@ export function timeChart({ title, time, series, xLabel, yLabel, limits = [], di
     });
     area.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); c.hide(); });
     c.svg.append(cross, area);
-    c.figure.append(legend(series.map((r, i) => [r.name, SERIES[i], 'line'])), c.svg, c.tip);
+    c.figure.append(series.length > 1 ? legend(series.map((r, i) => [r.name, r.color || SERIES[i], 'line'])) : '', c.svg, c.tip);
     return c.figure;
 }
 

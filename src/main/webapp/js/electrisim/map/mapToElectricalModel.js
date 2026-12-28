@@ -68,7 +68,7 @@ const WARD_STYLE   = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-w
 const EXWARD_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-ext-ward'].url + ';shapeELXXX=Extended Ward';
 
 const MOTOR_STYLE   = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-motor'].url + ';shapeELXXX=Motor';
-const STORAGE_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-storage'].url + ';shapeELXXX=Storage';
+export const STORAGE_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-storage'].url + ';shapeELXXX=Storage';
 
 const SVC_STYLE  = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-svc'].url + ';shapeELXXX=SVC';
 const TCSC_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-tcsc'].url + ';shapeELXXX=TCSC';
