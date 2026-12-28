@@ -430,7 +430,7 @@
             issues,
             histogram, histLabels, histMin, histMax,
             healthScore,
-            status: scoreStatus(healthScore, converged),
+            status: scoreStatus(healthScore, converged, voltageDanger + loadingDanger),
             counts: {
                 buses: buses.length,
                 lines: lines.length,
@@ -892,8 +892,8 @@
     /* ---------------------------------------------------------------------
      *  SVG: animated health-score gauge (semicircular)
      * ------------------------------------------------------------------- */
-    function buildGauge(score) {
-        const color = score >= 85 ? COLOR_GOOD : score >= 60 ? COLOR_WARN : COLOR_DANGER;
+    function buildGauge(score, overLimit) {
+        const color = overLimit ? COLOR_DANGER : score >= 85 ? COLOR_GOOD : score >= 60 ? COLOR_WARN : COLOR_DANGER;
         // semicircle from angle 180deg to 360deg, radius 36, center (50, 50)
         const radius = 36;
         const cx = 50, cy = 50;
@@ -1204,8 +1204,11 @@
     /* ---------------------------------------------------------------------
      *  Score interpretation
      * ------------------------------------------------------------------- */
-    function scoreStatus(score, converged) {
+    // The score is an average: in a larger network one busbar or cable over its limit hardly lowers it. So a limit
+    // that is exceeded decides the status, whatever the score.
+    function scoreStatus(score, converged, overLimit = 0) {
         if (!converged)   return { text: 'Did not converge',   color: COLOR_DANGER };
+        if (overLimit > 0 && score >= 40) return { text: 'Limit exceeded', color: COLOR_DANGER };
         if (score >= 90)  return { text: 'Excellent',          color: COLOR_GOOD, ink: TEXT_GOOD };
         if (score >= 75)  return { text: 'Healthy',            color: COLOR_GOOD, ink: TEXT_GOOD };
         if (score >= 60)  return { text: 'Acceptable',         color: COLOR_WARN, ink: TEXT_WARN };
@@ -1391,7 +1394,7 @@
                 </div>
                 <div class="ehd-body"><div class="ehd-overview">
                     <div class="ehd-score-row">
-                        ${isSc ? `<span class="ehd-mark" style="background:${status.color};">${status.mark}</span>` : buildGauge(metrics.healthScore)}
+                        ${isSc ? `<span class="ehd-mark" style="background:${status.color};">${status.mark}</span>` : buildGauge(metrics.healthScore, metrics.voltageDanger + metrics.loadingDanger > 0)}
                         <div class="ehd-score-info">
                             <div class="ehd-score-label">${escHtml(scoreLabel)}</div>
                             <div class="ehd-score-status" style="color:${status.ink || status.color};">${status.text}</div>

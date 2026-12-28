@@ -385,7 +385,7 @@
 					'js/electrisim/sidebarInsert.js?v=1a96dd2bda',
 					'js/electrisim/startWindow/startWindow.js?v=837ed54c2d',
 					'js/electrisim/navigatorMap.js?v=476f482064',
-					'js/electrisim/lazy-loader.js?v=ffac4ba2f1',
+					'js/electrisim/lazy-loader.js?v=4f56530985',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -402,7 +402,7 @@
 					'js/electrisim/results/loadFlowColouring.js?v=fd7e23050c',
 					'js/electrisim/results/timeSeriesPlayback.js?v=4d7704d80b',
 					'js/electrisim/results/faultCurrentWaveform.js?v=49e5020f91',
-					'js/electrisim/results/networkHealthDashboard.js?v=e8007a3f09',
+					'js/electrisim/results/networkHealthDashboard.js?v=078a8f6ecd',
 					'js/electrisim/utils/snapshotStore.js?v=3451b31487',
 					'js/electrisim/results/scenarioCompare.js?v=830889bef6',
 					'js/electrisim/results/lineCurrentCharacteristic.js?v=beb9292ab3',

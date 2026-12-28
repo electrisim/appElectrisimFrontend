@@ -298,4 +298,26 @@ assert(m14.breakers.length === 3, 'breaker rows kept for the dashboard table');
 assert(m14.issues.some(i => i.severity === 'danger' && i.title.includes('Q2')), 'failing breaker is a danger issue');
 assert(m14.issues.some(i => i.severity === 'warn' && i.title.includes('Q1')), 'breaker above the rated DC is a warning');
 
+// --- Test 15: a limit that is exceeded decides the status ------------------
+// The 33 MW wind farm template: one busbar at 1.101 p.u. of 23, score 80, and the dashboard said "Healthy".
+console.log('\nTest 15: status with a limit exceeded');
+const network = (vms, loadings) => win.computeNetworkHealthMetrics({
+    busbars: vms.map((v, i) => ({ id: 'b' + i, name: 'b' + i, vm_pu: v })),
+    lines: loadings.map((v, i) => ({ id: 'l' + i, name: 'l' + i, loading_percent: v, pl_mw: 0 })),
+    externalgrids: [{ id: 'e1', name: 'e1', p_mw: 10 }],
+    loads: [{ id: 'ld1', name: 'ld1', p_mw: 10 }],
+});
+const many = (n, v) => Array(n).fill(v);
+const DANGER_COLOUR = win.computeNetworkHealthMetrics({}).status.color;
+const m15 = network([...many(22, 1.0), 1.101], many(11, 50));
+console.log('  ->', { score: m15.healthScore, status: m15.status.text });
+assert(m15.healthScore >= 90 && m15.status.text === 'Limit exceeded', 'one busbar over its limit, whatever the score');
+assert(m15.status.color === DANGER_COLOUR, 'shown in red');
+assert(network(many(23, 1.0), [...many(10, 50), 100.1]).status.text === 'Limit exceeded', 'one line over 100 %');
+assert(network([...many(22, 1.0), 0.899], many(11, 50)).status.text === 'Limit exceeded', 'one busbar under the lower limit');
+assert(network([...many(22, 1.0), 1.10], [...many(10, 50), 100]).status.text === 'Excellent', 'at the limit is not over it');
+assert(network([...many(11, 1.0), ...many(12, 1.08)], many(11, 50)).status.text === 'Healthy', 'near a limit keeps the status of the score');
+assert(win._networkHealthInternals.scoreStatus(20, true, 3).text === 'Critical', 'a very low score stays critical');
+assert(win._networkHealthInternals.scoreStatus(80, false, 1).text === 'Did not converge', 'no convergence comes first');
+
 console.log('\nAll dashboard smoke tests passed.');
