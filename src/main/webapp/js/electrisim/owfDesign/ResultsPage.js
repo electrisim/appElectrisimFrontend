@@ -5,8 +5,8 @@ import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, op
 import { RecalculatePanel } from './RecalculatePanel.js?v=ff659583cc';
 import { CableLoadingPanel } from './CableLoadingPanel.js?v=0c385b60eb';
 import { countCards } from './ExportCableCount.js?v=d92d61f8f9';
-import { ReportPanel } from './ReportPanel.js?v=f280e15add';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=c9cbe1a7e8';
+import { ReportPanel } from './ReportPanel.js?v=084ada55ed';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=30ebe485dc';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}

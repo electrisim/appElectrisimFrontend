@@ -120,5 +120,37 @@ const json = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
     plan.leads.forEach((l) => assert(l.entryX >= 0 && l.entryX <= 1, `${l.from} meets ${l.to}`));
     const symbols = elements.filter((e) => !/^(Bus|Line)/.test(e.typ));
     symbols.forEach((e) => assert.strictEqual(plan.leads.filter((l) => l.from === e.name).length, /^(Transformer|Switch)/.test(e.typ) ? 2 : 1, `connections of ${e.name}`));
+
+    // ---- the drawing set: complete, inside the frame, no text on text, as many breakers as the network has bays
+    const { microgridSheets } = await load('singleLine.js');
+    const { sheetToSvg, sheetsToPdf, textBoxes } = await load('../utils/vectorDrawing.js');
+    const mixed = structuredClone(result);              // wind and biogas in place of two solar farms, and a section without battery
+    [['wind', 'Wind turbines'], ['biogas', 'Biogas plant']].forEach(([kind, name], i) => {
+        const site = mixed.plan.sites.splice(0, 1)[0];
+        const rename = (e) => { e.userFriendlyName = e.userFriendlyName.replace(new RegExp(`${site.name}(?= )`), name); };
+        Object.values(mixed.network.elements).forEach(rename);
+        mixed.plan.plants.push({ name, kind, mw: 5 + i });
+    });
+    Object.entries(mixed.network.elements).forEach(([k, e]) => { if (e.name === 'mg_battery_2') delete mixed.network.elements[k]; });
+    for (const [name, design, options] of [['example', result, {}], ['black, simple', result, { coloured: false, detailed: false }], ['A3', result, { paper: 'A3' }], ['wind and biogas', mixed, {}]]) {
+        const sheets = microgridSheets(design, { ...options, meta: { number: 'MG-1' } });
+        const all = Object.values(design.network.elements);
+        const n = (re) => all.filter((e) => re.test(e.name)).length;
+        const bays = 1 + 2 * n(/^mg_trafo/) + n(/^mg_coupler/) + n(/^mg_battery/) + n(/^mg_plant_cable/) + n(/^mg_cable_\d+_\d+_1$/);
+        assert.strictEqual(sheets.breakers.length, bays, `${name}: breakers`);
+        sheets.forEach((s) => {
+            const boxes = textBoxes(s);
+            boxes.forEach(({ text, box: [x, y, w, h] }, i) => {
+                assert(!/undefined|NaN|null|\[object/.test(text), `${name}: ${text}`);
+                assert(x >= 19.5 && y >= 9.5 && x + w <= s.width - 9.5 && y + h <= s.height - 9.5, `${name}: "${text}" leaves the frame`);
+                boxes.slice(i + 1).forEach((b) => { const [p, q, r2, t] = b.box; assert(!(x + 0.15 < p + r2 && p + 0.15 < x + w && y + 0.15 < q + t && q + 0.15 < y + h), `${name}: "${text}" on "${b.text}"`); });
+            });
+            assert(/^<svg /.test(sheetToSvg(s)));
+        });
+        const words = sheets[0].items.filter((i) => i.kind === 'text').map((i) => i.text);
+        all.filter((e) => /^mg_load/.test(e.name)).forEach((e) => assert.strictEqual(words.filter((t) => t === e.userFriendlyName).length, 1, `${name}: ${e.userFriendlyName} once`));
+        const pdf = await sheetsToPdf(sheets, { title: 'Test' });
+        assert(Buffer.from(pdf.slice(0, 5)).toString() === '%PDF-');
+    }
     console.log('Microgrid design: all checks passed');
 })().catch((e) => { console.error(e); process.exit(1); });
