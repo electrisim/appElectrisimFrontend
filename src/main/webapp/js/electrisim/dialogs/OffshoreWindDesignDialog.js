@@ -25,7 +25,7 @@ import {
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=03b9adee51';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=0c9770cf65';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=172d1fdf67';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=51e21fd836';
 import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=b5664493c0';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=13c8e3dc1e';

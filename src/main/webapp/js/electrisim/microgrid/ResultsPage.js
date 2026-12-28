@@ -1,11 +1,13 @@
 /** Results of the Microgrid Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt } from '../owfDesign/designCharts.js?v=0c9770cf65';
-import { tableElement } from '../owfDesign/ResultsPage.js?v=172d1fdf67';
+import { tableElement } from '../owfDesign/ResultsPage.js?v=51e21fd836';
+import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=30ebe485dc';
+import { microgridSheets } from './singleLine.js?v=569bf5a7b7';
 import { FORMS, resultTables } from './designReport.js?v=9e404d3441';
 import { cashChart, durationChart, monthChart, outageChart, weekChart } from './charts.js?v=9e901fea05';
 
-export const MG_RESULTS_CSS = `
+export const MG_RESULTS_CSS = `${SINGLE_LINE_CSS}
 .mg .owf-page .owf-chart{margin-top:16px}
 .mg-legal{list-style:none;margin:4px 0 0;padding:0;font-size:12px}
 .mg-legal li{padding:2px 0 2px 20px;position:relative}
@@ -40,7 +42,7 @@ export class MicrogridResults {
         this.tables = resultTables(result);
         const { summary: s, checks } = result;
         const tabs = [['overview', 'Overview', () => this._overview()], ['price', 'Price for customers', () => this._price()], ['energy', 'Energy', () => this._energy()], ['heat', 'Heat pumps', () => this._heat()], ['variants', 'Goals compared', () => this._variants()],
-            ['cost', 'Investment', () => this._cost()], ['network', 'Network', () => this._network()], ['outage', 'Without the grid', () => this._outage()], ['notes', 'Assumptions', () => this._assumptions()]].filter(([k]) => k !== 'heat' || result.heat.pumps > 0);
+            ['cost', 'Investment', () => this._cost()], ['network', 'Network', () => this._network()], ['drawing', 'Single line diagram', () => this._drawing()], ['outage', 'Without the grid', () => this._outage()], ['notes', 'Assumptions', () => this._assumptions()]].filter(([k]) => k !== 'heat' || result.heat.pumps > 0);
         const body = el('div');
         const buttons = tabs.map(([key, label, render]) => {
             const b = el('button', { type: 'button', role: 'tab', text: label, onclick: () => open(key) });
@@ -59,7 +61,7 @@ export class MicrogridResults {
             el('p', { class: 'emap-note', style: 'max-width:1080px;margin:0 0 8px', text: 'This study is in Beta. The results are a first estimate: check the input data, prices and legal conditions before you use them for a decision.' }),
             el('div', { class: `owf-banner owf-${s.status}`, role: 'status', text: STATUS[s.status] || `Points to look at in the network: ${checks.problems.join(' ')}` }),
             el('div', { class: 'owf-actions' }, [el('button', { type: 'button', class: 'emap-primary', text: 'Draw the network diagram', title: 'Draws the medium-voltage network for every Electrisim study', onclick: this.actions.draw }),
-                el('button', { type: 'button', text: 'Excel report', onclick: this.actions.excel }), el('button', { type: 'button', text: 'Show on the map', onclick: this.actions.map })]),
+                el('button', { type: 'button', text: 'Single line diagram', title: 'Drawing with switchgear and ratings, as PDF, SVG or PNG', onclick: () => open('drawing') }), el('button', { type: 'button', text: 'Excel report', onclick: this.actions.excel }), el('button', { type: 'button', text: 'Show on the map', onclick: this.actions.map })]),
             el('div', { class: 'owf-subtabs', role: 'tablist' }, buttons), body
         );
         open(tabs.some(([key]) => key === this.tab) ? this.tab : 'overview');
@@ -188,6 +190,16 @@ export class MicrogridResults {
             ...(checks.problems.length ? [el('ul', { style: 'max-width:1000px;padding-left:20px' }, checks.problems.map((x) => el('li', { text: x })))] : []),
             ...this._table('load_flow'), ...this._table('sites'), ...this._table('cables')
         ];
+    }
+
+    _drawing() {
+        const { result } = this;
+        return new SingleLinePanel(result, null, {
+            store: 'electrisim-microgrid-drawing', title: 'Microgrid', project: `Microgrid ${result.commune.name}`,
+            note: 'Drawing set for a report: the single line diagram with switchgear, cables and ratings of every feeder, solar farm and battery, and an equipment schedule. The PDF and SVG are vector drawings; SVG and PNG can be placed in Word.',
+            warning: result.checks.ik_ka ? null : 'The short-circuit current could not be calculated, so the circuit breakers have no breaking current.',
+            sheets: (options) => microgridSheets(result, options)
+        }).render();
     }
 
     _outage() {

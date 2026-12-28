@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: the single line diagram for a report. Preview of the sheets, title block, export as PDF, SVG and PNG. */
 import { checkField, el, selectField, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { sheetToSvg, sheetsToPdf } from '../utils/vectorDrawing.js?v=ecaa69fcf6';
-import { PAPER, singleLineSheets } from './singleLine.js?v=3032469639';
+import { PAPER, singleLineSheets } from './singleLine.js?v=89ac8b6344';
 
 export const DRAWING_STORE = 'electrisim-owf-drawing';
 const STORE = DRAWING_STORE;
@@ -21,8 +21,8 @@ export const SINGLE_LINE_CSS = `
 .owf-sld-view svg{display:block;margin:0 auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3);height:auto}
 `;
 
-function stored() {
-    try { return JSON.parse(localStorage.getItem(STORE) || 'null') || {}; } catch (e) { return {}; }
+function stored(store) {
+    try { return JSON.parse(localStorage.getItem(store) || 'null') || {}; } catch (e) { return {}; }
 }
 
 function save(name, data, type) {
@@ -48,11 +48,18 @@ export async function sheetToPng(sheet, wanted = PNG_DPI) {
 }
 
 export class SingleLinePanel {
-    constructor(result, request) {
+    /** drawing: another study's drawing: { sheets(options), store, note, warning, project, title }, else the offshore wind farm */
+    constructor(result, request, drawing = null) {
         this.result = result;
         this.request = request;
-        const { meta, options } = stored();
-        this.meta = { revision: '0', status: 'Preliminary design', ...meta, date: new Date().toISOString().slice(0, 10) };
+        this.drawing = drawing || {
+            store: STORE, title: 'Offshore wind farm',
+            note: 'Drawing set for a report: overall single line diagram with switchgear and ratings, array cables with every turbine, and an equipment schedule. The PDF and SVG are vector drawings; SVG and PNG can be placed in Word.',
+            warning: result.checks.short_circuit?.rows?.length ? null : 'This design has no short-circuit result, so the circuit breakers have no breaking current. Tick "Short circuit" under "Change and recalculate" and run it.',
+            sheets: (o) => singleLineSheets(result, request, { ...o, turbines: request?.site?.turbines || [] })
+        };
+        const { meta, options } = stored(this.drawing.store);
+        this.meta = { revision: '0', status: 'Preliminary design', ...meta, ...(this.drawing.project ? { project: this.drawing.project } : {}), date: new Date().toISOString().slice(0, 10) };
         this.options = { detailed: true, coloured: true, paper: 'auto', ...options };
         this.page = 0;
         this.zoom = 1;
@@ -72,11 +79,10 @@ export class SingleLinePanel {
             this.view.addEventListener('pointermove', move);
             this.view.addEventListener('pointerup', () => this.view.removeEventListener('pointermove', move), { once: true });
         });
-        const faults = this.result.checks.short_circuit?.rows?.length;
         this.message = el('span', { class: 'emap-note', role: 'status', style: 'margin:0' });
         const out = [
-            el('p', { class: 'emap-note', text: 'Drawing set for a report: overall single line diagram with switchgear and ratings, array cables with every turbine, and an equipment schedule. The PDF and SVG are vector drawings; SVG and PNG can be placed in Word.' }),
-            faults ? null : el('div', { class: 'emap-warning', style: 'max-width:1080px', text: 'This design has no short-circuit result, so the circuit breakers have no breaking current. Tick "Short circuit" under "Change and recalculate" and run it.' }),
+            el('p', { class: 'emap-note', text: this.drawing.note }),
+            this.drawing.warning ? el('div', { class: 'emap-warning', style: 'max-width:1080px', text: this.drawing.warning }) : null,
             el('div', { class: 'owf-sld-form' }, FIELDS.map(field)),
             el('div', { class: 'owf-sld-bar' }, [
                 button('Download PDF, all sheets', () => this._export('pdf'), { class: 'emap-primary' }), button('SVG of this sheet', () => this._export('svg')), button('PNG of this sheet', () => this._export('png')),
@@ -98,9 +104,9 @@ export class SingleLinePanel {
     _draw() {
         const { date, ...meta } = this.meta;
         void date;
-        try { localStorage.setItem(STORE, JSON.stringify({ meta, options: this.options })); } catch (e) { /* the drawing works without it */ }
+        try { localStorage.setItem(this.drawing.store, JSON.stringify({ meta, options: this.options })); } catch (e) { /* the drawing works without it */ }
         try {
-            this.sheets = singleLineSheets(this.result, this.request, { ...this.options, meta: this.meta, turbines: this.request?.site?.turbines || [] });
+            this.sheets = this.drawing.sheets({ ...this.options, meta: this.meta });
         } catch (err) {
             console.error('Single line diagram', err);
             this.view.replaceChildren(el('p', { text: `The drawing could not be made: ${err.message}` }));
@@ -130,7 +136,7 @@ export class SingleLinePanel {
         const name = `${(this.meta.number || 'single-line-diagram').replace(/[^\w.-]+/g, '-')}${this.meta.revision ? `-rev-${this.meta.revision.replace(/[^\w.-]+/g, '-')}` : ''}`;
         try {
             this.message.textContent = 'Writing…';
-            if (kind === 'pdf') save(`${name}.pdf`, await sheetsToPdf(this.sheets, { title: `${this.meta.project || 'Offshore wind farm'}: single line diagram`, author: this.meta.drawn }), 'application/pdf');
+            if (kind === 'pdf') save(`${name}.pdf`, await sheetsToPdf(this.sheets, { title: `${this.meta.project || this.drawing.title}: single line diagram`, author: this.meta.drawn }), 'application/pdf');
             else if (kind === 'svg') save(`${name}-sheet-${sheet.index}.svg`, sheetToSvg(sheet), 'image/svg+xml');
             else save(`${name}-sheet-${sheet.index}.png`, await sheetToPng(sheet));
             this.message.textContent = 'Saved to your downloads.';
