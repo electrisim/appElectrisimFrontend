@@ -9,8 +9,8 @@ export const PAPER = { A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189
 const MARGIN = { left: 20, other: 10 };             // ISO 5457: room for binding on the left
 const STRIP = 88;                                   // symbols, notes and title block on the right
 const SMALLEST = 0.77;                              // the smallest scale of the drawing that stays readable
-const [THIN, WIRE, BUS] = [0.25, 0.35, 1.1];
-const [S, M, L] = [2.1, 2.35, 2.9];                // text sizes in mm
+export const [THIN, WIRE, BUS] = [0.25, 0.35, 1.1];
+export const [S, M, L] = [2.1, 2.35, 2.9];                // text sizes in mm
 
 const g = (v, d = 4) => String(Number(Number(v).toPrecision(d)));
 const fix = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '–');
@@ -91,7 +91,7 @@ export function feedersOf(layout, number, stationId) {
 // ---- symbols -------------------------------------------------------------------------------------------------------------
 
 /** Draws along a direction: a counts along it, c across it (to the right of a pen that moves down or up, below one that moves right). */
-class Pen {
+export class Pen {
     constructor(sheet, x, y, direction, color) {
         Object.assign(this, { sheet, x, y, color, count: null });
         [this.d, this.n] = { down: [[0, 1], [1, 0]], up: [[0, -1], [1, 0]], right: [[1, 0], [0, 1]] }[direction];
@@ -275,7 +275,7 @@ export function wrap(text, w, size, bold = false) {
 }
 
 /** An empty sheet with frame, title block and the strip for symbols and notes. */
-function newSheet(paper, title, meta) {
+export function newSheet(paper, title, meta) {
     const [W, H] = PAPER[paper];
     const sheet = new Sheet(W, H, title);
     sheet.paper = paper;
@@ -295,7 +295,7 @@ function newSheet(paper, title, meta) {
     row(top + 49, 11, [[0.62, 'Drawing number', meta.number || '', { size: 3, bold: true }], [0.38, 'Revision', meta.revision || '0', { size: 3, bold: true }]]);
     sheet.number = () => {                          // when the number of sheets is known
         row(top + 60, 9, [[0.62, 'Sheet', `${sheet.index} of ${sheet.total}`, { bold: true }], [0.38, 'Format', paper]]);
-        sheet.text(x + 1.2, H - MARGIN.other - 1.5, 'Created with Electrisim, Offshore Wind Farm Design', { size: 1.7, color: '#555555' });
+        sheet.text(x + 1.2, H - MARGIN.other - 1.5, `Created with Electrisim, ${meta.study || 'Offshore Wind Farm Design'}`, { size: 1.7, color: '#555555' });
     };
     sheet.strip = { x: x + 3, y: MARGIN.other + 5, bottom: top - 3, w: STRIP - 6 };
     sheet.area = { x: MARGIN.left + 3, y: MARGIN.other + 3, w: x - MARGIN.left - 6, h: H - 2 * MARGIN.other - 6 };
@@ -308,7 +308,7 @@ function heading(sheet, text) {
     strip.y += 4.6;
 }
 
-function notes(sheet, title, rows, size = S) {
+export function notes(sheet, title, rows, size = S) {
     if (!rows.length) return;
     const { strip } = sheet;
     heading(sheet, title);
@@ -349,7 +349,7 @@ function table(sheet, x, y, title, columns, rows, size = M) {
     return { y: bottom + 9, w };
 }
 
-const LEGEND = [
+export const LEGEND = [
     ['Circuit breaker', 7, (p) => p.wire(1).breaker().wire(1)], ['Disconnector', 7, (p) => p.wire(1).disconnector().wire(1)],
     ['Earthing switch', 7, (p) => p.wire(4).earthingSwitch().wire(3)], ['Current transformer', 7, (p) => p.wire(2).ct().wire(2)],
     ['Surge arrester', 7, (p) => p.wire(3.5).arrester().wire(3.5)], ['Cable sealing end', 7, (p) => p.wire(2.4).sealingEnd().wire(2.4)],
@@ -357,10 +357,10 @@ const LEGEND = [
     ['Shunt reactor', 11, (p) => p.reactor()], ['STATCOM converter', 7, (p) => p.converter(7)], ['HVDC converter', 7, (p) => p.converter(7)], ['Wind turbine', 7, (p) => p.windTurbine(3)]
 ];
 
-function legend(sheet, names, colors, detailed) {
+export function legend(sheet, names, colors, detailed, list = LEGEND) {
     heading(sheet, 'Symbols (IEC 60617)');
     const { strip } = sheet;
-    const rows = LEGEND.filter(([name]) => names.includes(name) && (detailed || !/Earthing|Current|Surge/.test(name)));
+    const rows = list.filter(([name]) => names.includes(name) && (detailed || !/Earthing|Current|Surge/.test(name)));
     rows.forEach(([name, h, draw], i) => {
         const col = i % 2;
         const x = strip.x + col * strip.w / 2;
@@ -827,6 +827,42 @@ function arraySheets(data, options, meta) {
 
 // ---- equipment schedule ----------------------------------------------------------------------------------------------------------------
 
+/** Tables on as many sheets as they need. blocks: [title, columns, rows] as of table() */
+export function tableSheets(blocks, options, meta) {
+    // measured first, then set in columns on as many sheets as needed
+    const size = M;
+    const measured = blocks.map((b) => ({ b, ...table(new Sheet(10, 10), 0, 0, ...b, size) }));
+    const paper = PAPER[options.paper] ? options.paper : 'A3';
+    const sheets = [];
+    let sheet;
+    let at;
+    const next = () => {
+        sheet = newSheet(paper, 'Equipment schedule', meta);
+        sheets.push(sheet);
+        at = { x: sheet.area.x + 2, y: sheet.area.y + 6, column: 0 };
+    };
+    next();
+    // two columns of about the same height where they fit side by side
+    const splits = measured.map((_, i) => {
+        const [a, c] = [measured.slice(0, i), measured.slice(i)];
+        const size2 = (list) => [Math.max(0, ...list.map((m) => m.w)), list.reduce((t, m) => t + m.y, 0)];
+        const [[w1, h1], [w2, h2]] = [size2(a), size2(c)];
+        return { i, fits: w1 + w2 + 12 <= sheet.area.w && Math.max(h1, h2) + 6 <= sheet.area.h, height: Math.max(h1, h2) };
+    }).filter((s) => s.i && s.fits).sort((a, b) => a.height - b.height);
+    measured.forEach(({ b, y, w }, i) => {
+        const { area } = sheet;
+        if (splits.length ? i === splits[0].i : at.y + y > area.y + area.h) {
+            const x = at.x + at.column + 8;
+            if (x + w <= area.x + area.w) at = { x, y: area.y + 6, column: 0 };
+            else next();
+        }
+        table(sheet, at.x, at.y, ...b, size);
+        at.y += y;
+        at.column = Math.max(at.column, w);
+    });
+    return sheets;
+}
+
 function schedule(data, options, meta, breakers) {
     const { d, layout, bays } = data;
     const n = d.n_circuits;
@@ -872,37 +908,7 @@ function schedule(data, options, meta, breakers) {
         ['Wind turbines', [['Quantity'], ['Value', 'right'], ['Unit']], [['Number', String(data.summary.turbines), ''], ['Rated power', g(data.turbine.mw), 'MW'],
             ...(data.turbine.mva ? [['Converter rating', g(data.turbine.mva), 'MVA']] : []), ['Generator voltage', g(data.kvt), 'kV'], ['Installed power', g(data.summary.installed_mw), 'MW']]]
     ].filter(([, , rows]) => rows.length);
-    // measured first, then set in columns on as many sheets as needed
-    const size = M;
-    const measured = blocks.map((b) => ({ b, ...table(new Sheet(10, 10), 0, 0, ...b, size) }));
-    const paper = PAPER[options.paper] ? options.paper : 'A3';
-    const sheets = [];
-    let sheet;
-    let at;
-    const next = () => {
-        sheet = newSheet(paper, 'Equipment schedule', meta);
-        sheets.push(sheet);
-        at = { x: sheet.area.x + 2, y: sheet.area.y + 6, column: 0 };
-    };
-    next();
-    // two columns of about the same height where they fit side by side
-    const splits = measured.map((_, i) => {
-        const [a, c] = [measured.slice(0, i), measured.slice(i)];
-        const size2 = (list) => [Math.max(0, ...list.map((m) => m.w)), list.reduce((t, m) => t + m.y, 0)];
-        const [[w1, h1], [w2, h2]] = [size2(a), size2(c)];
-        return { i, fits: w1 + w2 + 12 <= sheet.area.w && Math.max(h1, h2) + 6 <= sheet.area.h, height: Math.max(h1, h2) };
-    }).filter((s) => s.i && s.fits).sort((a, b) => a.height - b.height);
-    measured.forEach(({ b, y, w }, i) => {
-        const { area } = sheet;
-        if (splits.length ? i === splits[0].i : at.y + y > area.y + area.h) {
-            const x = at.x + at.column + 8;
-            if (x + w <= area.x + area.w) at = { x, y: area.y + 6, column: 0 };
-            else next();
-        }
-        table(sheet, at.x, at.y, ...b, size);
-        at.y += y;
-        at.column = Math.max(at.column, w);
-    });
+    const sheets = tableSheets(blocks, options, meta);
     notes(sheets[0], 'Basis', [
         `Load flow at full power and Q = 0 and at every corner of the grid code (${data.code}).`,
         data.load ? `Cable ratings: IEC 60287 in the soil given in the table; the rating with wind load is for ${data.load}.` : null,

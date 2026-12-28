@@ -4,8 +4,8 @@ import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
 import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=0c9770cf65';
 import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=6c926e27c4';
 import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=d798c9da44';
-import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=d08d7f57fc';
-import { singleLineSheets } from './singleLine.js?v=137b7ab467';
+import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=3a6fc10261';
+import { singleLineSheets } from './singleLine.js?v=0f5ac2a5d0';
 import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=4df7e8f8e7';
 
 const STORE = 'electrisim-owf-report';
