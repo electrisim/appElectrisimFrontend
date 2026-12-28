@@ -1,5 +1,6 @@
 // cimImport.js - File > Import CIM (CGMES): sends the chosen XML or ZIP files to the backend and builds the diagram
-import ENV from './config/environment.js?v=99cfb3065e';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { showImportReport } from './modelFiles.js?v=f714b612f3';
 
 const LIMIT_MB = 60;
 
@@ -20,8 +21,9 @@ export async function readCimFiles(files, graph) {
     let model = null;
     try { model = JSON.parse(text); } catch (e) { /* not JSON */ }
     if (!response.ok || !model || model.error) throw new Error(model?.error || 'The server did not accept the files.');
-    window.buildDiagramFromModelJson(graph, text);
-    return model.import_notes || [];
+    const drawn = await window.buildDiagramFromModelJson(graph, model);
+    if (drawn !== false) showImportReport(model._object?.electrisim_import_report);
+    return drawn !== false;
 }
 
 export function importCim(editorUi, graph) {
@@ -34,9 +36,8 @@ export function importCim(editorUi, graph) {
         if (!files.length) return;
         const spinning = editorUi?.spinner?.spin?.(document.body, 'Reading the CIM files');
         try {
-            const notes = await readCimFiles(files, graph);
+            await readCimFiles(files, graph);
             if (spinning) editorUi.spinner.stop();
-            if (notes.length) alert(`The network was imported.\n\n${notes.join('\n')}`);
         } catch (e) {
             if (spinning) editorUi.spinner.stop();
             alert(`The CIM files could not be imported.\n\n${e.message || e}`);

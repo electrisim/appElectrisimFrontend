@@ -1,7 +1,7 @@
 // VoltageStabilityDialog.js - settings for the voltage stability margin study (P-V curves, pandapower)
-import { Dialog } from '../Dialog.js?v=fc828cad8b';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=53405ac54f';
+import { Dialog } from '../Dialog.js?v=62521e0fc5';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=b77e030b03';
 
 export class VoltageStabilityDialog extends Dialog {
     constructor(editorUi) {
@@ -113,15 +113,15 @@ export class VoltageStabilityDialog extends Dialog {
                 alert('Unable to verify subscription status. Please try again.');
                 return;
             }
-            if (values.mode === 'bus' && !String(values.bus_id || '').trim()) {
-                alert('Choose the bus where the new load connects.');
-                return;
-            }
             const busParam = this.parameters.find((p) => p.id === 'bus_id');
             const busOption = (busParam?.options || []).find((o) => String(o.value) === String(values.bus_id));
             const busLabel = busOption ? String(busOption.label || '') : '';
             if (callback) callback({ ...values, bus_label: busLabel, bus_ids: values.mode === 'rank' ? this._selectedBusIds : [] });
         });
+    }
+
+    problemWith(values) {
+        return values.mode !== 'bus' || String(values.bus_id || '').trim() ? '' : 'Choose the bus where the new load connects.';
     }
 
     async checkSubscriptionStatus() {

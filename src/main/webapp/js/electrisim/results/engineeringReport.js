@@ -19,15 +19,18 @@
 
     /* ---------------------------------------------------------------------
      *  CDN sources for jsPDF + autoTable + svg2pdf (optional, for vector SLD).
-     *  Loaded lazily on first click. Multiple mirrors so a blocked CDN
-     *  doesn't kill the feature.
+     *  Loaded lazily on first click, from this site (js/vendor): a company network that blocks the
+     *  CDNs, or no network at all, still gives a report. The CDNs remain as mirrors.
      * ------------------------------------------------------------------- */
+    const VENDOR = 'js/vendor/';
     const JSPDF_SOURCES = [
+        VENDOR + 'jspdf-2.5.1.umd.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
         'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
         'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
     ];
     const AUTOTABLE_SOURCES = [
+        VENDOR + 'jspdf-autotable-3.8.2.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
         'https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',
         'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',
@@ -36,6 +39,7 @@
     // PDF vector graphics (selectable text, infinite zoom). When the load
     // fails we automatically fall back to a high-DPI rasterisation.
     const SVG2PDF_SOURCES = [
+        VENDOR + 'svg2pdf-2.2.4.umd.min.js',
         'https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js',
         'https://unpkg.com/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/svg2pdf.js/2.2.4/svg2pdf.umd.min.js',
@@ -52,9 +56,12 @@
         TEXT:    '#0f172a',
         MUTED:   '#64748b',
         BORDER:  '#e2e8f0',
-        GOOD:    '#16a34a',
-        WARN:    '#f59e0b',
-        DANGER:  '#dc2626',
+        GOOD:    '#1f9059',
+        WARN:    '#e8960c',
+        DANGER:  '#b8101c',
+        // for words: amber on paper is too pale to read
+        GOOD_T:  '#157343',
+        WARN_T:  '#a35a00',
         BRAND:   '#2563eb',
         BRAND_D: '#1d4ed8',
         BG_SOFT: '#f8fafc',
@@ -67,6 +74,17 @@
     /* ---------------------------------------------------------------------
      *  Helpers
      * ------------------------------------------------------------------- */
+    /** The limits of the diagram and the dashboard (utils/studyColours.js); a value counts as it is printed. */
+    const voltageBand = (pu) => {
+        const v = num(pu) === null ? null : Number(num(pu).toFixed(3));
+        return v === null ? 'good' : v > 1.10 || v < 0.90 ? 'danger' : v > 1.05 || v < 0.95 ? 'warn' : 'good';
+    };
+    const loadingBand = (percent) => {
+        const v = num(percent) === null ? null : Number(num(percent).toFixed(1));
+        return v === null ? 'good' : v > 100 ? 'danger' : v > 80 ? 'warn' : 'good';
+    };
+    const bandColor = (band) => ({ danger: COLOR.DANGER, warn: COLOR.WARN }[band] || COLOR.GOOD);
+    const bandWord = (band) => ({ danger: 'CRITICAL', warn: 'WARN' }[band] || 'OK');
     const num = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? null : Number(v);
     const fmt = (v, d = 2) => (num(v) === null ? '—' : num(v).toFixed(d));
     const slug = (s) => String(s || 'report').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60) || 'report';
@@ -84,14 +102,14 @@
     function loadScriptOnce(srcs) {
         return new Promise((resolve, reject) => {
             const tryNext = (i) => {
-                if (i >= srcs.length) return reject(new Error('All CDN sources failed: ' + srcs.join(', ')));
+                if (i >= srcs.length) return reject(new Error('All sources failed: ' + srcs.join(', ')));
                 const src = srcs[i];
-                if (Array.from(document.scripts).some(s => s.src === src)) return resolve();
+                if (Array.from(document.scripts).some(s => s.src === src || s.getAttribute('src') === src)) return resolve();
                 const s = document.createElement('script');
                 s.src = src;
                 s.async = true;
                 s.onload  = () => resolve();
-                s.onerror = () => { console.warn('[Report] CDN failed, trying next:', src); tryNext(i + 1); };
+                s.onerror = () => { console.warn('[Report] source failed, trying next:', src); tryNext(i + 1); };
                 document.head.appendChild(s);
             };
             tryNext(0);
@@ -322,7 +340,7 @@
         overlay.querySelector('.erm-cancel').addEventListener('click', cancel);
         overlay.querySelector('.erm-submit').addEventListener('click', submit);
         const dialogPanel = overlay.querySelector(`#${META_DIALOG_ID}`);
-        import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+        import('../utils/dialogStyles.js?v=c6070de861').then(({ attachBackdropCloseHandler }) => {
             attachBackdropCloseHandler(overlay, dialogPanel, cancel);
         });
         overlay.addEventListener('keydown', (e) => {
@@ -509,7 +527,6 @@
                     return {
                         kind:    'canvas',
                         canvas:  canvas,
-                        dataUrl: canvas.toDataURL('image/png'),
                         w:       canvas.width,
                         h:       canvas.height,
                     };
@@ -571,21 +588,23 @@
         return null;
     }
 
-    /**
-     * Crop a sub-region (in source pixels) of an HTMLCanvasElement and return
-     * a fresh canvas containing just that region. Used for tile pages.
-     */
-    function cropCanvas(sourceCanvas, sx, sy, sw, sh) {
+    // Resolution of the diagram on paper. The capture of a tall diagram has 80 million pixels, 1600 dpi
+    // on its page; jsPDF takes every PNG apart pixel by pixel, which made such a report take 40 s.
+    const PRINT_DPI = 450;
+
+    /** Put a region (in source pixels) of a canvas onto the page, at print resolution. */
+    function addCanvasForPrint(doc, source, sx, sy, sw, sh, target) {
+        const shrink = Math.min(1, (target.w / 25.4) * PRINT_DPI / sw);
         const out = document.createElement('canvas');
-        out.width  = Math.max(1, Math.ceil(sw));
-        out.height = Math.max(1, Math.ceil(sh));
+        out.width  = Math.max(1, Math.ceil(sw * shrink));
+        out.height = Math.max(1, Math.ceil(sh * shrink));
         const ctx = out.getContext('2d');
-        if ('imageSmoothingEnabled'  in ctx) ctx.imageSmoothingEnabled  = true;
-        if ('imageSmoothingQuality'  in ctx) ctx.imageSmoothingQuality  = 'high';
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, out.width, out.height);
-        ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
-        return out;
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        doc.addImage(out.toDataURL('image/png'), 'PNG', target.x, target.y, target.w, target.h, undefined, 'FAST');
     }
 
     /**
@@ -605,9 +624,8 @@
         };
 
         // ----- Primary path: high-DPI canvas from drawio's own pipeline -----
-        if (sld.kind === 'canvas' && sld.dataUrl) {
-            const target = fit(sld.w, sld.h);
-            doc.addImage(sld.dataUrl, 'PNG', target.x, target.y, target.w, target.h);
+        if (sld.kind === 'canvas' && sld.canvas) {
+            addCanvasForPrint(doc, sld.canvas, 0, 0, sld.w, sld.h, fit(sld.w, sld.h));
             return true;
         }
 
@@ -731,9 +749,7 @@
         // shapes are correctly rendered. We just slice and re-encode.
         if (sourceSld.kind === 'canvas' && sourceSld.canvas) {
             try {
-                const sub = cropCanvas(sourceSld.canvas, vbX, vbY, vbW, vbH);
-                doc.addImage(sub.toDataURL('image/png'), 'PNG',
-                    target.x, target.y, target.w, target.h);
+                addCanvasForPrint(doc, sourceSld.canvas, vbX, vbY, vbW, vbH, target);
                 return true;
             } catch (e) {
                 console.warn(`[Report] canvas tile (${col},${row}) crop failed:`, e);
@@ -839,11 +855,11 @@
         // Voltage bands
         const xFor = (vm) => padL + ((vm - histMin) / (histMax - histMin)) * innerW;
         const bands = [
-            { from: histMin, to: 0.90, color: 'rgba(220,38,38,0.10)' },
-            { from: 0.90,    to: 0.95, color: 'rgba(245,158,11,0.10)' },
-            { from: 0.95,    to: 1.05, color: 'rgba(22,163,74,0.10)' },
-            { from: 1.05,    to: 1.10, color: 'rgba(245,158,11,0.10)' },
-            { from: 1.10,    to: histMax, color: 'rgba(220,38,38,0.10)' },
+            { from: histMin, to: 0.90, color: 'rgba(184,16,28,0.08)' },
+            { from: 0.90,    to: 0.95, color: 'rgba(232,150,12,0.10)' },
+            { from: 0.95,    to: 1.05, color: 'rgba(31,144,89,0.08)' },
+            { from: 1.05,    to: 1.10, color: 'rgba(232,150,12,0.10)' },
+            { from: 1.10,    to: histMax, color: 'rgba(184,16,28,0.08)' },
         ];
         bands.forEach(b => {
             const bx = xFor(Math.max(b.from, histMin));
@@ -883,8 +899,7 @@
             const lo = histMin + (histMax - histMin) * (i / barCount);
             const hi = histMin + (histMax - histMin) * ((i + 1) / barCount);
             const center = (lo + hi) / 2;
-            const cls = (center >= 1.10 || center <= 0.90) ? COLOR.DANGER
-                      : (center >  1.05 || center <  0.95) ? COLOR.WARN  : COLOR.GOOD;
+            const cls = bandColor(voltageBand(center));
             const bh = (c / maxCount) * innerH;
             const x = padL + i * barW + 4;
             const y = padT + innerH - bh;
@@ -956,7 +971,7 @@
 
         items.forEach((e, i) => {
             const pct = e.loading_percent || 0;
-            const cls = pct > 100 ? COLOR.DANGER : pct > 80 ? COLOR.WARN : COLOR.GOOD;
+            const cls = bandColor(loadingBand(pct));
             const y = padT + i * rowH + 6;
             const h = rowH - 12;
             const w = (pct / maxL) * innerW;
@@ -972,11 +987,16 @@
             ctx.fillStyle = COLOR.TEXT;
             ctx.font = '14px Helvetica, Arial, sans-serif';
             ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-            const label = (e.dialogName || e.name || e.id || e.kind || '—').toString().slice(0, 36);
-            ctx.fillText(`${e.kind}: ${label}`, padL - 10, y + h / 2);
+            // The end of a long name gives way; it used to run off the left edge
+            let label = `${e.kind}: ${e.dialogName || e.name || e.id || '—'}`;
+            if (ctx.measureText(label).width > padL - 14) {
+                while (label.length > 4 && ctx.measureText(label + '…').width > padL - 14) label = label.slice(0, -1);
+                label = label.trimEnd() + '…';
+            }
+            ctx.fillText(label, padL - 10, y + h / 2);
 
             // Value
-            ctx.fillStyle = cls;
+            ctx.fillStyle = COLOR.TEXT;
             ctx.font = 'bold 14px Helvetica, Arial, sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(`${pct.toFixed(1)}%`, padL + w + 8, y + h / 2);
@@ -1024,23 +1044,6 @@
     }
 
     /* ---------------------------------------------------------------------
-     *  Status / verdict text from health score
-     * ------------------------------------------------------------------- */
-    function scoreStatus(score, converged, studyMode) {
-        if (!converged) {
-            if (studyMode === 'shortcircuit') {
-                return { text: 'No fault currents', color: COLOR.DANGER };
-            }
-            return { text: 'Did not converge',  color: COLOR.DANGER };
-        }
-        if (score >= 90)  return { text: 'Excellent',         color: COLOR.GOOD };
-        if (score >= 75)  return { text: 'Healthy',           color: COLOR.GOOD };
-        if (score >= 60)  return { text: 'Acceptable',        color: COLOR.WARN };
-        if (score >= 40)  return { text: 'Stressed',          color: COLOR.WARN };
-        return                  { text: 'Critical',           color: COLOR.DANGER };
-    }
-
-    /* ---------------------------------------------------------------------
      *  Detailed result table builders — one per backend element category.
      *  Each returns { title, head: [...], rows: [[...]] } or null when the
      *  category is empty in the supplied dataJson.
@@ -1051,6 +1054,24 @@
         if (n && !/^mxCell[#_]\d+$/i.test(String(n))) return String(n).replace(/_/g, '#');
         return row.id != null ? String(row.id) : (fallback || '—');
     }
+
+    const BRANCH = [['P_from [MW]', 'p_from_mw'], ['Q_from [MVAr]', 'q_from_mvar'], ['P_to [MW]', 'p_to_mw'], ['Q_to [MVAr]', 'q_to_mvar']];
+    /** Tables of plain columns: result key -> [title, fallback name, [[heading, field, digits], ...]] */
+    const MORE_TABLES = {
+        impedances: ['Impedances', 'Impedance', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
+        wards: ['Wards', 'Ward', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu']]],
+        extendedwards: ['Extended wards', 'Ext. ward', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu']]],
+        svcs: ['Static var compensators (SVC)', 'SVC', [['Q [MVAr]', 'q_mvar'], ['X [ohm]', 'x_ohm', 1], ['Firing angle [deg]', 'thyristor_firing_angle_degree', 1], ['U [pu]', 'vm_pu']]],
+        sscs: ['STATCOMs (SSC)', 'SSC', [['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu'], ['Set point [pu]', 'set_vm_pu']]],
+        tcscs: ['Series capacitors (TCSC)', 'TCSC', [...BRANCH, ['X [ohm]', 'x_ohm', 2], ['Firing angle [deg]', 'thyristor_firing_angle_degree', 1]]],
+        dclines: ['DC lines', 'DC line', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
+        vscs: ['Converters (VSC)', 'VSC', [['P [MW]', 'p_mw'], ['Q [MVAr]', 'q_mvar'], ['U [pu]', 'vm_pu'], ['P_dc [MW]', 'p_dc_mw'], ['U_dc [pu]', 'vm_dc_pu']]],
+        b2bvscs: ['Back-to-back converters', 'B2B VSC', [...BRANCH, ['Loss [MW]', 'pl_mw']]],
+        dcbuses: ['DC busbars', 'DC bus', [['U [pu]', 'vm_pu', 4]]],
+        linedcs: ['DC cables', 'DC cable', [['P_from [MW]', 'p_from_mw'], ['P_to [MW]', 'p_to_mw'], ['Loss [MW]', 'pl_mw'], ['Loading [%]', 'loading_percent', 1]]],
+        loadsdc: ['DC loads', 'DC load', [['P [MW]', 'p_mw']]],
+        sourcesdc: ['DC sources', 'DC source', [['P [MW]', 'p_mw'], ['U [pu]', 'vm_pu']]],
+    };
 
     function tableForCategory(key, rows, dialogNameFor) {
         if (!Array.isArray(rows) || rows.length === 0) return null;
@@ -1167,7 +1188,12 @@
                 rows: rows.map(c => [nameOf(c, 'Cap'), dn(c) || '—', numF(c.p_mw), numF(c.q_mvar), numF(c.vm_pu, 3)]),
             };
         }
-        return null;
+        const more = MORE_TABLES[key];
+        return more ? {
+            title: more[0],
+            head: ['Object id', 'Dialog name', ...more[2].map((c) => c[0])],
+            rows: rows.map((r) => [nameOf(r, more[1]), dn(r) || '—', ...more[2].map(([, field, digits]) => numF(r[field], digits))]),
+        } : null;
     }
 
     function buildDetailedSections(dataJson, graph) {
@@ -1180,7 +1206,7 @@
             'generators', 'staticgenerators', 'asymmetricstaticgenerators',
             'loads', 'asymmetricloads', 'motors', 'storages',
             'pvsystems', 'pvSystems',
-            'shunts', 'capacitors',
+            'shunts', 'capacitors', ...Object.keys(MORE_TABLES),
         ];
         const seen = new Set();
         const out = [];
@@ -1208,21 +1234,21 @@
     }
 
     function buildScKpiCells(metrics) {
-        const ikCls = metrics.maxIk != null && metrics.maxIk > 0 ? 'info' : 'warn';
+        const at = (bus) => (bus ? bus.dialogName || bus.name || bus.id : '—');
         return [
-            { label: 'Max Ikss', value: fmt(metrics.maxIk, 2), unit: 'kA', sub: metrics.maxBus ? (metrics.maxBus.dialogName || metrics.maxBus.name || metrics.maxBus.id) : '—', cls: ikCls },
-            { label: 'Min Ikss', value: fmt(metrics.minIk, 2), unit: 'kA', sub: `${metrics.busBuckets?.good || 0}/${metrics.busBuckets?.total || 0} buses`, cls: 'info' },
-            { label: 'Max Ip', value: fmt(metrics.maxIp, 2), unit: 'kA', sub: 'Peak current', cls: 'info' },
-            { label: 'Max Ith', value: fmt(metrics.maxIth, 2), unit: 'kA', sub: 'Thermal / interrupting', cls: 'info' },
-            { label: 'Max X/R', value: fmt(metrics.maxXr, 1), unit: '', sub: 'Fault-point asymmetry', cls: 'info' },
+            { label: "Highest Ik''", value: fmt(metrics.maxIk, 2), unit: 'kA', sub: at(metrics.maxBus) },
+            { label: "Lowest Ik''", value: fmt(metrics.minIk, 2), unit: 'kA', sub: at(metrics.minBus) },
+            { label: 'Highest ip', value: fmt(metrics.maxIp, 2), unit: 'kA', sub: at(metrics.ipBus) },
+            { label: metrics.isAnsi ? 'Highest interrupting' : 'Highest Ith', value: fmt(metrics.maxIth, 2), unit: 'kA', sub: at(metrics.ithBus) },
+            { label: 'Highest X/R', value: fmt(metrics.maxXr, 1), unit: '', sub: at(metrics.xrBus) },
             {
-                label: 'Duty checks',
-                value: metrics.dutyRated > 0 ? `${metrics.dutyRated - metrics.dutyFail}/${metrics.dutyRated}` : '—',
+                label: 'Within the rating',
+                value: metrics.dutyRated > 0 ? `${metrics.dutyRated - metrics.dutyFail} of ${metrics.dutyRated}` : '—',
                 unit: '',
                 sub: metrics.dutyRated > 0
-                    ? `${metrics.dutyFail} failing` + (metrics.breakerCheck > 0 ? ` · ${metrics.breakerCheck} to confirm` : '')
-                    : 'No switch ratings',
-                cls: metrics.dutyFail > 0 ? 'danger' : (metrics.breakerCheck > 0 ? 'warn' : 'good'),
+                    ? `${metrics.dutyFail} over it` + (metrics.breakerCheck > 0 ? `, ${metrics.breakerCheck} to confirm` : '')
+                    : 'No ratings entered',
+                cls: metrics.dutyFail > 0 ? 'danger' : (metrics.breakerCheck > 0 ? 'warn' : ''),
             },
         ];
     }
@@ -1395,10 +1421,9 @@
         const lossCls  = lossPct > 8 ? 'danger' : lossPct > 4 ? 'warn' : 'good';
         const vMin     = metrics.minV;
         const vMax     = metrics.maxV;
-        const vCls     = (vMin !== null && (vMin <= 0.90 || (vMax !== null && vMax >= 1.10))) ? 'danger'
-                       : (vMin !== null && (vMin < 0.95 || (vMax !== null && vMax > 1.05)))   ? 'warn'  : 'good';
-        const lCls     = metrics.maxL == null ? 'unknown'
-                       : metrics.maxL > 100 ? 'danger' : metrics.maxL > 80 ? 'warn' : 'good';
+        const vBands   = [voltageBand(vMin), voltageBand(vMax)];
+        const vCls     = vBands.includes('danger') ? 'danger' : vBands.includes('warn') ? 'warn' : 'good';
+        const lCls     = metrics.maxL == null ? 'unknown' : loadingBand(metrics.maxL);
         const violations = (metrics.equipmentBuckets?.warn || 0) + (metrics.equipmentBuckets?.danger || 0)
                          + (metrics.busBuckets?.warn       || 0) + (metrics.busBuckets?.danger       || 0);
         const violCls = (metrics.equipmentBuckets?.danger || 0) + (metrics.busBuckets?.danger || 0) > 0
@@ -1411,7 +1436,7 @@
             { label: 'System Losses',    value: fmt(metrics.totalLosses, 3), unit: 'MW', sub: `${fmt(lossPct, 2)} % of generation`, cls: lossCls },
             { label: 'Voltage Range',    value: (vMin !== null && vMax !== null ? `${vMin.toFixed(2)} – ${vMax.toFixed(2)}` : '—'), unit: 'pu', sub: `${metrics.busBuckets?.good || 0}/${metrics.busBuckets?.total || 0} buses in band`, cls: vCls },
             { label: 'Max Loading',      value: metrics.maxL !== null && metrics.maxL !== undefined ? fmt(metrics.maxL, 1) : '—', unit: '%', sub: metrics.maxLEntity ? `${metrics.maxLEntity.kind}: ${metrics.maxLEntity.dialogName || metrics.maxLEntity.name || metrics.maxLEntity.id}` : '—', cls: lCls },
-            { label: 'Violations',       value: String(violations), unit: '', sub: `${(metrics.equipmentBuckets?.danger || 0) + (metrics.busBuckets?.danger || 0)} critical · ${(metrics.equipmentBuckets?.warn || 0) + (metrics.busBuckets?.warn || 0)} warning`, cls: violCls },
+            { label: 'Over a limit',     value: String((metrics.equipmentBuckets?.danger || 0) + (metrics.busBuckets?.danger || 0)), unit: '', sub: `${(metrics.equipmentBuckets?.warn || 0) + (metrics.busBuckets?.warn || 0)} near a limit`, cls: violCls },
         ];
     }
 
@@ -1424,7 +1449,7 @@
 
     function buildIssueRows(metrics) {
         const items = (metrics.issues || []).slice();
-        return items.map(i => [i.severity.toUpperCase(), i.title, i.detail]);
+        return items.map(i => [i.severity === 'danger' ? 'OVER' : metrics.studyMode === 'shortcircuit' ? 'CHECK' : 'NEAR', i.title, i.detail]);
     }
 
     function buildBusRows(dataJson, dialogNameFor) {
@@ -1432,9 +1457,7 @@
         return buses
             .map(b => {
                 const v = num(b.vm_pu);
-                let band = 'OK';
-                if (v !== null && (v >= 1.10 || v <= 0.90)) band = 'CRITICAL';
-                else if (v !== null && (v > 1.05 || v < 0.95)) band = 'WARN';
+                const band = bandWord(voltageBand(v));
                 return {
                     name:  nameOf(b, 'Bus'),
                     dialog: dialogNameFor ? (dialogNameFor(b) || '—') : '—',
@@ -1464,7 +1487,7 @@
                 nameOf(x, x.kind),
                 dialogNameFor ? (dialogNameFor(x) || '—') : '—',
                 fmt(x.loading_percent, 1),
-                x.loading_percent > 100 ? 'CRITICAL' : x.loading_percent > 80 ? 'WARN' : 'OK',
+                bandWord(loadingBand(x.loading_percent)),
             ]);
     }
 
@@ -1551,7 +1574,7 @@
                 didParseCell: (d) => {
                     if (d.section !== 'body' || d.column.index !== 4) return;
                     const v = String(d.cell.raw || '').toUpperCase();
-                    if      (v === 'IMPROVED') { d.cell.styles.fillColor = [220, 252, 231]; d.cell.styles.textColor = hexToRgb(COLOR.GOOD); }
+                    if      (v === 'IMPROVED') { d.cell.styles.fillColor = [220, 252, 231]; d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T); }
                     else if (v === 'WORSENED') { d.cell.styles.fillColor = [254, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); }
                     else                       { d.cell.styles.textColor = hexToRgb(COLOR.MUTED); }
                 },
@@ -1616,7 +1639,7 @@
                 didParseCell: (d) => {
                     if (d.section !== 'body' || d.column.index !== 5) return;
                     const v = String(d.cell.raw || '').toUpperCase();
-                    if      (v === 'IMPROVED') { d.cell.styles.textColor = hexToRgb(COLOR.GOOD);   d.cell.styles.fontStyle = 'bold'; }
+                    if      (v === 'IMPROVED') { d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T);   d.cell.styles.fontStyle = 'bold'; }
                     else if (v === 'WORSENED') { d.cell.styles.textColor = hexToRgb(COLOR.DANGER); d.cell.styles.fontStyle = 'bold'; }
                 },
             });
@@ -1655,7 +1678,7 @@
                 didParseCell: (d) => {
                     if (d.section !== 'body' || d.column.index !== 6) return;
                     const v = String(d.cell.raw || '').toUpperCase();
-                    if      (v === 'IMPROVED') { d.cell.styles.textColor = hexToRgb(COLOR.GOOD);   d.cell.styles.fontStyle = 'bold'; }
+                    if      (v === 'IMPROVED') { d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T);   d.cell.styles.fontStyle = 'bold'; }
                     else if (v === 'WORSENED') { d.cell.styles.textColor = hexToRgb(COLOR.DANGER); d.cell.styles.fontStyle = 'bold'; }
                 },
             });
@@ -1861,13 +1884,13 @@
         const metrics = metricsFn ? metricsFn(dataJson, graph) : null;
         if (!metrics) throw new Error('Network Health metrics not available; ensure networkHealthDashboard.js is loaded.');
 
-        const status = scoreStatus(metrics.healthScore, metrics.converged, metrics.studyMode);
+        const { status } = metrics; // as the dashboard shows it
         const dialogNameFor = (typeof window !== 'undefined' && typeof window.createDialogNameResolver === 'function')
             ? window.createDialogNameResolver(graph)
             : (() => '');
 
-        const engine = (dataJson && (dataJson.engine || dataJson.solver)) ||
-                       (Array.isArray(dataJson?.opendss_commands) ? 'OpenDSS' : 'Pandapower');
+        const engine = (dataJson && (dataJson.engine || dataJson.solver)) || opts?.engine ||
+                       (dataJson?.opendss_commands ? 'OpenDSS' : 'Pandapower');
 
         // ---------- helpers scoped to the document ----------
         const setFill = (hex) => doc.setFillColor.apply(doc, hexToRgb(hex));
@@ -1957,12 +1980,10 @@
         if (isSc && dataJson.study_params) {
             const sp = dataJson.study_params;
             const spLine = [
-                sp.standard || sp.fault_type,
-                sp.fault_type,
-                sp.fault_location,
-                sp.tk_s != null ? `tk_s=${sp.tk_s}s` : null,
-                sp.t_min_ms != null ? `t_min=${sp.t_min_ms} ms` : null,
-            ].filter(Boolean).join(' · ');
+                status.study,
+                sp.tk_s != null ? `duration ${sp.tk_s} s` : null,
+                sp.t_min_ms != null ? `contacts part at ${sp.t_min_ms} ms` : null,
+            ].filter(Boolean).join(', ');
             if (spLine) {
                 doc.setFontSize(9);
                 setText('#cbd5e1');
@@ -1983,7 +2004,9 @@
         if (meta.engineer) metaLines.push(`Engineer: ${meta.engineer}`);
         if (meta.company)  metaLines.push(`Company: ${meta.company}`);
         metaLines.push(`Generated: ${new Date().toLocaleString()}`);
-        metaLines.push(`Network: ${metrics.counts.buses} buses · ${metrics.counts.lines} lines · ${metrics.counts.transformers} transformers · ${metrics.counts.generators} sources`);
+        metaLines.push('Network: ' + [['buses', 'bus'], ['lines', 'line'], ['transformers', 'transformer'], ['generators', 'source']]
+            .filter(([key]) => metrics.counts[key] !== undefined) // a short circuit does not list the sources
+            .map(([key, one]) => `${metrics.counts[key]} ${one}${metrics.counts[key] === 1 ? '' : one === 'bus' ? 'es' : 's'}`).join(' · '));
         doc.text(metaLines, PAGE.margin, 118);
 
         if (meta.notes) {
@@ -1994,14 +2017,14 @@
             doc.text(wrapped, PAGE.margin, 145);
         }
 
-        // Health score gauge on the right
-        const gauge = renderGaugeCanvas(metrics.healthScore, status.color);
-        const gFit = fitImage(gauge, 70, 50);
+        // Health score gauge on the right; a short circuit has none
+        const gauge = isSc ? null : renderGaugeCanvas(metrics.healthScore, status.color);
+        const gFit = gauge && fitImage(gauge, 70, 50);
         if (gauge && gFit) {
             doc.addImage(gauge.dataUrl, 'PNG', PAGE.w - PAGE.margin - gFit.w, 105, gFit.w, gFit.h);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(11);
-            setText(status.color);
+            setText(status.ink || status.color);
             doc.text(status.text, PAGE.w - PAGE.margin, 105 + gFit.h + 6, { align: 'right' });
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(9);
@@ -2045,9 +2068,8 @@
             doc.text(k.label.toUpperCase(), x + 3, yy + 5);
             doc.setFontSize(15);
             const valueColor = k.cls === 'danger' ? COLOR.DANGER
-                             : k.cls === 'warn'   ? COLOR.WARN
-                             : k.cls === 'good'   ? COLOR.GOOD
-                             : COLOR.BRAND;
+                             : k.cls === 'warn'   ? COLOR.WARN_T
+                             : COLOR.TEXT;
             setText(valueColor);
             doc.text(`${k.value}${k.unit ? '  ' + k.unit : ''}`, x + 3, yy + 13);
             doc.setFont('helvetica', 'normal');
@@ -2063,10 +2085,10 @@
         doc.setGState(new doc.GState({ opacity: 0.10 }));
         doc.rect(PAGE.margin, verdictY, CONTENT_W, 14, 'F');
         doc.setGState(new doc.GState({ opacity: 1 }));
-        setText(status.color);
+        setText(status.ink || status.color);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
-        doc.text(`${isSc ? 'Study' : 'System'} Status: ${status.text} (Score ${metrics.healthScore}/100)`, PAGE.margin + 4, verdictY + 9);
+        doc.setFontSize(isSc ? 9.5 : 11);
+        doc.text(isSc ? `${status.text}. ${status.detail}` : `System Status: ${status.text} (Score ${metrics.healthScore}/100)`, PAGE.margin + 4, verdictY + 9);
 
         // Generation / Load breakdown tables (load flow only)
         const startTablesY = verdictY + 22;
@@ -2304,8 +2326,8 @@
                         if (d.column.index === 4) {
                             const v = String(d.cell.raw || '');
                             if (v === 'CRITICAL') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); d.cell.styles.fontStyle = 'bold'; }
-                            else if (v === 'WARN') { d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN);   d.cell.styles.fontStyle = 'bold'; }
-                            else                    { d.cell.styles.textColor = hexToRgb(COLOR.GOOD); }
+                            else if (v === 'WARN') { d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN_T);   d.cell.styles.fontStyle = 'bold'; }
+                            else                    { d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T); }
                         }
                     },
                 });
@@ -2376,10 +2398,10 @@
                             d.cell.styles.fontStyle = 'bold';
                         } else if (v === 'CHECK') {
                             d.cell.styles.fillColor = [254, 240, 199];
-                            d.cell.styles.textColor = hexToRgb(COLOR.WARN);
+                            d.cell.styles.textColor = hexToRgb(COLOR.WARN_T);
                             d.cell.styles.fontStyle = 'bold';
                         } else if (v === 'PASS') {
-                            d.cell.styles.textColor = hexToRgb(COLOR.GOOD);
+                            d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T);
                         }
                     },
                 });
@@ -2416,30 +2438,34 @@
                         if (d.section !== 'body' || d.column.index !== 4) return;
                         const v = String(d.cell.raw || '');
                         if (v === 'CRITICAL') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); d.cell.styles.fontStyle = 'bold'; }
-                        else if (v === 'WARN'){ d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN);   d.cell.styles.fontStyle = 'bold'; }
-                        else                   { d.cell.styles.textColor = hexToRgb(COLOR.GOOD); }
+                        else if (v === 'WARN'){ d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN_T);   d.cell.styles.fontStyle = 'bold'; }
+                        else                   { d.cell.styles.textColor = hexToRgb(COLOR.GOOD_T); }
                     },
                 });
             }
         }
 
-        // ============= PAGE 6: CRITICAL ISSUES =============
-        doc.addPage('a4', 'portrait');
-        drawHeaderBand('Critical Issues', `${metrics.issues.length} item${metrics.issues.length === 1 ? '' : 's'}`);
-        if (!metrics.issues.length) {
+        // ============= PAGE 6: NEAR OR OVER A LIMIT =============
+        // That everything is within its limits belongs into the report of a load flow; a short circuit without
+        // ratings has nothing to say here.
+        if (!isSc || metrics.issues.length) {
+            doc.addPage('a4', 'portrait');
+            drawHeaderBand(isSc ? 'To Check' : 'Near or Over a Limit', `${metrics.issues.length} item${metrics.issues.length === 1 ? '' : 's'}`);
+        }
+        if (!metrics.issues.length && !isSc) {
             setFill('#ecfdf5');
             setStroke('#bbf7d0');
             doc.setLineWidth(0.4);
             doc.roundedRect(PAGE.margin, 36, CONTENT_W, 22, 3, 3, 'FD');
-            setText(COLOR.GOOD);
+            setText(COLOR.GOOD_T);
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(13);
-            doc.text('All clear — no violations detected.', PAGE.w / 2, 50, { align: 'center' });
-        } else if (doc.autoTable) {
+            doc.text('All voltages and loadings are within their limits.', PAGE.w / 2, 50, { align: 'center' });
+        } else if (metrics.issues.length && doc.autoTable) {
             doc.autoTable({
                 startY: 30,
                 margin: { left: PAGE.margin, right: PAGE.margin },
-                head: [['Severity', 'Issue', 'Detail']],
+                head: [['Limit', 'Issue', 'Detail']],
                 body: buildIssueRows(metrics),
                 theme: 'grid',
                 styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.4 },
@@ -2448,9 +2474,24 @@
                 didParseCell: (d) => {
                     if (d.section !== 'body' || d.column.index !== 0) return;
                     const v = String(d.cell.raw || '').toUpperCase();
-                    if (v === 'DANGER') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); }
-                    else if (v === 'WARN') { d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN); }
+                    if (v === 'OVER') { d.cell.styles.fillColor = [253, 226, 226]; d.cell.styles.textColor = hexToRgb(COLOR.DANGER); }
+                    else if (v === 'NEAR' || v === 'CHECK') { d.cell.styles.fillColor = [254, 240, 199]; d.cell.styles.textColor = hexToRgb(COLOR.WARN_T); }
                 },
+            });
+        }
+
+        // What the calculation itself has to say: a clamped battery, an element that was left out ...
+        const remarks = [...new Set((Array.isArray(dataJson?.warnings) ? dataJson.warnings : [])
+            .map((w) => String(w?.message || w || '').trim()).filter(Boolean))];
+        if (remarks.length && doc.autoTable) {
+            doc.autoTable({
+                startY: metrics.issues.length ? (doc.lastAutoTable?.finalY || 30) + 8 : 66,
+                margin: { left: PAGE.margin, right: PAGE.margin },
+                head: [['Notes from the calculation']],
+                body: remarks.map((w) => [w]),
+                theme: 'grid',
+                styles: { font: 'helvetica', fontSize: 9, cellPadding: 1.4, overflow: 'linebreak' },
+                headStyles: { fillColor: hexToRgb(COLOR.TEXT), textColor: [255, 255, 255] },
             });
         }
 
@@ -2474,7 +2515,7 @@
         const sections = isSc ? buildScDetailedSections(dataJson, graph) : buildDetailedSections(dataJson, graph);
         if (sections.length && doc.autoTable) {
             doc.addPage('a4', 'portrait');
-            drawHeaderBand('Detailed Results', 'Element-by-element load flow output');
+            drawHeaderBand('Detailed Results', `Element-by-element ${isSc ? 'short-circuit' : 'load flow'} output`);
             let cursorY = 30;
             const reserveBottom = 20;
             sections.forEach((sec) => {
@@ -2515,7 +2556,7 @@
         const metrics = (typeof window !== 'undefined' && typeof window.computeNetworkHealthMetrics === 'function')
             ? window.computeNetworkHealthMetrics(dataJson, graph) : null;
         if (!metrics) return null;
-        const status = scoreStatus(metrics.healthScore, metrics.converged, metrics.studyMode);
+        const { status } = metrics; // as the dashboard shows it
         const escapeHtml = (s) => String(s == null ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const kpiHtml = buildKpiCells(metrics).map(k => `
@@ -2537,10 +2578,8 @@
   .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: #64748b; font-weight: 600; }
   .kpi-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
   .kpi-unit  { font-size: 11px; color: #64748b; font-weight: 500; margin-left: 3px; }
-  .kpi.good   .kpi-value { color: #16a34a; }
-  .kpi.warn   .kpi-value { color: #f59e0b; }
-  .kpi.danger .kpi-value { color: #dc2626; }
-  .kpi.info   .kpi-value { color: #2563eb; }
+  .kpi.warn   .kpi-value { color: #a35a00; }
+  .kpi.danger .kpi-value { color: #b8101c; }
   .verdict   { padding: 10px 14px; border-radius: 8px; font-weight: 700; }
   .print-btn { position: fixed; top: 16px; right: 16px; padding: 8px 14px;
                background: #2563eb; color: #fff; border: 0; border-radius: 8px;
@@ -2552,7 +2591,7 @@
   <h1>${escapeHtml(meta.project || 'Engineering Report')}</h1>
   <div class="muted">Engineer: ${escapeHtml(meta.engineer || '—')} · Company: ${escapeHtml(meta.company || '—')}
     · Generated: ${new Date().toLocaleString()}</div>
-  <div class="verdict" style="margin-top:14px;background:${status.color}20;color:${status.color};">
+  <div class="verdict" style="margin-top:14px;background:${status.color}20;color:${status.ink || status.color};">
     System Status: ${escapeHtml(status.text)} (Score ${metrics.healthScore}/100)
   </div>
   <div class="kpis">${kpiHtml}</div>
@@ -2630,7 +2669,6 @@
         buildLoadingRows,
         buildDetailedSections,
         isShortCircuitReport,
-        scoreStatus,
         slug,
     };
 })();

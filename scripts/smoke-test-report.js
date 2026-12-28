@@ -160,7 +160,8 @@ const scPayload = {
 };
 const mSc = win.computeShortCircuitMetrics(scPayload);
 const kSc = I.buildKpiCells(mSc);
-assert(kSc[0].label === 'Max Ikss' && parseFloat(kSc[0].value) === 5.5, 'SC max Ikss KPI');
+assert(kSc[0].label === "Highest Ik''" && parseFloat(kSc[0].value) === 5.5 && kSc[0].sub === 'b1', 'highest Ik\'\' and where it is');
+assert(mSc.status.text === 'Calculated' && !mSc.issues.length, 'no verdict and no alarm without a rating');
 const scBus = I.buildScBusRows(scPayload, () => '');
 assert(Array.isArray(scBus) && scBus.length === 1, 'SC bus rows');
 assert(I.buildScBreakingRows(scPayload, () => '').length === 0, 'no breaking rows without Ib in the result');
@@ -183,10 +184,11 @@ assert(secTitles.some(t => t.startsWith('Breaking currents at contact parting (t
 assert(secTitles.includes('Circuit breakers (IEC 62271-100)'), 'breaker section in detailed results');
 const kBrk = I.buildScKpiCells(win.computeShortCircuitMetrics(scBreaking));
 assert(kBrk[5].cls === 'warn' && kBrk[5].sub.includes('to confirm'), 'duty KPI warns for a breaker to confirm');
+assert(win.computeShortCircuitMetrics(scBreaking).status.text === '1 breaker to confirm', 'so does the status');
 assert(k1[1].label === 'Total Load',                                     'load card present');
 assert(k1[2].label === 'System Losses',                                  'losses card present');
 assert(k1[3].label === 'Voltage Range' && k1[3].cls === 'good',         'voltage card good');
-assert(k1[5].label === 'Violations'    && parseInt(k1[5].value) === 0,  'no violations on healthy net');
+assert(k1[5].label === 'Over a limit'  && parseInt(k1[5].value) === 0,  'nothing over a limit on healthy net');
 
 // ---------- Test 2: KPI cells, stressed ---------------------------------
 console.log('\nTest 2: buildKpiCells(stressed)');
@@ -194,7 +196,8 @@ const m2 = win.computeNetworkHealthMetrics(stressed);
 const k2 = I.buildKpiCells(m2);
 assert(k2[3].cls === 'danger',                                           'voltage card flagged danger');
 assert(k2[4].cls === 'danger' || k2[4].cls === 'warn',                  'loading card flagged');
-assert(parseInt(k2[5].value) >= 3,                                       'violations counted');
+const over = m2.busBuckets.danger + m2.equipmentBuckets.danger, near = m2.busBuckets.warn + m2.equipmentBuckets.warn;
+assert(over >= 2 && near >= 1 && k2[5].value === String(over) && k2[5].sub === `${near} near a limit`, 'over a limit and near one are counted apart');
 
 // ---------- Test 3: breakdown rows --------------------------------------
 console.log('\nTest 3: breakdown rows include trailing TOTAL');
@@ -250,13 +253,13 @@ assert(dssSections.find(s => s.title === 'Transformers (3W)'),
 
 // ---------- Test 8: scoreStatus mapping ---------------------------------
 console.log('\nTest 8: scoreStatus thresholds');
-assert(I.scoreStatus(0,   false).text === 'Did not converge', 'non-converged labelled');
-assert(I.scoreStatus(0,   false, 'shortcircuit').text === 'No fault currents', 'SC zeros labelled');
-assert(I.scoreStatus(95,  true).text  === 'Excellent',         '95 = Excellent');
-assert(I.scoreStatus(80,  true).text  === 'Healthy',           '80 = Healthy');
-assert(I.scoreStatus(65,  true).text  === 'Acceptable',        '65 = Acceptable');
-assert(I.scoreStatus(45,  true).text  === 'Stressed',          '45 = Stressed');
-assert(I.scoreStatus(20,  true).text  === 'Critical',          '20 = Critical');
+assert(win._networkHealthInternals.scoreStatus(0,   false).text === 'Did not converge', 'non-converged labelled');
+assert(win.computeShortCircuitMetrics({ busbars: [] }).status.text === 'No short-circuit currents', 'SC zeros labelled');
+assert(win._networkHealthInternals.scoreStatus(95,  true).text  === 'Excellent',         '95 = Excellent');
+assert(win._networkHealthInternals.scoreStatus(80,  true).text  === 'Healthy',           '80 = Healthy');
+assert(win._networkHealthInternals.scoreStatus(65,  true).text  === 'Acceptable',        '65 = Acceptable');
+assert(win._networkHealthInternals.scoreStatus(45,  true).text  === 'Stressed',          '45 = Stressed');
+assert(win._networkHealthInternals.scoreStatus(20,  true).text  === 'Critical',          '20 = Critical');
 
 // ---------- Test 9: slug helper sanitises filenames ---------------------
 console.log('\nTest 9: slug() sanitises project names');
@@ -273,5 +276,26 @@ const totalGenCard = k3.find(c => c.label === 'Total Generation');
 //   30*15 + 15 (asym) + 10 (storage discharge) + 100 (ext_grid) + 5 (pv) = 580 MW
 assert(Math.abs(parseFloat(totalGenCard.value) - 580) < 1e-3,
     'Total generation card sums every category (gross 580 MW)');
+
+// ---------- Test 11: wards, FACTS and DC elements -----------------------
+console.log('\nTest 11: wards and DC loads are consumption, not losses; FACTS and DC elements have tables');
+const dcNet = {
+    busbars: [{ id: 'b1', name: 'b1', vm_pu: 1.0 }],
+    externalgrids: [{ id: 'g', name: 'g', p_mw: 32.1, q_mvar: 0 }],
+    wards: [{ id: 'w', name: 'w', p_mw: 5, q_mvar: 1, vm_pu: 1 }], extendedwards: [{ id: 'x', name: 'x', p_mw: 2, q_mvar: 0, vm_pu: 1 }],
+    loadsdc: [{ id: 'l', name: 'l', p_mw: 40 }], sourcesdc: [{ id: 's', name: 's', p_mw: 15, vm_pu: 1 }],
+    vscs: [{ id: 'v', name: 'v', p_mw: 25.1, q_mvar: -2, vm_pu: 1, p_dc_mw: -25, vm_dc_pu: 1 }],
+    svcs: [{ id: 'c', name: 'c', q_mvar: -17.1, x_ohm: -700, thyristor_firing_angle_degree: 180, vm_pu: 0.994 }],
+    dclines: [{ id: 'd', name: 'd', p_from_mw: 25, q_from_mvar: 0, p_to_mw: -24, q_to_mvar: 0, pl_mw: 1 }],
+};
+const dcMetrics = win.computeNetworkHealthMetrics(dcNet);
+assert(Math.abs(dcMetrics.totalGen - 47.1) < 1e-6 && Math.abs(dcMetrics.totalLoad - 47) < 1e-6 && Math.abs(dcMetrics.totalLosses - 0.1) < 1e-6,
+    `balance: ${dcMetrics.totalGen} MW in, ${dcMetrics.totalLoad} MW out, ${dcMetrics.totalLosses} MW lost`);
+const dcTables = I.buildDetailedSections(dcNet).map((t) => t.title);
+for (const title of ['Wards', 'Extended wards', 'DC loads', 'DC sources', 'Converters (VSC)', 'Static var compensators (SVC)', 'DC lines']) {
+    assert(dcTables.includes(title), `table "${title}"`);
+}
+const svcTable = I.buildDetailedSections(dcNet).find((t) => /SVC/.test(t.title));
+assert(svcTable.rows[0].length === svcTable.head.length && svcTable.rows[0].includes('-17.100') && svcTable.rows[0].includes('180.0'), 'SVC row matches its headings');
 
 console.log('\nAll engineering report smoke tests passed.');

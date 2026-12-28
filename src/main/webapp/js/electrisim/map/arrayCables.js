@@ -2,7 +2,7 @@
  * Array cable study of the Map Editor: cable types, the request to the backend (OptiWindNet, DTU Wind)
  * and the cable schedule. No DOM access; checked by scripts/map-array-cables.test.js.
  */
-import { rowDefsLineLibrary } from '../lineLibraryDialog.js?v=5adfa03d7e';
+import { rowDefsLineLibrary } from '../lineLibraryDialog.js?v=d739e1cd00';
 
 export const TURBINE = 'offshore_wind_turbine';
 export const SUBSTATION = 'offshore_substation';

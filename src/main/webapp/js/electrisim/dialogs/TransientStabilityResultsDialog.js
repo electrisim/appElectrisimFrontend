@@ -1,7 +1,8 @@
 function escapeHtmlText(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
-// TransientStabilityResultsDialog.js - ANDES TDS results with charts
+// TransientStabilityResultsDialog.js - results of the ANDES time-domain run: verdicts and charts, shown inside the
+// results window of the transient analysis (TransientAnalysisResultsDialog.js)
 (function () {
     function loadChartJs() {
         return new Promise((resolve, reject) => {
@@ -27,37 +28,11 @@ function escapeHtmlText(value) {
     class TransientStabilityResultsDialog {
         constructor(results) {
             this.results = results || {};
-            this.title = 'Transient Stability Results (ANDES)';
             this.charts = [];
         }
 
-        show() {
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-                background: rgba(0,0,0,0.5); z-index: 10000;
-                display: flex; align-items: center; justify-content: center;
-                padding: 16px; box-sizing: border-box;
-            `;
-
-            const dialog = document.createElement('div');
-            dialog.style.cssText = `
-                background: white; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,0.25);
-                width: min(1100px, 100%); max-height: 92vh; overflow: hidden;
-                font-family: Arial, sans-serif; display: flex; flex-direction: column;
-            `;
-
-            const header = document.createElement('div');
-            header.style.cssText = 'padding: 20px 24px 12px; border-bottom: 1px solid #eee; flex-shrink: 0;';
-            const title = document.createElement('h2');
-            title.textContent = this.title;
-            title.style.cssText = 'margin: 0 0 10px 0; font-size: 20px;';
-            header.appendChild(title);
-            header.appendChild(this.buildSummary());
-            dialog.appendChild(header);
-
-            const body = document.createElement('div');
-            body.style.cssText = 'flex: 1; overflow-y: auto; padding: 16px 24px;';
+        /** Verdicts, place for the charts, assumptions and warnings; returns the place for the charts. */
+        fillBody(body) {
             const chartsHost = document.createElement('div');
             chartsHost.id = 'tds-charts-host';
             body.appendChild(chartsHost);
@@ -80,7 +55,7 @@ function escapeHtmlText(value) {
                 const warn = document.createElement('div');
                 warn.style.cssText = 'margin-top:10px;padding:10px;background:#fff3cd;border-radius:4px;font-size:12px;';
                 warn.innerHTML = '<strong>Warnings</strong><ul style="margin:6px 0 0;">' +
-                    this.results.warnings.map((w) => `<li>${w}</li>`).join('') + '</ul>';
+                    this.results.warnings.map((w) => `<li>${escapeHtmlText(w)}</li>`).join('') + '</ul>';
                 body.appendChild(warn);
             }
             const rt = this.results.ride_through;
@@ -95,35 +70,7 @@ function escapeHtmlText(value) {
             // the ride-through verdicts come first, above the charts
             (this.results.data_centres || []).forEach((dc) => body.insertBefore(this.buildDataCentre(dc), chartsHost));
             if ((this.results.statcoms || []).length) body.insertBefore(this.buildStatcoms(this.results.statcoms), chartsHost);
-            dialog.appendChild(body);
-
-            const buttonRow = document.createElement('div');
-            buttonRow.style.cssText = 'display:flex;gap:10px;padding:14px 24px;border-top:1px solid #e9ecef;background:#fafbfc;';
-            const exportBtn = document.createElement('button');
-            exportBtn.textContent = 'Export CSV';
-            exportBtn.style.cssText = 'background:#28a745;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;';
-            exportBtn.onclick = () => this.exportCsv();
-            const closeBtn = document.createElement('button');
-            closeBtn.textContent = 'Close';
-            closeBtn.style.cssText = 'background:#6c757d;color:white;border:none;padding:10px 20px;border-radius:4px;cursor:pointer;margin-left:auto;';
-            closeBtn.onclick = () => {
-                this.charts.forEach((c) => c.destroy?.());
-                document.body.removeChild(overlay);
-            };
-            buttonRow.appendChild(exportBtn);
-            buttonRow.appendChild(closeBtn);
-            dialog.appendChild(buttonRow);
-
-            overlay.appendChild(dialog);
-            document.body.appendChild(overlay);
-            import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
-                attachBackdropCloseHandler(overlay, dialog, () => {
-                    this.charts.forEach((c) => c.destroy?.());
-                    if (overlay.parentNode) document.body.removeChild(overlay);
-                });
-            }).catch(() => {});
-
-            this.renderCharts(chartsHost);
+            return chartsHost;
         }
 
         buildSummary() {

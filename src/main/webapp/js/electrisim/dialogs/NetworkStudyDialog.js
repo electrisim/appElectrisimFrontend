@@ -1,7 +1,7 @@
 // NetworkStudyDialog.js - settings window of the network studies, built from networkStudies/definitions.js
-import { Dialog, createTextArea } from '../Dialog.js?v=fc828cad8b';
-import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=53405ac54f';
-import { STUDIES } from '../networkStudies/definitions.js?v=c70428955a';
+import { Dialog, createTextArea } from '../Dialog.js?v=62521e0fc5';
+import { listDiagramBusbars, getSelectedDiagramBusbars } from '../utils/scFaultBuses.js?v=b77e030b03';
+import { STUDIES } from '../networkStudies/definitions.js?v=b4ccb1d889';
 
 /** Lines (or other elements) of the diagram with the name the user gave them. */
 export function listDiagramElements(graph, shapes) {

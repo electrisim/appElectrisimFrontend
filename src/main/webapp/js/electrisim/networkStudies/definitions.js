@@ -19,12 +19,15 @@ const limits = (vmin, vmax) => [num('min_vm_pu', 'Lowest voltage (p.u.)', vmin, 
 
 /** One row per generator and External Grid of the diagram, ready to be completed. */
 export function unitRows({ graph, listDiagramElements }) {
+    // Elements with the same name go by their id; the results show the name again.
+    const all = listDiagramElements(graph, ['Generator', 'External Grid']);
+    const nameOf = (g) => (all.filter((o) => o.label === g.label).length > 1 && g.id ? g.id : g.label);
     const value = (cell, name) => { const n = parseFloat(cell.value?.getAttribute?.(name)); return Number.isFinite(n) ? n : null; };
     const units = listDiagramElements(graph, ['Generator']).map((g) => {
         const top = value(g.cell, 'max_p_mw') || value(g.cell, 'sn_mva') || Math.abs(value(g.cell, 'p_mw') || 0) || 100;
-        return `${g.label}; ${value(g.cell, 'min_p_mw') || 0}; ${top}; ${value(g.cell, 'opf_marginal_cost_eur_per_mwh') ?? 50}; 0; 0; 1; 1;`;
+        return `${nameOf(g)}; ${value(g.cell, 'min_p_mw') || 0}; ${top}; ${value(g.cell, 'opf_marginal_cost_eur_per_mwh') ?? 50}; 0; 0; 1; 1;`;
     });
-    listDiagramElements(graph, ['External Grid']).forEach((g) => units.push(`${g.label}; 0; 10000; ${value(g.cell, 'opf_marginal_cost_eur_per_mwh') ?? 90}; 0; 0; 1; 1;`));
+    listDiagramElements(graph, ['External Grid']).forEach((g) => units.push(`${nameOf(g)}; 0; 10000; ${value(g.cell, 'opf_marginal_cost_eur_per_mwh') ?? 90}; 0; 0; 1; 1;`));
     return `# name; min MW; max MW; cost per MWh; cost per hour on; start cost; min hours on; min hours off; ramp MW/h; energy MWh (storage lakes)\n${units.join('\n')}`;
 }
 

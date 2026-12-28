@@ -73,10 +73,10 @@ assert.ok(read('electrisim/contingencyAnalysis.js').includes('["groups","sweep"]
 const arcFlash = read('electrisim/dialogs/ArcFlashDialog.js');
 assert.ok(/id: 'method'[\s\S]{0,200}value: 'ieee'[^}]*default: true/.test(arcFlash) && read('electrisim/arcFlash.js').includes("runNetworkStudy('arc_flash_dguv'") && read('electrisim/arcFlash.js').includes("runNetworkStudy('arc_flash_open_air'"));
 const opfWindow = read('electrisim/dialogs/OptimalPowerFlowDialog.js');
-const opfIds = [...opfWindow.match(/this\.parameters=\[([\s\S]*?)\],console\.log/)[1].matchAll(/\{id:"(\w+)"/g)].map((m) => m[1]);
-assert.deepStrictEqual(opfIds.slice(0, 13), ['opf_type', 'frequency', 'ac_algorithm', 'dc_algorithm', 'calculate_voltage_angles', 'init', 'delta', 'trafo_model', 'trafo_loading', 'ac_line_model', 'numba', 'suppress_warnings', 'cost_function']);
-assert.deepStrictEqual(opfIds.slice(13), ['samples', 'load_sigma_percent', 'load_correlation', 'renewables', 'mean_wind', 'renewable_correlation', 'max_loading_percent']);
-assert.ok(/samples:v\[13\],load_sigma_percent:v\[14\],load_correlation:v\[15\],renewables:v\[16\],mean_wind:v\[17\],renewable_correlation:v\[18\],max_loading_percent:v\[19\]/.test(read('electrisim/optimalPowerFlow.js')));
+const opfIds = [...opfWindow.match(/this\.parameters=\[([\s\S]*?)getDescription/)[1].matchAll(/\{id:"(\w+)"/g)].map((m) => m[1]);
+assert.deepStrictEqual(opfIds.slice(0, 10), ['opf_type', 'frequency', 'calculate_voltage_angles', 'init', 'delta', 'trafo_model', 'trafo_loading', 'numba', 'suppress_warnings', 'cost_function']);
+assert.deepStrictEqual(opfIds.slice(10), ['samples', 'load_sigma_percent', 'load_correlation', 'renewables', 'mean_wind', 'renewable_correlation', 'max_loading_percent']);
+assert.ok(/samples:v\[10\],load_sigma_percent:v\[11\],load_correlation:v\[12\],renewables:v\[13\],mean_wind:v\[14\],renewable_correlation:v\[15\],max_loading_percent:v\[16\]/.test(read('electrisim/optimalPowerFlow.js')));
 
 // ---- variants: what a recording holds, and the order in which elements come back
 const { compareSnapshots, insertionOrder, describeChanges } = load('electrisim/variantModel.js', ['compareSnapshots', 'insertionOrder', 'describeChanges']);
@@ -98,9 +98,8 @@ const { reportHtml } = load('electrisim/studyReport.js', ['reportHtml'], { forma
 const page = reportHtml([{ kind: 'study', title: '<script>x</script>', comment: 'a & b', result: { verdict: { tone: 'good', text: '<b>ok</b>' }, tiles: [], charts: [], tables: [{ title: 'T', columns: [{ key: 'x', label: '<i>' }], rows: [{ x: '"q"' }, { x: null }] }], notes: ['n<'] } }], { title: 'R', date: 'today' }, () => '');
 assert.ok(!/<script|<b>ok|<i>/.test(page) && page.includes('&lt;script&gt;') && page.includes('a &amp; b') && page.includes('&quot;q&quot;'));
 
-// ---- PSS/E and MATPOWER files go to their own endpoint, with the file name
-assert.strictEqual((app.match(/"\/import-pandapower" : "\/import-grid-file"/g) || []).length, 3);
-assert.strictEqual((app.match(/format: "pandapower", fileName: /g) || []).length, 3);
+// ---- UCTE and CIM files go to the endpoint of the network studies, PSS/E and MATPOWER to the one of modelFiles.js
+assert.ok(/uct: \{ route: '\/import-grid-file'/.test(read('electrisim/modelFiles.js')) && read('electrisim/cimImport.js').includes('/import-grid-file'));
 
 // ---- validation messages
 assert.ok(STUDIES.connection_request.validate({ bus_id: '', s_mva: '1' }).includes('connection bus'));

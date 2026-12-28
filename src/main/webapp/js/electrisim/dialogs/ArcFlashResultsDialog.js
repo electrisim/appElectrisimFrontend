@@ -1,6 +1,6 @@
 // ArcFlashResultsDialog.js — IEEE 1584 / Ralph Lee results with export
-import { printArcFlashLabels } from '../arcFlashLabels.js?v=d5b8c83574';
-import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { printArcFlashLabels } from '../arcFlashLabels.js?v=5a62e2d75d';
+import { attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 const PPE_COLORS = {
     '0': { bg: '#d1e7dd', fg: '#0f5132', border: '#a3cfbb' },

@@ -1,11 +1,218 @@
-<mxfile host="app.diagrams.net" modified="2026-09-23T00:00:00.000Z" agent="Electrisim" version="22.1.0" type="device">
+<mxfile host="Electrisim" agent="Electrisim" version="22.1.0" type="device">
   <diagram id="dc-interconnect-guide" name="Page-1">
-    <mxGraphModel dx="900" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1422" dy="943" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-        <mxCell id="2" value="Data center interconnection (utility pocket)&#xa;&#xa;1. File → Import from → Device…&#xa;2. Select templates/tutorials/data_center_interconnection_pocket.py&#xa;3. Run Load Flow, Data Center Site Screening, ANSI Short Circuit (pre/post), ANDES Transient Stability&#xa;&#xa;Guide: templates/tutorials/data_center_interconnection.md&#xa;Documentation: electrisim.com/documentation.html#data-center-site-screening" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=12;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="760" height="200" as="geometry"/>
+        <object electrisim_system_frequency_hz="60" id="0">
+          <mxCell />
+        </object>
+        <mxCell id="1" parent="0">
+          <Map as="_elBusByName" />
+        </mxCell>
+        <object name="Utility_138" Load_flow_parameters="" vn_kv="138" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="J9uE0knc9Hmo5EYv65Yh-1">
+          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+            <mxGeometry x="125" y="436" width="250" height="12" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-2" value="Utility_138" style="align=left" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-1">
+          <mxGeometry y="-0.5" relative="1" as="geometry" />
+        </mxCell>
+        <object name="POI_138" Load_flow_parameters="" vn_kv="138" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="J9uE0knc9Hmo5EYv65Yh-3">
+          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+            <mxGeometry x="105" y="758" width="290" height="12" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-4" value="POI_138" style="align=left" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-3">
+          <mxGeometry y="-0.5" relative="1" as="geometry" />
+        </mxCell>
+        <object name="Campus_34.5" Load_flow_parameters="" vn_kv="34.5" OPF_parameters="" min_vm_pu="0.9" max_vm_pu="1.1" Economic_parameters="" cost_per_unit_by_currency="{}" id="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxCell style="shape=line;strokeWidth=2;html=1;shapeELXXX=Bus;points=[[0,0.5],[0.05,0.5,0],[0.1,0.5,0],[0.15,0.5,0],[0.2,0.5,0],[0.25,0.5,0],[0.3,0.5,0],[0.35,0.5,0],[0.4,0.5,0],[0.45,0.5,0],[0.5,0.5,0],[0.55,0.5,0],[0.6,0.5,0],[0.65,0.5,0],[0.7,0.5,0],[0.75,0.5,0],[0.8,0.5,0],[0.85,0.5,0],[0.9,0.5,0],[0.95,0.5,0],[1,0.5]]" vertex="1" parent="1">
+            <mxGeometry x="45" y="1090" width="410" height="12" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-6" value="Campus_34.5" style="align=left" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxGeometry y="-0.5" relative="1" as="geometry" />
+        </mxCell>
+        <object name="POI_Transformer" parameters="true" term_label_0="HV" term_label_1="LV" Load_flow_parameters="" sn_mva="250" vn_hv_kv="138" vn_lv_kv="34.5" Short_circuit_parameters="" vkr_percent="0.4" vk_percent="12" pfe_kw="80" i0_percent="0.1" vector_group="Dyn" vk0_percent="0" vkr0_percent="0" mag0_percent="0" si0_hv_partial="0" rn_ohm="0" xn_ohm="0" Optional_parameters="" parallel="1" shift_degree="30" tap_side="null" tap_pos="null" tap_neutral="null" tap_max="null" tap_min="null" tap_step_percent="null" tap_step_degree="null" tap_phase_shifter="false" tap_changer_type="Ratio" OPF_parameters="" max_loading_percent="0" Harmonic_parameters="" XRConst="No" Economic_parameters="" cost_per_unit_by_currency="{}" pp_hv_bus="mxCell_198" pp_lv_bus="mxCell_199" placeholderId="J9uE0knc9Hmo5EYv65Yh-9" oltc="false" id="J9uE0knc9Hmo5EYv65Yh-7">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-transformer-v.svg;shapeELXXX=Transformer" vertex="1" parent="1">
+            <mxGeometry x="174" y="790" width="72" height="108" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-9" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-7;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-9;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-7">
+          <mxGeometry x="1" y="0.5" width="72" height="72" relative="1" as="geometry">
+            <mxPoint x="8" y="-36" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=0.044444444444444446;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3620689655172414;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-7" target="J9uE0knc9Hmo5EYv65Yh-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="777" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=0.9555555555555556;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3170731707317073;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-7" target="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="210" y="922" />
+              <mxPoint x="175" y="922" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <object from_bus="0" to_bus="1" length_km="12" parallel="1" df="1" parameters="true" name="Line_A" Load_flow_parameters="" r_ohm_per_km="0.05" x_ohm_per_km="0.42" c_nf_per_km="12" g_us_per_km="0" max_i_ka="1.8" type="cs" r0_ohm_per_km="0.1" x0_ohm_per_km="0.1" c0_nf_per_km="0.1" endtemp_degree="0" OPF_parameters="" max_loading_percent="0" Economic_parameters="" cost_per_unit_by_currency="0" placeholderId="J9uE0knc9Hmo5EYv65Yh-13" id="J9uE0knc9Hmo5EYv65Yh-11">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;shape=line;strokeColor=#000000;strokeWidth=1;perimeter=none;rounded=0;shapeELXXX=Line" vertex="1" parent="1">
+            <mxGeometry x="224" y="468" width="12" height="12" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-13" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-11;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-13;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-11">
+          <mxGeometry x="1" y="0.5" width="48" height="48" relative="1" as="geometry">
+            <mxPoint x="8" y="-24" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <object from_bus="0" to_bus="1" length_km="14" parallel="1" df="1" parameters="true" name="Line_B" Load_flow_parameters="" r_ohm_per_km="0.05" x_ohm_per_km="0.42" c_nf_per_km="12" g_us_per_km="0" max_i_ka="1.8" type="cs" r0_ohm_per_km="0.1" x0_ohm_per_km="0.1" c0_nf_per_km="0.1" endtemp_degree="0" OPF_parameters="" max_loading_percent="0" Economic_parameters="" cost_per_unit_by_currency="0" id="J9uE0knc9Hmo5EYv65Yh-15">
+          <mxCell style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;exitX=0.26;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.29310344827586204;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;;shapeELXXX=Line" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-1" target="J9uE0knc9Hmo5EYv65Yh-3" placeholderId="J9uE0knc9Hmo5EYv65Yh-16">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="190" y="602" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-16" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-15;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-16;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-15">
+          <mxGeometry width="64" height="64" relative="1" as="geometry">
+            <mxPoint x="-50" y="-72" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <object name="POI_CB_LineA" Load_flow_parameters="" et="l" type="CB" closed="true" z_ohm="0" in_ka="0" Short_circuit_parameters="" ikss_ka="0" ansi_device_class="auto" interrupting_rating_ka="40" momentary_rating_ka="50" rated_voltage_kv="0" contact_parting_cycles="3" generator_cb="false" contact_parting_ms="0" dc_time_constant_ms="45" rated_dc_percent="0" Economic_parameters="" cost_per_unit_by_currency="{}" Protection_parameters="" protection_type="none" oc_relay_type="DTOC" curve_type="standard_inverse" tms="1.0" t_grade="0.5" t_gg="0.07" t_g="0.5" t_diff="0.3" pickup_mode="auto" I_s_a="0" I_g_a="0" I_gg_a="0" fuse_type="" fuse_mode="library" fuse_custom_std_json="" rated_i_a="0" overload_factor="1.25" ct_current_factor="1.2" safety_factor="1.0" I_e_a="100" t_e="0.2" directional_mode="forward" I_diff_a="100" diff_slope="0.3" z1_r_ohm="1" z1_x_ohm="1" z2_r_ohm="2" z2_x_ohm="2" z3_r_ohm="3" z3_x_ohm="3" t_z1="0" t_z2="0.3" t_z3="0.6" pp_import_bus="POI_138" pp_import_element="Line_A" placeholderId="J9uE0knc9Hmo5EYv65Yh-19" id="J9uE0knc9Hmo5EYv65Yh-17">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-switch-closed.svg;shapeELXXX=Switch;rotation=270;" vertex="1" parent="1">
+            <mxGeometry x="193" y="522" width="74" height="38" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-19" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-17;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-19;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-17">
+          <mxGeometry x="0.5" y="0.5" width="48" height="48" relative="1" as="geometry">
+            <mxPoint x="-54" y="36" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=0;jettySize=0;html=1;endArrow=none;exitX=0.43103448275862066;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-3" target="J9uE0knc9Hmo5EYv65Yh-17">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="602" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-20" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=0;jettySize=0;html=1;endArrow=none;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-17" target="J9uE0knc9Hmo5EYv65Yh-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <object name="Utility_Grid" Load_flow_parameters="" vm_pu="1.02" va_degree="0" Short_circuit_parameters="" s_sc_max_mva="8000" s_sc_min_mva="4000" rx_max="0.1" rx_min="0.1" r0x0_max="0.1" x0x_max="1" r0x0_min="0.1" x0x_min="1" Harmonic_parameters="" spectrum="defaultvsource" spectrum_csv="" OPF_coupling_parameters="" max_p_mw="0" min_p_mw="0" max_q_mvar="0" min_q_mvar="0" controllable="false" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" Economic_parameters="" cost_per_unit_by_currency="{}" placeholderId="J9uE0knc9Hmo5EYv65Yh-24" id="J9uE0knc9Hmo5EYv65Yh-21">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-ext-grid.svg;shapeELXXX=External Grid" vertex="1" parent="1">
+            <mxGeometry x="237" y="342" width="56" height="56" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-22" value="Utility_Grid" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-21">
+          <mxGeometry x="0.5" y="-0.25" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-24" value="Click Simulate to generate results" style="shapeELXXX=ResultExternalGrid;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-21;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-24;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-21">
+          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry">
+            <mxPoint x="8" y="-28" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.56;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-21" target="J9uE0knc9Hmo5EYv65Yh-1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="265" y="429" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <object name="Remote_Gen" Load_flow_parameters="" p_mw="120" vm_pu="1.01" sn_mva="150" scaling="1" slack="false" Short_circuit_parameters="" vn_kv="138" xdss_pu="0.18" rdss_ohm="1.2696" cos_phi="0" pg_percent="0" power_station_trafo="0" ansi_machine_type="turbo" Harmonic_parameters="" spectrum="defaultgen" spectrum_csv="" Xdpp="0.20" XRdp="20" Dynamics_parameters="" dyn_machine_model="GENROU" dyn_M="" dyn_H="" dyn_D="" dyn_ra="" dyn_xl="" dyn_xd="" dyn_xq="" dyn_xd1="" dyn_xq1="" dyn_xd2="" dyn_xq2="" dyn_Td10="" dyn_Td20="" dyn_Tq10="" dyn_Tq20="" dyn_exciter_model="EXDC2" dyn_exc_KA="" dyn_exc_TR="" dyn_exc_TA="" dyn_exc_TE="" dyn_exc_K="" dyn_governor_model="TGOV1" dyn_gov_R="" dyn_gov_T1="" dyn_gov_T2="" dyn_gov_T3="" dyn_pss_model="NONE" dyn_pss_A1="" dyn_pss_A2="" Economic_parameters="" cost_per_unit_by_currency="{}" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" placeholderId="J9uE0knc9Hmo5EYv65Yh-28" min_p_mw="0" max_p_mw="150" controllable="true" id="J9uE0knc9Hmo5EYv65Yh-25">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-generator-down.svg;shapeELXXX=Generator;portConstraint=south" vertex="1" parent="1">
+            <mxGeometry x="277" y="664" width="56" height="56" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-26" value="Remote_Gen" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-25">
+          <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-28" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-25;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-28;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-25">
+          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry">
+            <mxPoint x="42" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6896551724137931;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;jettySize=0;orthogonalLoop=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-25" target="J9uE0knc9Hmo5EYv65Yh-3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="305" y="751" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <object name="Backup_Gen" Load_flow_parameters="" p_mw="0" vm_pu="1" sn_mva="50" scaling="1" slack="false" Short_circuit_parameters="" vn_kv="34.5" xdss_pu="0.12" rdss_ohm="0.23804999999999998" cos_phi="0" pg_percent="0" power_station_trafo="0" ansi_machine_type="turbo" Harmonic_parameters="" spectrum="defaultgen" spectrum_csv="" Xdpp="0.20" XRdp="20" Dynamics_parameters="" dyn_machine_model="GENROU" dyn_M="" dyn_H="" dyn_D="" dyn_ra="" dyn_xl="" dyn_xd="" dyn_xq="" dyn_xd1="" dyn_xq1="" dyn_xd2="" dyn_xq2="" dyn_Td10="" dyn_Td20="" dyn_Tq10="" dyn_Tq20="" dyn_exciter_model="EXDC2" dyn_exc_KA="" dyn_exc_TR="" dyn_exc_TA="" dyn_exc_TE="" dyn_exc_K="" dyn_governor_model="TGOV1" dyn_gov_R="" dyn_gov_T1="" dyn_gov_T2="" dyn_gov_T3="" dyn_pss_model="NONE" dyn_pss_A1="" dyn_pss_A2="" Economic_parameters="" cost_per_unit_by_currency="{}" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" placeholderId="J9uE0knc9Hmo5EYv65Yh-32" min_p_mw="0" max_p_mw="50" controllable="true" id="J9uE0knc9Hmo5EYv65Yh-29">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-generator-down.svg;shapeELXXX=Generator;portConstraint=south" vertex="1" parent="1">
+            <mxGeometry x="197" y="996" width="56" height="56" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-30" value="Backup_Gen" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-29">
+          <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-32" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-29;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-32;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-29">
+          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry">
+            <mxPoint x="42" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.43902439024390244;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;jettySize=0;orthogonalLoop=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-29" target="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="225" y="1083" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <object name="Campus_BESS" Load_flow_parameters="" p_mw="0" q_mvar="0" sn_mva="100" scaling="1" type="wye" Short_circuit_parameters="" k="1" rx="0.1" generator_type="current_source" lrc_pu="0.0" max_ik_ka="0.0" kappa="0.0" current_source="true" OPF_parameters="" controllable="false" min_p_mw="0" max_p_mw="1" min_q_mvar="-1" max_q_mvar="1" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" Harmonic_parameters="" spectrum="defaultgen" spectrum_csv="" Xdpp="0.20" XRdp="20" Economic_parameters="" cost_per_unit_by_currency="{}" reactive_capability_curve="false" curve_style="straightLineYValues" q_capability_curve_json="[{&quot;p_mw&quot;:0,&quot;q_min_mvar&quot;:0,&quot;q_max_mvar&quot;:0},{&quot;p_mw&quot;:3.75,&quot;q_min_mvar&quot;:-1.23,&quot;q_max_mvar&quot;:1.23},{&quot;p_mw&quot;:7.5,&quot;q_min_mvar&quot;:-2.47,&quot;q_max_mvar&quot;:2.47},{&quot;p_mw&quot;:11.25,&quot;q_min_mvar&quot;:-3.7,&quot;q_max_mvar&quot;:3.7},{&quot;p_mw&quot;:15,&quot;q_min_mvar&quot;:-4.93,&quot;q_max_mvar&quot;:4.93}]" q_setpoint_mode="manual" Dynamics_parameters="" dyn_plant_kind="NONE" dyn_Sn="" dyn_reg_Tg="" dyn_ree_Vref0="" dyn_repca_Kp="" dyn_repca_line="" dyn_wt_H="" dyn_wt_DAMP="" dyn_dg_Tg="" placeholderId="J9uE0knc9Hmo5EYv65Yh-36" id="J9uE0knc9Hmo5EYv65Yh-33">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-static-gen-down.svg;shapeELXXX=Static Generator;portConstraint=south" vertex="1" parent="1">
+            <mxGeometry x="327" y="996" width="56" height="56" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-34" value="Campus_BESS" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-33">
+          <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-36" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-33;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-36;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-33">
+          <mxGeometry x="1" y="0.5" width="56" height="56" relative="1" as="geometry">
+            <mxPoint x="8" y="-28" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.7560975609756098;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;jettySize=0;orthogonalLoop=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-33" target="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="1083" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <object name="DataCenter_Load" Load_flow_parameters="" p_mw="300" q_mvar="98.60523155365897" const_z_percent="10" const_i_percent="5" sn_mva="0" scaling="1" type="wye" Harmonic_parameters="" spectrum="defaultload" spectrum_csv="" pctSeriesRL="100" conn="wye" puXharm="0.0" XRharm="6.0" OPF_parameters="" controllable="false" min_p_mw="0" max_p_mw="1000" min_q_mvar="-1000" max_q_mvar="1000" opf_marginal_cost_eur_per_mwh="" opf_cp2_eur_per_mw2="" opf_cost_currency="EUR" Economic_parameters="" cost_per_unit_by_currency="{}" Computational_load_parameters="" dc_computational_enabled="false" dc_it_share_percent="85" dc_ups_hold_s="300" dc_ups_transfer_pu="0.85" dc_ups_return_pu="0.9" dc_ups_return_delay_s="1" dc_ups_walk_in_s="5" dc_recovery_s="1" dc_ride_through_csv="0,0.9&#xa;10,0.9&#xa;20,0.9" placeholderId="J9uE0knc9Hmo5EYv65Yh-41" id="J9uE0knc9Hmo5EYv65Yh-37">
+          <mxCell style="pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;imageBackground=none;imageBorder=none;shape=image;image=images/electrical/sym-load.svg;shapeELXXX=Load" vertex="1" parent="1">
+            <mxGeometry x="208" y="1122" width="44" height="56" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-38" value="" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-37">
+          <mxGeometry x="0.5" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-39" value="DataCenter_Load" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-37">
+          <mxGeometry x="0.5" y="1.1" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-41" value="Click Simulate to generate results" style="shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3;connectedTo=J9uE0knc9Hmo5EYv65Yh-37;elxxxAutoPos=1;placeholderId=J9uE0knc9Hmo5EYv65Yh-41;elxxxFull=Q2xpY2sgU2ltdWxhdGUgdG8gZ2VuZXJhdGUgcmVzdWx0cw==;spacingTop=2;spacingLeft=2;" vertex="1" parent="J9uE0knc9Hmo5EYv65Yh-37">
+          <mxGeometry x="1" y="0.5" width="48" height="48" relative="1" as="geometry">
+            <mxPoint x="8" y="-24" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-40" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;jettySize=0;orthogonalLoop=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.45121951219512196;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-37" target="J9uE0knc9Hmo5EYv65Yh-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="1109" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-42" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=0;jettySize=0;html=1;endArrow=none;exitX=0.42;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;shapeELXXX=NotEditableLine" edge="1" parent="1" source="J9uE0knc9Hmo5EYv65Yh-1" target="J9uE0knc9Hmo5EYv65Yh-11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="230" y="455" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="J9uE0knc9Hmo5EYv65Yh-43" value="&lt;b&gt;Data center interconnection (utility pocket)&lt;/b&gt;&lt;br&gt;&lt;br&gt;A 138 kV utility pocket with a 300 MW data center behind a 250 MVA transformer. Made-up network, not a real system.&lt;br&gt;&lt;br&gt;1. Simulate &amp;gt; Load Flow&lt;br&gt;2. Simulate &amp;gt; Data Center Site Screening: select DataCenter_Load and enter the sizes 300, 500, 1000 MW&lt;br&gt;3. Simulate &amp;gt; Short Circuit &amp;gt; ANSI/IEEE C37: tick the pre/post project comparison&lt;br&gt;4. Simulate &amp;gt; Transient Stability: a fault at POI_138, with or without the trip of Remote_Gen&lt;br&gt;&lt;br&gt;Documentation: electrisim.com/documentation.html#data-center-site-screening" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;arcSize=4;fillColor=#E8F5E9;strokeColor=#81C784;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="720" height="260" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

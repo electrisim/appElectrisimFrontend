@@ -1,4 +1,5 @@
 // dialogStyles.js - Common styles for all dialogs
+import { tidyStudyForm, tidyStudyFrame } from './studyForms.js?v=79e5ac4282';
 
 /** Viewport-relative height for Draw.io embedded study dialogs */
 export function getDrawioStudyDialogHeight() {
@@ -130,6 +131,53 @@ export function isolateDialogShellPointerEvents(dialogPanel) {
     dialogPanel.addEventListener('pointerdown', stop);
 }
 
+// Windows that Escape closes, in the order they were opened
+const escapeOverlays = [];
+
+/** The window in front: the last one opened that is on the page and visible (not parked behind the diagram). */
+function frontOverlay() {
+    for (let i = escapeOverlays.length - 1; i >= 0; i--) {
+        const { overlay } = escapeOverlays[i];
+        if (!overlay.isConnected) escapeOverlays.splice(i, 1);
+        else if (overlay.getClientRects().length && getComputedStyle(overlay).visibility !== 'hidden') return escapeOverlays[i];
+    }
+    return null;
+}
+
+/** Escape belongs to the field first: it ends the edit of a table cell and clears a search field. */
+function escapeBelongsToField(target) {
+    if (!target || !target.closest) return false;
+    if (target.closest('.ag-cell-inline-editing, .ag-popup')) return true;
+    return target.tagName === 'INPUT' && target.type === 'search' && target.value !== '';
+}
+
+let frontAtKeyDown = null;
+
+/**
+ * Escape closes the window in front, one per key press. Study windows call this through
+ * attachBackdropCloseHandler. A window that handles Escape itself (to leave a full-screen chart first)
+ * goes first: it stops the event, or has closed by the time this runs.
+ */
+export function closeOnEscape(overlay, onClose) {
+    if (!overlay || typeof onClose !== 'function' || typeof window === 'undefined') return;
+    if (!window.__electrisimEscapeCloses) {
+        window.__electrisimEscapeCloses = true;
+        window.addEventListener('keydown', (e) => {
+            frontAtKeyDown = e.key === 'Escape' && !escapeBelongsToField(e.target) ? frontOverlay() : null;
+        }, true);
+        window.addEventListener('keydown', (e) => {
+            const front = frontAtKeyDown;
+            frontAtKeyDown = null;
+            if (!front || e.key !== 'Escape' || e.defaultPrevented || frontOverlay() !== front) return;
+            // A message or a menu of draw.io on top of the window takes the key
+            if (document.querySelector('[role="alertdialog"], .geDialog, div.mxPopupMenu')) return;
+            e.preventDefault();
+            front.onClose(e);
+        });
+    }
+    escapeOverlays.push({ overlay, onClose });
+}
+
 /**
  * Close modal only when mousedown and click both occur on the backdrop.
  * Avoids ghost clicks from native &lt;select&gt; / &lt;input type="number"&gt; controls.
@@ -142,6 +190,7 @@ export function attachBackdropCloseHandler(overlay, dialogPanel, onClose) {
     if (dialogPanel) isolateDialogShellPointerEvents(dialogPanel);
     if (overlay._electrisimBackdropClose) return;
     overlay._electrisimBackdropClose = true;
+    closeOnEscape(overlay, onClose);
     let pointerDownOnOverlay = false;
     overlay.addEventListener('mousedown', (e) => {
         pointerDownOnOverlay = (e.target === overlay);
@@ -152,6 +201,20 @@ export function attachBackdropCloseHandler(overlay, dialogPanel, onClose) {
         }
         pointerDownOnOverlay = false;
     });
+    /* Escape closes the dialog in front, like those of the editor. */
+    const onKey = (e) => {
+        if (!overlay.isConnected) {
+            document.removeEventListener('keydown', onKey, true);
+            return;
+        }
+        if (e.key !== 'Escape' || e.defaultPrevented || overlay.style.display === 'none' || typeof onClose !== 'function') return;
+        const inFront = [...document.body.children].filter((el) => el.style.position === 'fixed' && el.offsetHeight > window.innerHeight * 0.9).pop();
+        if (inFront && inFront !== overlay) return;
+        e.stopPropagation();
+        document.removeEventListener('keydown', onKey, true);
+        onClose(e);
+    };
+    document.addEventListener('keydown', onKey, true);
 }
 
 /**
@@ -406,7 +469,7 @@ function ensureStudyColumnsCss() {
   display: block !important;
   column-width: ${STUDY_COL_MIN_PX}px;
   column-count: 2;
-  column-gap: 28px;
+  column-gap: 32px !important;
   column-rule: 1px solid #eef1f4;
 }
 .${STUDY_COLS_CLASS} > * { break-inside: avoid; page-break-inside: avoid; }
@@ -481,14 +544,41 @@ function refineStudyColumns(host) {
     });
 }
 
+/** The window of a study dialog (getStudyModalDialogBoxStyle), null inside a dialog of the editor. */
+function studyBoxOf(host) {
+    for (let el = host; el && el.parentElement; el = el.parentElement) {
+        if (el.parentElement.style.position === 'fixed') return el;
+    }
+    return null;
+}
+
 /**
- * Lay the fields of a study dialog scroll region out in two columns (one when narrow).
- * Safe to call more than once.
+ * A dialog is as large as its settings need: they stand in one column unless much of it would be out of sight, then in
+ * two. Another tab does not make it narrower.
+ * @returns {boolean} whether the settings need two columns
+ */
+function fitStudyBox(host, count) {
+    const box = studyBoxOf(host);
+    if (!box || !count) return true;
+    tidyStudyFrame(box);
+    Object.assign(box.style, { width: 'min(640px, 94vw)', height: 'auto' });
+    let region = host;
+    while (region !== box && !isStudyScrollRegion(region)) region = region.parentElement;
+    const two = region.scrollHeight - region.clientHeight > 130;
+    if (two) box.dataset.studyWide = '1';
+    if (box.dataset.studyWide === '1') box.style.width = `min(${STUDY_DIALOG_WIDE_PX}px, 94vw)`;
+    return two;
+}
+
+/**
+ * Lay the fields of a study dialog scroll region out: one line for each (studyForms.js), in two columns when there are
+ * many. Safe to call more than once.
  */
 function layoutStudyHost(host) {
     if (!host || host._esStudyColsHost) return;
     if (host.dataset?.studyColumns === 'off' || hasTabs(host) || host.children.length < 3) return;
     host._esStudyColsHost = true;
+    if (!fitStudyBox(host, tidyStudyForm(host))) return;
     ensureStudyColumnsCss();
     applyGapAsMargins(host);
     host.classList.add(STUDY_COLS_CLASS);

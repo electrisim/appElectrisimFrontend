@@ -1,17 +1,17 @@
 // bessPreliminaryDesign.js - BESS preliminary design study orchestrator
-import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=674a5c5301';
-import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=79e1efaca9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
-import { findBessPlantElements } from './bessPlantBuilder.js?v=09331424b9';
-import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=92b438f079';
-import { getBackendUrlCandidates } from './config/environment.js?v=99cfb3065e';
+import { BessPreliminaryDesignDialog } from './dialogs/BessPreliminaryDesignDialog.js?v=645e174692';
+import { BessPreliminaryDesignResultsDialog } from './dialogs/BessPreliminaryDesignResultsDialog.js?v=2934bd408b';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
+import { findBessPlantElements } from './bessPlantBuilder.js?v=cb629fdf37';
+import { applyBessPreliminaryResultsToSld } from './utils/bessPreliminarySldResults.js?v=4dae4b6ec5';
+import { getBackendUrlCandidates } from './config/environment.js?v=d8318d17a9';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     readNdjsonStream,
     isNetworkStreamError,
     isAbortError,
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 const LOCAL_BACKEND = 'http://127.0.0.1:5000/';
 
@@ -284,8 +284,8 @@ function bessPreliminaryDesign(a, b, c) {
                 throw new Error('Empty study response from the server');
             }
             if (dataJson?.error) {
-                alert('Study error: ' + (typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error)));
-                return;
+                // thrown, not alerted: the progress window has to close too, it covers the editor
+                throw new Error(typeof dataJson.error === 'string' ? dataJson.error : String(dataJson.message || dataJson.error));
             }
 
             overlay.append('Done.', { time: true });

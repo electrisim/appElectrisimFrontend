@@ -1,7 +1,7 @@
 // elementSpreadsheet.js - all element data of the diagram as an Excel workbook, and the edited workbook back into it
-import { attachBackdropCloseHandler } from './utils/dialogStyles.js?v=4b97fab69e';
-import { readXlsx } from './utils/xlsxReader.js?v=f47019f434';
-import { XlsxWorkbook, XLSX_MIME } from './utils/xlsxWriter.js?v=45b2f93b1b';
+import { attachBackdropCloseHandler } from './utils/dialogStyles.js?v=c6070de861';
+import { readXlsx } from './utils/xlsxReader.js?v=a34e5ae354';
+import { XlsxWorkbook, XLSX_MIME } from './utils/xlsxWriter.js?v=ef7f379497';
 
 const ID = 'cell id (do not change)';
 // Section headings, links to other cells and results: not data a user enters.

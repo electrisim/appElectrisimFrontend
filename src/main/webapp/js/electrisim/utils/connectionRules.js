@@ -109,12 +109,14 @@ export function isElectricalEdgeKind(kind) {
  * Vertex kinds an edge end may snap to.
  * @param {string} kind edgeKind of the edge being drawn or moved
  * @param {string|null} fixedKind vertexKind at the other (fixed) end, null if that end is free
+ * @param {boolean} [isNew] the edge is being drawn: from one busbar to another it becomes a line
  */
-export function snapKinds(kind, fixedKind) {
+export function snapKinds(kind, fixedKind, isNew = false) {
     if (kind === 'line') return ['bus', 'switch', 'linevertex'];
     if (kind === 'dcline') return ['dcbus'];
     if (kind !== 'connector') return [];
     if (fixedKind === 'element' || fixedKind === 'linevertex') return ['bus', 'dcbus', 'switch'];
+    if (fixedKind === 'bus' && isNew) return ['bus', 'element', 'switch'];
     if (fixedKind === 'bus' || fixedKind === 'dcbus') return ['element', 'switch'];
     if (fixedKind === 'switch') return ['bus', 'dcbus', 'element'];
     return ['bus', 'dcbus', 'switch', 'element'];

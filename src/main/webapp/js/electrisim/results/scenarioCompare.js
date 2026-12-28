@@ -35,9 +35,9 @@
     const LOADING_WARNING      = 80;
     const LOADING_DANGER       = 100;
 
-    const COLOR_GOOD    = '#16a34a';
-    const COLOR_WARN    = '#f59e0b';
-    const COLOR_DANGER  = '#dc2626';
+    const COLOR_GOOD    = '#1f9059';
+    const COLOR_WARN    = '#e8960c';
+    const COLOR_DANGER  = '#b8101c';
     const COLOR_INFO    = '#2563eb';
     const COLOR_TEXT    = '#0f172a';
     const COLOR_MUTED   = '#64748b';
@@ -54,16 +54,16 @@
     const fmt = (v, d = 2) => (num(v) === null ? '—' : num(v).toFixed(d));
 
     function classifyVoltage(vmPu) {
-        const v = num(vmPu);
-        if (v === null) return 'unknown';
-        if (v >= VOLTAGE_DANGER_HIGH || v <= VOLTAGE_DANGER_LOW) return 'danger';
+        if (num(vmPu) === null) return 'unknown';
+        const v = Number(num(vmPu).toFixed(3)); // as it is shown
+        if (v >  VOLTAGE_DANGER_HIGH || v <  VOLTAGE_DANGER_LOW) return 'danger';
         if (v >  VOLTAGE_OK_HIGH    || v <  VOLTAGE_OK_LOW)     return 'warn';
         return 'good';
     }
 
     function classifyLoading(loading) {
-        const l = num(loading);
-        if (l === null) return 'unknown';
+        if (num(loading) === null) return 'unknown';
+        const l = Number(num(loading).toFixed(1));
         if (l > LOADING_DANGER)  return 'danger';
         if (l > LOADING_WARNING) return 'warn';
         return 'good';
@@ -1297,7 +1297,8 @@
             r.vm_pu_base < 0.95 || r.vm_pu_base > 1.05 || r.vm_pu_curr < 0.95 || r.vm_pu_curr > 1.05).length;
         if (outside) {
             items.push(`${outside} bus${outside === 1 ? '' : 'es'} sit outside 0.95–1.05 pu. OpenDSS models loads as `
-                + 'constant impedance outside that range (its Vminpu / Vmaxpu); pandapower keeps them constant power.');
+                + 'constant impedance outside that range (its Vminpu / Vmaxpu); pandapower keeps them constant power. '
+                + 'The OpenDSS setting "Constant power as set" makes both the same.');
         }
         const ar = delta.addedRemoved || { added: [], removed: [] };
         const only = (ar.added || []).length + (ar.removed || []).length;
@@ -1978,7 +1979,7 @@
         };
         panel.querySelector('.esc-close').addEventListener('click', closeAll);
         panel.querySelector('.esc-close-btn').addEventListener('click', closeAll);
-        import('../utils/dialogStyles.js?v=4b97fab69e').then(({ attachBackdropCloseHandler }) => {
+        import('../utils/dialogStyles.js?v=c6070de861').then(({ attachBackdropCloseHandler }) => {
             attachBackdropCloseHandler(overlay, panel, closeAll);
         });
 

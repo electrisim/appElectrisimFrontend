@@ -1,8 +1,8 @@
 // NetworkStudyResultsDialog.js - results of the network studies (verdict, figures, charts, tables, notes, downloads)
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { formatNumber, studyChart } from '../networkStudies/charts.js?v=c0def13fa2';
-import { addStudyToReport } from '../studyReport.js?v=3069c4c31b';
-import { findCell, showStudyLabels } from '../networkStudies/diagramLabels.js?v=64f3e9fcb7';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
+import { formatNumber, studyChart } from '../networkStudies/charts.js?v=9496f6a6da';
+import { addStudyToReport } from '../studyReport.js?v=226c6e256d';
+import { findCell, showStudyLabels } from '../networkStudies/diagramLabels.js?v=4e06e13442';
 
 const INK = '#191919';
 const MUTED = '#666666';

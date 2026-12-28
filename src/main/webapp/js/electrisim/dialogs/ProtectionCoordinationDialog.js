@@ -1,10 +1,10 @@
 // ProtectionCoordinationDialog.js - Dialog for Protection Coordination parameters.
 // Modeled on ShortCircuitDialog.js: 3 tabs (Fault / Grading / Output) and a subscription
 // gate before the callback fires.
-import { Dialog } from '../Dialog.js?v=fc828cad8b';
-import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=7aba60afee';
-import { getDrawioStudyDialogHeight, getDrawioStudyDialogWidth, SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=fe1c1b7517';
+import { Dialog } from '../Dialog.js?v=62521e0fc5';
+import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
+import { SIMULATION_FORM_SCROLL_STYLE, SIMULATION_INFO_BANNER_STYLE, preventAccidentalFormSubmit } from '../utils/dialogStyles.js?v=c6070de861';
+import { listDiagramLines } from '../utils/pandapowerLineIndex.js?v=c4dd80883e';
 
 export class ProtectionCoordinationDialog extends Dialog {
     constructor(editorUi) {
@@ -605,15 +605,7 @@ export class ProtectionCoordinationDialog extends Dialog {
         buttonContainer.appendChild(applyButton);
         container.appendChild(buttonContainer);
 
-        const useDrawIODialog = !this.useModalFallback && this.ui && typeof this.ui.showDialog === 'function';
-        if (useDrawIODialog) {
-            this.ui.showDialog(container, getDrawioStudyDialogWidth(), getDrawioStudyDialogHeight(), true, false, () => {
-                this.destroy();
-                return 1;
-            });
-        } else {
-            this.showModalFallback(container);
-        }
+        this.mountStudyModalShell();
     }
 
     async checkSubscriptionStatus() {

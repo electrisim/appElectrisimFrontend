@@ -1,20 +1,25 @@
-import { devLog } from '../utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from '../utils/devLog.js?v=d72973e05e';
 // dialogInitializer.js - Ensures proper dialog initialization
-import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=b32081fe3e';
-import '../utils/inServiceCellStyle.js?v=4704527156';
-import { EditDataDialog } from './EditDataDialog.js?v=0b6bca6fc5';
-import { LoadFlowDialog } from './LoadFlowDialog.js?v=e1d7c05ce6';
-import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=da210afdf6';
-import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=52c19a9408';
-import { RegControlDialog } from './RegControlDialog.js?v=30bb378cd1';
-import { CapControlDialog } from './CapControlDialog.js?v=2f3616134b';
-import { StorageControllerDialog } from './StorageControllerDialog.js?v=4c7ab49813';
-import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=0ff5acdcd1';
-import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=031fa8f3e8';
-import { ParkControllerDialog } from './ParkControllerDialog.js?v=2b7e6e7e09';
-import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=030d7c340b';
-import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=e21b8f6c2d';
-import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=fc828cad8b';
+import { installTransformerTerminalLabelOverlay } from '../utils/transformerTerminalLabels.js?v=927cf3d35e';
+import { installFrameAction } from '../utils/drawingFrame.js?v=17c684fb8b';
+import { installRatingsAction, isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
+import { installColourMenu } from '../utils/diagramColours.js?v=a9c30be429';
+import { elementTooltip } from '../utils/elementTooltip.js?v=95fd155892';
+import { installSelectionLook } from '../utils/selectionLook.js?v=8cf28bae75';
+import '../utils/inServiceCellStyle.js?v=594274239c';
+import { EditDataDialog } from './EditDataDialog.js?v=2821a98d74';
+import { LoadFlowDialog } from './LoadFlowDialog.js?v=25efd1e639';
+import { OpenDSSLoadFlowDialog } from './OpenDSSLoadFlowDialog.js?v=526a3019d3';
+import { ComponentsDataDialog } from './ComponentsDataDialog.js?v=1c33d2058c';
+import { RegControlDialog } from './RegControlDialog.js?v=a36ccf1b3a';
+import { CapControlDialog } from './CapControlDialog.js?v=1fbea21a8e';
+import { StorageControllerDialog } from './StorageControllerDialog.js?v=6ed1d6429d';
+import { WindTurbineControllerDialog } from './WindTurbineControllerDialog.js?v=1af3700096';
+import { WindTurbineDynamicControllerDialog } from './WindTurbineDynamicControllerDialog.js?v=fc2bd12c6b';
+import { ParkControllerDialog } from './ParkControllerDialog.js?v=a03ea85325';
+import { PlantSupervisoryControllerDialog } from './PlantSupervisoryControllerDialog.js?v=08ab7bd8a6';
+import { syncWindTurbineFromController } from '../utils/windTurbineControllerApply.js?v=7cf5b58980';
+import { hideMxGraphTooltip, isElectrisimDialogOpen } from '../Dialog.js?v=62521e0fc5';
 
 // Make dialogs available globally for legacy code compatibility
 window.EditDataDialog = EditDataDialog;
@@ -126,7 +131,7 @@ function openEditDataForCell(ui, graph, cell, evt) {
 /**
  * Draw.io dumps every XML attribute into the hover tooltip. That grey box sits
  * above parameter dialogs (tooltip z-index 10005). For Electrisim cells show
- * only name + type; while a dialog is open show nothing.
+ * what an engineer wants to know (elementTooltip.js), for results all the study wrote; while a dialog is open show nothing.
  */
 function installElectricalCellTooltips() {
     const GraphCtor = window.Graph;
@@ -139,23 +144,15 @@ function installElectricalCellTooltips() {
         if (!cell) {
             return typeof original === 'function' ? original.apply(this, arguments) : '';
         }
+        if (isNameplate(cell)) return this.getTooltipForCell(cell.parent);
         const style = getCellStyleString(cell);
         const match = style.match(/shapeELXXX=([^;]+)/);
         if (match) {
             const type = match[1];
             if (type === 'FaultMarker') return 'Fault location';
-            if (type.indexOf('Result') === 0 || type === 'FlowArrow' || type === 'NotEditableLine') {
-                return '';
-            }
-            let name = '';
-            try {
-                name = cell.value && cell.value.getAttribute ? (cell.value.getAttribute('name') || '') : '';
-            } catch (e) { /* ignore */ }
-            const esc = (s) => (typeof mxUtils !== 'undefined' && mxUtils.htmlEntities)
-                ? mxUtils.htmlEntities(String(s))
-                : String(s);
-            if (name) return esc(name) + ' (' + esc(type) + ')';
-            return esc(type);
+            if (type.indexOf('Result') === 0) return window.resultFigures ? window.resultFigures.tooltip(cell) : '';
+            if (type === 'FlowArrow' || type === 'NotEditableLine') return '';
+            return elementTooltip(this, cell);
         }
         return typeof original === 'function' ? original.apply(this, arguments) : '';
     };
@@ -168,7 +165,8 @@ function guardTooltipWhileDialogOpen(graph) {
     const originalShow = th.show;
     th.show = function (text, x, y) {
         if (isElectrisimDialogOpen()) return;
-        return originalShow.apply(this, arguments);
+        // Beside the pointer, not on what it points at.
+        return originalShow.call(this, text, x + 14, y);
     };
     th._electrisimDialogGuard = true;
 }
@@ -194,6 +192,10 @@ function installDoubleClickEditData(retryCount) {
 
     const graph = ui.editor.graph;
     installElectricalCellTooltips();
+    installColourMenu(ui);
+    installFrameAction(ui);
+    installRatingsAction(ui);
+    installSelectionLook(ui);
     guardTooltipWhileDialogOpen(graph);
     const previousDblClick = graph.dblClick;
     const DOUBLE_MS = 400;
@@ -230,12 +232,6 @@ function installDoubleClickEditData(retryCount) {
             const y = me.getGraphY();
             const sameSpot = Math.abs(x - lastClick.x) <= TOLERANCE && Math.abs(y - lastClick.y) <= TOLERANCE;
             if (isResultBoxCell(cell)) {
-                if (typeof window.expandResultMarkerAtEvent === 'function' && window.expandResultMarkerAtEvent(graph, evt, cell)) {
-                    me.consume();
-                    if (graph.isCellSelected(cell)) graph.removeSelectionCell(cell);
-                    lastClick = { time: 0, cell: null, x: 0, y: 0, opened: true };
-                    return;
-                }
                 if (lastClick.cell === cell && sameSpot && now - lastClick.time > 0 && now - lastClick.time <= DOUBLE_MS) {
                     if (typeof window.toggleResultBox === 'function') {
                         window.toggleResultBox(graph, cell);

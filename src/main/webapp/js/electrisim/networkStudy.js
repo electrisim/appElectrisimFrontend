@@ -1,11 +1,11 @@
 // networkStudy.js - runs the studies of networkStudies/definitions.js: settings window, request, results window
-import { NetworkStudyDialog } from './dialogs/NetworkStudyDialog.js?v=4c31599fc8';
-import { NetworkStudyResultsDialog } from './dialogs/NetworkStudyResultsDialog.js?v=f67529092b';
-import { STUDIES } from './networkStudies/definitions.js?v=c70428955a';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
-import { clearStudyLabels } from './networkStudies/diagramLabels.js?v=64f3e9fcb7';
-import { startSimulationProgress, settleSimulationProgress, formatDurationMs, isAbortError } from './utils/simulationProgressOverlay.js?v=520bed893f';
+import { NetworkStudyDialog } from './dialogs/NetworkStudyDialog.js?v=6eafd3a399';
+import { NetworkStudyResultsDialog } from './dialogs/NetworkStudyResultsDialog.js?v=2bd0d95ef8';
+import { STUDIES } from './networkStudies/definitions.js?v=b4ccb1d889';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
+import { clearStudyLabels } from './networkStudies/diagramLabels.js?v=4e06e13442';
+import { startSimulationProgress, settleSimulationProgress, formatDurationMs, isAbortError } from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getUserEmail() {
     try {

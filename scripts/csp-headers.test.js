@@ -102,7 +102,8 @@ for (const file of sources) {
             allOrigins.add(origin);
             const before = line.slice(0, m.index);
             // A script: a .js/.mjs URL, the argument of import(), an SDK/pdf.js base constant, or Stripe.js.
-            const isScript = /\.m?js$/i.test(rest.replace(/[?#].*$/, '')) ||
+            // (https://github.com/.../blob/... is a source link in the licence comment of a library.)
+            const isScript = (/\.m?js$/i.test(rest.replace(/[?#].*$/, '')) && !/\/blob\//.test(rest)) ||
                 /import\(\s*['"`]$/.test(before) || /(SDK_URL|PDFJS_BASE)\s*=\s*['"`]$/.test(before) ||
                 /^https:\/\/js\.stripe\.com\/v3/.test(m[0]);
             const isStyle = /\.css$/i.test(rest.replace(/[?#].*$/, ''));

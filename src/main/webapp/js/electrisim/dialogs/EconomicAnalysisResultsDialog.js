@@ -1,5 +1,5 @@
-import { Dialog } from '../Dialog.js?v=fc828cad8b';
-import { DIALOG_STYLES, attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=4b97fab69e';
+import { Dialog } from '../Dialog.js?v=62521e0fc5';
+import { DIALOG_STYLES, attachBackdropCloseHandler } from '../utils/dialogStyles.js?v=c6070de861';
 
 export class EconomicAnalysisResultsDialog extends Dialog {
     constructor(results, editorUi, options = {}) {
@@ -316,7 +316,7 @@ export class EconomicAnalysisResultsDialog extends Dialog {
 
         if (this.results.error) {
             const errDiv = document.createElement('div');
-            errDiv.textContent = 'Error: ' + this.results.error;
+            errDiv.textContent = typeof this.results.error === 'string' ? this.results.error : String(this.results.message || this.results.error);
             errDiv.style.color = '#dc3545';
             errDiv.style.padding = '8px';
             errDiv.style.backgroundColor = '#f8d7da';

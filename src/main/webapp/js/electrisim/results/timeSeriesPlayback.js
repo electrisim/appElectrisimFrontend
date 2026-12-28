@@ -52,10 +52,10 @@
         return last[1];
     }
 
-    // Same scale as the load-flow arrows (flowDirectionVisualization.js).
-    var LOADING_STOPS = [[0, [46, 125, 50]], [60, [249, 168, 37]], [85, [239, 108, 0]], [100, [198, 40, 40]]];
-    // Same scale as the load-flow voltage colouring (|V - 1| in pu).
-    var VOLTAGE_STOPS = [[0, [56, 196, 72]], [0.03, [120, 210, 60]], [0.05, [230, 210, 40]], [0.08, [235, 140, 30]], [0.1, [210, 50, 45]]];
+    // The colours of the load flow (utils/studyColours.js), blending into each other at the limits as the time goes on.
+    var GOOD = [31, 144, 89], NEAR = [232, 150, 12], OVER = [184, 16, 28];
+    var LOADING_STOPS = [[72, GOOD], [84, NEAR], [96, NEAR], [102, OVER]];
+    var VOLTAGE_STOPS = [[0.044, GOOD], [0.054, NEAR], [0.094, NEAR], [0.104, OVER]]; // |V - 1| in p.u.
 
     function rgba(rgb, a) { return 'rgba(' + Math.round(rgb[0]) + ',' + Math.round(rgb[1]) + ',' + Math.round(rgb[2]) + ',' + a + ')'; }
     function loadingRgb(p) { return lerpRgb(LOADING_STOPS, Number(p)); }
@@ -662,7 +662,7 @@
         if (!cv) {
             cv = document.createElement('canvas');
             cv.id = OVERLAY_ID;
-            cv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9990;';
+            cv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9984;';
             document.body.appendChild(cv);
         }
         a.overlay = cv;
@@ -878,7 +878,7 @@
         ctx.font = '600 ' + Math.round(18 * k) + 'px Inter, "Segoe UI", Arial, sans-serif';
         ctx.fillText('electrisim.com', W - pad, H - 18 * k);
         ctx.textAlign = 'left';
-        ctx.fillText('Line / transformer loading 0 → 100 % green → red · bus colour = voltage', pad, H - 18 * k);
+        ctx.fillText('Green: normal · amber: loading above 80 %, voltage beyond 5 % · red: over the limit', pad, H - 18 * k);
 
         // Diagram
         var area = { x: pad, y: headH + 6 * k, w: W - pad * 2, h: fy - headH - 22 * k };

@@ -1,14 +1,14 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // motorStarting.js - Motor starting / voltage dip analysis engine
-import { formatResultNameHeader } from './utils/attributeUtils.js?v=c73a52d30d';
-import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=276a8f70af';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
+import { formatResultNameHeader } from './utils/attributeUtils.js?v=7e12db0907';
+import { MotorStartingDialog } from './dialogs/MotorStartingDialog.js?v=38b88829b8';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 window.motorStartingPandaPower = function (a, b, c) {
     const apka = a;
@@ -82,33 +82,10 @@ window.motorStartingPandaPower = function (a, b, c) {
         return false;
     }
 
-    const PASS_STYLE = 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=80;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#1B5E20;fontStyle=0;spacing=3';
-    const FAIL_STYLE = 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#FFEBEE;strokeColor=#C62828;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=85;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#B71C1C;fontStyle=0;spacing=3';
-    const NEUTRAL_STYLE = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-        || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3';
-
-    function upsertResultBox(graph, parent, resultString, style, size) {
-        const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
-        const insertFn = typeof window !== 'undefined' && window.insertResultBox;
-        const existing = findFn ? findFn(graph, parent) : null;
-        if (existing) {
-            graph.getModel().setValue(existing, resultString);
-            if (style) {
-                try { graph.setCellStyle(style, [existing]); } catch (_) {}
-            }
-        } else if (insertFn) {
-            const cell = insertFn(graph, parent, resultString, {
-                width: size.w,
-                height: size.h,
-                positionX: 0,
-                positionY: 1.0
-            });
-            if (cell && style) {
-                try { graph.setCellStyle(style, [cell]); } catch (_) {}
-            }
-        } else {
-            graph.insertVertex(parent, null, resultString, 0, 1.0, size.w, size.h, style || NEUTRAL_STYLE, true);
-        }
+    function upsertResultBox(graph, parent, resultString) {
+        const existing = window.findResultPlaceholder?.(graph, parent);
+        if (existing) graph.getModel().setValue(existing, resultString);
+        else window.insertResultBox?.(graph, parent, resultString);
     }
 
     const elementProcessors = {
@@ -128,8 +105,7 @@ window.motorStartingPandaPower = function (a, b, c) {
                 Vaft[pu]: ${formatNumber(cell.vm_after)}
                 Dip[%]: ${formatNumber(cell.dip_percent, 2)}
                 ${status}`;
-                const style = cell.pass === false ? FAIL_STYLE : PASS_STYLE;
-                upsertResultBox(graph, resultCell, resultString, style, { w: 58, h: 72 });
+                upsertResultBox(graph, resultCell, resultString);
             });
         },
         motors: (data, graph, _grafka, cellIdMap) => {
@@ -147,7 +123,7 @@ window.motorStartingPandaPower = function (a, b, c) {
                 const resultString = `${motorLabel}
                 Method: ${cell.method || 'dol'}
                 ${iStr}${tStr}`;
-                upsertResultBox(graph, resultCell, resultString, NEUTRAL_STYLE, { w: 58, h: 58 });
+                upsertResultBox(graph, resultCell, resultString);
             });
         }
     };
@@ -230,7 +206,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             // Detailed report dialog
             try {
                 if (!window.MotorStartingResultsDialog) {
-                    await import('./dialogs/MotorStartingResultsDialog.js?v=b8136eff00');
+                    await import('./dialogs/MotorStartingResultsDialog.js?v=9980d93c36');
                 }
                 if (window.MotorStartingResultsDialog) {
                     new window.MotorStartingResultsDialog(dataJson).show();
@@ -245,10 +221,7 @@ window.motorStartingPandaPower = function (a, b, c) {
             const settled = await settleSimulationProgress(simProgress?.overlay, err, simProgress?.abortController);
             simProgress = null;
             if (settled.aborted) return;
-            if (err.message === 'server') {
-                alert('Motor starting server error. Check that the backend is running.');
-                return;
-            }
+            if (err.message === 'server') return; // the progress window has said it
             alert('Error processing motor starting results. ' + err + '\n\nCheck input data or contact electrisim@electrisim.com');
         }
     }

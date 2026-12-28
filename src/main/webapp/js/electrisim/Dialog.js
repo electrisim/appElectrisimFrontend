@@ -1,6 +1,6 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // Dialog.js - Base class for all dialogs
-import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=8e3bfff85d';
+import { rememberStudySettings, isSimulationStudyDialog } from './utils/studySettingsMemory.js?v=1ec3e23719';
 import {
     DIALOG_STYLES,
     attachBackdropCloseHandler,
@@ -14,13 +14,16 @@ import {
     SIMULATION_INFO_BANNER_STYLE,
     STUDY_MODAL_CONTENT_WRAPPER_STYLE,
     STUDY_MODAL_OVERLAY_STYLE
-} from './utils/dialogStyles.js?v=4b97fab69e';
-import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=7aba60afee';
+} from './utils/dialogStyles.js?v=c6070de861';
+import { useDialogKeys } from './utils/dialogKeyboard.js?v=e5f8591b2a';
+import { compactForms, compactSize } from './utils/compactForms.js?v=4c35e01bfd';
+import { tidyStudyFrame } from './utils/studyForms.js?v=79e5ac4282';
+import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 
 // Try to import performance utils, but don't fail if not available
 let EventListenerRegistry;
 try {
-    const perfUtils = await import('./utils/performanceUtils.js?v=a20d63139d');
+    const perfUtils = await import('./utils/performanceUtils.js?v=bb1336c2fa');
     EventListenerRegistry = perfUtils.globalEventRegistry;
 } catch (e) {
     console.warn('Performance utils not available, using basic event handling');
@@ -80,6 +83,11 @@ export class Dialog {
             element.addEventListener(event, handler, options);
             this.eventListenerIds.push({ element, event, handler, options });
         }
+    }
+
+    /** What is missing before the study can start. With a text the dialog stays open, so nothing entered is lost. */
+    problemWith(values) {
+        return '';
     }
 
     show(callback, parameters = []) {
@@ -380,6 +388,12 @@ export class Dialog {
 
             const values = this.getFormValues();
             devLog(`${this.title} values:`, values);
+
+            const problem = this.problemWith(values);
+            if (problem) {
+                alert(problem);
+                return;
+            }
             
             if (this.callback) {
                 this.callback(values);
@@ -489,6 +503,7 @@ export class Dialog {
         preventAccidentalFormSubmitOnTree(this.container);
         hideMxGraphTooltip();
         attachBackdropCloseHandler(this.modalOverlay, dialogBox, () => this.destroy());
+        useDialogKeys(this.modalOverlay);
     }
 
     parkStudyModal(restoreLabel) {
@@ -724,6 +739,7 @@ export class Dialog {
 
         overlay.appendChild(dialogContainer);
         document.body.appendChild(overlay);
+        useDialogKeys(overlay);
         this.modalOverlay = overlay;
         hideMxGraphTooltip();
         attachBackdropCloseHandler(overlay, dialogContainer, () => {
@@ -1049,15 +1065,29 @@ export function isElectrisimDialogOpen() {
     );
 }
 
+/** "TR-1 · Transformer", '' when not one element with a name is selected. */
+function selectedElement(ui) {
+    const graph = ui && ui.editor && ui.editor.graph;
+    const cell = graph && graph.getSelectionCount() === 1 ? graph.getSelectionCell() : null;
+    const name = (cell && cell.value && cell.value.getAttribute && cell.value.getAttribute('name')) || '';
+    const type = (/(?:^|;)shapeELXXX=([^;]+)/.exec((cell && cell.style) || '') || [])[1] || '';
+    return name && type && name !== '-' ? (name.replace(/ \d+$/, '') === type ? name : `${name} · ${type}`) : '';
+}
+
 function patchEditorUiShowDialogFormGuard() {
     const tryPatch = () => {
         const proto = window.EditorUi?.prototype;
         if (!proto || proto._electrisimFormGuardPatched) return !!proto;
         const original = proto.showDialog;
-        proto.showDialog = function(elt, ...args) {
+        proto.showDialog = function(elt, width, height, ...args) {
             hideMxGraphTooltip();
             preventAccidentalFormSubmitOnTree(elt);
-            return original.call(this, elt, ...args);
+            const isData = compactForms(elt) > 0;
+            if (isData) tidyStudyFrame(elt, selectedElement(this));
+            const [w, h] = isData ? compactSize(elt, width, height) : [width, height];
+            const shown = original.call(this, elt, w, h, ...args);
+            useDialogKeys(elt);
+            return shown;
         };
         proto._electrisimFormGuardPatched = true;
         return true;

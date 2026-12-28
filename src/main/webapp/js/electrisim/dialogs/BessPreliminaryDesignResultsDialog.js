@@ -1,7 +1,7 @@
 // BessPreliminaryDesignResultsDialog.js
-import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=4b97fab69e';
-import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=c73a52d30d';
-import { applyBessEnvelopePointToSld, applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=92b438f079';
+import { attachBackdropCloseHandler, parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
+import { buildGraphCellLookupMap, resolveGraphCellForResult } from '../utils/attributeUtils.js?v=7e12db0907';
+import { applyBessEnvelopePointToSld, applyBessPreliminaryResultsToSld, pickBessSldCase } from '../utils/bessPreliminarySldResults.js?v=4dae4b6ec5';
 
 function fmt(v, d = 3) {
     if (v == null || Number.isNaN(Number(v))) return '—';

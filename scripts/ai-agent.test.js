@@ -92,6 +92,8 @@ const msg = (content, stop_reason) => ({ content, stop_reason, usage });
     check(C.snapBusFraction(0.333), 0.35, 'snap to 5 %');
     check(C.snapBusFraction(-1), 0.05, 'snap keeps off the left end');
     check(C.snapBusFraction(NaN), 0.5, 'snap NaN to the middle');
+    check(C.busFractionAt({ x: 100, w: 240 }, 158), 0.24167, 'a wire goes straight to the bar');
+    check(C.busFractionAt({ x: 100, w: 240 }, 90), 0.05, 'beside the bar the nearest tap');
     check(C.groupParameters([['name', 'L'], ['Load_flow_parameters', ''], ['p_mw', '1'], ['Short_circuit_parameters', ''], ['Economic_parameters', ''], ['cost', '0']]),
         [{ section: 'General', params: [{ name: 'name', value: 'L' }] },
             { section: 'Load flow', params: [{ name: 'p_mw', value: '1' }] },

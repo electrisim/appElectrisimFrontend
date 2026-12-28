@@ -1,5 +1,5 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
-import { Dialog } from './Dialog.js?v=fc828cad8b';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
+import { Dialog } from './Dialog.js?v=62521e0fc5';
 
 // Default values for Line DC parameters (based on pandapower documentation)
 export const defaultLineDcData = {

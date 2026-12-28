@@ -1,6 +1,6 @@
 // studyReport.js - collects study results and diagram pictures for one printable report
-import { attachBackdropCloseHandler } from './utils/dialogStyles.js?v=4b97fab69e';
-import { formatNumber, studyChart } from './networkStudies/charts.js?v=c0def13fa2';
+import { attachBackdropCloseHandler } from './utils/dialogStyles.js?v=c6070de861';
+import { formatNumber, studyChart } from './networkStudies/charts.js?v=9496f6a6da';
 
 const items = [];
 const ROWS = 200;

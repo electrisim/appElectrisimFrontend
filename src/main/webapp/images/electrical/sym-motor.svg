@@ -1,7 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -38 60 64">
-<circle cx="0" cy="0" r="26" fill="none" stroke="#1a1a2e" stroke-width="2"/>
-    <text x="0" y="7" text-anchor="middle" font-family="serif" font-size="18" font-weight="bold" fill="#1a1a2e">M</text>
-    <!-- Pin stub at bottom center -->
-    <line x1="0" y1="26" x2="0" y2="34" stroke="#1a1a2e" stroke-width="1.5" stroke-linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -38 60 64" width="60" height="64">
+  <!-- Three-phase motor (IEC 60617). Terminals: bottom centre, or the top of the circle. -->
+  <g fill="none" stroke="#000" stroke-width="1.4">
+    <circle r="25.3"/>
+  </g>
+  <g class="upright">
+    <text x="0" y="3.5" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle" fill="#000">M</text>
+    <text x="-6.8" y="17.3" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" fill="#000">3</text>
+    <path fill="none" stroke="#000" stroke-width="1.4" d="M-1.9 13c2.17 -4 4.33 -4 6.5 0s4.33 4 6.5 0"/>
+  </g>
 </svg>

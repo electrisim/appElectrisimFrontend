@@ -1,15 +1,15 @@
-import { devLog } from './utils/devLog.js?v=ed0c28fbe4';
+import { devLog } from './utils/devLog.js?v=d72973e05e';
 // arcFlash.js - IEEE 1584-2018 Arc Flash analysis engine
-import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=c73a52d30d';
-import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=e02d23a294';
-import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=d1f48dd73e';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
+import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils/attributeUtils.js?v=7e12db0907';
+import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=b4ce3b170d';
+import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=94f0271171';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 window.arcFlashPandaPower = function (a, b, c) {
     const apka = a;
@@ -85,11 +85,6 @@ window.arcFlashPandaPower = function (a, b, c) {
 
     const elementProcessors = {
         arc_flash: (data, graph, _grafka, cellIdMap) => {
-            const findFn = typeof window !== 'undefined' && window.findResultPlaceholder;
-            const insertFn = typeof window !== 'undefined' && window.insertResultBox;
-            const fallbackStyle = (typeof window !== 'undefined' && window.RESULT_BOX_STYLE)
-                || 'shapeELXXX=Result;shape=rounded;rounded=1;arcSize=6;fillColor=#F8F9FA;strokeColor=#6C757D;strokeWidth=1.5;dashed=1;dashPattern=5 5;opacity=70;whiteSpace=wrap;html=1;overflow=hidden;align=center;verticalAlign=middle;fontSize=7;fontColor=#6C757D;fontStyle=0;spacing=3';
-
             data.forEach((cell) => {
                 const resultCell = resolveCell(cell, graph, cellIdMap);
                 if (!resultCell) {
@@ -107,15 +102,9 @@ window.arcFlashPandaPower = function (a, b, c) {
 IE ${formatNumber(cell.incident_energy_cal_cm2, 2)}
 PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
 
-                const parent = resultCell;
-                const existing = findFn ? findFn(graph, parent) : null;
-                if (existing) {
-                    graph.getModel().setValue(existing, resultString);
-                } else if (insertFn) {
-                    insertFn(graph, parent, resultString, { width: 48, height: 48, positionX: 0, positionY: 1.0 });
-                } else {
-                    graph.insertVertex(parent, null, resultString, 0, 1.0, 48, 48, fallbackStyle, true);
-                }
+                const existing = window.findResultPlaceholder?.(graph, resultCell);
+                if (existing) graph.getModel().setValue(existing, resultString);
+                else window.insertResultBox?.(graph, resultCell, resultString);
             });
         }
     };
@@ -223,7 +212,7 @@ PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
         const dialog = new ArcFlashDialog(a);
         dialog.show(async function (values) {
             if (values?.method === 'dguv' || values?.method === 'open_air') {
-                const { runNetworkStudy } = await import('./networkStudy.js?v=72dd58a4ff');
+                const { runNetworkStudy } = await import('./networkStudy.js?v=9996057d57');
                 if (values.method === 'dguv') await runNetworkStudy('arc_flash_dguv', b, values);
                 else await runNetworkStudy('arc_flash_open_air', b, { clearing_s: values.clearing_s, distance_mm: values.air_distance_mm, gap_mm: values.gap_mm, rating_cal: values.rating_cal });
                 return;

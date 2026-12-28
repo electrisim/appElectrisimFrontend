@@ -1,15 +1,15 @@
 // voltageStability.js - Voltage Stability Margin (P-V curves) study runner
-import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=fa0e87fe02';
-import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1b51688414';
-import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=047bab9bed';
-import ENV from './config/environment.js?v=99cfb3065e';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=04944bcf11';
+import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=8196ceca23';
+import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1409267e59';
+import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=15ce2fde31';
+import ENV from './config/environment.js?v=d8318d17a9';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
 import {
     startSimulationProgress,
     settleSimulationProgress,
     formatDurationMs,
     isAbortError
-} from './utils/simulationProgressOverlay.js?v=520bed893f';
+} from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
 
 function getUserEmail() {
     try {
@@ -103,7 +103,7 @@ function voltageStabilityPandaPower(a, b, c) {
             runVoltageStabilityStudy(graph, values);
             return;
         }
-        const { runNetworkStudy } = await import('./networkStudy.js?v=72dd58a4ff');
+        const { runNetworkStudy } = await import('./networkStudy.js?v=9996057d57');
         runNetworkStudy('pv_contingency', graph, { frequency: values.frequency });
     });
 }

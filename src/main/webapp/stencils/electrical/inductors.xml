@@ -49,15 +49,19 @@
         -->
     </connections>
     <foreground>
+        <!-- ELXXX reactor to earth -->
         <path>
             <move x="50" y="0"/>
-            <line x="50" y="100"/>
-            <line x="0" y="100"/>
-            <arc large-arc-flag="1" rx="50" ry="50" sweep-flag="1" x="50" x-axis-rotation="0" y="150"/>
-            <line x="50" y="200"/>
-            <line x="100" y="200"/>
-            <line x="0" y="200"/>
-            
+            <line x="50" y="92"/>
+            <line x="4" y="92"/>
+            <arc large-arc-flag="1" rx="46" ry="46" sweep-flag="1" x="50" x-axis-rotation="0" y="138"/>
+            <line x="50" y="168"/>
+            <move x="10" y="168"/>
+            <line x="90" y="168"/>
+            <move x="25" y="183"/>
+            <line x="75" y="183"/>
+            <move x="40" y="198"/>
+            <line x="60" y="198"/>
         </path>
         <stroke/>
     </foreground>

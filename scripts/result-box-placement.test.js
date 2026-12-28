@@ -1,5 +1,5 @@
 /**
- * Placement rules for on-diagram load-flow result boxes.
+ * Result cells on the diagram: which element they belong to, what they show and where they stand.
  * Run: node scripts/result-box-placement.test.js
  */
 const fs = require('fs');
@@ -9,12 +9,20 @@ const path = require('path');
 global.window = global;
 global.document = { readyState: 'complete', addEventListener() {} };
 global.mxPoint = function (x, y) { this.x = x; this.y = y; };
+global.mxUtils = {
+    setStyle(style, key, value) {
+        const parts = String(style || '').split(';').filter((p) => p && p.split('=')[0] !== key);
+        if (value != null) parts.push(key + '=' + value);
+        return parts.join(';');
+    }
+};
 global.setTimeout = function () { return 0; };
+console.log = ((log) => function (...a) { if (!/^ELXXX/.test(a[0])) log(...a); })(console.log);
 
-vm.runInThisContext(
-    fs.readFileSync(path.join(__dirname, '../src/main/webapp/js/electrisim/results/resultBoxes.js'), 'utf8'),
-    { filename: 'resultBoxes.js' }
-);
+for (const file of ['resultFigures.js', 'resultLayout.js', 'resultBoxes.js']) {
+    const code = fs.readFileSync(path.join(__dirname, '../src/main/webapp/js/electrisim/results', file), 'utf8');
+    vm.runInThisContext(code.replace(/^import .*/gm, ''), { filename: file });
+}
 
 let failed = 0;
 function assert(cond, msg) {
@@ -23,84 +31,85 @@ function assert(cond, msg) {
         console.error('FAIL:', msg);
     }
 }
-function assertNear(a, b, msg) {
-    assert(Math.abs(a - b) < 1e-6, msg + ' (got ' + a + ', expected ' + b + ')');
+function assertNear(a, b, msg, by = 1e-6) {
+    assert(Math.abs(a - b) <= by, msg + ' (got ' + a + ', expected ' + b + ')');
 }
 
-function makeGeo(x, y, w, h) {
-    const g = { x: x, y: y, width: w, height: h, relative: false, offset: null };
-    g.clone = function () {
-        const n = {
-            x: this.x, y: this.y, width: this.width, height: this.height,
-            relative: this.relative,
-            offset: this.offset ? new mxPoint(this.offset.x, this.offset.y) : null
-        };
-        n.clone = g.clone;
-        return n;
+function makeGeo(x, y, width, height, offset) {
+    return {
+        x, y, width, height, relative: false, offset: offset || null,
+        clone() { return Object.assign(makeGeo(this.x, this.y, this.width, this.height, this.offset && new mxPoint(this.offset.x, this.offset.y)), { relative: this.relative }); }
     };
-    return g;
 }
 
+/** A diagram without a browser: cells, wires with their routes, and names as rectangles of their text. */
 function makeGraph() {
     const cells = {};
     let seq = 1;
     const model = {
+        cells,
+        edits: 0,
         getCell(id) { return cells[String(id)] || null; },
         getStyle(c) { return (c && c.style) || ''; },
+        setStyle(c, s) { this.edits++; c.style = s; },
         getParent(c) { return c ? c.parent : null; },
         getChildCount(c) { return c && c.children ? c.children.length : 0; },
         getChildAt(c, i) { return c.children[i]; },
         getRoot() { return cells.root; },
         getGeometry(c) { return c.geometry; },
-        setGeometry(c, g) { c.geometry = g; },
+        setGeometry(c, g) { this.edits++; c.geometry = g; },
         getValue(c) { return c.value; },
+        setValue(c, v) { this.edits++; c.value = v; },
         beginUpdate() {},
         endUpdate() {},
-        add(parent, child) {
-            if (child.parent && child.parent.children) {
-                const i = child.parent.children.indexOf(child);
-                if (i >= 0) child.parent.children.splice(i, 1);
-            }
-            child.parent = parent;
-            parent.children = parent.children || [];
-            parent.children.push(child);
-        },
-        remove(child) {
-            if (child.parent && child.parent.children) {
-                const i = child.parent.children.indexOf(child);
-                if (i >= 0) child.parent.children.splice(i, 1);
-            }
-            child.parent = null;
-        }
+        add(parent, child) { this.edits++; child.removeFromParent(); parent.insert(child); },
+        remove(child) { this.edits++; child.removeFromParent(); }
     };
     function cell(opts) {
         const c = {
             id: String(seq++),
             style: opts.style || '',
             edge: !!opts.edge,
+            vertex: !opts.edge,
             geometry: opts.geometry || null,
             children: [],
             parent: null,
             source: opts.source || null,
             target: opts.target || null,
             edges: [],
-            value: opts.value != null ? opts.value : ''
+            value: opts.value != null ? opts.value : '',
+            name: opts.name,
+            setGeometry(g) { this.geometry = g; },
+            setStyle(s) { this.style = s; },
+            setValue(v) { this.value = v; },
+            insert(child) { child.parent = this; this.children.push(child); },
+            removeFromParent() {
+                if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+                this.parent = null;
+            }
         };
         cells[c.id] = c;
         return c;
     }
-    const root = cell({});
-    cells.root = root;
+    const root = cells.root = cell({});
     const graph = {
+        model,
         getModel() { return model; },
         getEdges(c) { return (c && c.edges) || []; },
+        getLabel(c) { return c.name || ''; },
+        insertVertex(parent, id, value, x, y, w, h, style, relative) {
+            const c = cell({ style, value, geometry: Object.assign(makeGeo(x, y, w, h), { relative }) });
+            model.add(parent, c);
+            return c;
+        },
         view: {
             scale: 1,
             translate: { x: 0, y: 0 },
             validate() {},
-            getState(edge) {
-                if (!edge || !edge.absolutePoints) return null;
-                return { absolutePoints: edge.absolutePoints };
+            clear() {},
+            getState(c) {
+                if (c && c.absolutePoints) return { absolutePoints: c.absolutePoints };
+                return c && c.nameRect ? { text: { boundingBox: { x: c.nameRect.x, y: c.nameRect.y, width: c.nameRect.w, height: c.nameRect.h } } } : null;
             }
         }
     };
@@ -110,814 +119,452 @@ function makeGraph() {
         a.edges.push(edge);
         b.edges.push(edge);
         model.add(root, edge);
+        return edge;
     }
-    function addVertex(c) { model.add(root, c); return c; }
-    return { model, cell, root, graph, link, addVertex };
+    /** A result cell as a study or an older version left it: anywhere, with the raw text of the study. */
+    function result(host, owner, value, style, geometry) {
+        const c = cell({
+            style: (style || 'shapeELXXX=Result') + (owner ? ';connectedTo=' + owner.id : ''),
+            geometry: Object.assign(geometry || makeGeo(0, 0, 70, 64, new mxPoint(400, 500)), { relative: true }),
+            value
+        });
+        model.add(host, c);
+        return c;
+    }
+    return {
+        model, cell, root, graph, link, result,
+        vertex(style, x, y, w, h, more) { const c = cell(Object.assign({ style, geometry: makeGeo(x, y, w, h) }, more)); model.add(root, c); return c; },
+        wire(a, b, points, style) { return link(Object.assign(cell({ edge: true, style: style || 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), { absolutePoints: points }), a, b); }
+    };
 }
 
-function boxAbs(parent, box) {
+const plain = (html) => String(html).replace(/<\/(?:tr|div)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+const overlaps = (a, b) => a.x < b.x + b.w - 0.01 && a.x + a.w > b.x + 0.01 && a.y < b.y + b.h - 0.01 && a.y + a.h > b.y + 0.01;
+
+/** A result cell as the view draws it: relative children turn with their parent, around its centre. */
+function drawn(G, box) {
+    const p = box.parent;
     const g = box.geometry;
-    const p = parent.geometry;
-    return {
-        x: p.x + g.x * p.width + g.offset.x,
-        y: p.y + g.y * p.height + g.offset.y,
-        w: g.width,
-        h: g.height
-    };
-}
-function overlaps(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-
-// Pure rules
-assert(busQuietSideFromCounts(2, 0) === 'below', 'equipment above the bus → box below the bar');
-assert(busQuietSideFromCounts(0, 3) === 'above', 'equipment below the bus → box above the bar');
-assert(busQuietSideFromCounts(1, 1) === 'left', 'equipment both sides → box left of the bar');
-assert(busQuietSideFromCounts(0, 0) === 'below', 'isolated bus → box below the bar');
-assert(componentBoxSideFromBusy('right') === 'left', 'lead to the right → box on the left');
-assert(componentBoxSideFromBusy('left') === 'right', 'lead to the left → box on the right');
-assert(componentBoxSideFromBusy('below') === 'right', 'vertical lead → box on the right of the symbol');
-assert(componentBoxSideFromBusy('above') === 'right', 'vertical lead upward → box on the right of the symbol');
-
-const horiz = lineAnchorFromPoints([{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 240, y: 40 }, { x: 240, y: 80 }]);
-assertNear(horiz.geoX, 0, 'longest horizontal segment midpoint is the edge centre');
-assert(horiz.vertical === false, 'overhead cable is treated as horizontal');
-const vert = lineAnchorFromPoints([{ x: 0, y: 0 }, { x: 0, y: 300 }, { x: 20, y: 300 }]);
-assert(vert.vertical === true, 'riser is treated as vertical');
-assertNear(vert.geoX, 0, 'default line anchor is the middle of the route');
-const nearStart = lineAnchorFromPoints([{ x: 0, y: 0 }, { x: 0, y: 300 }, { x: 400, y: 300 }], 48);
-assert(nearStart.vertical === true, 'a box 48px from the bus stays on the first riser');
-assert(nearStart.geoX < -0.7, 'that box stays next to the bus, not on the long corridor');
-const vOff = lineBoxAnchor(true, 70, 80);
-assert(vOff.ox > 0, 'vertical line box starts to the right of the conductor');
-assertNear(vOff.oy, -40, 'vertical line box is centered on the conductor');
-const hOff = lineBoxAnchor(false, 70, 80);
-assertNear(hOff.ox, -35, 'horizontal line box is centered on the conductor');
-assert(hOff.oy <= -80, 'horizontal line box sits fully above the conductor');
-
-// Offshore turbine compound: static gen and trafo beside the symbols, buses on the quiet side.
-{
-    const G = makeGraph();
-    const sgen = G.addVertex(G.cell({
-        style: 'shapeELXXX=Static Generator',
-        geometry: makeGeo(100, 0, 58, 58)
-    }));
-    const lv = G.addVertex(G.cell({
-        style: 'shape=line;shapeELXXX=Bus',
-        geometry: makeGeo(0, 140, 260, 12)
-    }));
-    const trafo = G.addVertex(G.cell({
-        style: 'shapeELXXX=Transformer',
-        geometry: makeGeo(90, 180, 72, 108)
-    }));
-    const hv = G.addVertex(G.cell({
-        style: 'shape=line;shapeELXXX=Bus',
-        geometry: makeGeo(0, 320, 260, 12)
-    }));
-    const e1 = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    const e2 = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    const e3 = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    G.link(e1, sgen, lv);
-    G.link(e2, trafo, lv);
-    G.link(e3, trafo, hv);
-
-    function strayBox(owner, text) {
-        const b = G.cell({
-            style: 'shapeELXXX=Result;connectedTo=' + owner.id,
-            geometry: makeGeo(-0.3, 0, owner === sgen || owner === trafo ? 68 : 80, owner === trafo ? 64 : 40),
-            value: text
-        });
-        b.geometry.offset = new mxPoint(400, 500);
-        const host = owner === lv || owner === hv ? owner : (owner === sgen ? e1 : e2);
-        G.model.add(host, b);
-        return b;
+    if (p.edge) {
+        const mid = pointAlongPolyline(p.absolutePoints, 0.5 + g.x / 2);
+        return { x: mid.x + g.offset.x, y: mid.y + g.offset.y, w: g.width, h: g.height };
     }
-    const sgenBox = strayBox(sgen, 'Static Generator\nP[MW]: 7.5');
-    const trafoBox = strayBox(trafo, 'Trafo\nP_HV[MW]: -7.4');
-    const lvBox = strayBox(lv, 'Bus\nU[pu]: 1.17');
-    const hvBox = strayBox(hv, 'Bus\nU[pu]: 1.10');
-    // duplicate empty trafo box that the old edge rule would have left in the void
-    const extra = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + trafo.id,
-        geometry: makeGeo(0, 0, 68, 64),
-        value: 'Click Simulate to generate results'
-    });
-    extra.geometry.offset = new mxPoint(0, 800);
-    G.model.add(e3, extra);
-
-    repositionAllResultBoxes(G.graph);
-
-    assert(G.model.getParent(sgenBox) === sgen, 'static generator box is parented to the symbol');
-    assert(G.model.getParent(trafoBox) === trafo, 'transformer box is parented to the symbol');
-    assert(extra.parent == null, 'a second box for the same transformer is removed');
-    assert(G.model.getParent(trafoBox) === trafo, 'the transformer result that was just written is kept');
-
-    const sAbs = boxAbs(sgen, sgenBox);
-    const sSym = { x: 100, y: 0, w: 58, h: 58 };
-    assert(!overlaps(sAbs, sSym), 'static generator box does not cover the symbol');
-    assert(sAbs.x >= sSym.x + sSym.w, 'static generator box is to the right of the symbol');
-    assertNear(sAbs.y + sAbs.h / 2, sSym.y + sSym.h / 2, 'static generator box is vertically centered on the symbol');
-
-    const tAbs = boxAbs(trafo, trafoBox);
-    const tSym = { x: 90, y: 180, w: 72, h: 108 };
-    assert(!overlaps(tAbs, tSym), 'transformer box does not cover the symbol');
-    assert(tAbs.x >= tSym.x + tSym.w, 'transformer box is to the right of the symbol');
-
-    const lvAbs = boxAbs(lv, lvBox);
-    assert(lvAbs.y + lvAbs.h <= lv.geometry.y, 'LV bus box sits fully above the bar');
-    const hvAbs = boxAbs(hv, hvBox);
-    const trafoMid = trafo.geometry.x + trafo.geometry.width / 2;
-    assert(hvAbs.y >= hv.geometry.y + hv.geometry.height, 'HV bus box (equipment above) is below the bar');
-    assert(Math.abs(hvAbs.x - trafoMid) < 40, 'HV bus box starts beside the transformer');
-    assert(hvAbs.w < 120 && hvAbs.h > hvAbs.w * 0.7, 'HV bus box is square rather than a flat strip');
-}
-
-// A transformer result left on the lead is moved beside the windings, not onto the bus.
-{
-    const G = makeGraph();
-    const hv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 260, 12) }));
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(90, 40, 72, 108) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 160, 260, 12) }));
-    const lead = G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) });
-    lead.absolutePoints = [
-        { x: 126, y: 148 },
-        { x: 126, y: 166 }
-    ];
-    G.link(lead, trafo, lv);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + trafo.id,
-        geometry: makeGeo(0, 0, 70, 64),
-        value: 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\nQ[MVar]: -5.2\nloading[%]: 88'
-    });
-    box.geometry.offset = new mxPoint(-35, -32);
-    G.model.add(lead, box);
-    repositionAllResultBoxes(G.graph);
-    assert(G.model.getParent(box) === trafo, 'transformer box leaves the lead');
-    const abs = boxAbs(trafo, box);
-    const sym = { x: 90, y: 40, w: 72, h: 108 };
-    assert(abs.x >= sym.x + sym.w, 'transformer box sits to the right of the windings');
-    assert(!overlaps(abs, sym), 'transformer box does not cover the windings');
-    const bus = { x: 0, y: 160, w: 260, h: 12 };
-    assert(!overlaps(abs, bus), 'transformer box does not sit on the LV bus');
-}
-
-// Transformer numbers written onto the LV bus card are moved beside the windings.
-{
-    const G = makeGraph();
-    const hv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 260, 12) }));
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(94, 28, 72, 108) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 150, 260, 12) }));
-    const up = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    const down = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    G.link(up, trafo, hv);
-    G.link(down, trafo, lv);
-    const trafoBox = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + lv.id + ';elxxxUserPos=1',
-        geometry: makeGeo(0.5, 0, 72, 72),
-        value: 'Trafo\nHV -14.9 / LV 15.0\nQ -5.2\n88%  [+]'
-    });
-    trafoBox.geometry.offset = new mxPoint(-30, -70);
-    G.model.add(lv, trafoBox);
-    const busBox = G.cell({
-        style: 'shapeELXXX=ResultBus;connectedTo=' + lv.id,
-        geometry: makeGeo(0.5, 0, 72, 72),
-        value: 'Bus\n1.090 pu\n0.8 kV\nP -15.0\nQ -6.5  [+]'
-    });
-    busBox.geometry.offset = new mxPoint(-20, -68);
-    G.model.add(lv, busBox);
-    repositionAllResultBoxes(G.graph);
-    assert(G.model.getParent(trafoBox) === trafo, 'transformer card leaves the LV bus');
-    assert(G.model.getParent(busBox) === lv, 'LV bus card stays on the bus');
-    const abs = boxAbs(trafo, trafoBox);
-    const sym = { x: 94, y: 28, w: 72, h: 108 };
-    assert(abs.x >= sym.x + sym.w, 'transformer card is beside the windings');
-    assert(!overlaps(abs, sym), 'transformer card does not cover the windings');
-}
-
-// A saved drag flag must not keep the transformer card underneath the windings.
-{
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(90, 40, 72, 108) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 160, 260, 12) }));
-    const lead = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    G.link(lead, trafo, lv);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + trafo.id + ';elxxxUserPos=1',
-        geometry: makeGeo(0.5, 1, 72, 72),
-        value: 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\nloading[%]: 88'
-    });
-    box.geometry.offset = new mxPoint(-36, 4);
-    box.geometry.relative = true;
-    G.model.add(trafo, box);
-    repositionAllResultBoxes(G.graph);
-    assert(G.model.getParent(box) === trafo, 'transformer card stays on the transformer');
-    const abs = boxAbs(trafo, box);
-    assert(abs.x >= trafo.geometry.x + trafo.geometry.width, 'a card left under the transformer moves beside it');
-    assert(!overlaps(abs, { x: 90, y: 40, w: 72, h: 108 }), 'that card does not cover the windings');
-}
-
-// Transformer text on a bus is moved beside the nearest transformer even without a linked lead.
-{
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(100, 30, 72, 108) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 150, 260, 12) }));
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + lv.id + ';elxxxUserPos=1',
-        geometry: makeGeo(0.45, 0, 70, 64),
-        value: 'HV -14.9 / LV\n15.0\nQ -5.2\n88%  [+]'
-    });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(-20, -60);
-    G.model.add(lv, box);
-    repositionAllResultBoxes(G.graph);
-    assert(G.model.getParent(box) === trafo, 'unlinked transformer card leaves the bus');
-    const abs = boxAbs(trafo, box);
-    assert(abs.x >= 172, 'unlinked transformer card is to the right of the windings');
-}
-
-// Map-generated turbine transformers had `shapeELXXX=Transformerrotation=180` (missing `;`).
-{
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shape=image;shapeELXXX=Transformerrotation=180;', geometry: makeGeo(100, 30, 72, 108) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 150, 260, 12) }));
-    const lead = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    G.link(lead, trafo, lv);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + lv.id,
-        geometry: makeGeo(0.45, 0, 70, 64),
-        value: 'HV -14.9 / LV\n15.0\nQ -5.2\n88%  [+]'
-    });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(-20, -60);
-    G.model.add(lv, box);
-    repositionAllResultBoxes(G.graph);
-    assert(/shapeELXXX=Transformer;rotation=180/.test(trafo.style), 'malformed rotated transformer style is repaired');
-    assert(G.model.getParent(box) === trafo, 'card leaves the bus for the rotated transformer');
-    assert(drawnAbs(trafo, box).x >= 172, 'card sits right of the rotated transformer');
-}
-
-// draw.io turns relative children around the parent centre with the parent's rotation.
-function drawnAbs(parent, box) {
-    const r = boxAbs(parent, box);
-    const m = String(parent.style || '').match(/(?:^|;)rotation=([-\d.]+)/);
-    const rad = (m ? parseFloat(m[1]) : 0) * Math.PI / 180;
-    const p = parent.geometry;
-    const cx = p.x + p.width / 2;
-    const cy = p.y + p.height / 2;
-    const dx = r.x + r.w / 2 - cx;
-    const dy = r.y + r.h / 2 - cy;
+    const rad = (parseFloat((/rotation=([-\d.]+)/.exec(p.style) || [])[1]) || 0) * Math.PI / 180;
+    const cx = p.geometry.x + p.geometry.width / 2;
+    const cy = p.geometry.y + p.geometry.height / 2;
+    const dx = p.geometry.x + g.x * p.geometry.width + g.offset.x + g.width / 2 - cx;
+    const dy = p.geometry.y + g.y * p.geometry.height + g.offset.y + g.height / 2 - cy;
     return {
-        x: cx + dx * Math.cos(rad) - dy * Math.sin(rad) - r.w / 2,
-        y: cy + dx * Math.sin(rad) + dy * Math.cos(rad) - r.h / 2,
-        w: r.w,
-        h: r.h
+        x: cx + dx * Math.cos(rad) - dy * Math.sin(rad) - g.width / 2,
+        y: cy + dx * Math.sin(rad) + dy * Math.cos(rad) - g.height / 2,
+        w: g.width, h: g.height
     };
 }
 
-// A transformer drawn at 90/180/270 degrees still gets its card on the right as seen on screen.
-[90, 180, 270].forEach(function (deg) {
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer;rotation=' + deg, geometry: makeGeo(100, 30, 72, 108) }));
-    const hv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 260, 12) }));
-    const lv = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 160, 260, 12) }));
-    G.link(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), trafo, hv);
-    G.link(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), trafo, lv);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + trafo.id,
-        geometry: makeGeo(1, 0.5, 70, 64),
-        value: 'HV -14.9 / LV\n15.0\nQ -5.2\n88%  [+]'
+/** Everything a result covers: other results, symbols, busbars, names, wires. */
+function covered(G) {
+    const boxes = [];
+    const things = [];
+    Object.entries(G.model.cells).forEach(([key, c]) => {
+        if (key === 'root' || !c.parent) return;
+        if (/shapeELXXX=Result/.test(c.style)) return boxes.push(c);
+        if (c.nameRect) things.push(['name of ' + c.id, c.nameRect]);
+        if (c.edge) c.absolutePoints.slice(1).forEach((b, i) => things.push(['wire ' + c.id, c.absolutePoints[i], b]));
+        else if (/shapeELXXX/.test(c.style)) {
+            const r = drawnRect(G.model, c);
+            things.push([c.style.slice(0, 30), /Bus/.test(c.style) ? { x: r.x, y: r.y + r.h / 2 - 2, w: r.w, h: 4 } : r]);
+        }
     });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(10, -32);
-    G.model.add(trafo, box);
-    repositionAllResultBoxes(G.graph);
-    const abs = drawnAbs(trafo, box);
-    const sym = absoluteResultRect(trafo, trafo);
-    assert(abs.x >= sym.x + sym.w, deg + '° transformer card is drawn right of the symbol');
-    assert(Math.abs((abs.y + abs.h / 2) - (sym.y + sym.h / 2)) < 2, deg + '° transformer card is level with the symbol');
-    const rect = absoluteResultRect(trafo, box);
-    assert(Math.abs(rect.x - abs.x) < 0.5 && Math.abs(rect.y - abs.y) < 0.5, deg + '° drawn position matches the placement maths');
-});
-
-// Positions saved in an older diagram are not treated as a manual drag.
-{
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(80, 20, 72, 108) }));
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + trafo.id + ';elxxxUserPos=1',
-        geometry: makeGeo(0.5, 1, 68, 68),
-        value: 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15'
-    });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(-30, 6);
-    G.model.add(trafo, box);
-    repositionAllResultBoxes(G.graph);
-    const abs = boxAbs(trafo, box);
-    assert(abs.x >= trafo.geometry.x + trafo.geometry.width, 'a saved old position is replaced on the next load flow');
-}
-
-// A drag made in this session is kept on the next load flow.
-{
-    const G = makeGraph();
-    const gen = G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(40, 40, 58, 58) }));
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + gen.id,
-        geometry: makeGeo(0, 0.2, 60, 50),
-        value: 'Static Generator\nP[MW]: 15'
-    });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(-80, -10);
-    G.model.add(gen, box);
-    G.graph._elxxxUserMovedIds = {};
-    G.graph._elxxxUserMovedIds[box.id] = 1;
-    repositionAllResultBoxes(G.graph);
-    assertNear(box.geometry.x, 0, 'a drag in this session keeps its anchor');
-    assertNear(box.geometry.offset.x, -80, 'a drag in this session keeps its offset');
-}
-
-// Line box sits at the middle of the route and clears the conductor. A bus lookup must not steal it.
-{
-    const G = makeGraph();
-    const a = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 260, 12) }));
-    const b = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(400, 200, 260, 12) }));
-    const line = G.cell({
-        edge: true,
-        style: 'shapeELXXX=Line',
-        geometry: makeGeo(0, 0, 0, 0)
-    });
-    line.absolutePoints = [
-        { x: 130, y: 6 }, { x: 130, y: -80 }, { x: 530, y: -80 }, { x: 530, y: 206 }
-    ];
-    G.link(line, a, b);
-    const busBox = G.cell({
-        style: 'shapeELXXX=ResultBus;connectedTo=' + a.id,
-        geometry: makeGeo(0, 1, 80, 76),
-        value: 'Bus\nU[pu]: 1'
-    });
-    busBox.geometry.offset = new mxPoint(0, 0);
-    G.model.add(a, busBox);
-    const lineBox = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + line.id,
-        geometry: makeGeo(0.5, 0, 70, 80),
-        value: 'Line\nP_from[MW]: 1'
-    });
-    lineBox.geometry.offset = new mxPoint(300, 400);
-    G.model.add(line, lineBox);
-
-    const found = findResultPlaceholder(G.graph, line);
-    assert(found === lineBox, 'line lookup returns the line box, not the bus box');
-
-    repositionAllResultBoxes(G.graph);
-    const expectedLine = lineAnchorFromPoints(line.absolutePoints);
-    assert(G.model.getParent(lineBox) === line, 'line box stays on the line');
-    assert(expectedLine.vertical === false, 'the middle of this route is the horizontal run');
-    assertNear(lineBox.geometry.x, 0, 'line box sits at the middle of the line');
-    assertNear(lineBox.geometry.offset.x, -lineBox.geometry.width / 2, 'horizontal line box is centered on the conductor');
-    assert(lineBox.geometry.offset.y < -lineBox.geometry.height, 'horizontal line box sits fully above the conductor');
-    assert(busBox.value.indexOf('Bus') === 0, 'bus result text is not overwritten by the line');
-}
-
-// BESS hand-tuned boxes are left where the plant builder put them.
-{
-    const G = makeGraph();
-    const poc = G.addVertex(G.cell({
-        style: 'shapeELXXX=Bus',
-        geometry: makeGeo(0, 0, 200, 12),
-        value: { getAttribute(name) { return name === 'bessPlantRole' ? 'poc' : null; } }
-    }));
-    const box = G.cell({
-        style: 'shapeELXXX=ResultBus;connectedTo=' + poc.id,
-        geometry: makeGeo(1, 0.5, 80, 70),
-        value: 'Bus'
-    });
-    box.geometry.offset = new mxPoint(18, -40);
-    G.model.add(poc, box);
-    repositionAllResultBoxes(G.graph);
-    assertNear(box.geometry.x, 1, 'BESS bus box x is unchanged');
-    assertNear(box.geometry.offset.x, 18, 'BESS bus box offset is unchanged');
-}
-
-// A bus-to-bus edge that is not tagged as a pandapower Line (DC line) still sits on the branch.
-{
-    const G = makeGraph();
-    const a = G.addVertex(G.cell({ style: 'shapeELXXX=DC Bus', geometry: makeGeo(0, 0, 80, 12) }));
-    const b = G.addVertex(G.cell({ style: 'shapeELXXX=DC Bus', geometry: makeGeo(0, 220, 80, 12) }));
-    const dc = G.cell({ edge: true, style: 'shapeELXXX=DC Line', geometry: makeGeo(0, 0, 0, 0) });
-    dc.absolutePoints = [{ x: 40, y: 6 }, { x: 40, y: 226 }];
-    G.link(dc, a, b);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + dc.id,
-        geometry: makeGeo(-0.3, 0, 70, 50),
-        value: 'DC Line\nP_from[MW]: 1'
-    });
-    box.geometry.offset = new mxPoint(250, 400);
-    G.model.add(dc, box);
-    repositionAllResultBoxes(G.graph);
-    assert(G.model.getParent(box) === dc, 'DC line box stays on the branch');
-    assertNear(box.geometry.x, 0, 'vertical line box sits at the middle of the line');
-    assertNear(box.geometry.offset.y, -box.geometry.height / 2, 'vertical line box is centered on the conductor');
-    assert(box.geometry.offset.x < -8, 'vertical line box is beside the conductor');
-    assert(box.geometry.offset.x > -120, 'vertical line box is not pushed into empty space');
-}
-
-// Every turbine keeps its own box beside the symbol, even when the lead detours across the diagram.
-{
-    const G = makeGraph();
-    const cable = G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) });
-    const busA = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 0, 400, 12) }));
-    const busB = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(700, 0, 200, 12) }));
-    cable.absolutePoints = [{ x: 200, y: 6 }, { x: 200, y: -200 }, { x: 900, y: -200 }, { x: 900, y: 6 }];
-    G.link(cable, busA, busB);
-    const lineBox = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + cable.id,
-        geometry: makeGeo(0, 0, 70, 40),
-        value: 'Line'
-    });
-    G.model.add(cable, lineBox);
-    const sgens = [];
-    for (let i = 0; i < 3; i++) {
-        const sgen = G.addVertex(G.cell({
-            style: 'shapeELXXX=Static Generator',
-            geometry: makeGeo(40 + i * 140, 160, 58, 58)
-        }));
-        const edge = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-        edge.absolutePoints = [
-            { x: sgen.geometry.x + 29, y: 160 },
-            { x: sgen.geometry.x + 29, y: -180 },
-            { x: 880, y: -180 },
-            { x: 880, y: 12 }
-        ];
-        G.link(edge, sgen, busA);
-        const box = G.cell({
-            style: 'shapeELXXX=Result;connectedTo=' + sgen.id,
-            geometry: makeGeo(-0.3, 0, 60, 40),
-            value: 'Static Generator\nP[MW]: ' + (7 + i)
+    const out = [];
+    boxes.forEach((b, i) => {
+        const r = drawn(G, b);
+        things.forEach(([what, t, end]) => {
+            if (end ? resultLayout.lengthInside({ x1: t.x, y1: t.y, x2: end.x, y2: end.y }, r) > 0.01 : overlaps(r, t)) out.push(plain(b.value).split('\n')[0] + ' on ' + what);
         });
-        box.geometry.offset = new mxPoint(400, -300);
-        G.model.add(edge, box);
-        sgens.push({ sgen: sgen, box: box });
-    }
+        boxes.slice(i + 1).forEach((o) => { if (overlaps(r, drawn(G, o))) out.push(plain(b.value).split('\n')[0] + ' on ' + plain(o.value).split('\n')[0]); });
+    });
+    return out;
+}
+const free = (G, what) => { const c = covered(G); assert(!c.length, what + ': results cover nothing (' + c.join(', ') + ')'); };
+
+const BUS_TEXT = 'Bus\nU[pu]: 1.017\nU[kV]: 33.561\nU[deg]: -3.2\nP[MW]: 0.000\nQ[MVar]: 0.000';
+const TRAFO_TEXT = 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\ni_HV[kA]: 0.2\ni_LV[kA]: 9.9\nloading[%]: 88.0';
+
+// A wind turbine: generator, LV busbar, transformer, MV busbar. The results of old diagrams lie on the leads, far away.
+{
+    const G = makeGraph();
+    const sgen = G.vertex('shapeELXXX=Static Generator', 100, 0, 58, 58);
+    const lv = G.vertex('shape=line;shapeELXXX=Bus', 0, 140, 260, 12);
+    const trafo = G.vertex('shapeELXXX=Transformer', 90, 180, 72, 108);
+    const hv = G.vertex('shape=line;shapeELXXX=Bus', 0, 320, 260, 12);
+    const lead = G.wire(sgen, lv, [{ x: 129, y: 58 }, { x: 129, y: 146 }]);
+    const up = G.wire(trafo, lv, [{ x: 126, y: 180 }, { x: 126, y: 146 }]);
+    const down = G.wire(trafo, hv, [{ x: 126, y: 288 }, { x: 126, y: 326 }]);
+    const sgenBox = G.result(lead, sgen, 'Static Generator\nP[MW]: 7.5\nQ[MVar]: 1.0');
+    const trafoBox = G.result(up, trafo, TRAFO_TEXT);
+    const lvBox = G.result(lv, lv, BUS_TEXT, 'shapeELXXX=ResultBus');
+    const hvBox = G.result(hv, hv, BUS_TEXT, 'shapeELXXX=ResultBus');
+    const second = G.result(down, trafo, 'Click Simulate to generate results');
+
     repositionAllResultBoxes(G.graph);
-    sgens.forEach(function (item, i) {
-        assert(G.model.getParent(item.box) === item.sgen, 'turbine ' + i + ' keeps its own result box');
-        const abs = boxAbs(item.sgen, item.box);
-        assert(abs.x >= item.sgen.geometry.x + item.sgen.geometry.width, 'turbine ' + i + ' box is beside the symbol');
+
+    assert(sgenBox.parent === sgen, 'the result of a generator belongs to the symbol, not to its lead');
+    assert(trafoBox.parent === trafo, 'the result of a transformer belongs to the symbol');
+    assert(second.parent === null, 'a second cell for the same transformer is removed');
+    assert(lvBox.parent === lv && hvBox.parent === hv, 'busbars keep their results');
+    free(G, 'wind turbine');
+    const s = drawn(G, sgenBox);
+    assert(s.x >= 158 && s.x < 170, 'generator: its figures are right beside the symbol (x ' + s.x + ')');
+    assertNear(s.y + s.h / 2, 29, 'generator: level with the symbol');
+    assert(/align=left/.test(sgenBox.style), 'figures on the right of a symbol start at it');
+    const t = drawn(G, trafoBox);
+    assert(t.x >= 162 && t.x < 175, 'transformer: its figures are right beside the symbol');
+    [[lvBox, lv], [hvBox, hv]].forEach(([box, bar]) => {
+        const r = drawn(G, box);
+        assert(Math.min(Math.abs(r.y - bar.geometry.y - 6), Math.abs(r.y + r.h - bar.geometry.y - 6)) < 8, 'busbar: its figures are right at the bar');
+    });
+    assert(plain(lvBox.value) === '33.56 kV\n1.017 p.u.\n\u22123.2\u00b0', 'busbar: voltage, per unit and angle (got ' + JSON.stringify(plain(lvBox.value)) + ')');
+
+    const places = () => [sgenBox, trafoBox, lvBox, hvBox].map((b) => JSON.stringify(drawn(G, b))).join();
+    const first = places();
+    repositionAllResultBoxes(G.graph);
+    assert(places() === first, 'the same results again: the same places');
+}
+
+// Transformer results that older versions left on a lead, on the LV busbar or with a wrong link go to the transformer.
+{
+    const cases = [
+        ['on the lead', (G, c) => G.result(c.lead, c.trafo, TRAFO_TEXT)],
+        ['on the LV busbar', (G, c) => G.result(c.lv, c.lv, TRAFO_TEXT, 'shapeELXXX=Result;elxxxUserPos=1')],
+        ['as a summary of an older version', (G, c) => G.result(c.lv, c.lv, 'Trafo\nHV -14.9 / LV 15.0\nQ -5.2\n88%  [+]')],
+        ['under the symbol', (G, c) => G.result(c.trafo, c.trafo, TRAFO_TEXT, 'shapeELXXX=Result;elxxxUserPos=1', makeGeo(0.5, 1, 72, 72, new mxPoint(-36, 4)))]
+    ];
+    ['', ';rotation=90', ';rotation=180', ';rotation=270'].forEach((turned) => cases.forEach(([where, make]) => {
+        const G = makeGraph();
+        const c = {
+            hv: G.vertex('shapeELXXX=Bus', 0, 0, 260, 12),
+            trafo: G.vertex('shapeELXXX=Transformer' + turned, 94, 40, 72, 108),
+            lv: G.vertex('shapeELXXX=Bus', 0, 176, 260, 12)
+        };
+        G.wire(c.trafo, c.hv, [{ x: 130, y: 40 }, { x: 130, y: 6 }]);
+        c.lead = G.wire(c.trafo, c.lv, [{ x: 130, y: 148 }, { x: 130, y: 182 }]);
+        const box = make(G, c);
+        const busBox = G.result(c.lv, c.lv, BUS_TEXT, 'shapeELXXX=ResultBus');
+        repositionAllResultBoxes(G.graph);
+        const what = 'transformer result ' + where + (turned && ', symbol turned' + turned.replace(/\D+/, ' ') + '\u00b0');
+        assert(box.parent === c.trafo && connectedOwnerId(box.style) === c.trafo.id, what + ': belongs to the transformer');
+        assert(busBox.parent === c.lv, what + ': the busbar keeps its own');
+        const sym = drawnRect(G.model, c.trafo);
+        const r = drawn(G, box);
+        assert(!overlaps(r, sym) && (r.x >= sym.x + sym.w || r.x + r.w <= sym.x), what + ': stands beside the windings as drawn');
+        free(G, what);
+    }));
+}
+
+// Without any link between them, the nearest transformer is the one.
+{
+    const G = makeGraph();
+    const far = G.vertex('shapeELXXX=Transformer', 600, 30, 72, 108);
+    const trafo = G.vertex('shapeELXXX=Transformer', 100, 30, 72, 108);
+    const lv = G.vertex('shapeELXXX=Bus', 0, 150, 260, 12);
+    const box = G.result(lv, lv, 'HV -14.9 / LV\n15.0\nQ -5.2\n88%  [+]', '', makeGeo(0.45, 0, 70, 64, new mxPoint(-20, -60)));
+    repositionAllResultBoxes(G.graph);
+    assert(box.parent === trafo && far.children.length === 0, 'a transformer result on a busbar goes to the nearest transformer');
+}
+
+// Transformers of the map editor had `shapeELXXX=Transformerrotation=180` (missing `;`).
+{
+    const G = makeGraph();
+    const trafo = G.vertex('shape=image;shapeELXXX=Transformerrotation=180;', 100, 30, 72, 108);
+    const lv = G.vertex('shapeELXXX=Bus', 0, 170, 260, 12);
+    G.wire(trafo, lv, [{ x: 136, y: 138 }, { x: 136, y: 176 }]);
+    const box = G.result(lv, lv, TRAFO_TEXT);
+    repositionAllResultBoxes(G.graph);
+    assert(/shapeELXXX=Transformer;rotation=180/.test(trafo.style), 'a malformed transformer style is repaired');
+    assert(box.parent === trafo, 'and the transformer gets its result');
+}
+
+// The margins inside the cells of symbols do not count: a load is an arrow in the middle of its cell.
+{
+    const G = makeGraph();
+    const bus = G.vertex('shapeELXXX=Bus', 0, 0, 260, 12);
+    const load = G.vertex('shape=image;image=images/electrical/sym-load.svg;shapeELXXX=Load', 100, 60, 90, 64);
+    const lead = G.wire(load, bus, [{ x: 145, y: 60 }, { x: 145, y: 6 }]);
+    const box = G.result(lead, load, 'Load\nP[MW]: 2.0\nQ[MVar]: 0.5');
+    repositionAllResultBoxes(G.graph);
+    const r = drawn(G, box);
+    assert(r.x > 145 && r.x < 165, 'figures stand at the drawn arrow, not at the edge of its cell (x ' + r.x + ')');
+    free(G, 'load');
+}
+
+// Dragged by the user: stays. A position saved by an older version does not count as dragged.
+{
+    const G = makeGraph();
+    const gen = G.vertex('shapeELXXX=Static Generator', 40, 40, 58, 58);
+    const other = G.vertex('shapeELXXX=Static Generator', 240, 40, 58, 58);
+    const box = G.result(gen, gen, 'G1\nP[MW]: 15.0', '', makeGeo(0, 0.2, 60, 50, new mxPoint(-80, -10)));
+    const saved = G.result(other, other, 'G2\nP[MW]: 15.0', 'shapeELXXX=Result;elxxxUserPos=1', makeGeo(0, 0.2, 60, 50, new mxPoint(-80, -10)));
+    box.style += ';elxxxHandPos=1';
+    repositionAllResultBoxes(G.graph);
+    assert(box.geometry.x === 0 && box.geometry.offset.x === -80 && box.geometry.offset.y === -10, 'a result dragged by hand stays');
+    assert(drawn(G, saved).x >= 298, 'a result of an older version gets its place anew');
+}
+
+// Results dragged by hand are marked in the diagram, so they also stay after the file has been opened again; a drag takes
+// them and not the busbar under them.
+{
+    const G = makeGraph();
+    const bus = G.vertex('shapeELXXX=Bus', 0, 0, 200, 12);
+    const box = G.result(bus, bus, 'B1\nU[pu]: 1.0');
+    let moves = 0;
+    const had = [global.mxGraph, global.mxGraphHandler];
+    global.mxGraph = function () {};
+    mxGraph.prototype.cellsMoved = function () { moves++; };
+    installResultBoxMoveMemory();
+    installResultBoxMoveMemory();
+    const { cellsMoved } = mxGraph.prototype;
+    G.graph._elxxxPlacingResults = true;
+    cellsMoved.call(G.graph, [box, bus]);
+    assert(!resultBoxUserMoved(G.graph, box), 'a move by a study is not a move by hand');
+    G.graph._elxxxPlacingResults = false;
+    cellsMoved.call(G.graph, [box, bus]);
+    assert(moves === 2 && resultBoxUserMoved(G.graph, box), 'a drag marks the results');
+    assert(!/HandPos/.test(bus.style), 'and nothing else');
+    global.mxGraphHandler = function () {};
+    mxGraphHandler.prototype.isPropagateSelectionCell = function () { return true; };
+    installResultBoxGrab();
+    const handler = Object.assign(new mxGraphHandler(), { graph: G.graph });
+    assert(handler.isPropagateSelectionCell(box, true) === false, 'a drag takes the results themselves');
+    assert(handler.isPropagateSelectionCell(bus, true) === true, 'other parts of a group as before');
+    [global.mxGraph, global.mxGraphHandler] = had;
+}
+
+// A line: at the middle of its longest run. Its lookup must not return the result of a busbar.
+{
+    const G = makeGraph();
+    const a = G.vertex('shapeELXXX=Bus', 0, 0, 260, 12);
+    const b = G.vertex('shapeELXXX=Bus', 400, 200, 260, 12);
+    const line = G.wire(a, b, [{ x: 130, y: 6 }, { x: 130, y: -80 }, { x: 530, y: -80 }, { x: 530, y: 206 }], 'shapeELXXX=Line');
+    line.value = { getAttribute: (k) => (k === 'name' ? 'L1' : null) };
+    a.name = 'A';
+    b.name = 'B';
+    const busBox = G.result(a, a, BUS_TEXT, 'shapeELXXX=ResultBus');
+    const lineBox = G.result(line, line, 'L1\nP_from[MW]: -8.9\nQ_from[MVar]: -3.1\nLoading[%]: 12.0');
+    assert(findResultPlaceholder(G.graph, line) === lineBox, 'looking for the result of the line returns that of the line');
+    repositionAllResultBoxes(G.graph);
+    assert(lineBox.parent === line && busBox.parent === a, 'line and busbar keep their results');
+    const r = drawn(G, lineBox);
+    assertNear(r.x + r.w / 2, 330, 'the figures of a line stand at the middle of its longest run', 1);
+    assert(r.y + r.h <= -80 && r.y + r.h > -90, 'and right above it');
+    assert(plain(lineBox.value) === 'L1\n\u2190 8.9 MW\n3.1 Mvar\n12.0 %', 'with its name and the direction of the power (got ' + JSON.stringify(plain(lineBox.value)) + ')');
+    line.name = 'L1';
+    repositionAllResultBoxes(G.graph);
+    assert(!/L1/.test(plain(lineBox.value)), 'a line that shows its name does not need it twice');
+}
+
+// The arrow: from the sign of the power, or from the sending end that the study names; down a vertical line.
+{
+    const arrow = (text, turn) => {
+        const G = makeGraph();
+        const named = (n) => ({ getAttribute: (k) => (k === 'name' ? n : null) });
+        const a = G.vertex('shapeELXXX=Bus', 0, 0, 260, 12, { value: named('Bus A'), name: 'Bus A' });
+        const b = G.vertex('shapeELXXX=Bus', 0, 300, 260, 12, { value: named('Bus B'), name: 'Bus B' });
+        const line = turn ? G.wire(b, a, [{ x: 130, y: 306 }, { x: 130, y: 6 }], 'shapeELXXX=Line') : G.wire(a, b, [{ x: 130, y: 6 }, { x: 130, y: 306 }], 'shapeELXXX=Line');
+        const box = G.result(line, line, text);
+        repositionAllResultBoxes(G.graph);
+        return (/[\u2190-\u2193]/.exec(plain(box.value)) || [''])[0];
+    };
+    assert(arrow('L\nP_from[MW]: 8.9') === '\u2193' && arrow('L\nP_from[MW]: -8.9') === '\u2191', 'the sign gives the direction');
+    assert(arrow('L\nP_from[MW]: 8.9', true) === '\u2191', 'a line drawn upwards');
+    assert(arrow('L\nP flow: Bus A \u2192 Bus B  (8.9 MW)') === '\u2193' && arrow('L\nP flow: Bus B \u2192 Bus A  (8.9 MW)') === '\u2191', 'the sending end gives the direction');
+    assert(arrow('L\nP flow: Bus A \u2192 Bus B  (8.9 MW)', true) === '\u2193', 'whichever way the line was drawn');
+    assert(arrow('L\nP_from[MW]: 0.000') === '', 'no power, no arrow');
+}
+
+// A branch between DC busbars is not tagged as a line but has its result on the branch, too.
+{
+    const G = makeGraph();
+    const a = G.vertex('shapeELXXX=DC Bus', 0, 0, 80, 12);
+    const b = G.vertex('shapeELXXX=DC Bus', 0, 220, 80, 12);
+    const dc = G.wire(a, b, [{ x: 40, y: 6 }, { x: 40, y: 226 }], 'shapeELXXX=DC Line');
+    const box = G.result(dc, dc, 'DC Line\nP_from[MW]: 1.0');
+    repositionAllResultBoxes(G.graph);
+    assert(box.parent === dc, 'the result of a DC line stays on the branch');
+    const r = drawn(G, box);
+    assertNear(r.y + r.h / 2, 116, 'at its middle', 1);
+    assert(r.x >= 40 && r.x < 50, 'right beside it');
+}
+
+// Turbines whose leads take a detour across the diagram: each has its result beside its symbol.
+{
+    const G = makeGraph();
+    const busA = G.vertex('shapeELXXX=Bus', 0, 0, 400, 12);
+    const busB = G.vertex('shapeELXXX=Bus', 700, 0, 200, 12);
+    const cable = G.wire(busA, busB, [{ x: 200, y: 6 }, { x: 200, y: -200 }, { x: 900, y: -200 }, { x: 900, y: 6 }], 'shapeELXXX=Line');
+    const lineBox = G.result(cable, cable, 'Line\nP_from[MW]: 24.0');
+    const turbines = [0, 1, 2].map((i) => {
+        const x = 40 + i * 140;
+        const sgen = G.vertex('shapeELXXX=Static Generator', x, 160, 58, 58);
+        const lead = G.wire(sgen, busA, [{ x: x + 29, y: 160 }, { x: x + 29, y: -180 }, { x: 880, y: -180 }, { x: 880, y: 12 }]);
+        return { sgen, box: G.result(lead, sgen, 'Static Generator\nP[MW]: ' + (7 + i) + '.0') };
+    });
+    repositionAllResultBoxes(G.graph);
+    turbines.forEach(({ sgen, box }, i) => {
+        assert(box.parent === sgen, 'turbine ' + i + ' keeps its own result');
+        const r = drawn(G, box);
+        assert(r.x >= sgen.geometry.x + 58 && r.x < sgen.geometry.x + 70, 'turbine ' + i + ': beside the symbol');
     });
     const onCable = findAllResultPlaceholdersForComponent(G.graph, cable);
-    assert(onCable.length === 1 && onCable[0].placeholder === lineBox, 'the cable does not claim the turbine boxes');
+    assert(onCable.length === 1 && onCable[0].placeholder === lineBox, 'the cable does not claim the results of the turbines');
 }
 
-// Study switches, old templates and duplicate boxes (short circuit after load flow).
-function makeWritableGraph() {
-    const G = makeGraph();
-    G.model.setValue = function (c, v) { c.value = v; };
-    G.model.setStyle = function (c, s) { c.style = s; };
-    return G;
-}
-function plainText(v) { return String(v || '').replace(/<[^>]+>/g, ' '); }
-// Minimal mxUtils.setStyle so stored keys (elxxxFull) can be overwritten like in the app.
-const hadMxUtils = typeof global.mxUtils !== 'undefined';
-if (!hadMxUtils) {
-    global.mxUtils = {
-        setStyle(style, key, value) {
-            const parts = String(style || '').split(';').filter((p) => p && p.split('=')[0] !== key);
-            if (value != null) parts.push(key + '=' + value);
-            return parts.join(';');
-        }
-    };
-}
+// One study after the other, and diagrams with leftovers.
 {
-    const G = makeWritableGraph();
-    const bus = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 100, 200, 12) }));
-    const box = G.cell({ style: 'shapeELXXX=ResultBus;fillColor=#F8F9FA;connectedTo=' + bus.id, geometry: makeGeo(0, 1, 80, 70) });
-    G.model.add(bus, box);
-    box.value = 'Bus 1\nU[pu]: 1.010\nU[degree]: -3.0\nP[MW]: 0.000\nQ[MVar]: 0.000';
+    const G = makeGraph();
+    const bus = G.vertex('shapeELXXX=Bus', 0, 100, 200, 12);
+    const box = G.result(bus, bus, BUS_TEXT, 'shapeELXXX=ResultBus');
     repositionAllResultBoxes(G.graph);
-    assert(/1\.010 pu/.test(plainText(box.value)), 'load flow summary is drawn on the bus');
+    assert(/1\.017 p\.u\./.test(plain(box.value)), 'a load flow shows voltages');
     box.value = 'Bus 1\n                ikss[kA]: 7.777\n                ip[kA]: 2.000\n                ith[kA]: 1.100';
     repositionAllResultBoxes(G.graph);
-    assert(/7\.777/.test(plainText(box.value)) && !/ pu/.test(plainText(box.value)), 'short circuit after load flow shows the short-circuit values');
-    assert(/ikss/.test(readStoredFullResult(G.model, box)), 'short-circuit text replaces the stored load flow text');
+    assert(/7\.78 kA/.test(plain(box.value)) && !/p\.u\./.test(plain(box.value)), 'a short circuit after it shows currents');
+    assert(/ikss/.test(resultTextOf(G.model, box)), 'its complete text is kept');
     box.value = 'Bus 1\nFault not applied';
     repositionAllResultBoxes(G.graph);
-    assert(/Fault not applied/.test(plainText(box.value)), 'a bus left out of a User Selection fault says so');
-}
-{
-    // Old templates carry borderless fontSize=6 labels: give them the dashed result box look.
-    const G = makeWritableGraph();
-    const bus = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 100, 200, 12) }));
-    const box = G.cell({ style: 'shapeELXXX=Result;fontSize=6;align=ALIGN_LEFT;', geometry: makeGeo(0, 2.7, 0, 0), value: 'Bus 1\nU[pu]: 1.0' });
-    G.model.add(bus, box);
+    assert(plain(box.value) === 'Fault not applied', 'a busbar without a fault says so');
+
+    // A cell of an old template next to the one the study has just written.
+    const old = G.result(bus, null, 'Bus 1\nU[pu]: 0.500', 'shapeELXXX=Result;fontSize=6;align=ALIGN_LEFT');
+    const fresh = insertResultBox(G.graph, bus, 'Bus 1\nU[pu]: 1.000');
     repositionAllResultBoxes(G.graph);
-    assert(/fillColor=#F8F9FA/.test(box.style) && /dashed=1/.test(box.style), 'an old borderless result label gets the dashed box style');
-    assert(/shapeELXXX=Result;/.test(box.style) && !/fontSize=6/.test(box.style), 'the old label keeps its result tag and drops the tiny font');
+    assert(old.parent === null && box.parent === null && fresh.parent === bus, 'the results of the latest study stay, others go');
+
+    // Two results from two studies, both drawn: the later one stays.
+    const later = G.result(bus, bus, 'Bus 1\nikss[kA]: 7.777', RESULT_BOX_STYLE);
+    repositionAllResultBoxes(G.graph);
+    assert(fresh.parent === null && later.parent === bus, 'of two results the later one stays');
 }
 {
-    // An old-template label straight on a layer belongs to no element and is dropped.
-    const G = makeWritableGraph();
+    const G = makeGraph();
     const layer = G.cell({});
     G.model.add(G.root, layer);
     const bus = G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 100, 200, 12) });
     G.model.add(layer, bus);
-    const stray = G.cell({ style: 'shapeELXXX=Result;fontSize=6;strokeColor=white;', geometry: makeGeo(0, 0, 0, 0), value: 'Line 1\nP_from[MW]: 1.0' });
-    G.model.add(layer, stray);
-    const busBox = G.cell({ style: 'shapeELXXX=ResultBus;fillColor=#F8F9FA;connectedTo=' + bus.id, geometry: makeGeo(0, 1, 80, 70), value: 'Bus 1\nU[pu]: 1.0' });
-    G.model.add(bus, busBox);
+    const stray = G.result(layer, null, 'Line 1\nP_from[MW]: 1.0', 'shapeELXXX=Result;fontSize=6;strokeColor=white');
+    const box = G.result(bus, bus, BUS_TEXT, 'shapeELXXX=ResultBus');
     repositionAllResultBoxes(G.graph);
-    assert(stray.parent === null, 'a result label on a layer is removed');
-    assert(busBox.parent === bus, 'the bus keeps its own result box');
+    assert(stray.parent === null && box.parent === bus, 'a result that belongs to nothing is removed');
 }
-{
-    // Two boxes on one bus: the one the latest study wrote stays.
-    const G = makeWritableGraph();
-    const bus = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(0, 100, 200, 12) }));
-    const oldBox = G.cell({ style: 'shapeELXXX=ResultBus;fillColor=#F8F9FA;connectedTo=' + bus.id, geometry: makeGeo(0, 1, 80, 70) });
-    G.model.add(bus, oldBox);
-    oldBox.value = 'Bus 1\nU[pu]: 1.010\nP[MW]: 0.000\nQ[MVar]: 0.000';
-    repositionAllResultBoxes(G.graph);
-    const newBox = G.cell({ style: 'shapeELXXX=Result;fillColor=#F8F9FA;connectedTo=' + bus.id, geometry: makeGeo(0, 1, 80, 70) });
-    G.model.add(bus, newBox);
-    newBox.value = 'Bus 1\nikss[kA]: 7.777\nip[kA]: 2.000\nith[kA]: 1.100';
-    repositionAllResultBoxes(G.graph);
-    assert(oldBox.parent === null && newBox.parent === bus, 'the older duplicate box is removed, the new result stays');
-}
-if (!hadMxUtils) delete global.mxUtils;
 
-// A generator whose lead goes to a bus on the right keeps the box on the outer side.
+// A generator with its busbar on the right has its figures on the other side.
 {
     const G = makeGraph();
-    const gen = G.addVertex(G.cell({ style: 'shapeELXXX=Generator', geometry: makeGeo(0, 0, 48, 48) }));
-    const bus = G.addVertex(G.cell({ style: 'shapeELXXX=Bus', geometry: makeGeo(160, 10, 200, 12) }));
-    const edge = G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) });
-    G.link(edge, gen, bus);
-    const box = G.cell({
-        style: 'shapeELXXX=Result;connectedTo=' + gen.id,
-        geometry: makeGeo(-0.3, 0, 60, 40),
-        value: 'Generator\nP[MW]: 10'
-    });
-    box.geometry.offset = new mxPoint(-30, -25);
-    G.model.add(edge, box);
+    const gen = G.vertex('shapeELXXX=Generator', 100, 0, 48, 48);
+    const bus = G.vertex('shapeELXXX=Bus', 260, 10, 200, 12);
+    const lead = G.wire(gen, bus, [{ x: 148, y: 24 }, { x: 200, y: 24 }, { x: 200, y: 16 }, { x: 260, y: 16 }]);
+    const box = G.result(lead, gen, 'Generator\nP[MW]: 10.0\nQ[MVar]: 2.0');
     repositionAllResultBoxes(G.graph);
-    const abs = boxAbs(gen, box);
-    assert(abs.x + abs.w <= gen.geometry.x, 'generator box is on the side away from the bus');
-    assert(!overlaps(abs, { x: 0, y: 0, w: 48, h: 48 }), 'generator box does not cover the symbol');
+    const r = drawn(G, box);
+    assert(r.x + r.w <= 100 && r.x + r.w > 90, 'the figures stand on the side without a wire');
+    assert(/align=right/.test(box.style), 'and end at the symbol');
 }
 
-assert(
-    compactDiagramResult('Bus\nU[pu]: 1.055\nU[kV]: 69.632\nP[MW]: 44.632\nQ=-27.238 MVar\nPF: 0.854')
-        === 'Bus\n1.055 pu\n69.6 kV\nP 44.6\nQ -27.2',
-    'bus results stack into a square label'
-);
-// On-load tap changer: the final tap position stays visible in the collapsed box.
+// The end of a feeder, narrow: busbars with names, loads, a cable. Nothing covers anything, also around a dragged result.
 {
-    const moved = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\nLoading[%]: 65.1\ntap_pos: 6 → 13 [1…21]\nU_lv[pu]: 1.000 [0.990…1.010]');
-    assert(/\ntap 6→13(\n|$)/.test(moved), 'collapsed transformer box shows the tap move (got ' + JSON.stringify(moved) + ')');
-    const kept = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\nLoading[%]: 65.1\ntap_pos (after control): 11 [1…21] (DiscreteTapControl)');
-    assert(/\ntap 11(\n|$)/.test(kept), 'collapsed transformer box shows an unchanged tap (got ' + JSON.stringify(kept) + ')');
-    const atLimit = compactDiagramResult('TR01\nP_HV[MW]: -120.0\nP_LV[MW]: 120.0\ntap_pos: 11 → 21 [1…21]\nU_lv[pu]: 1.032 [0.990…1.010] NOT held (tap at limit)');
-    assert(/tap 11→21/.test(atLimit) && /U band not\s+held/.test(atLimit), 'collapsed box flags a voltage band the tap cannot hold (got ' + JSON.stringify(atLimit) + ')');
-    const noTap = compactDiagramResult('TR02\nP_HV[MW]: 10.0\nP_LV[MW]: -9.9\nLoading[%]: 40.0');
-    assert(!/tap/.test(noTap), 'no tap line for a transformer without tap control');
-}
-assert(!looksLikeFullResult('Offshore 66kV -\n3x800 RM Cu\nP 74.3\nQ 27.2  [+]'), 'a collapsed label is not saved as the full result');
-assert(!looksLikeFullResult('HV -14.9 / LV\n88%\n[+]'), 'the expand marker is not stored as the full result');
-assert(/cursor:pointer/.test(resultToggleMarker(false)) && /pointer-events:auto/.test(resultToggleMarker(false)) && /\[\+\]/.test(resultToggleMarker(false)), 'the expand marker takes a single click');
-assert(resultToggleMarker(true).indexOf('[–]') >= 0, 'the collapse marker stays a short mark');
-assert(looksLikeFullResult('Line\nP_from[MW]: 74.3\nQ_from[MVar]: 27.2\ni_from[kA]: 0.26\nLoading[%]: 80'), 'a raw line result is kept as the full text');
-var busSize = summaryBoxSize('Bus\n1.055 pu\n69.6 kV\nP 44.6\nQ -27.2  [+]');
-assert(busSize.h > busSize.w * 0.75 && busSize.w > 70, 'collapsed result box is close to square');
+    const build = () => {
+        const G = makeGraph();
+        const bus = (y, name) => Object.assign(G.vertex('shape=line;shapeELXXX=Bus', 100, y, 200, 12, { name }), { nameRect: { x: 100, y: y - 12, w: 74, h: 14 } });
+        const up = bus(-160, 'SS A1-2');
+        const ss3 = bus(40, 'SS A1-3');
+        const ss4 = bus(240, 'SS A1-4');
+        const load = (x, y) => G.vertex('image=images/electrical/sym-load.svg;shapeELXXX=Load', x, y, 44, 56, { name: 'Load' });
+        const load3 = load(228, 92);
+        const load4 = load(118, 292);
+        const line = (a, b, x) => G.wire(a, b, [{ x, y: a.geometry.y + 6 }, { x, y: b.geometry.y + 6 }], 'shapeELXXX=Line');
+        const feed = line(up, ss3, 200);
+        const cable = line(ss3, ss4, 230);
+        const lead3 = G.wire(load3, ss3, [{ x: 250, y: 92 }, { x: 250, y: 46 }]);
+        const lead4 = G.wire(load4, ss4, [{ x: 140, y: 292 }, { x: 140, y: 246 }]);
+        const lineText = (n) => n + '\nP_from[MW]: 2.0\nQ_from[MVar]: 1.2\nLoading[%]: 13.0';
+        return {
+            G,
+            boxes: {
+                up: G.result(up, up, BUS_TEXT), feed: G.result(feed, feed, lineText('Line A1-3')), ss3: G.result(ss3, ss3, BUS_TEXT),
+                load3: G.result(lead3, load3, 'L3\nP[MW]: 1.0\nQ[MVar]: 0.6'), ss4: G.result(ss4, ss4, BUS_TEXT),
+                cable: G.result(cable, cable, lineText('Line A1-4')), load4: G.result(lead4, load4, 'L4\nP[MW]: 1.0\nQ[MVar]: 0.6')
+            }
+        };
+    };
+    const F = build();
+    repositionAllResultBoxes(F.G.graph);
+    free(F.G, 'feeder');
+    // One of them is dragged onto the busbar name's side, into the way of the others.
+    const D = build();
+    const moved = D.boxes.cable;
+    moved.geometry = Object.assign(makeGeo(0, 0, 60, 44, new mxPoint(-60, 70)), { relative: true });
+    moved.style += ';elxxxHandPos=1';
+    repositionAllResultBoxes(D.G.graph);
+    assert(moved.geometry.offset.x === -60 && moved.geometry.offset.y === 70, 'the dragged result stays');
+    const at = drawn(D.G, moved);
+    ['up', 'feed', 'ss3', 'load3', 'ss4', 'load4'].forEach((n) => assert(!overlaps(drawn(D.G, D.boxes[n]), at), n + ' makes way for the dragged result'));
 
-// A box that covers another box moves to the nearest clear spot; a clear box stays put.
-{
-    const symbol = { x: 80, y: 80, w: 58, h: 58 };
-    const free = nudgeResultRect({ x: 150, y: 80, w: 60, h: 60 }, [symbol], [], 'y');
-    assert(free && free.dx === 0 && free.dy === 0, 'a box that covers nothing stays where the rules put it');
+    // loadFlow.js puts transformer results beside their symbols once more: they return to the place found for them.
+    const box = F.boxes.load3;
+    const place = JSON.stringify(drawn(F.G, box));
+    box.geometry = Object.assign(makeGeo(1, 0.5, 74, 72, new mxPoint(10, -36)), { relative: true });
+    window.placeResultBoxBesideVertex(F.G.graph, box, box.parent, 'right');
+    assert(JSON.stringify(drawn(F.G, box)) === place, 'the pass of loadFlow.js keeps the places');
 
-    const taken = { x: 0, y: 0, w: 70, h: 80 };
-    const box = { x: 20, y: 40, w: 70, h: 80 };
-    const along = nudgeResultRect(box, [taken], [], 'x');
-    const moved = { x: box.x + along.dx, y: box.y + along.dy, w: box.w, h: box.h };
-    assert(!resultRectsOverlap(moved, taken, RESULT_NUDGE_GAP - 0.01), 'a nudged box clears the box it covered');
-    assert(along.dy === 0, 'a busbar box slides along the bar (got dy ' + along.dy + ')');
-    const riser = nudgeResultRect(box, [taken], [], 'y');
-    assert(riser.dx === 0, 'a box beside a riser slides along the riser (got dx ' + riser.dx + ')');
-
-    // A conductor in the cheapest spot: the box takes the next clear spot instead of covering it.
-    const wire = { x1: 100, y1: -200, x2: 100, y2: 400 };
-    const pick = nudgeResultRect(box, [taken], [wire], 'x');
-    const at = { x: box.x + pick.dx, y: box.y + pick.dy, w: box.w, h: box.h };
-    assert(!segmentHitsRect(wire, at), 'a nudged box avoids covering a conductor when it can');
-
-    const walls = [];
-    for (let gx = -400; gx <= 400; gx += 40) {
-        for (let gy = -400; gy <= 400; gy += 40) walls.push({ x: gx, y: gy, w: 38, h: 38 });
-    }
-    assert(nudgeResultRect({ x: 2, y: 2, w: 70, h: 80 }, walls, [], 'x') === null, 'no clear spot within reach: the box keeps its rule spot');
-    // A conductor through an otherwise clear box: a short slide clears it, a long one is not worth it.
-    const through = { x1: 10, y1: -300, x2: 10, y2: 300 };
-    const slid = nudgeResultRect({ x: 0, y: 0, w: 70, h: 80 }, [], [through], 'x');
-    assert(slid.dx > 0 && slid.dx <= 12 && slid.dy === 0, 'a busbar box slides off a conductor near its edge (got ' + JSON.stringify(slid) + ')');
-    const middle = { x1: 35, y1: -300, x2: 35, y2: 300 };
-    const boxedIn = [{ x: -40, y: -300, w: 36, h: 700 }, { x: 74, y: -300, w: 36, h: 700 }];
-    const kept = nudgeResultRect({ x: 0, y: 0, w: 70, h: 80 }, boxedIn, [middle], 'x');
-    assert(kept.dx === 0 && kept.dy === 0, 'a clear box stays when no short slide clears the conductor');
-}
-
-// Repro: a new 20 kV busbar 200 px below the last substation of a feeder, fed by a vertical line,
-// with a load on it. The new boxes must not cover each other, the template boxes or the symbols,
-// and the template boxes stay exactly where the rules put them.
-function buildFeederEnd(newFlags) {
-    const G = makeGraph();
-    G.model.setValue = function (c, v) { c.value = v; };
-    G.model.setStyle = function (c, s) { c.style = s; };
-    const flag = newFlags ? ';elxxxAutoPos=1' : '';
-    function wire(edge, pts) { edge.absolutePoints = pts; return edge; }
-    const up = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, -160, 200, 12) }));
-    const ss3 = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, 40, 200, 12) }));
-    const load3 = G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(228, 92, 44, 56) }));
-    const feed = wire(G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 160, y: -154 }, { x: 160, y: 46 }]);
-    G.link(feed, up, ss3);
-    const lead3 = wire(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 250, y: 92 }, { x: 250, y: 46 }]);
-    G.link(lead3, load3, ss3);
-    // What a user (or the AI Agent) adds:
-    const ss4 = G.addVertex(G.cell({ style: 'shape=line;shapeELXXX=Bus', geometry: makeGeo(100, 240, 200, 12) }));
-    const load4 = G.addVertex(G.cell({ style: 'shapeELXXX=Load', geometry: makeGeo(118, 292, 44, 56) }));
-    const cable = wire(G.cell({ edge: true, style: 'shapeELXXX=Line', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 230, y: 46 }, { x: 230, y: 246 }]);
-    G.link(cable, ss3, ss4);
-    const lead4 = wire(G.cell({ edge: true, style: 'shapeELXXX=NotEditableLine', geometry: makeGeo(0, 0, 0, 0) }), [{ x: 140, y: 292 }, { x: 140, y: 246 }]);
-    G.link(lead4, load4, ss4);
-
-    const boxes = {};
-    function box(name, host, owner, style, text, auto) {
-        const b = G.cell({
-            style: style + ';fillColor=#F8F9FA;connectedTo=' + owner.id + (auto ? flag : ''),
-            geometry: makeGeo(0, 0, 70, 50),
-            value: text
-        });
-        b.geometry.relative = true;
-        b.geometry.offset = new mxPoint(0, 0);
-        G.model.add(host, b);
-        boxes[name] = b;
-    }
-    box('up', up, up, 'shapeELXXX=ResultBus', 'SS_A1_2_20kV\nU[pu]: 0.995\nU[kV]: 19.9\nP[MW]: 2.0\nQ[MVar]: 1.2', false);
-    box('feed', feed, feed, 'shapeELXXX=Result', 'Line A1-3\nP_from[MW]: 2.0\nQ_from[MVar]: 1.2\ni_from[kA]: 0.07\nLoading[%]: 13', false);
-    box('ss3', ss3, ss3, 'shapeELXXX=ResultBus', 'SS_A1_3_20kV\nU[pu]: 0.993\nU[kV]: 19.9\nP[MW]: 1.0\nQ[MVar]: 0.6', false);
-    box('load3', lead3, load3, 'shapeELXXX=Result', 'SS A1-3\nP[MW]: 1.0\nQ[MVar]: 0.6', false);
-    box('ss4', ss4, ss4, 'shapeELXXX=ResultBus', 'SS_A1_4_20kV\nU[pu]: 0.992\nU[kV]: 19.8\nP[MW]: 1.0\nQ[MVar]: 0.6', true);
-    box('cable', cable, cable, 'shapeELXXX=Result', 'Line A1-4\nP_from[MW]: 1.0\nQ_from[MVar]: 0.6\ni_from[kA]: 0.03\nLoading[%]: 13', true);
-    box('load4', lead4, load4, 'shapeELXXX=Result', 'SS A1-4\nP[MW]: 1.0\nQ[MVar]: 0.6', true);
-    const symbols = [up, ss3, load3, ss4, load4].map(function (c) {
-        const g = c.geometry;
-        return /Bus/.test(c.style) ? { x: g.x, y: g.y + g.height / 2 - 2, w: g.width, h: 4 } : { x: g.x, y: g.y, w: g.width, h: g.height };
-    });
-    return { G, boxes, symbols, cable };
-}
-function boxOverlaps(F) {
-    const names = Object.keys(F.boxes);
-    const rects = {};
-    names.forEach(function (n) { rects[n] = resultBoxDrawnRect(F.G.graph, F.boxes[n]); });
-    const out = [];
-    for (let i = 0; i < names.length; i++) {
-        for (let j = i + 1; j < names.length; j++) {
-            if (resultRectsOverlap(rects[names[i]], rects[names[j]], 0)) out.push(names[i] + '/' + names[j]);
-        }
-        F.symbols.forEach(function (s, k) {
-            if (resultRectsOverlap(rects[names[i]], s, 0)) out.push(names[i] + '/symbol' + k);
-        });
-    }
-    return { out, rects };
-}
-{
-    const before = buildFeederEnd(false);
-    repositionAllResultBoxes(before.G.graph);
-    const old = boxOverlaps(before);
-    assert(old.out.length > 0, 'fixture: without the new rule the new boxes overlap (' + old.out.join(', ') + ')');
-
-    const after = buildFeederEnd(true);
-    repositionAllResultBoxes(after.G.graph);
-    const now = boxOverlaps(after);
-    assert(now.out.length === 0, 'boxes of the new busbar, line and load cover nothing (got ' + now.out.join(', ') + ')');
-    ['up', 'feed', 'ss3', 'load3'].forEach(function (n) {
-        const a = before.boxes[n].geometry;
-        const b = after.boxes[n].geometry;
-        assert(a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height &&
-            a.offset.x === b.offset.x && a.offset.y === b.offset.y, 'template box ' + n + ' is not moved');
-    });
-    ['ss4', 'cable', 'load4'].forEach(function (n) {
-        const a = old.rects[n];
-        const b = now.rects[n];
-        assert(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 260, 'new box ' + n + ' stays near its element');
-    });
-    assert(after.G.model.getParent(after.boxes.cable) === after.cable, 'line box stays on the line');
-
-    // The next study gives the same layout.
-    const first = Object.keys(after.boxes).map(function (n) { const g = after.boxes[n].geometry; return [g.x, g.y, g.offset.x, g.offset.y].join(','); }).join(' ');
-    repositionAllResultBoxes(after.G.graph);
-    const second = Object.keys(after.boxes).map(function (n) { const g = after.boxes[n].geometry; return [g.x, g.y, g.offset.x, g.offset.y].join(','); }).join(' ');
-    assert(first === second, 'a second load flow keeps the same layout');
-
-    // A box the user dragged in this session is not nudged, even if it is a new one.
-    const dragged = buildFeederEnd(true);
-    dragged.boxes.cable.geometry.offset = new mxPoint(-60, -40);
-    dragged.boxes.cable.geometry.x = 0;
-    dragged.G.graph._elxxxUserMovedIds = {};
-    dragged.G.graph._elxxxUserMovedIds[dragged.boxes.cable.id] = 1;
-    repositionAllResultBoxes(dragged.G.graph);
-    assertNear(dragged.boxes.cable.geometry.offset.x, -60, 'a dragged new box keeps its offset');
-    assertNear(dragged.boxes.cable.geometry.offset.y, -40, 'a dragged new box keeps its vertical offset');
-    const dragRect = resultBoxDrawnRect(dragged.G.graph, dragged.boxes.cable);
-    ['ss4', 'load4'].forEach(function (n) {
-        assert(!resultRectsOverlap(resultBoxDrawnRect(dragged.G.graph, dragged.boxes[n]), dragRect, 0), 'new box ' + n + ' makes way for the dragged box');
-    });
+    // Opened in place: the complete text, clear of its element; closed again: the figures at their old place.
+    const cable = F.boxes.cable;
+    const closed = JSON.stringify(drawn(F.G, cable));
+    toggleResultBox(F.G.graph, cable);
+    assert(/elxxxOpen=1/.test(cable.style) && /Loading/.test(plain(cable.value)) && /strokeColor=#94a3b8/.test(cable.style), 'a double-click opens the complete text on a card');
+    toggleResultBox(F.G.graph, cable);
+    assert(/elxxxOpen=1/.test(cable.style), 'the second report of the same double-click does not close it');
+    lastToggled.at = 0;
+    toggleResultBox(F.G.graph, cable);
+    assert(!/elxxxOpen/.test(cable.style) && JSON.stringify(drawn(F.G, cable)) === closed, 'the next one closes it');
 }
 
-// Two template boxes that overlap each other are left as they are (only new boxes move).
+// New cells are empty, copies too; the element knows its cell.
 {
     const G = makeGraph();
-    const a = G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(0, 0, 58, 58) }));
-    const b = G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(70, 0, 58, 58) }));
-    const ba = G.cell({ style: 'shapeELXXX=Result;connectedTo=' + a.id, geometry: makeGeo(1, 0.5, 60, 50), value: 'Static Generator\nP[MW]: 1' });
-    ba.geometry.relative = true;
-    ba.geometry.offset = new mxPoint(8, -25);
-    G.model.add(a, ba);
-    const bb = G.cell({ style: 'shapeELXXX=Result;connectedTo=' + b.id, geometry: makeGeo(1, 0.5, 60, 50), value: 'Static Generator\nP[MW]: 2' });
-    bb.geometry.relative = true;
-    bb.geometry.offset = new mxPoint(8, -25);
-    G.model.add(b, bb);
+    const attrs = () => { const a = {}; return { getAttribute: (k) => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: (k) => { delete a[k]; } }; };
+    const bus = G.vertex('shapeELXXX=Bus', 0, 0, 200, 12, { value: attrs() });
+    createBusResultPlaceholder(G.graph, bus);
+    createBusResultPlaceholder(G.graph, bus);
+    assert(bus.children.length === 1, 'a busbar has one result cell');
+    const box = bus.children[0];
+    assert(bus.value.getAttribute('placeholderId') === box.id && connectedOwnerId(box.style) === bus.id && /placeholderId=/.test(box.style), 'busbar and cell know each other');
+    assert(resultTextOf(G.model, box) === '', 'a new cell is empty');
+    box.value = BUS_TEXT;
     repositionAllResultBoxes(G.graph);
-    const ra = resultBoxDrawnRect(G.graph, ba);
-    assert(resultRectsOverlap(ra, { x: 70, y: 0, w: 58, h: 58 }, 0), 'a template box covering a symbol is left where the rules put it');
-    // The same layout with boxes the editor created: the first box moves off the second symbol.
-    ba.style += ';elxxxAutoPos=1';
-    repositionAllResultBoxes(G.graph);
-    const na = resultBoxDrawnRect(G.graph, ba);
-    assert(!resultRectsOverlap(na, { x: 70, y: 0, w: 58, h: 58 }, 0), 'a new box moves off the neighbouring symbol');
-    assert(!resultRectsOverlap(na, resultBoxDrawnRect(G.graph, bb), 0), 'and off the neighbouring box');
+    const copy = G.vertex('shapeELXXX=Bus', 300, 0, 200, 12, { value: attrs() });
+    copy.value.setAttribute('placeholderId', box.id);
+    const copied = G.cell({ style: box.style, value: box.value, geometry: box.geometry.clone() });
+    G.model.add(copy, copied);
+    processClonedCellsForPlaceholders(G.graph, [copy]);
+    assert(resultTextOf(G.model, copied) === '' && resultTextOf(G.model, box) !== '', 'a copied busbar has no results of its own yet');
+    assert(copy.value.getAttribute('placeholderId') === copied.id && connectedOwnerId(copied.style) === copy.id, 'and its cell belongs to it');
 }
 
-// A box of a turned symbol moves where it is drawn: the move is turned back into the offset.
+// A diagram saved by an older version: its results get their places when it is shown, without an edit.
 {
     const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer;rotation=90', geometry: makeGeo(100, 30, 72, 108) }));
-    const box = G.cell({ style: 'shapeELXXX=Result;elxxxAutoPos=1;connectedTo=' + trafo.id, geometry: makeGeo(0.5, 0.5, 60, 50), value: 'x' });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(-30, -25);
-    G.model.add(trafo, box);
-    const r0 = resultBoxDrawnRect(G.graph, box);
-    shiftResultBox(G.model, box, 30, -12);
-    const r1 = resultBoxDrawnRect(G.graph, box);
-    assertNear(r1.x - r0.x, 30, 'rotated parent: drawn x moves by the requested amount');
-    assertNear(r1.y - r0.y, -12, 'rotated parent: drawn y moves by the requested amount');
-}
-
-// loadFlow.js puts transformer boxes back beside the windings after the batch pass:
-// a new transformer's box gets its move back, a template box stays on its rule spot.
-{
-    const G = makeGraph();
-    const trafo = G.addVertex(G.cell({ style: 'shapeELXXX=Transformer', geometry: makeGeo(100, 40, 72, 108) }));
-    const sgRect = { x: 180, y: 60, w: 58, h: 58 };
-    G.addVertex(G.cell({ style: 'shapeELXXX=Static Generator', geometry: makeGeo(sgRect.x, sgRect.y, sgRect.w, sgRect.h) }));
-    const box = G.cell({
-        style: 'shapeELXXX=Result;elxxxAutoPos=1;connectedTo=' + trafo.id,
-        geometry: makeGeo(0, 0, 70, 64),
-        value: 'Trafo\nP_HV[MW]: -14.9\nP_LV[MW]: 15.0\nloading[%]: 88'
-    });
-    box.geometry.relative = true;
-    box.geometry.offset = new mxPoint(0, 0);
-    G.model.add(trafo, box);
-    repositionAllResultBoxes(G.graph);
-    const moved = resultBoxDrawnRect(G.graph, box);
-    assert(!resultRectsOverlap(moved, sgRect, 0), 'a new transformer box moves off the symbol beside it');
-    window.placeResultBoxBesideVertex(G.graph, box, trafo, 'right');
-    const again = resultBoxDrawnRect(G.graph, box);
-    assertNear(again.x, moved.x, 'transformer pass: the new box keeps its move (x)');
-    assertNear(again.y, moved.y, 'transformer pass: the new box keeps its move (y)');
-    box.style = box.style.replace(';elxxxAutoPos=1', '');
-    repositionAllResultBoxes(G.graph);
-    const rule = resultBoxDrawnRect(G.graph, box);
-    window.placeResultBoxBesideVertex(G.graph, box, trafo, 'right');
-    const ruleAgain = resultBoxDrawnRect(G.graph, box);
-    assert(resultRectsOverlap(rule, sgRect, 0), 'a template transformer box stays on its rule spot');
-    assertNear(ruleAgain.x, rule.x, 'transformer pass: the template box is not moved (x)');
-    assertNear(ruleAgain.y, rule.y, 'transformer pass: the template box is not moved (y)');
-}
-
-// A drop clears its boxes at once; a model built in one edit waits for the first study.
-{
-    const G = makeGraph();
-    const cleared = [];
-    const original = global.clearAutoPlacedResultBox;
-    global.clearAutoPlacedResultBox = function (g, b) { cleared.push(b.id); };
-    try {
-        G.model.currentEdit = {};
-        for (let i = 0; i < 3 * RESULT_NUDGE_ON_CREATE; i++) clearNewResultBox(G.graph, { id: 'bulk' + i });
-        assert(cleared.length === RESULT_NUDGE_ON_CREATE, 'one large edit clears only its first boxes at creation (got ' + cleared.length + ')');
-        G.model.currentEdit = {};
-        clearNewResultBox(G.graph, { id: 'drop' });
-        assert(cleared[cleared.length - 1] === 'drop', 'the next edit (a drop) is cleared at once');
-    } finally {
-        global.clearAutoPlacedResultBox = original;
-    }
+    const gen = G.vertex('shapeELXXX=Static Generator', 40, 40, 58, 58);
+    const full = 'G1\nP[MW]: 15.0\nQ[MVar]: 2.0';
+    const box = G.result(gen, gen, 'G1\nP 15.0\nQ 2.0\n<span class="elxxx-result-toggle">[+]</span>', 'shapeELXXX=Result;shape=rounded;dashed=1;fillColor=#F8F9FA;elxxxFull=' + resultFigures.encode(full), makeGeo(0.5, 1, 74, 74, new mxPoint(-10, 60)));
+    const empty = G.result(gen, gen, 'Click Simulate to generate results', 'shapeELXXX=Result;shape=rounded;dashed=1');
+    empty.removeFromParent();
+    G.root.insert(empty);
+    G.model.edits = 0;
+    assert(placeSavedResults(G.graph) === true, 'an old result is found');
+    assert(G.model.edits === 0, 'placing it is not an edit of the diagram');
+    assert(plain(box.value) === '15.0 MW\n2.0 Mvar' && !/dashed/.test(box.style), 'it looks as of today');
+    const r = drawn(G, box);
+    assert(r.x >= 98 && r.x < 110, 'and stands beside its symbol');
+    assert(placeSavedResults(G.graph) === false, 'nothing is left to do the next time');
 }
 
 if (failed) {

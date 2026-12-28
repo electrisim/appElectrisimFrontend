@@ -398,7 +398,7 @@ export class LibraryDialogManager {
     }
 
     async handleDelete(selectedItem) {
-        const { showConfirmDialog } = await import('./utils/confirmDialog.js?v=1def426cc4');
+        const { showConfirmDialog } = await import('./utils/confirmDialog.js?v=f83f7cac6d');
         const confirmed = await showConfirmDialog({
             title: 'Delete library item?',
             message: `"${selectedItem.name}" will be removed from this library.`,
