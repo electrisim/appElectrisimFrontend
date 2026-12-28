@@ -9,6 +9,7 @@ export const defaultVscData = {
     r_ohm: 0.01,           // Coupling transformer resistance
     x_ohm: 0.1,            // Coupling transformer reactance
     r_dc_ohm: 0.01,        // Internal DC resistance
+    pl_dc_mw: 0,           // No-load losses
     control_mode_ac: "vm_pu",   // AC control mode: 'vm_pu' or 'q_mvar'
     control_value_ac: 1.0,      // AC control setpoint (voltage in pu or reactive power in MVar)
     control_mode_dc: "p_mw",    // DC control mode: 'vm_pu' or 'p_mw'
@@ -69,6 +70,17 @@ export class VscDialog extends Dialog {
                 type: 'number',
                 value: this.data.r_dc_ohm.toString(),
                 step: '0.001',
+                min: '0'
+            },
+            {
+                id: 'pl_dc_mw',
+                label: 'No-load Losses',
+                symbol: 'pl_dc_mw',
+                unit: 'MW',
+                description: 'Losses of the converter that do not depend on its current',
+                type: 'number',
+                value: String(this.data.pl_dc_mw ?? 0),
+                step: '0.1',
                 min: '0'
             },
             {

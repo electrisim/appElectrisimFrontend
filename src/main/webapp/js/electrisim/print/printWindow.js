@@ -3,9 +3,9 @@
  * sheet, upright or lying as it fits better, in a frame with a title block. Printing goes through the browser, which can
  * save the sheets as a PDF with sharp lines and texts at any size.
  */
-import { framesOf } from '../utils/drawingFrame.js?v=17c684fb8b';
-import { installCopyPicture } from './picture.js?v=1c7f32793b';
-import { contentFor, drawingOf } from './drawings.js?v=705116e320';
+import { framesOf } from '../utils/drawingFrame.js?v=f9bb753307';
+import { installCopyPicture } from './picture.js?v=e1c72ad570';
+import { contentFor, drawingOf } from './drawings.js?v=c5a4057853';
 import { PAPERS, layoutOf, paperFor, sheetSvg, tilesOf } from './sheet.js?v=f422c79d42';
 
 const KEY = 'electrisimPrint';

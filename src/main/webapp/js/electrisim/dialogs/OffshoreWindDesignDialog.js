@@ -13,7 +13,7 @@ import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=f941daf898';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=88f65642d4';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=f8b583f9aa';
@@ -21,22 +21,22 @@ import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 import {
     CUSTOM, EXAMPLE_SETTINGS, STEPS, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, defaultSettings, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
     mergeResults, mergeSettings, readSeries, resultOverlay, routeFits, siteSummary
-} from '../owfDesign/designModel.js?v=8ee7edbd6c';
+} from '../owfDesign/designModel.js?v=69c8ae0c0d';
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=03b9adee51';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=6c926e27c4';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=5ed2b294a2';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=c66f3f78bd';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=562f1fe82a';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=dbfb21cd1e';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=6927f1cff5';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
 import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=13c8e3dc1e';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
-import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=97a781cf30';
+import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=1bc9b295d5';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=bae71655a1';
-import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=7236146df5';
-import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d22ec94e5d';
+import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=01231659fb';
+import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=8a81be13a8';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=fd74492eb7';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=2e4c84dcb9';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=9a4fb63014';
 
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';
@@ -526,7 +526,7 @@ export class OffshoreWindDesignDialog {
         if (f.options) {
             const select = selectField(f.label, f.options, value, (v) => {
                 set(v);
-                if (step.id === 'cable_load' || ['circuits_rule', 'station_mode', 'rvc_limits'].includes(f.key)) this._renderForm();
+                if (step.id === 'cable_load' || ['circuits_rule', 'station_mode', 'rvc_limits', 'technology'].includes(f.key)) this._renderForm();
             });
             if (Math.max(...f.options.map((o) => o[1].length)) > 26) select.classList.add('owf-wide');
             return select;
@@ -609,18 +609,18 @@ export class OffshoreWindDesignDialog {
             found?.text ? el('p', { class: found.error ? 'emap-message emap-error' : 'emap-note', text: found.text }) : null,
             old ? el('div', { class: 'emap-warning', text: 'The input data have changed. Calculate again.' }) : null,
             ...(found?.rows ? countCards(found.rows, { used, use: (kv) => {
-                const ready = STEPS.find((s) => s.id === 'export').fields[0].options.some(([v]) => Number(v) === kv);
+                const ready = STEPS.find((s) => s.id === 'export').fields.find((x) => x.key === 'export_voltages').options.some(([v]) => Number(v) === kv);
                 Object.assign(this.settings.export, { export_voltages: ready ? [String(kv)] : [], export_kv_other: ready ? '' : kv });
                 this._renderForm();
                 this._changed();
-            } }) : [])
+            } }) : []), ...linkCards(found?.links)
         ].filter(Boolean));
     }
 
     /** What the number of cables depends on; the choice of the voltage among those calculated is not part of it. */
     _countSignature() {
         const { site, turbine, environment, cable_load, options, wind, grid } = buildRequest(this.map.getData(), this.settings);
-        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations]);
+        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations, options.technology, options.dc_voltages, options.dc_max_link_mw, options.dc_max_loss_mw]);
     }
 
     async _countCables() {
@@ -635,7 +635,7 @@ export class OffshoreWindDesignDialog {
         try {
             const result = await this._send({ ...buildRequest(data, this.settings, this._codeName()), only: 'export_cables' });
             if (!this.map) return;
-            this.counted = { rows: result.rows, signature, text: `For ${Math.round(result.installed_mw)} MW. Loading limit ${result.loading_limit_pct} %. Load over time: ${result.cable_load}.` };
+            this.counted = { rows: result.rows, links: result.hvdc, signature, text: `For ${Math.round(result.installed_mw)} MW. Loading limit ${result.loading_limit_pct} %. Load over time: ${result.cable_load}.` };
             this._drawCount();
         } catch (error) {
             if (this.map) tell(describeRequestError(error), true);
@@ -781,6 +781,7 @@ export class OffshoreWindDesignDialog {
             const d = result.design;
             const c = d.circuits_per_station;
             const rows = [['Power', `${Math.round(station.mw)} MW, ${station.strings} strings`],
+                ...(d.hvdc ? [['HVDC link', d.hvdc.link], ['Converter', `${Math.round(d.hvdc.converter_mw * d.hvdc.poles)} MW`]] : []),
                 ['Transformers', `${c * d.transformers_per_circuit} × ${d.trafo_off.sn_mva} MVA, ${d.export_kv}/${d.array_kv} kV`],
                 ['Shunt reactors', d.reactor_off_mvar ? `${c} × ${d.reactor_off_mvar} Mvar, ${d.export_kv} kV` : 'none'],
                 ['Export circuits', `${c} × ${d.cables.sea.name}`]];

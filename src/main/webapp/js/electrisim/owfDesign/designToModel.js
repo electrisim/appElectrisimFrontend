@@ -1,19 +1,22 @@
 /** Draws the network of a calculated offshore wind farm design as an Electrisim diagram, with the same data the studies used. */
-import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=9ee781dfca';
+import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymbols.js?v=9ee781dfca';
 import {
-    BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
+    BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE, VSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=00d5de2bd3';
+} from '../map/mapToElectricalModel.js?v=1ffcf11c0c';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureSwitchAttributes,
-    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
-} from '../configureAttributes.js?v=3d8292c96b';
+    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes
+} from '../configureAttributes.js?v=7543cfbf82';
 import { nameShortBar } from '../utils/nameplates.js?v=36ea8937c1';
 import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { layoutDesign } from './designLayout.js?v=60d581a50e';
+import { layoutDesign } from './designLayout.js?v=922d5463ca';
 
+const DC_COLOUR = '#c2410c';           // as the DC busbar of the palette
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],
+    'DC Bus': [`${vertexStyleImportedBusbar('DC Bus')};strokeColor=${DC_COLOUR}`, configureDcBusAttributes],
+    'VSC': [VSC_STYLE, configureVscAttributes],
     'External Grid': [EXTERNAL_GRID_STYLE, configureExternalGridAttributes],
     'Wind Turbine': [WIND_TURBINE_STYLE, configureWindTurbineAttributes],
     'Load': [LOAD_STYLE, configureLoadAttributes],
@@ -25,7 +28,7 @@ const TYPES = {
     'Line': [LINE_STYLE_BASE, configureLineAttributes]
 };
 /** What the network data hold about the wiring; the diagram has it from its connections. */
-const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus', 'element']);
+const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus', 'element', 'bus_dc']);
 const size = (key) => [ELECTRICAL_SYMBOLS[key].w, ELECTRICAL_SYMBOLS[key].h];
 
 const MARK = 'owf_design';
@@ -65,7 +68,7 @@ function setData(graph, cell, element) {
 export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
     const plan = layoutDesign(network, {
         trafo: size('sym-transformer-v'), grid: size('sym-ext-grid'), gen: size('sym-wind-turbine'), load: size('sym-load'), coupler: size('sym-switch'),
-        reactor: [28, 56], capacitor: size('sym-capacitor'), statcom: size('sym-ssc')
+        reactor: [28, 56], capacitor: size('sym-capacitor'), statcom: size('sym-ssc'), vsc: size('sym-vsc')
     });
     const dx = origin.x - Math.min(...plan.vertices.map((v) => v.x));
     const dy = origin.y - Math.min(...plan.vertices.map((v) => v.y));
@@ -102,7 +105,7 @@ export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
         plan.vertices.forEach((v) => {
             const e = elements.get(v.name);
             const type = e.typ.replace(/\d+$/, '');
-            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (type === 'Bus' ? ';strokeWidth=5' : '') + (v.turned ? `;rotation=${v.turned === true ? 180 : v.turned}` : ''));
+            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (/Bus$/.test(type) ? ';strokeWidth=5' : '') + (v.turned ? `;rotation=${v.turned === true ? 180 : v.turned}` : ''));
             setData(graph, cell, e);
             cells.set(v.name, cell);
             if (type === 'Bus') buses.push(cell);
@@ -114,7 +117,8 @@ export function drawDesign(graph, network, origin = { x: 100, y: 100 }) {
         });
         plan.lines.forEach((l) => {
             const e = elements.get(l.name);
-            const style = LINE_STYLE_BASE + ';' + cableStyle(Number(elements.get(l.from).vn_kv)) + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
+            const dc = /^DC Bus/.test(elements.get(l.from).typ);
+            const style = LINE_STYLE_BASE + ';' + (dc ? cableStyle(1).replace(/strokeColor=[^;]+/, `strokeColor=${DC_COLOUR}`) : cableStyle(Number(elements.get(l.from).vn_kv))) + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
                 'exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0' + (l.open ? ';dashed=1' : '');
             const edge = graph.insertEdge(parent, null, '', cells.get(l.from), cells.get(l.to), style);
             route(edge, l.points);

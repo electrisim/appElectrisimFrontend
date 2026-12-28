@@ -37,14 +37,14 @@ import {
     configureVscAttributes,
     configureB2bVscAttributes,
     configureLineAttributes
-} from '../configureAttributes.js?v=3d8292c96b';
+} from '../configureAttributes.js?v=7543cfbf82';
 
 // ── Styles using electrical_symbols.svg from website ────────────────────────
 
 const IMG_BASE = 'pointerEvents=1;verticalLabelPosition=bottom;shadow=0;dashed=0;align=center;html=1;verticalAlign=top;aspect=fixed;imageAspect=1;fillColor=none;strokeColor=none;';
 
 export const BUS_STYLE    = vertexStyleImportedBusbar('Bus');
-const DC_BUS_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-dc-bus'].url + ';shapeELXXX=DC Bus';
+export const DC_BUS_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-dc-bus'].url + ';shapeELXXX=DC Bus';
 
 export const EXTERNAL_GRID_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-ext-grid'].url + ';shapeELXXX=External Grid';
 const GENERATOR_STYLE     = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-generator'].url + ';shapeELXXX=Generator';
@@ -76,7 +76,7 @@ export const SSC_STYLE  = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['
 
 const LOAD_DC_STYLE  = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-load-dc'].url + ';shapeELXXX=Load DC';
 export const SWITCH_STYLE   = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-switch'].url + ';shapeELXXX=Switch';
-const VSC_STYLE      = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-vsc'].url + ';shapeELXXX=VSC';
+export const VSC_STYLE =  IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-vsc'].url + ';shapeELXXX=VSC';
 const B2B_VSC_STYLE  = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-b2b-vsc'].url + ';shapeELXXX=B2B VSC';
 const PVSYSTEM_STYLE = IMG_BASE + 'shape=image;image=' + ELECTRICAL_SYMBOLS['sym-pv'].url + ';shapeELXXX=PVSystem';
 

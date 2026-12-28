@@ -12,7 +12,7 @@
  */
 import { elementType, isBusbar, legendOf, levelColour, voltagesOf } from './voltageLevels.js?v=a25dcbf8f5';
 import { STATES, faultClasses, isAnalysisStroke, strokeShade, strokeState } from './studyColours.js?v=8c748c23c0';
-import { isOutOfService, unsuppliedOf } from './supply.js?v=160f2b9d6e';
+import { isOutOfService, unsuppliedOf } from './supply.js?v=eec2abc464';
 
 export const COLOUR_MODES = {
     auto: 'Voltage Levels, Results after a Study',

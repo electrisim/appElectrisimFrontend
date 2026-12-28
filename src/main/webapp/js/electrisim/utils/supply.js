@@ -3,7 +3,7 @@
  * to another source that holds the voltage. A load flow leaves the rest out; the diagram draws it grey (diagramColours.js).
  * While nothing holds a voltage yet, the network is still being drawn and nothing is marked. No DOM: tested in Node.
  */
-import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from './connectionRules.js?v=1e1bc3e602';
+import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from './connectionRules.js?v=764d67059d';
 
 /** Elements that lead on from one busbar to another one. */
 const JOINS = /^(?:Switch|switch|Transformer|Three Winding Transformer|Transformer 1ph|Impedance|TCSC|VSC|B2B VSC|Line|Line 1ph|DC Line)$/;

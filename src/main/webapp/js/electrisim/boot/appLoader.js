@@ -124,7 +124,7 @@
                             }
                             // Connection Lock: line ends snap to busbars and stay connected (Simulate > Connection Lock).
                             // import() resolves against this file (js/electrisim/boot/), not the page.
-                            import('../connectionLock.js?v=e877c8ca31')
+                            import('../connectionLock.js?v=7a0c18ace0')
                                 .then(function (m) { m.installConnectionLock(app); })
                                 .catch(function (e) { console.warn('Connection Lock not installed:', e); });
                             // Results belong to the diagram they were calculated for: close them when another opens
@@ -136,39 +136,39 @@
                             // Tabs of the dialogs: reachable with the keyboard
                             import('../utils/tabKeyboard.js?v=96e7c9d84e').then(function (m) { m.installTabKeyboard(); }).catch(function (e) { console.warn('Tab keyboard:', e); });
                             // Data, connections and results of the selected element in the panel at the right.
-                            import('../elementPanel/elementPanel.js?v=f936678ee8')
+                            import('../elementPanel/elementPanel.js?v=e262514764')
                                 .then(function (m) { m.installElementPanel(app); })
                                 .catch(function (e) { console.warn('Element panel not installed:', e); });
                             // Results that no longer fit the network turn pale.
-                            import('../results/resultAge.js?v=d7cf76715a')
+                            import('../results/resultAge.js?v=38614554ee')
                                 .then(function (m) { m.installResultAge(app); })
                                 .catch(function (e) { console.warn('Age of results not installed:', e); });
                             // Before a study: first whether the diagram has what it needs, with the missing values asked for
                             // (studyNeeds.js), then what is still open in the network (studyCheck.js). The one installed last asks first.
-                            import('../utils/studyCheck.js?v=b0518ff429')
+                            import('../utils/studyCheck.js?v=6c5d395087')
                                 .then(function (m) { m.installStudyCheck(app); })
                                 .catch(function (e) { console.warn('Study check not installed:', e); })
                                 .then(function () { return import('../studyNeeds.js?v=cf9d0a27f5'); })
                                 .then(function (m) { m.installStudyNeeds(app); })
                                 .catch(function (e) { console.warn('Studies check the diagram themselves:', e); });
                             // The network arranged as a single-line diagram.
-                            import('../arrange/index.js?v=a84960a3f3')
+                            import('../arrange/index.js?v=35ceefeb90')
                                 .then(function (m) { m.installArrange(app); })
                                 .catch(function (e) { console.warn('Arrange command not installed:', e); });
                             // What the colours mean, at the bottom of the window.
-                            import('../statusBar/statusBar.js?v=9b1a819d7b')
+                            import('../statusBar/statusBar.js?v=3ec607fa8d')
                                 .then(function (m) { m.installStatusBar(app); })
                                 .catch(function (e) { console.warn('Status bar not installed:', e); });
                             // Print and PDF: the diagram on a drawing sheet.
-                            import('../print/printWindow.js?v=e279b90166')
+                            import('../print/printWindow.js?v=6eba1a1c6f')
                                 .then(function (m) { m.installPrint(app); })
                                 .catch(function (e) { console.warn('Print window not installed:', e); });
                             // View > Dark Drawing Area.
-                            import('../utils/darkDiagram.js?v=0b18a19982')
+                            import('../utils/darkDiagram.js?v=18ca7dc0f1')
                                 .then(function (m) { m.installDarkDiagram(app); })
                                 .catch(function (e) { console.warn('Dark drawing area not installed:', e); });
                             // What an engineer does with an element, on the right mouse button.
-                            import('../elementMenu/elementMenu.js?v=cd1e132c92')
+                            import('../elementMenu/elementMenu.js?v=d94ab6c415')
                                 .then(function (m) { m.installElementMenu(app); })
                                 .catch(function (e) { console.warn('Element menu not installed:', e); });
                         });
@@ -379,13 +379,13 @@
 					'js/electrisim/menuSearch.js?v=13f0a4f4a4',
 					'js/electrisim/importLayoutDialog.js?v=645214e7fb',
 					'js/electrisim/networkLayout.js?v=694e2963e5',
-					'js/electrisim/singlePhaseImport.js?v=c7eb94a91e',
+					'js/electrisim/singlePhaseImport.js?v=2c26bd1966',
 					'js/electrisim/modelFiles.js?v=85bbb1eabf',
 					'js/electrisim/browserFiles.js?v=fb20c5e21a',
 					'js/electrisim/sidebarInsert.js?v=1a96dd2bda',
 					'js/electrisim/startWindow/startWindow.js?v=837ed54c2d',
 					'js/electrisim/navigatorMap.js?v=476f482064',
-					'js/electrisim/lazy-loader.js?v=a305b504a9',
+					'js/electrisim/lazy-loader.js?v=6c4f8631da',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -395,7 +395,7 @@
 					'js/electrisim/utils/performanceMonitor.js?v=e40e4d3839',
 					'js/electrisim/utils/autoInitOptimizers.js?v=675eaccc9a',
 					// Then load other utilities and dialogs
-					'js/electrisim/dialogs/EditDataDialog.js?v=c281f5894c',
+					'js/electrisim/dialogs/EditDataDialog.js?v=acc0e01a5e',
 					'js/electrisim/results/resultBoxes.js?v=f242cc0814',
 					'js/electrisim/results/flowDirectionVisualization.js?v=e3773d939e',
 					'js/electrisim/results/loadFlowAnimation.js?v=72a0c66d89',
@@ -407,11 +407,11 @@
 					'js/electrisim/results/scenarioCompare.js?v=830889bef6',
 					'js/electrisim/results/lineCurrentCharacteristic.js?v=beb9292ab3',
 					'js/electrisim/results/engineeringReport.js?v=540893fa32',
-					'js/electrisim/dialogs/ComponentsDataDialog.js?v=dcf0fd2fcc',
+					'js/electrisim/dialogs/ComponentsDataDialog.js?v=332762cbce',
 					'js/electrisim/utils/cellUtils.js?v=d7433109b7',
 					'js/electrisim/utils/networkPreparation.js?v=35fd2bb5b5',
 					'js/electrisim/ensureSubscriptionFunctions.js?v=99777c1f1a',
-					'js/electrisim/dialogs/dialogInitializer.js?v=7f02a38df0',
+					'js/electrisim/dialogs/dialogInitializer.js?v=ca9d8570b6',
 					'js/electrisim/dialogs/BessSizingDialog.js?v=c97f9f04fa',
 					'js/electrisim/dialogs/RPCDialog.js?v=f8b583f9aa',
 					'js/electrisim/dialogs/RPCResultsDialog.js?v=c5b8b75953',
@@ -424,12 +424,12 @@
 					'js/electrisim/dialogs/OptimalPowerFlowResultsDialog.js?v=4337e111b7',
 					'js/electrisim/dialogs/TimeSeriesSimulationDialog.js?v=b981b8fc90',
 					'js/electrisim/dialogs/TimeSeriesSimulationResultsDialog.js?v=18c18dc811',
-					'js/electrisim/dialogs/TransientAnalysisDialog.js?v=41adcbdb4a',
+					'js/electrisim/dialogs/TransientAnalysisDialog.js?v=a30ef78748',
 					'js/electrisim/dialogs/TransientStabilityResultsDialog.js?v=30e7678af4',
 					'js/electrisim/dialogs/EigenvalueAnalysisDialog.js?v=018bf75582',
 					'js/electrisim/dialogs/EigenvalueResultsDialog.js?v=208c135a11',
 					'js/electrisim/dialogs/ContingencyDialog.js?v=ee4f3e4aa2',
-					'js/electrisim/dialogs/ShortCircuitDialog.js?v=63cdb3a33d',
+					'js/electrisim/dialogs/ShortCircuitDialog.js?v=00d8e2cf2e',
 					'js/electrisim/lineBaseDialog.js?v=30c381c2bf',
 					'js/electrisim/LibraryDialogManager.js?v=f5dc2bd4fb',
 					'js/electrisim/lineLibraryDialog.js?v=d739e1cd00',
@@ -439,15 +439,15 @@
 					'js/electrisim/windTurbineDialog.js?v=2751fec5bb',
 					'js/electrisim/asymmetricStaticGeneratorDialog.js?v=1e309e22b2',
 					'js/electrisim/busDialog.js?v=1cff9c1e2f',
-					'js/electrisim/transformerBaseDialog.js?v=eaee927325',
+					'js/electrisim/transformerBaseDialog.js?v=ea293bdf6f',
 					'js/electrisim/transformerLibraryDialog.js?v=0177a198d9',
-					'js/electrisim/threeWindingTransformerBaseDialog.js?v=4731556520',
+					'js/electrisim/threeWindingTransformerBaseDialog.js?v=5c18fbb4fc',
 					'js/electrisim/threeWindingTransformerLibraryDialog.js?v=d0283606d3',
 					'js/electrisim/shuntReactorDialog.js?v=97ec58ff72',
 					'js/electrisim/capacitorDialog.js?v=228552e999',
 					'js/electrisim/loadDialog.js?v=58a3b8a95f',
 					'js/electrisim/asymmetricLoadDialog.js?v=f2fb22ca9f',
-					'js/electrisim/shortCircuit.js?v=ed3b17798f',
+					'js/electrisim/shortCircuit.js?v=b9fe002ed9',
 					'js/electrisim/impedanceDialog.js?v=f87f470d0e',
 					'js/electrisim/wardDialog.js?v=3625bd06aa',
 					'js/electrisim/extendedWardDialog.js?v=a2f6b49b21',
@@ -465,16 +465,16 @@
 					'js/electrisim/SVCDialog.js?v=a4f34f75d1',
 					'js/electrisim/TCSCDialog.js?v=1d21f2c890',
 					'js/electrisim/dcLineDialog.js?v=d460d00dfe',
-					'js/electrisim/configureAttributes.js?v=3d8292c96b',
+					'js/electrisim/configureAttributes.js?v=7543cfbf82',
 					// MapEditorDialog.js is pulled in by mapInitializer.js's static import
-					'js/electrisim/map/mapInitializer.js?v=7aee5e8a8c',
+					'js/electrisim/map/mapInitializer.js?v=416de11392',
 					'js/electrisim/supportingFunctions.js?v=15fcd6754b',
-					'js/electrisim/loadFlow.js?v=aa634895f9',
-					'js/electrisim/loadflowOpenDss.js?v=eaf1ac703f',
-					'js/electrisim/optimalPowerFlow.js?v=d61664eb00',
-					'js/electrisim/timeSeriesSimulation.js?v=fa99a96573',
-					'js/electrisim/contingencyAnalysis.js?v=16e20c33e8',
-					'js/electrisim/dataCenterSiteScreening.js?v=910e2fcf27'
+					'js/electrisim/loadFlow.js?v=3a3bea78dd',
+					'js/electrisim/loadflowOpenDss.js?v=e6e4f8234b',
+					'js/electrisim/optimalPowerFlow.js?v=e57e830980',
+					'js/electrisim/timeSeriesSimulation.js?v=535e3fee3c',
+					'js/electrisim/contingencyAnalysis.js?v=f644fa4a3f',
+					'js/electrisim/dataCenterSiteScreening.js?v=3c56b9c7d0'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
 					// arcFlash, motorStarting, transientStability, eigenvalueAnalysis,
@@ -494,13 +494,13 @@
 
 				// Studies loaded by their menu actions: fetched (not run) once the browser is idle, so they open at once
 				var idleModules = [
-					'js/electrisim/arcFlash.js?v=f49af33567',
-					'js/electrisim/motorStarting.js?v=cf32be070e',
-					'js/electrisim/transientStability.js?v=6cacd9b875',
-					'js/electrisim/eigenvalueAnalysis.js?v=a49e326eba',
-					'js/electrisim/protectionCoordination.js?v=19d7b31c33',
-					'js/electrisim/dgInterconnection.js?v=f8e772540e',
-					'js/electrisim/bessDispatchReversal.js?v=d6cfb4b14f'
+					'js/electrisim/arcFlash.js?v=abfea2c3dc',
+					'js/electrisim/motorStarting.js?v=2892c2e4a1',
+					'js/electrisim/transientStability.js?v=f313445580',
+					'js/electrisim/eigenvalueAnalysis.js?v=5d4a3d3dcf',
+					'js/electrisim/protectionCoordination.js?v=d2ce51ee71',
+					'js/electrisim/dgInterconnection.js?v=67cd142830',
+					'js/electrisim/bessDispatchReversal.js?v=fb580a20ab'
 				];
 
 				function fetchIdleModules()
@@ -582,7 +582,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=f7ffeccac0', false, function(ok)
+						addScript('js/app.min.js?v=f2efa5a9b3', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

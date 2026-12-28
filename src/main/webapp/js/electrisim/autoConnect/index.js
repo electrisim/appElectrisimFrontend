@@ -6,14 +6,14 @@
  *
  * Part of the Connection Lock (connectionLock.js); with Alt held down an element stays where it is dropped.
  */
-import { attribute, boxOf, isBar, kindOf, levelBar, terminalsIn, typeOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { enteredVoltage, spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
-import { placeFor } from './clickToAdd.js?v=9ee03d673b';
-import { installCopies, renameCopies } from './copies.js?v=a3e7dc6352';
-import { attach, numbered, planFor, told } from './plans.js?v=56cf8a9dc6';
+import { attribute, boxOf, isBar, kindOf, levelBar, terminalsIn, typeOf, wiresOf } from '../utils/networkCells.js?v=2283694c7e';
+import { enteredVoltage, spreadVoltages } from '../utils/voltageFill.js?v=0336d1d902';
+import { placeFor } from './clickToAdd.js?v=8217359b7e';
+import { installCopies, renameCopies } from './copies.js?v=88755897f9';
+import { attach, numbered, planFor, told } from './plans.js?v=9189c7bf5d';
 import { lineOf } from './rules.js?v=181acf5847';
-import { survey } from './scene.js?v=aa51de7e15';
-import { followMoves, installLiveWires, straighten } from './straightWires.js?v=cb3f84c3ff';
+import { survey } from './scene.js?v=7cfd68fb99';
+import { followMoves, installLiveWires, straighten } from './straightWires.js?v=d9c5272298';
 
 const settings = new WeakMap(); // graph -> { isOn, preview, done }
 const isAlt = (evt) => !!(evt && mxEvent.isAltDown(evt));

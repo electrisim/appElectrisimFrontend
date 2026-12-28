@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { STUDIES, fixedOf } from './designModel.js?v=8ee7edbd6c';
-import { CHECK_NAMES } from './designReport.js?v=03b9adee51';
+import { STUDIES, fixedOf } from './designModel.js?v=69c8ae0c0d';
+import { CHECK_NAMES } from './designReport.js?v=6c926e27c4';
 import { fmt } from './designCharts.js?v=5ed2b294a2';
 
 const SECTIONS = {
@@ -10,6 +10,7 @@ const SECTIONS = {
     land: { copper: [630, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2500], aluminium: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500] }
 };
 SECTIONS.grid = SECTIONS.land;
+const DC_SECTIONS = { copper: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500, 3000], aluminium: [1000, 1200, 1400, 1600, 1800, 2000, 2500, 3000] };
 const cableOptions = (kind) => ['copper', 'aluminium'].flatMap((m) => SECTIONS[kind][m].map((a) => [`${m} ${a}`, `${a} mm² ${m}`]));
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
@@ -43,21 +44,29 @@ export class RecalculatePanel {
     _draw() {
         const { fixed, result } = this;
         const focus = this.box.contains(document.activeElement) ? [...this.box.querySelectorAll('input,select')].indexOf(document.activeElement) : -1;
-        const direct = Math.abs(fixed.export_kv - result.summary.grid_kv) <= 0.06 * result.summary.grid_kv;
+        const dc = !!fixed.dc_kv;
+        const direct = !dc && Math.abs(fixed.export_kv - result.summary.grid_kv) <= 0.06 * result.summary.grid_kv;
         const number = (key, label, unit, attrs) => numberField(label, fixed[key], unit, attrs, (v) => this._set(key, v));
-        const cable = (key, label) => (fixed[key] ? selectField(label, cableOptions(key), `${fixed[key].material} ${fixed[key].area_mm2}`, (v) => {
+        const cable = (key, label) => (fixed[key] ? selectField(label, dc && key !== 'grid' ? ['copper', 'aluminium'].flatMap((m) => DC_SECTIONS[m].map((a) => [`${m} ${a}`, `${a} mm² ${m}`])) : cableOptions(key), `${fixed[key].material} ${fixed[key].area_mm2}`, (v) => {
             const [material, area] = v.split(' ');
             this._set(key, { material, area_mm2: Number(area) });
         }) : null);
-        const voltages = [...new Set([132, 220, 275, 400, result.summary.grid_kv, fixed.export_kv])].filter((v) => v <= result.summary.grid_kv * 1.06 && v <= 420).sort((a, b) => a - b);
+        const voltages = [...new Set([132, 220, 275, 400, result.summary.grid_kv, ...(dc ? [] : [fixed.export_kv])])].filter((v) => v <= result.summary.grid_kv * 1.06 && v <= 420).sort((a, b) => a - b);
         const group = (title, fields) => el('fieldset', { class: 'owf-edit' }, [el('legend', { text: title }), ...fields.filter(Boolean)]);
         const { possible, studies: affected, inputs } = this.actions.affected(fixed);
         const changed = JSON.stringify(fixed) !== JSON.stringify(this.start);
         const ticks = this.studies || affected;
-        const quick = 'load flow, cable ratings and loading, energising, rapid voltage change, losses and cost';
+        const quick = `load flow, cable ratings and loading, ${dc ? '' : 'energising, '}rapid voltage change, losses and cost`;
         const parts = [
             el('p', { class: 'emap-note', text: 'Change the equipment, or the input data on the right, and run the studies on that design. Nothing is optimised here: the design is calculated exactly as entered. The array cables stay as they are.' }),
-            el('div', { class: 'owf-edits' }, [
+            el('div', { class: 'owf-edits' }, dc ? [
+                group('Converter platform', [number('transformers_per_circuit', 'Transformers per pole', '', { min: 1, max: 6, step: 1 }), number('trafo_off_mva', 'Rating of a transformer', 'MVA', { min: 5, max: 2000 })]),
+                group('HVDC link', [selectField('Voltage', [['320', '±320 kV monopole'], ['525', '±525 kV bipole']], String(fixed.dc_kv), (v) => this._set('dc_kv', Number(v))), cable('sea', 'Submarine cables'), cable('landfall', 'Landfall cables'), cable('land', 'Land cables')]),
+                group('Onshore substation', [number('converter_mva', 'Rating of the converter per pole', 'MVA', { min: 5, max: 3000 }), number('trafo_on_mva', 'Rating of its transformer', 'MVA', { min: 5, max: 3000 }),
+                    number('filter_mvar', 'Harmonic filter', 'Mvar', { min: 0, max: 2000 }), number('filter_reactor_mvar', 'Shunt reactor of the filter', 'Mvar', { min: 0, max: 2000 }),
+                    checkField('Size the converter again', this.sizeAgain, (v) => { this.sizeAgain = v; this._draw(); }, 'For the P-Q and U-Q requirement; the values above are then replaced')]),
+                fixed.grid ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable')]) : null
+            ] : [
                 group('Offshore substation', [number('transformers_per_circuit', 'Transformers per export circuit', '', { min: 1, max: 4, step: 1 }),
                     number('trafo_off_mva', 'Rating of a transformer', 'MVA', { min: 5, max: 2000 }), number('reactor_off_mvar', 'Shunt reactor per circuit', 'Mvar', { min: 0, max: 1000 })]),
                 group('Export circuits', [selectField('Voltage (kV)', voltages.map((v) => [String(v), String(v)]), String(fixed.export_kv), (v) => this._set('export_kv', Number(v))),
@@ -102,7 +111,7 @@ export class RecalculatePanel {
             el('thead', {}, [el('tr', {}, ['', 'Proposed', 'Your version', 'Difference'].map((t, i) => el('th', { text: t, class: i ? 'emap-num' : null })))]),
             el('tbody', {}, [
                 el('tr', {}, [el('td', { text: 'Requirements' }), el('td', { class: 'emap-num', text: words[a.summary.status] }), el('td', { class: 'emap-num', text: words[b.summary.status] }), el('td')]),
-                row('Export circuits', (r) => r.design.n_circuits, 0, ''),
+                row(b.design.hvdc ? 'Converter on land, per pole' : 'Export circuits', (r) => (b.design.hvdc ? r.design.hvdc?.converter_mva ?? NaN : r.design.n_circuits), 0, b.design.hvdc ? 'MVA' : ''),
                 row('Shunt reactors', (r) => r.design.n_circuits * (r.design.reactor_off_mvar + r.design.reactor_on_mvar) + (r.design.filter_reactor_mvar || 0), 0, 'Mvar'),
                 row('STATCOMs, ±', (r) => r.design.n_circuits * r.design.statcom_mvar, 0, 'Mvar'),
                 row('Losses', (r) => r.energy.losses_pct, 2, '%'),

@@ -3,17 +3,17 @@
  * results and what is wrong with it; of several elements of one type the data they share; of the whole network when
  * nothing is selected. Format.refresh in app.min.js makes the tab.
  */
-import { checkConnections } from '../utils/connectionRules.js?v=1e1bc3e602';
-import { isOutdated, withoutVoltage } from '../utils/diagramColours.js?v=a9c30be429';
+import { checkConnections } from '../utils/connectionRules.js?v=764d67059d';
+import { isOutdated, withoutVoltage } from '../utils/diagramColours.js?v=840f47aab4';
 import {
     attribute, isBar, kindOf, nameOf, openTerminals, otherEnd, styleOf, terminalOf, terminalsIn, typeOf, wiresOf
-} from '../utils/networkCells.js?v=26063fe5fe';
-import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=160f2b9d6e';
+} from '../utils/networkCells.js?v=2283694c7e';
+import { cutOffBy, isOpenSwitch, isOutOfService } from '../utils/supply.js?v=eec2abc464';
 import { formatKv, legendOf, levelColour, levelIndex } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { lightModel } from '../connectionLock.js?v=e877c8ca31';
-import { outdatedNote } from '../results/resultAge.js?v=d7cf76715a';
+import { lightModel } from '../connectionLock.js?v=7a0c18ace0';
+import { outdatedNote } from '../results/resultAge.js?v=38614554ee';
 import '../results/resultTables.js?v=f83683bddd';
-import { changeData } from './changes.js?v=9db7dba90a';
+import { changeData } from './changes.js?v=80197b62a9';
 import { dock, isDocked } from './dashboardDock.js?v=83d53c17d1';
 import { installEmptyPage } from './emptyPage.js?v=03d8e9ea0a';
 import { find } from './find.js?v=6fc445f212';

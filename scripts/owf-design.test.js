@@ -229,8 +229,10 @@ function shapefile() {
     ok('damaged archive', broken.includes('damaged'));
 
     // ---- single line diagram
-    const size = { trafo: [72, 108], grid: [58, 58], gen: [58, 58], reactor: [28, 56], capacitor: [50, 75], statcom: [50, 84], load: [50, 64], coupler: [74, 38] };
-    for (const network of JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-networks.json'), 'utf8'))) {
+    const size = { trafo: [72, 108], grid: [58, 58], gen: [58, 58], reactor: [28, 56], capacitor: [50, 75], statcom: [50, 84], load: [50, 64], coupler: [74, 38], vsc: [70, 48] };
+    const links = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-hvdc.json'), 'utf8'));     // HVDC: a monopole and a bipole
+    const networks = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-networks.json'), 'utf8'));
+    for (const network of [...networks, ...Object.entries(links).map(([name, x]) => ({ ...x.result.network, name: `HVDC ${name}` }))]) {
         const plan = layoutDesign(network, size);
         const label = network.name;
         const box = new Map(plan.vertices.map((v) => [v.name, v]));
@@ -247,14 +249,19 @@ function shapefile() {
         elements.forEach((e) => {
             const leads = plan.leads.filter((l) => l.from === e.name).map((l) => l.to).join();
             const line = plan.lines.find((l) => l.name === e.name);
-            const want = e.hv_bus ? `${e.hv_bus},${e.lv_bus}` : e.element ? `${e.bus},${e.element}` : e.bus || '';
-            ok(`${label}: ${e.name} is connected`, line ? line.from === e.busFrom && line.to === e.busTo : leads === want, leads);
+            const want = e.hv_bus ? `${e.hv_bus},${e.lv_bus}` : e.element ? `${e.bus},${e.element}` : e.bus_dc ? `${e.bus},${e.bus_dc}` : e.bus || '';
+            ok(`${label}: ${e.name} is connected`, line ? line.from === e.busFrom && line.to === e.busTo : e.bus_dc ? leads.split(',').sort().join() === want.split(',').sort().join() : leads === want, leads);
         });
         ok(`${label}: connections on the busbars`, plan.leads.every((l) => l.entryX >= 0 && l.entryX <= 1) &&
             plan.lines.every((l) => [...l.exit, ...l.entry].every((v) => v >= 0 && v <= 1)));
         // a lead meets its busbar straight above or below the symbol, or after its last bend
         plan.leads.forEach((l) => {
             const [v, b] = [box.get(l.from), box.get(l.to)];
+            if (/_vsc_/.test(l.from)) {        // a converter stands between two busbars, in line with them
+                near(`${label}: lead of ${l.from}`, b.y + b.h / 2, v.y + v.h / 2, 0.01);
+                ok(`${label}: ${l.from} is beside ${l.to}`, l.entryX ? b.x + b.w <= v.x : b.x >= v.x + v.w);
+                return;
+            }
             const x = l.points.length ? l.points[l.points.length - 1][0] : v.x + v.w / 2;
             near(`${label}: lead of ${l.from}`, b.x + b.w * l.entryX, x, 0.01);
             const above = (l.points.length ? l.points[0][1] : v.y + v.h / 2) > b.y;
@@ -270,6 +277,21 @@ function shapefile() {
         ok(`report: ${t.title} cells`, t.rows.every((r) => r.length === t.head.length), `${t.head.length} headings`);
         ok(`report: ${t.title} values`, t.rows.every((r) => r.every((v) => v !== undefined && !Number.isNaN(v) && !/undefined|NaN|\[object/.test(String(v)))));
     });
+    // HVDC: the same tables, the equipment for a recalculation, and what the request holds
+    for (const [name, x] of Object.entries(links)) {
+        const all = report.resultTables(x.result);
+        Object.values(all).forEach((t) => ok(`HVDC ${name}: ${t.title}`, t.rows.length > 0 && t.rows.every((r) => r.length === t.head.length && r.every((v) => v !== undefined && !/undefined|NaN|\[object/.test(String(v))))));
+        const text = JSON.stringify(all);
+        ok(`HVDC ${name}: converters, no export circuits with AC words`, /HVDC converter/.test(text) && /Converter platform/.test(text) && !/STATCOM converter|Offshore substation/.test(text), text.match(/.{40}(?:STATCOM converter|Offshore substation).{20}/)?.[0]);
+        const cable = Object.values(all).flatMap((t) => t.rows).find((r) => /Submarine cable/.test(r[1]) && /km of cable in total/.test(r[4]));
+        const h = x.result.design.hvdc;
+        near(`HVDC ${name}: length of the pole cables`, parseFloat(cable[4]), h.links * h.cables * x.result.design.circuits[0].sea_km, 0.1);
+        const fixed = model.fixedOf(x.result.design);
+        ok(`HVDC ${name}: the equipment of a result`, fixed.dc_kv === h.dc_kv && fixed.converter_mva === h.converter_mva && fixed.sea.area_mm2 === x.result.design.cables.sea.area_mm2 && !('statcom_mvar' in fixed), JSON.stringify(fixed));
+        ok(`HVDC ${name}: workbook`, (await report.buildDesignWorkbook(x.result, [], new Date(2026, 0, 2)).bytes()).length > 10000);
+    }
+    const asked = (technology) => { const s = model.defaultSettings(); s.export.technology = technology; return model.buildRequest(model.exampleSite(), s, 'x').options; };
+    ok('request: AC sends no technology', !('technology' in asked('ac')) && asked('hvdc').technology === 'hvdc' && asked('compare').technology === 'compare');
     // the number of export cables, the conductors and the data of the harmonic study, from a farm with two offshore substations
     const cables = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-cables.json'), 'utf8'));
     const more = report.resultTables({ ...result, circuits: cables.circuits, conductors: cables.conductors, checks: { ...result.checks, harmonics: { ...result.checks.harmonics, ...cables.harmonics } } });

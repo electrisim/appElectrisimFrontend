@@ -3,8 +3,8 @@
  * recommendations. No DOM access: pictures come as PNG bytes (ReportPanel.js). Checked by scripts/owf-word-report.test.js.
  */
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
-import { countFacts } from './ExportCableCount.js?v=d22ec94e5d';
-import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=03b9adee51';
+import { countFacts } from './ExportCableCount.js?v=8a81be13a8';
+import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=6c926e27c4';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [
@@ -62,7 +62,8 @@ export function commentary(result) {
     }
 
     // reactive power
-    out.reactive.push(d.statcom_mvar ? `The turbines use up to ${num(d.q_share_pct)} % of their reactive capability. The rest comes from ${n} STATCOM${n > 1 ? 's' : ''} of ±${num(d.statcom_mvar)} Mvar, and shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`
+    if (d.hvdc) out.reactive.push(`The converters on land give the reactive power: ${n} × ${num(d.hvdc.converter_mva)} MVA. They need no STATCOM, and DC cables have no charging current to compensate.`);
+    else out.reactive.push(d.statcom_mvar ? `The turbines use up to ${num(d.q_share_pct)} % of their reactive capability. The rest comes from ${n} STATCOM${n > 1 ? 's' : ''} of ±${num(d.statcom_mvar)} Mvar, and shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`
         : `The turbines meet the reactive power requirement by themselves with up to ${num(d.q_share_pct)} % of their capability; no STATCOM is needed. Shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`);
     const margin = Math.min(...['pq', 'uq'].flatMap((k) => (c[k] && Number.isFinite(c[k].margin_max_mvar) ? [c[k].margin_max_mvar, c[k].margin_min_mvar] : [])));
     if (Number.isFinite(margin)) {
@@ -72,7 +73,8 @@ export function commentary(result) {
     // design
     const biggest = Object.entries(result.capex).sort((a, b) => b[1] - a[1]).slice(0, 2);
     out.design.push(`The electrical system costs ${million(s.capex_total)} with the unit costs of this study. ${num(100 * biggest[0][1] / s.capex_total)} % of it are ${lower(COST_NAMES[biggest[0][0]] || biggest[0][0])} and ${num(100 * biggest[1][1] / s.capex_total)} % ${lower(COST_NAMES[biggest[1][0]] || biggest[1][0])}.`);
-    if (d.stations === 1 && d.circuits_per_station === 1) out.design.push('There is one export circuit: after a failure of the export cable the whole wind farm is out of service until the repair, typically for weeks to months.');
+    if (d.hvdc) out.design.push(`Export by HVDC: ${num(d.hvdc.links)} link${d.hvdc.links > 1 ? 's' : ''}, ${d.hvdc.link}. The turbines are connected to the converter platform at ${num(d.array_kv)} kV. One outage of a converter or a cable loses ${num(d.hvdc.converter_mw)} MW${d.hvdc.poles > 1 ? ', the other pole goes on' : ''}.`);
+    else if (d.stations === 1 && d.circuits_per_station === 1) out.design.push('There is one export circuit: after a failure of the export cable the whole wind farm is out of service until the repair, typically for weeks to months.');
     if (link?.chosen) out.design.push('The interlink between the offshore substations is open in normal operation. The switching sequence, the protection and the transfer capacity after a failure have to be agreed with the operator.');
     if (d.busbars) out.design.push(`Busbars: ${d.busbars.onshore} onshore, ${d.busbars.offshore} offshore. ${d.busbars.offshore === 'single' ? 'Work on an offshore busbar takes its transformer and strings out of service.' : 'With the double busbar offshore a busbar can be maintained without losing strings, for a larger and heavier switchgear room.'}`);
 
@@ -83,6 +85,7 @@ export function commentary(result) {
     if (c.rvc?.controlled_switching?.length) r.push('Rapid voltage change: specify circuit breakers with controlled switching for the transformers named in this check, and repeat the inrush calculation with the saturation curves of the manufacturer in an EMT study.');
     if (c.rvc?.status === 'review') r.push('Rapid voltage change: agree the outages or switching operations above the limit with the TSO.');
     if (c.harmonics && (c.harmonics.status === 'review' || d.filter_mvar)) r.push(`Harmonics: repeat the study with the background distortion and the impedance loci of the TSO and the emission of the turbine manufacturer${d.filter_mvar ? `, and confirm the ${num(d.filter_mvar)} Mvar filter with them` : ''}.`);
+    if (d.hvdc) r.push('HVDC: agree the largest permitted loss of power with the TSO, and obtain the losses, the capability and the prices of the converters from the manufacturers; they decide the comparison with AC.');
     if (c.grid_strength?.status === 'review') r.push(`Grid strength: the short-circuit ratio is ${num(c.grid_strength.scr, 1)}. Check the stability of the converter controls with the Weak Grid Connection study and the models of the manufacturers.`);
     if (c.stability) r.push('Fault ride-through: repeat the simulation with validated models of the turbine and STATCOM manufacturers; the first cycles after a fault need an EMT model.');
     if (c.availability?.status === 'review') r.push('Reliability: a limit is not met. Compare more export circuits, spare capacity, an interlink or shorter repair times.');
@@ -132,12 +135,12 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
     // ---- 1 summary
     doc.heading(1, 'Summary');
     doc.text(`This report describes the electrical system of an offshore wind farm with ${s.turbines} turbines and ${num(s.installed_mw)} MW, connected to the ${num(s.grid_kv)} kV grid. The turbines feed ${d.stations === 1 ? 'one offshore substation' : `${d.stations} offshore substations`} ` +
-        `through ${num(layout.totals.length_km)} km of ${num(d.array_kv)} kV array cables. ${n === 1 ? 'One export circuit' : `${n} export circuits`} at ${num(d.export_kv)} kV lead${n === 1 ? 's' : ''} to the shore.`);
+        `through ${num(layout.totals.length_km)} km of ${num(d.array_kv)} kV array cables. ${d.hvdc ? `${d.hvdc.links === 1 ? 'One HVDC link' : `${num(d.hvdc.links)} HVDC links`} (${d.hvdc.link}) lead${d.hvdc.links === 1 ? 's' : ''} to the shore.` : `${n === 1 ? 'One export circuit' : `${n} export circuits`} at ${num(d.export_kv)} kV lead${n === 1 ? 's' : ''} to the shore.`}`);
     doc.text(s.status === 'fail' ? [['The design does not meet every requirement: ', { bold: true }], `${list(s.failed.map((k) => CHECK_NAMES[k]))}.`] : s.status === 'review'
         ? [['Every calculated requirement is met. ', { bold: true }], `Points that need attention: ${list(s.review.map((k) => lower(CHECK_NAMES[k])))}.`] : [['The design meets every requirement that was checked.', { bold: true }]]);
     doc.table(['Quantity', 'Value'], [
         ['Installed power', `${num(s.installed_mw)} MW, ${s.turbines} turbines`], ['Array cables', `${num(d.array_kv)} kV, ${layout.totals.strings} strings, ${num(layout.totals.length_km)} km`],
-        ['Offshore substations', `${d.stations}, with ${n * d.transformers_per_circuit} transformers of ${num(d.trafo_off.sn_mva)} MVA`], ['Export circuits', `${n} × ${d.cables.sea.name}`],
+        [d.hvdc ? 'Converter platforms' : 'Offshore substations', `${d.stations}, with ${n * d.transformers_per_circuit} transformers of ${num(d.trafo_off.sn_mva)} MVA`], [d.hvdc ? 'HVDC links' : 'Export circuits', d.hvdc ? `${num(d.hvdc.links)} × ${d.hvdc.link}, ${d.hvdc.cables} × ${d.cables.sea.name}` : `${n} × ${d.cables.sea.name}`], ...(d.hvdc ? [['Converters on land', `${n} × ${num(d.hvdc.converter_mva)} MVA`]] : []),
         ['Grid transformers', d.trafo_on ? `${n} × ${num(d.trafo_on.sn_mva)} MVA, ${num(d.trafo_on.vn_hv_kv)}/${num(d.trafo_on.vn_lv_kv)} kV` : 'none, export at the grid voltage'],
         ['Shunt reactors', `${num(n * (d.reactor_off_mvar + d.reactor_on_mvar) + (d.filter_reactor_mvar || 0))} Mvar`], ['STATCOMs', d.statcom_mvar ? `${n} × ±${num(d.statcom_mvar)} Mvar` : 'not needed'], ['Harmonic filter', d.filter_mvar ? `${num(d.filter_mvar)} Mvar${d.filter_reactor_mvar ? `, with a shunt reactor of ${num(d.filter_reactor_mvar)} Mvar` : ''}` : 'none'],
         ...(link ? [['Interlink between the substations', link.chosen ? `${num(link.rows.find((r) => r.kind === link.chosen).kv)} kV` : 'none']] : []),
@@ -211,6 +214,12 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
     }
     addTable(doc, t.options, { columns: [0, 1, 4, 5, 6, 8, 9, 10, 12], caption: 'Options, cheapest first' });
     picture(pictures.options, 'Lifetime cost of the options');
+    if (result.technology) {
+        doc.text(result.technology.text);
+        addTable(doc, t.technology);
+        picture(pictures.technology, 'Lifetime cost of AC and HVDC over the length of the submarine cable', { w: 135 });
+    }
+    if (d.hvdc && c.dc_link) doc.text(c.dc_link.text);
     addTable(doc, t.circuits, { columns: [0, 1, 2, 3, 5, 6, 7], caption: 'Number of export cables' });
     if (table?.kms) doc.table(['Number of export cables', `At ${num(d.export_kv)} kV`], countFacts(table), { widths: [1.4, 4], caption: `How the number was found at ${num(d.export_kv)} kV` });
     if (t.conductors) addTable(doc, t.conductors);

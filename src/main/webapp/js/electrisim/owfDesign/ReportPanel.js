@@ -2,11 +2,11 @@
 import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
 import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
-import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName } from './designReport.js?v=03b9adee51';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=685b3fb20a';
-import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=c9cbe1a7e8';
-import { singleLineSheets } from './singleLine.js?v=3032469639';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=5d43d95d46';
+import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=6c926e27c4';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=e6bc81b113';
+import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=d08d7f57fc';
+import { singleLineSheets } from './singleLine.js?v=137b7ab467';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=0fdff97af4';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];
@@ -82,6 +82,8 @@ export async function reportPictures(result, request, { meta = {}, drawings = tr
         const x = c.ampacity.curves.reduce((a, b) => (Math.max(...b.conductor_c) > Math.max(...a.conductor_c) ? b : a));
         out.temperature = { title: `${x.where}, the warmest place: conductor temperature during the load event`, picture: await chartPicture(timeChart({ title: '', time: x.hours, xLabel: 'Time (h)', yLabel: 'Conductor (°C)', digits: 0, series: [{ name: 'Conductor', values: x.conductor_c }], limits: [[90, 'Limit in °C:']] })) };
     }
+    const technology = technologyChart(result.technology);
+    if (technology) await chart('technology', () => timeChart({ ...technology, title: '' }));
     const inrush = inrushChart(c.rvc);
     if (inrush) await chart('inrush', () => timeChart({ ...inrush, title: '' }));
     if (c.stability?.series?.length) await chart('stability', () => timeChart({ title: '', time: c.stability.time, series: c.stability.series, xLabel: 'Time (s)', yLabel: 'Voltage (pu)' }));

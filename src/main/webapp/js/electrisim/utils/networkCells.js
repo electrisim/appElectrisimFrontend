@@ -3,7 +3,7 @@
  * autoConnect/, voltageFill.js and the element panel.
  */
 import { facing, terminalsOf } from '../autoConnect/rules.js?v=181acf5847';
-import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from './connectionRules.js?v=1e1bc3e602';
+import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from './connectionRules.js?v=764d67059d';
 
 export const styleOf = (cell, key) => (new RegExp(`(?:^|;)${key}=([^;]*)`).exec((cell && cell.style) || '') || [])[1];
 export const typeOf = (cell) => shapeFromStyle(cell && cell.style);

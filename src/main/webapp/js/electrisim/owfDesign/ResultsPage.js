@@ -1,12 +1,12 @@
 /** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=5ed2b294a2';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables } from './designReport.js?v=03b9adee51';
-import { RecalculatePanel } from './RecalculatePanel.js?v=d3950a4569';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=685b3fb20a';
-import { countCards } from './ExportCableCount.js?v=d22ec94e5d';
-import { ReportPanel } from './ReportPanel.js?v=65c86ceb48';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=c9cbe1a7e8';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=6c926e27c4';
+import { RecalculatePanel } from './RecalculatePanel.js?v=43e9c78a46';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=e6bc81b113';
+import { countCards } from './ExportCableCount.js?v=8a81be13a8';
+import { ReportPanel } from './ReportPanel.js?v=94b4112866';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=d08d7f57fc';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}
@@ -117,12 +117,17 @@ export class ResultsPage {
         return [
             el('div', { class: 'emap-tiles' }, [
                 tile('Array voltage', `${fmt(d.array_kv, 0)} kV`, `${this.result.layout.totals.strings} strings, ${fmt(this.result.layout.totals.length_km, 0)} km`),
-                tile('Export cables', `${n} × ${fmt(d.export_kv, 0)} kV`, `${d.cables.sea.name}, ${d.cables.sea.material}`),
+                ...(d.hvdc ? [
+                    tile('Export', `${fmt(d.hvdc.links, 0)} × ±${fmt(d.hvdc.dc_kv, 0)} kV HVDC`, `${d.cables.sea.name}, ${d.hvdc.cables}${d.hvdc.returns ? ' + return' : ''} cables per link`),
+                    tile('Converter platforms', fmt(d.stations, 0), `${n * d.transformers_per_circuit} transformers of ${fmt(d.trafo_off.sn_mva, 0)} MVA`),
+                    tile('Converters on land', `${n} × ${fmt(d.hvdc.converter_mva, 0)} MVA`, 'they give the reactive power, no STATCOM'),
+                    tile('One outage loses', `${fmt(d.hvdc.converter_mw, 0)} MW`, d.hvdc.poles > 1 ? 'one pole; the other goes on' : 'the whole link')
+                ] : [tile('Export cables', `${n} × ${fmt(d.export_kv, 0)} kV`, `${d.cables.sea.name}, ${d.cables.sea.material}`),
                 tile('Offshore substations', fmt(d.stations, 0), `${n * d.transformers_per_circuit} transformers of ${fmt(d.trafo_off.sn_mva, 0)} MVA`),
                 d.trafo_on ? tile('Onshore transformers', `${n} × ${fmt(d.trafo_on.sn_mva, 0)} MVA`, `${fmt(d.trafo_on.vn_hv_kv, 0)}/${fmt(d.trafo_on.vn_lv_kv, 0)} kV`)
                     : tile('Onshore transformers', 'none', 'export at the grid voltage'),
                 tile('Shunt reactors', `${fmt(n * (d.reactor_off_mvar + d.reactor_on_mvar) + (d.filter_reactor_mvar || 0), 0)} Mvar`, `per circuit ${fmt(d.reactor_off_mvar, 0)} offshore, ${fmt(d.reactor_on_mvar, 0)} onshore${d.filter_reactor_mvar ? `; ${fmt(d.filter_reactor_mvar, 0)} for the filter` : ''}`),
-                tile('STATCOM', total ? `${n} × ±${fmt(d.statcom_mvar, 0)} Mvar` : 'not needed', d.q_share_pct >= 0.5 ? `turbines give up to ${fmt(d.q_share_pct, 0)} % of their Mvar` : 'no Mvar from the turbines'),
+                tile('STATCOM', total ? `${n} × ±${fmt(d.statcom_mvar, 0)} Mvar` : 'not needed', d.q_share_pct >= 0.5 ? `turbines give up to ${fmt(d.q_share_pct, 0)} % of their Mvar` : 'no Mvar from the turbines')]),
                 tile('Harmonic filter', d.filter_mvar ? `${fmt(d.filter_mvar, 0)} Mvar` : 'none', d.filter_reactor_mvar ? `with a shunt reactor of ${fmt(d.filter_reactor_mvar, 0)} Mvar` : c.harmonics ? null : 'not studied'),
                 tile('Electrical losses', `${fmt(e.losses_pct, 2)} %`, `${fmt(e.losses_total_mwh / 1000, 0)} GWh per year`),
                 tile('Energy to the grid', `${fmt(e.net_mwh / 1000, 0)} GWh/a`, `capacity factor ${fmt(100 * e.capacity_factor, 0)} %`),
@@ -141,8 +146,11 @@ export class ResultsPage {
     }
 
     _options() {
+        const t = this.result.technology;
+        const chart = technologyChart(t);
         const rows = this.result.alternatives.map((a) => ({ label: optionName(a) + (a.own ? ' (yours)' : ''), best: a.chosen, parts: LCC_PARTS.map(([k]) => a[k] / 1000) }));
         return [
+            ...(t ? [el('p', { style: 'max-width:1000px;font-size:14px', text: t.text }), chart ? timeChart(chart) : null, ...this._table('technology')] : []),
             el('p', { class: 'emap-note', text: `${fmt(this.result.options_compared, 0)} combinations of voltage, circuits, transformers and cables were compared by lifetime cost. ` +
                 'The best ones were sized with load flows for reactive power and are listed here. The harmonic filter is added after this comparison.' }),
             bars({ title: 'Lifetime cost of the options (M€, present value)', rows, names: LCC_PARTS.map((p) => p[1]), unit: 'M€', digits: 0 }),
@@ -173,8 +181,9 @@ export class ResultsPage {
         const now = circuits.find((r) => r.kv === d.export_kv && r.stations === d.stations);
         const why = !now?.needed ? '' : d.n_circuits === now.needed ? ' It is the smallest number that carries the power.' : d.n_circuits > now.needed ? ` ${now.needed} would carry the power.` : '';
         const array = [...new Set((d.array_cables || []).map((c) => c.material))].map((m) => metal[m]).join(' and ');
+        const h = d.hvdc;
         return [
-            el('p', { style: 'max-width:1000px;font-size:14px' }, [el('b', { text: `The design has ${fmt(d.n_circuits, 0)} export cable${d.n_circuits === 1 ? '' : 's'} at ${fmt(d.export_kv, 0)} kV, ${fmt(d.circuits_per_station, 0)} from each offshore substation.` }), why]),
+            el('p', { style: 'max-width:1000px;font-size:14px' }, h ? [el('b', { text: `The design has ${fmt(h.links, 0)} HVDC link${h.links === 1 ? '' : 's'}, ${h.link}, with ${h.cables} cables${h.returns ? ' and a metallic return' : ''} each.` }), ` ${fmt(1000 * h.current_ka, 0)} A at full power.`] : [el('b', { text: `The design has ${fmt(d.n_circuits, 0)} export cable${d.n_circuits === 1 ? '' : 's'} at ${fmt(d.export_kv, 0)} kV, ${fmt(d.circuits_per_station, 0)} from each offshore substation.` }), why]),
             el('ul', { style: 'max-width:1000px;padding-left:20px;margin:0' }, [...Object.entries(names).filter(([k]) => d.cables[k] && (k !== 'grid' || d.grid_km)).map(([k, where]) =>
                 el('li', { text: `${metal[d.cables[k].material].replace(/^./, (x) => x.toUpperCase())} ${where}: ${k === 'grid' ? `${fmt(d.n_grid, 0)} × ` : ''}${d.cables[k].name}` })), array ? el('li', { text: `${array.replace(/^./, (x) => x.toUpperCase())} between the turbines: ${d.array_cables.map((c) => c.name).join(', ')}` }) : null].filter(Boolean)),
             rows.length ? el('h4', { text: 'How the number was found' }) : null,

@@ -3,9 +3,9 @@
  * at the next free place; a busbar or a line to the open terminal of what is selected; else into the middle of the view.
  * So a network can be built from the top down without dragging. From there on it is the same as a drop.
  */
-import { boxOf, facesOf, isBar, levelBar, otherEnd, terminalsIn, turnOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
+import { boxOf, facesOf, isBar, levelBar, otherEnd, terminalsIn, turnOf, wiresOf } from '../utils/networkCells.js?v=2283694c7e';
 import { LINE, WIRE, firstLine, firstPlace, lineOf } from './rules.js?v=181acf5847';
-import { described, survey } from './scene.js?v=aa51de7e15';
+import { described, survey } from './scene.js?v=7cfd68fb99';
 
 /** The busbar to which something goes that is added while a cell is selected: the lowest one it is connected to. */
 function barAt(model, cell) {

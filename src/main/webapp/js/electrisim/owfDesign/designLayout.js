@@ -30,7 +30,7 @@ export function layoutDesign(network, size) {
     const role = (e) => (network.hints[e.name] || {}).role;
     const hint = (e) => network.hints[e.name] || {};
     const byRole = (r) => elements.filter((e) => role(e) === r);
-    const isBus = (e) => baseType(e.typ) === 'Bus';
+    const isBus = (e) => ['Bus', 'DC Bus'].includes(baseType(e.typ));
     const buses = elements.filter(isBus);
     const lines = elements.filter((e) => baseType(e.typ) === 'Line');
     const at = new Map();       // busbar name -> { x, y, w }
@@ -162,6 +162,23 @@ export function layoutDesign(network, size) {
         let x = startX;
         const used = new Set();
         for (;;) {
+            // a converter stands between its AC and its DC busbar, with a connection at each side
+            const vsc = [...byRole('vsc_off'), ...byRole('vsc_on')].find((v) => !used.has(v.name) && (v.bus === here || v.bus_dc === here));
+            if (vsc) {
+                used.add(vsc.name);
+                const other = vsc.bus === here ? vsc.bus_dc : vsc.bus;
+                const [w, h] = size.vsc;
+                const left = at.get(here).x + at.get(here).w;
+                putBus(other, x, y);
+                // the symbol has its AC side on the left; at the shore end it is turned
+                const turned = vsc.bus !== here;
+                put(vsc.name, (left + x) / 2 - w / 2, y + BUS_H / 2 - h / 2, w, h, turned);
+                out.leads.push({ from: vsc.name, to: here, top: false, points: [], entryX: 1, exit: [turned ? 1 : 0, 0.5] }, { from: vsc.name, to: other, top: false, points: [], entryX: 0, exit: [turned ? 0 : 1, 0.5] });
+                farRight = Math.max(farRight, x + BUS_W);
+                here = other;
+                x += STEP;
+                continue;
+            }
             const next = chain.find((l) => !used.has(l.name) && (l.busFrom === here || l.busTo === here));
             if (!next) break;
             used.add(next.name);

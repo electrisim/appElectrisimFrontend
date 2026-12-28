@@ -3,8 +3,8 @@
  * gets a name of its own, and a single element goes to the next free place at the busbar beside it.
  */
 import { renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
-import { attribute, kindOf, setData, typeOf, wiresOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { nextName } from './plans.js?v=56cf8a9dc6';
+import { attribute, kindOf, setData, typeOf, wiresOf } from '../utils/networkCells.js?v=2283694c7e';
+import { nextName } from './plans.js?v=9189c7bf5d';
 
 /** Cells with everything in them. */
 function allOf(cells) {

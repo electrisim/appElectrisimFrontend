@@ -14,6 +14,8 @@ export const GRID_POINT = 'grid_point';
 const n = (key, label, unit, value, attrs = {}) => ({ key, label, unit, value, attrs });
 const pick = (key, label, value, options) => ({ key, label, value, options });
 const many = (key, label, value, options, title) => ({ key, label, value, options, many: true, title });
+const AC = (s) => s.export.technology !== 'hvdc';
+const DC = (s) => s.export.technology !== 'ac';
 const flag = (key, label, value, title) => ({ key, label, value, flag: true, title });
 /** Text to paste or load; drawn by its own panel. */
 const text = (key, label) => ({ key, label, value: '', text: true });
@@ -82,11 +84,16 @@ export const STEPS = [
         id: 'export', title: 'Export cables', part: 'options',
         note: 'The number of export cables follows from the power of the wind farm: what one cable carries in the soil entered below, with the wind load over time, after its own charging current over the whole length. Calculate it here first, or let the design do it.',
         fields: [
-            many('export_voltages', 'Export cable voltage (kV)', [], [['132', '132'], ['220', '220'], ['275', '275'], ['400', '400']],
-                'Tick one to use it, or several to compare them. None ticked and no other voltage: 220 kV and 275 kV are compared where the grid voltage allows it. An export voltage equal to the grid voltage needs no onshore transformer.'),
-            n('export_kv_other', 'Other export cable voltage', 'kV', '', { min: 60, max: 420, placeholder: 'e.g. 245', title: 'Any other nominal voltage; insulation and costs are taken between the values of the usual voltages' }),
-            { ...pick('circuits_rule', 'Export cables per offshore substation', 'needed', [['needed', 'As many as the power needs (calculated)'], [COMPARE, 'The calculated number, one more and two more: the cheapest over the lifetime'], ['own', 'A number I choose']]) },
-            { ...many('circuits_per_station', 'Export cables per offshore substation', [], ['1', '2', '3', '4', '5', '6', '7', '8'].map((v) => [v, v]), 'Several numbers are compared by lifetime cost'), when: (s) => s.export.circuits_rule === 'own' },
+            pick('technology', 'Export technology', 'ac', [['ac', 'AC cables'], ['compare', 'Compare AC and HVDC, use the cheaper one over the lifetime'], ['hvdc', 'HVDC']]),
+            { ...many('dc_voltages', 'HVDC voltage (kV)', [], [['320', '±320, up to 1400 MW per link'], ['525', '±525, up to 2000 MW per link']], 'None ticked: both are compared. ±320 kV is a symmetrical monopole, ±525 kV a bipole with metallic return'), when: DC },
+            { ...n('dc_max_loss_mw', 'Largest permitted loss of power after one outage', 'MW', '', { min: 50, max: 5000, placeholder: 'not judged', title: 'From the TSO. An HVDC monopole loses its whole power, a bipole half of it' }), when: DC },
+            { ...n('dc_max_link_mw', 'Largest power of an HVDC link', 'MW', '', { min: 50, max: 3000, placeholder: 'from the voltage', title: 'More power needs another link with its own converter platform' }), when: DC },
+            { ...n('dc_converter_loss_pct', 'Losses of a converter at full power, without its transformer', '%', 0.8, { min: 0.1, max: 3 }), when: DC },
+            { ...many('export_voltages', 'Export cable voltage (kV)', [], [['132', '132'], ['220', '220'], ['275', '275'], ['400', '400']],
+                'Tick one to use it, or several to compare them. None ticked and no other voltage: 220 kV and 275 kV are compared where the grid voltage allows it. An export voltage equal to the grid voltage needs no onshore transformer.'), when: AC },
+            { ...n('export_kv_other', 'Other export cable voltage', 'kV', '', { min: 60, max: 420, placeholder: 'e.g. 245', title: 'Any other nominal voltage; insulation and costs are taken between the values of the usual voltages' }), when: AC },
+            { ...pick('circuits_rule', 'Export cables per offshore substation', 'needed', [['needed', 'As many as the power needs (calculated)'], [COMPARE, 'The calculated number, one more and two more: the cheapest over the lifetime'], ['own', 'A number I choose']]), when: AC },
+            { ...many('circuits_per_station', 'Export cables per offshore substation', [], ['1', '2', '3', '4', '5', '6', '7', '8'].map((v) => [v, v]), 'Several numbers are compared by lifetime cost'), when: (s) => AC(s) && s.export.circuits_rule === 'own' },
             metal('sea_materials', 'Conductor of the submarine cable', COMPARE),
             metal('landfall_materials', 'Conductor at the landfall', COMPARE),
             metal('land_materials', 'Conductor of the land cable', COMPARE)
@@ -182,6 +189,12 @@ export const STEPS = [
             n('trafo_fixed', 'Transformer, each', 'k€', 1000), n('trafo_per_mva', 'Transformer, per MVA', 'k€', 12),
             n('offshore_factor', 'Factor for offshore equipment', '', 1.3),
             n('reactor_fixed', 'Shunt reactor, each', 'k€', 800), n('reactor_per_mvar', 'Shunt reactor, per Mvar', 'k€', 18),
+            n('dc_sea_base_320', 'DC submarine cable ±320 kV, per km of one cable', 'k€', 300), n('dc_sea_base_525', 'DC submarine cable ±525 kV, per km of one cable', 'k€', 420),
+            n('dc_sea_per_mm2_al', 'DC submarine cable, per km and mm² Al', 'k€', 0.07), n('dc_sea_per_mm2_cu', 'DC submarine cable, per km and mm² Cu', 'k€', 0.15),
+            n('dc_land_base_320', 'DC land cable ±320 kV, per km of one cable', 'k€', 200), n('dc_land_base_525', 'DC land cable ±525 kV, per km of one cable', 'k€', 280),
+            n('dc_land_per_mm2_al', 'DC land cable, per km and mm² Al', 'k€', 0.05), n('dc_land_per_mm2_cu', 'DC land cable, per km and mm² Cu', 'k€', 0.13), n('dc_return_factor', 'Metallic return, factor to a pole cable', '', 0.5),
+            n('dc_converter_on_per_mw', 'HVDC converter on land, per MVA', 'k€', 110), n('dc_converter_off_per_mw', 'HVDC converter at sea, per MW', 'k€', 150),
+            n('dc_platform_fixed', 'Converter platform, each', 'k€', 100000), n('dc_platform_per_mw', 'Converter platform, per MW', 'k€', 150),
             n('statcom_fixed', 'STATCOM, each', 'k€', 5000), n('statcom_per_mvar', 'STATCOM, per Mvar', 'k€', 75),
             n('filter_fixed', 'Harmonic filter, each', 'k€', 1000), n('filter_per_mvar', 'Harmonic filter, per Mvar', 'k€', 25),
             n('bay_66', 'Switchgear bay 66 kV', 'k€', 400), n('bay_132', 'Switchgear bay 132 kV', 'k€', 900),
@@ -346,6 +359,7 @@ export function buildRequest(data, settings, codeName = '') {
         put(f.part || step.part, f.key, f.many ? v.map((x) => (Number.isFinite(Number(x)) ? Number(x) : x)) : f.metal ? (v === COMPARE ? ['copper', 'aluminium'] : [v]) : v);
     }));
     // data that only belong to an option that is not chosen would mark a result as outdated for nothing
+    if (req.options.technology === 'ac') delete req.options.technology;
     const h = req.harmonic;
     if (h.background_type !== 'fraction') delete h.background_percent_of_planning;
     if (h.background_type !== 'values') delete h.background_values;
@@ -410,6 +424,13 @@ const cableOf = (c) => (c ? { material: c.material, area_mm2: c.area_mm2 } : nul
 /** The equipment of a result, as the server takes it for a recalculation. */
 export function fixedOf(design) {
     const c = design.cables;
+    if (design.hvdc) {
+        return {
+            dc_kv: design.hvdc.dc_kv, transformers_per_circuit: design.transformers_per_circuit, trafo_off_mva: design.trafo_off.sn_mva, trafo_on_mva: design.trafo_on.sn_mva, converter_mva: design.hvdc.converter_mva,
+            n_grid: Math.max(1, design.n_grid), filter_mvar: design.filter_mvar, filter_reactor_mvar: design.filter_reactor_mvar || 0,
+            sea: cableOf(c.sea), landfall: cableOf(c.landfall), land: cableOf(c.land), grid: cableOf(c.grid)
+        };
+    }
     return {
         export_kv: design.export_kv, circuits_per_station: design.circuits_per_station, transformers_per_circuit: design.transformers_per_circuit,
         trafo_off_mva: design.trafo_off.sn_mva, trafo_on_mva: design.trafo_on ? design.trafo_on.sn_mva : null, n_grid: Math.max(1, design.n_grid),

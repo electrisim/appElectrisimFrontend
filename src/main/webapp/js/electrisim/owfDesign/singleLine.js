@@ -39,9 +39,9 @@ export function drawingData(result, request) {
     };
     const main = d.direct || !fault['Onshore substation, grid side'] ? 'Connection point' : 'Onshore substation, grid side';
     const farm = 1.1 * amps(result.summary.installed_mw / 0.95, kvg);
-    const onshore = 'Onshore substation, export side';
-    const offshore = 'Offshore substation, export side';
-    const array = 'Offshore substation, array busbar';
+    const onshore = d.hvdc ? 'Onshore converter, AC side' : 'Onshore substation, export side';
+    const offshore = d.hvdc ? 'Converter platform, AC side' : 'Offshore substation, export side';
+    const array = d.hvdc ? 'Converter platform, array busbar' : 'Offshore substation, array busbar';
     const shore = d.direct ? [kvg, main] : [d.export_kv, onshore];
     const filter = checks.harmonics?.filter;
     return {
@@ -354,7 +354,7 @@ const LEGEND = [
     ['Earthing switch', 7, (p) => p.wire(4).earthingSwitch().wire(3)], ['Current transformer', 7, (p) => p.wire(2).ct().wire(2)],
     ['Surge arrester', 7, (p) => p.wire(3.5).arrester().wire(3.5)], ['Cable sealing end', 7, (p) => p.wire(2.4).sealingEnd().wire(2.4)],
     ['Transformer with on-load tap changer', 12, (p) => p.transformer(['YN', 'D'], ['#000000', '#000000'], true, 2.6)],
-    ['Shunt reactor', 11, (p) => p.reactor()], ['STATCOM converter', 7, (p) => p.converter(7)], ['Wind turbine', 7, (p) => p.windTurbine(3)]
+    ['Shunt reactor', 11, (p) => p.reactor()], ['STATCOM converter', 7, (p) => p.converter(7)], ['HVDC converter', 7, (p) => p.converter(7)], ['Wind turbine', 7, (p) => p.windTurbine(3)]
 ];
 
 function legend(sheet, names, colors, detailed) {
@@ -375,7 +375,7 @@ function legend(sheet, names, colors, detailed) {
         colors.forEach(([kv, color], i) => {
             const x = strip.x + (i % 4) * strip.w / 4;
             sheet.line(x, strip.y + 1, x + 6, strip.y + 1, { width: BUS, stroke: color });
-            sheet.text(x + 7.5, strip.y + 1.8, `${g(kv)} kV`, { size: S });
+            sheet.text(x + 7.5, strip.y + 1.8, kv === 'DC' ? kv : `${g(kv)} kV`, { size: S });
         });
         strip.y += 6;
     }
@@ -395,6 +395,9 @@ function overall(data, options) {
     const color = options.colors;
     const [cg, ce, ca] = [color(data.kvg), color(data.kve), color(data.kva)];
     const shoreColor = d.direct ? cg : ce;
+    const dc = d.hvdc;
+    const cd = dc ? color('dc') : ce;
+    const nameOf = (c) => (dc ? `${c.link}${dc.poles > 1 ? `, pole ${c.pole}` : ''}` : String(c.no));
     const breakers = [];
 
     // columns
@@ -570,11 +573,22 @@ function overall(data, options) {
                 const y = p.y;
                 p.transformer([d.trafo_on.vector_group.match(/^YN|^Y|^D/i)[0], d.trafo_on.vector_group.replace(/^(YN|Y|D)/i, '')], [cg, ce], true);
                 p.wire(nodeY - p.y);
-                sheet.lines(cx + 7.5, y + 3.4, [[`Grid transformer ${no}`, { bold: true, size: M }], `${g(d.trafo_on.sn_mva)} MVA, ${g(data.kvg)}/${g(data.kve)} kV`,
+                sheet.lines(cx + 7.5, y + 3.4, [[`${dc ? 'Converter' : 'Grid'} transformer ${dc ? nameOf(c) : no}`, { bold: true, size: M }], `${g(d.trafo_on.sn_mva)} MVA, ${g(data.kvg)}/${g(data.kve)} kV`,
                     `${d.trafo_on.vector_group}, uk ${g(d.trafo_on.vk_percent)} %`, `OLTC ±${d.trafo_on.tap_range} × ${g(d.trafo_on.tap_step_percent)} %`], { size: S });
                 bus(cx - (d.reactor_on_mvar ? 42 : 8), cx + (d.statcom_mvar ? 38 : 8), nodeY, ce);
-                sheet.text(cx - (d.reactor_on_mvar ? 42 : 8), nodeY - 1.8, `${g(data.kve)} kV${bays.cableOn.ik ? `, ${g(bays.cableOn.ik)} kA` : ''}`, { size: M, bold: true });
+                const node = `${g(data.kve)} kV${bays.cableOn.ik ? `, ${g(bays.cableOn.ik)} kA` : ''}`;
+                if (d.reactor_on_mvar) sheet.text(cx - 42, nodeY - 1.8, node, { size: M, bold: true });
+                else sheet.text(cx - 9.5, nodeY + 0.8, node, { size: M, bold: true, align: 'right' });    // a short busbar: beside it, clear of the transformer
             }
+            /** Converter between AC and DC with its text; the pen goes on with the colour of the other side. */
+            const converter = (p, name, rows, to) => {
+                p.wire(2);
+                const y = p.y + (p.d[1] < 0 ? -8 : 0);
+                p.converter(8);
+                sheet.lines(cx + 6.5, y + 2.6, [[name, { bold: true, size: M }], ...rows], { size: S });
+                p.color = to;
+                return p;
+            };
             const start = (px) => (d.direct ? fromBus(px, 'down', cg, busB, mainY) : simple(pen(px, nodeY, 'down', ce).dot()));
             if (d.reactor_on_mvar) {
                 const p = plainBay(start(cx - 38), bays.reactorOn, d.direct ? 'main' : 'export').wire(2);
@@ -587,20 +601,23 @@ function overall(data, options) {
                 p.transformer(['YN', 'D'], [shoreColor, color(33)], false, 2.8).wire(1.5).converter(7);
             }
             const p = start(cx);
-            lineBay(p, bays.cableOn, d.direct ? 'main' : 'export', cableY - p.y);
+            if (dc) converter(p, `Onshore converter ${nameOf(c)}`, [`${g(dc.converter_mva)} MVA, ±${g(dc.dc_kv)} kV DC`, 'with DC chopper'], cd).wire(cableY - p.y - 2.2).sealingEnd();
+            else lineBay(p, bays.cableOn, d.direct ? 'main' : 'export', cableY - p.y);
             // export cable with its joints
             pieces.forEach(([key, name, km], i) => {
                 const cable = d.cables[key];
                 const y = p.y;
-                p.color = ce;
+                p.color = cd;
                 p.wire(PIECE);
-                if (i < pieces.length - 1) sheet.rect(cx - 0.8, p.y - 1.2, 1.6, 2.4, { width: THIN, stroke: ce, fill: ce });
-                sheet.lines(cx + 3, y + 4, [[`${name} ${no}`, { bold: true }], `${fix(c[km], 2)} km, ${cable.name.replace(/^\S+ kV /, '')}`,
+                if (i < pieces.length - 1) sheet.rect(cx - 0.8, p.y - 1.2, 1.6, 2.4, { width: THIN, stroke: cd, fill: cd });
+                sheet.lines(cx + 3, y + 4, [[`${name}${dc ? 's' : ''} ${dc ? nameOf(c) : no}`, { bold: true }], `${fix(c[km], 2)} km, ${dc ? `${dc.poles > 1 ? 1 : dc.cables} × ` : ''}${cable.name.replace(/^\S+ kV /, '')}`,
                     `${Math.round(1000 * cable.max_i_ka)} A${cable.steady_i_ka && cable.steady_i_ka !== cable.max_i_ka ? ` (${Math.round(1000 * cable.steady_i_ka)} A continuous)` : ''}`], { size: S });
             });
             // offshore substation
             const up = simple(pen(cx, offY, 'up', ce).dot());
-            lineBay(up, bays.cableOff, 'export', up.y - p.y);
+            if (dc) {
+                converter(up, `Offshore converter ${nameOf(c)}`, [`${g(dc.converter_mw)} MW, ±${g(dc.dc_kv)} kV DC`, 'forms the offshore grid'], cd).wire(up.y - p.y - 2.2).sealingEnd();
+            } else lineBay(up, bays.cableOff, 'export', up.y - p.y);
             const xs = [cx, ...c.sections.map((s) => s.x), ...(d.reactor_off_mvar ? [c.reactorX] : [])];
             const busFrom = Math.min(Math.min(...xs) - 4, cx - 23);
             bus(busFrom, Math.max(...xs) + 4, offY, ce);
@@ -618,7 +635,7 @@ function overall(data, options) {
                 const q = plainBay(simple(pen(s.x, offY, 'down', ce).dot()), bays.trafoOff, 'export').wire(1);
                 const y = q.y;
                 q.transformer(['YN', d.trafo_off.vector_group.replace(/^(YN|Y|D)/i, '')], [ce, ca], true);
-                sheet.lines(s.x + 7.5, y + 3.4, [[`Offshore transformer ${s.tag}`, { bold: true, size: M }], `${g(d.trafo_off.sn_mva)} MVA, ${g(data.kve)}/${g(data.kva)} kV`,
+                sheet.lines(s.x + 7.5, y + 3.4, [[`${dc ? 'Converter' : 'Offshore'} transformer ${s.tag}`, { bold: true, size: M }], `${g(d.trafo_off.sn_mva)} MVA, ${g(data.kve)}/${g(data.kva)} kV`,
                     `${d.trafo_off.vector_group}, uk ${g(d.trafo_off.vk_percent)} %`, `OLTC ±${d.trafo_off.tap_range} × ${g(d.trafo_off.tap_step_percent)} %`], { size: S });
                 const low = fromBus(s.x, 'up', ca, lowY, lowB, pair);
                 breaker(low, bays.arrayIn, 'array');
@@ -684,7 +701,7 @@ function overall(data, options) {
         const stations = [...new Set(d.circuits.map((c) => c.oss))];
         stations.forEach((k) => {
             const own2 = circuits.filter((c) => c.oss === k);
-            box(Math.min(own2[0].from - 1.5, ...own2.map((c) => c.cx - 25)), seaY - 1.2, Math.max(own2[own2.length - 1].to + 1.5, ...own2.flatMap((c) => c.sections.map((x2) => x2.x + 41))), lowB + (detailed ? 21.5 : 17) + (pair ? 1.5 : 0), `Offshore substation ${layout.stations[k]?.name || k + 1}`);
+            box(Math.min(own2[0].from - 1.5, ...own2.map((c) => c.cx - 25)), seaY - 1.2, Math.max(own2[own2.length - 1].to + 1.5, ...own2.flatMap((c) => c.sections.map((x2) => x2.x + 41))), lowB + (detailed ? 21.5 : 17) + (pair ? 1.5 : 0), dc ? (/platform/i.test(layout.stations[k]?.name || '') ? layout.stations[k].name : `Converter platform ${layout.stations[k]?.name || k + 1}`) : `Offshore substation ${layout.stations[k]?.name || k + 1}`);
         });
     };
     return { width: width + 6, height, draw, breakers, offset: 4 };
@@ -814,9 +831,11 @@ function schedule(data, options, meta, breakers) {
     const { d, layout, bays } = data;
     const n = d.n_circuits;
     const trafo = (name, count, t) => [name, String(count), g(t.sn_mva), `${g(t.vn_hv_kv)}/${g(t.vn_lv_kv)}`, t.vector_group, g(t.vk_percent), g(t.vkr_percent), `±${t.tap_range} × ${g(t.tap_step_percent)}`, String(Math.round(t.pfe_kw))];
-    const place = { array: 'Array cable', sea: 'Seabed', landfall: 'Landfall', land: 'Land, export circuits', grid: 'Land, grid connection' };
+    const place = d.hvdc ? { array: 'Array cable', sea: 'Seabed, DC cables', landfall: 'Landfall, DC cables', land: 'Land, DC cables', grid: 'Land, grid connection' }
+        : { array: 'Array cable', sea: 'Seabed', landfall: 'Landfall', land: 'Land, export circuits', grid: 'Land, grid connection' };
     const loaded = (key, name) => data.ratings.find((r) => r.where === place[key] && r.cable === name);
     const total = (key) => d.circuits.reduce((a, c) => a + c[key], 0);
+    const dcLinks = d.hvdc;
     const cable = (name, c, key, circuits, km) => {
         const r = loaded(key, c.name);
         return [name, c.name, circuits, fix(km, 1), r?.depth_m ? g(r.depth_m) : null, r?.rho ? g(r.rho) : null, c.steady_i_ka ? String(Math.round(1000 * c.steady_i_ka)) : null, String(Math.round(1000 * c.max_i_ka)),
@@ -830,17 +849,18 @@ function schedule(data, options, meta, breakers) {
     });
     const blocks = [
         ['Transformers', [['Equipment'], ['Number', 'right'], ['Rating\nMVA', 'right'], ['Voltage\nkV', 'right'], ['Vector\ngroup'], ['uk\n%', 'right'], ['uR\n%', 'right'], ['Taps\n%', 'right'], ['No-load\nlosses kW', 'right']],
-            [...(d.trafo_on ? [trafo('Grid transformer', n, d.trafo_on)] : []), trafo('Offshore transformer', n * d.transformers_per_circuit, d.trafo_off),
+            [...(d.trafo_on ? [trafo(d.hvdc ? 'Converter transformer on land' : 'Grid transformer', n, d.trafo_on)] : []), trafo(d.hvdc ? 'Converter transformer at sea' : 'Offshore transformer', n * d.transformers_per_circuit, d.trafo_off),
                 ...(d.aux ? [trafo('Earthing and auxiliary transformer', n * d.transformers_per_circuit, { ...d.aux.trafo, vector_group: d.aux.trafo.connection })] : []), trafo('Turbine transformer', data.summary.turbines, d.trafo_wt)]],
         ['Cables', [['Section'], ['Type'], ['Circuits', 'right'], ['Length\nkm', 'right'], ['Depth\nm', 'right'], ['Soil\nK·m/W', 'right'], ['Continuous\nrating A', 'right'], ['Rating with\nwind load A', 'right'], ['Highest\ncurrent A', 'right'], ['Loading\n%', 'right']],
             [...layout.cable_totals.map((r) => cable('Array cable', d.array_cables[r.cable], 'array', '–', r.length_km)),
-                cable('Submarine cable', d.cables.sea, 'sea', String(n), total('sea_km')), ...(d.cables.landfall ? [cable('Landfall cable', d.cables.landfall, 'landfall', String(n), total('landfall_km'))] : []),
+                cable('Submarine cable', d.cables.sea, 'sea', String(n), total('sea_km') * (dcLinks ? dcLinks.cables / dcLinks.poles : 1)), ...(d.cables.landfall ? [cable('Landfall cable', d.cables.landfall, 'landfall', String(n), total('landfall_km'))] : []),
                 ...(d.cables.land ? [cable('Land cable', d.cables.land, 'land', String(n), total('land_km'))] : []),
                 ...(d.cables.grid && !d.direct ? [cable('Grid cable', d.cables.grid, 'grid', String(d.n_grid), d.n_grid * d.grid_km)] : []),
                 ...(data.link ? [['Interlink', data.link.cable, String(data.link.parallel), fix(data.link.parallel * data.link.links.reduce((a, p) => a + p.km, 0), 1), ...Array(6).fill(null)]] : [])]],
         ['Reactive power compensation', [['Equipment'], ['Number', 'right'], ['Rating\nMvar', 'right'], ['Voltage\nkV', 'right'], ['Remarks']],
             [...(d.reactor_on_mvar ? [['Shunt reactor onshore', String(n), g(d.reactor_on_mvar), g(d.direct ? data.kvg : data.kve), 'one per export circuit']] : []),
                 ...(d.reactor_off_mvar ? [['Shunt reactor offshore', String(n), g(d.reactor_off_mvar), g(data.kve), 'one per export circuit']] : []),
+                ...(dcLinks ? [['Converter on land', String(n), `±${g(0.5 * dcLinks.converter_mva)}`, g(data.kve), `${g(dcLinks.converter_mva)} MVA, reactive power within its rating`]] : []),
                 ...(d.statcom_mvar ? [['STATCOM', String(n), `±${g(d.statcom_mvar)}`, g(d.direct ? data.kvg : data.kve), 'one per export circuit']] : []),
                 ...(d.filter_mvar ? (data.filterParts.length ? data.filterParts.map((f) => [`Filter, ${f.type}`, '1', g(f.mvar_50hz), g(data.kvg), `tuned to order ${g(f.tuning_order, 3)}, quality ${g(f.quality, 3)}`])
                     : [['Harmonic filter', '1', g(d.filter_mvar), g(data.kvg), '']]) : []),
@@ -905,7 +925,7 @@ function schedule(data, options, meta, breakers) {
  */
 export function singleLineSheets(result, request, { meta = {}, detailed = true, coloured = true, paper = 'auto', turbines = [] } = {}) {
     const data = drawingData(result, request);
-    const palette = new Map([[data.kvg, '#a81c1c'], [data.kve, data.kve === data.kvg ? '#a81c1c' : '#0d4a9b'], [data.kva, '#1a6b2f'], [data.kvt, '#5b4a8a'], [33, '#8a5a00']].reverse());
+    const palette = new Map([[data.kvg, '#a81c1c'], [data.kve, data.kve === data.kvg ? '#a81c1c' : '#0d4a9b'], [data.kva, '#1a6b2f'], [data.kvt, '#5b4a8a'], [33, '#8a5a00'], ['dc', '#c2410c']].reverse());
     const colors = (kv) => (coloured ? palette.get(kv) || '#000000' : '#000000');
     const levels = (list) => (coloured ? [...new Set(list)].map((kv) => [kv, colors(kv)]) : []);
     const options = { detailed, colors, levels, paper, turbines };
@@ -914,8 +934,8 @@ export function singleLineSheets(result, request, { meta = {}, detailed = true, 
     const sheet = newSheet(fit.name, 'Overall single line diagram', meta);
     const { area } = sheet;
     sheet.within(area.x + (area.w - drawing.width * fit.k) / 2 + drawing.offset * fit.k, area.y + Math.max(0, (area.h - drawing.height * fit.k) / 2), fit.k, () => drawing.draw(sheet));
-    legend(sheet, LEGEND.map((l) => l[0]).filter((name) => name !== 'Wind turbine' && (name !== 'Shunt reactor' || data.d.reactor_on_mvar || data.d.reactor_off_mvar) && (name !== 'STATCOM converter' || data.d.statcom_mvar)),
-        levels([data.kvg, data.kve, data.kva]), detailed);
+    legend(sheet, LEGEND.map((l) => l[0]).filter((name) => name !== 'Wind turbine' && (name !== 'Shunt reactor' || data.d.reactor_on_mvar || data.d.reactor_off_mvar) && (name !== 'STATCOM converter' || data.d.statcom_mvar) && (name !== 'HVDC converter' || data.d.hvdc)),
+        [...levels([data.kvg, data.kve, data.kva]), ...(data.d.hvdc && coloured ? [['DC', colors('dc')]] : [])], detailed);
     const { bays, doubleArray: pairs } = data;
     notes(sheet, 'Notes', [
         `${g(data.summary.installed_mw)} MW, ${data.summary.turbines} turbines of ${g(data.turbine.mw)} MW. Array cables: see the next sheet.`,
@@ -924,7 +944,8 @@ export function singleLineSheets(result, request, { meta = {}, detailed = true, 
         detailed ? 'Disconnectors, earthing switches, current transformers and arresters: typical arrangement of a bay, not sized by the study.' : 'Disconnectors: typical arrangement of a bay.',
         data.doubleBusbar || pairs ? `Double busbar ${[data.doubleBusbar ? 'onshore' : '', pairs ? 'offshore' : ''].filter(Boolean).join(' and ')}: every bay has a disconnector to each busbar.` : null,
         data.d.aux ? `Every array busbar has an earthing transformer with an auxiliary winding: ${g(data.d.aux.trafo.earth_fault_ka)} kA earth-fault current, ${g(data.d.aux.load_mw)} MW auxiliaries per substation.` : null,
-        'Switches are drawn open, as IEC 60617 shows them. In normal operation every export circuit is in service.'
+        data.d.hvdc ? `HVDC: ${data.d.hvdc.link}${data.d.hvdc.poles > 1 ? '; the metallic return cable beside the two pole cables is not drawn' : '; both cables are drawn as one line'}. The DC switchgear, the converter reactors and the starting equipment are not drawn.` : null,
+        `Switches are drawn open, as IEC 60617 shows them. In normal operation every ${data.d.hvdc ? 'link' : 'export circuit'} is in service.`
     ]);
     const sheets = [sheet, ...arraySheets(data, options, meta), ...schedule(data, options, meta, drawing.breakers)];
     sheets.forEach((s, i) => { s.index = i + 1; s.total = sheets.length; s.number(); });

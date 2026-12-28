@@ -6,7 +6,7 @@
  *
  * Installed by connectionLock.js.
  */
-import { shapeFromStyle, vertexKind } from './connectionRules.js?v=1e1bc3e602';
+import { shapeFromStyle, vertexKind } from './connectionRules.js?v=764d67059d';
 
 const isBus = (cell) => /^(?:dc)?bus$/.test(vertexKind(shapeFromStyle(cell?.style), cell?.style) || '');
 

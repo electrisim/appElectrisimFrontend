@@ -1,6 +1,6 @@
 /** Changes of the data of elements with what the diagram has to show of them: for the panel and the right-click menu. */
 import { syncInServiceCellStyle } from '../utils/inServiceCellStyle.js?v=594274239c';
-import { attribute, setData } from '../utils/networkCells.js?v=26063fe5fe';
+import { attribute, setData } from '../utils/networkCells.js?v=2283694c7e';
 import { renameLabel } from '../utils/nameplates.js?v=36ea8937c1';
 import { isTrue } from './fields.js?v=8dc6c71a59';
 

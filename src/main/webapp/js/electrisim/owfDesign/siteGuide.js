@@ -4,7 +4,7 @@
  */
 import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=e206492a5f';
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { siteSummary } from './designModel.js?v=8ee7edbd6c';
+import { siteSummary } from './designModel.js?v=69c8ae0c0d';
 
 export const GUIDE_CSS = `
 .owf-guide{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;padding:7px 12px;border-bottom:1px solid #dde3e8;background:#fff;flex-shrink:0}

@@ -38,6 +38,22 @@ export function countFacts(r) {
 
 export const countTitle = (r) => (r.needed ? `${fmt(r.kv, 0)} kV: ${cables(r.needed_per_station)} per offshore substation${r.stations > 1 ? `, ${r.needed} in total` : ''}` : `${fmt(r.kv, 0)} kV: not possible, more than 8 cables per offshore substation`);
 
+const PLACES = { sea: 'at sea', landfall: 'at the landfall', land: 'on land' };
+
+/** One card per HVDC voltage: the links the power needs and what each conductor would be. */
+export function linkCards(links) {
+    return (links || []).map((r) => el('div', { class: 'owf-count' }, [
+        el('b', { text: `±${fmt(r.dc_kv, 0)} kV HVDC: ${r.links} link${r.links === 1 ? '' : 's'}, ${r.cables} DC cables${r.returns ? ' and a return cable' : ''} each` }),
+        el('dl', {}, [['Link', `${r.link}, up to ${fmt(r.limit_mw, 0)} MW`], ['Power', `${fmt(r.link_mw, 0)} MW on each link, one converter platform per link`], ['Current', `${fmt(r.current_a, 0)} A in each cable, without charging current`],
+            ['One outage loses', `${fmt(r.outage_mw, 0)} MW`]].flatMap(([a, b]) => [el('dt', { text: a }), el('dd', { text: b })])),
+        el('table', { class: 'emap-table' }, [
+            el('thead', {}, [el('tr', {}, [['Place', 0], ['Conductor', 0], ['Cable', 0], ['It may carry A', 1], ['Loading %', 1]].map(([t, num]) => el('th', { text: t, class: num ? 'emap-num' : null })))]),
+            el('tbody', {}, r.places.map((p) => el('tr', {}, [el('td', { text: `${fmt(p.km, 1)} km ${PLACES[p.place]}` }), el('td', { text: p.material }), el('td', { text: p.cable || 'none carries the current' }),
+                ...[p.rating_a, p.loading_pct].map((v) => el('td', { class: 'emap-num', text: v === null ? '–' : fmt(v, 0) }))])))
+        ])
+    ]));
+}
+
 /** One card per voltage. use(kv): take this voltage for the design. */
 export function countCards(rows, { use = null, used = [] } = {}) {
     return rows.map((r) => el('div', { class: 'owf-count' }, [

@@ -81,6 +81,14 @@ const textOf = (xml) => xml.replace(/<w:p[ >]/g, '\n$&').replace(/<[^>]+>/g, '')
     delete bare.design.busbars;
     ok('a result of an earlier version or with few studies', !/undefined|NaN/.test(textOf(word.buildWordReport({ result: bare, request: {} }).files().find((f) => f.name === 'word/document.xml').data)));
 
+    for (const [name, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-hvdc.json'), 'utf8')))) {
+        const files = word.buildWordReport({ result: x.result, request: x.request }).files();
+        const part = files.find((f) => f.name === 'word/document.xml').data;
+        const words = textOf(part);
+        ok(`HVDC ${name}: the report is complete`, !xmlProblem(part) && !/undefined|NaN|\[object|null/.test(words), words.match(/.{40}(?:undefined|NaN|\[object|null).{20}/)?.[0]);
+        ok(`HVDC ${name}: the report explains the link`, words.includes(x.result.design.hvdc.link) && /converter platform/i.test(words) && !/STATCOMs? of|cable charging|no STATCOM is needed/.test(words), words.match(/.{60}(?:STATCOMs? of|cable charging|no STATCOM is needed).{20}/)?.[0]);
+    }
+
     console.log(failed ? `${failed} check(s) failed` : 'Word report: all checks passed');
     process.exit(failed ? 1 : 0);
 })();

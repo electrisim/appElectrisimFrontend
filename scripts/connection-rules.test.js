@@ -146,6 +146,10 @@ const dc = good.concat([
     E('c7', '', 'ldc', 'b20'), E('c8', '', 'vsc', 'b20'), E('c9', '', 'vsc', 'dcb'), E('l5', 'Line', 'b20', 'dcb', 'Cable 5')
 ]);
 check(codes(dc).sort(), ['error:ac-dc:c7', 'error:ac-dc:l5'].sort(), 'DC load on an AC busbar, AC line on a DC busbar; VSC on AC+DC is fine');
+const dcCable = good.concat([V('d1', 'DC Bus', 'DC1', { vn_kv: '640' }), V('d2', 'DC Bus', 'DC2', { vn_kv: '640' }), V('d3', 'DC Bus', 'DC3', { vn_kv: '525' }), E('l6', 'Line', 'd1', 'd2', 'Cable 6')]);
+check(codes(dcCable).filter((c) => /l6/.test(c)), [], 'a line between two DC busbars is a DC cable');
+check(codes(dcCable.concat([E('l7', 'Line', 'd2', 'd3', 'Cable 7')])).filter((c) => /l7/.test(c)), ['error:line-voltage:l7'], 'DC cable between different voltages');
+check(S.snapKinds('line', 'dcbus'), ['dcbus'], 'the other end of a DC cable snaps to DC busbars');
 
 // Edge on a text shape; arrows between notes ignored; controller links ignored.
 const notes = good.concat([

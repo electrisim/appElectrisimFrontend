@@ -112,7 +112,7 @@ export function isElectricalEdgeKind(kind) {
  * @param {boolean} [isNew] the edge is being drawn: from one busbar to another it becomes a line
  */
 export function snapKinds(kind, fixedKind, isNew = false) {
-    if (kind === 'line') return ['bus', 'switch', 'linevertex'];
+    if (kind === 'line') return fixedKind === 'dcbus' ? ['dcbus'] : ['bus', 'switch', 'linevertex']; // a line between two DC busbars is a DC cable
     if (kind === 'dcline') return ['dcbus'];
     if (kind !== 'connector') return [];
     if (fixedKind === 'element' || fixedKind === 'linevertex') return ['bus', 'dcbus', 'switch'];
@@ -316,8 +316,12 @@ export function checkConnections(cells) {
                 add('error', 'line-on-element', e, `${named('Line', e)} is connected to ${named(v.shape, v)}`,
                     'A line must run between two busbars. Add a busbar at the element and connect both to it.');
             } else if (k === 'line' && vk === 'dcbus') {
-                add('error', 'ac-dc', e, `${named('AC line', e)} is connected to ${named('DC busbar', v)}`,
-                    'Use a DC Line between DC busbars, or a VSC between the AC and the DC side.');
+                // between two DC busbars a line is calculated as a DC cable
+                const other = ends.length === 2 ? resolveBus(idx, ends[0] === id ? ends[1] : ends[0], e.id) : null;
+                if (other && idx.vKind.get(other.id) !== 'dcbus') {
+                    add('error', 'ac-dc', e, `${named('Line', e)} joins an AC busbar and ${named('DC busbar', v)}`,
+                        'Connect both ends to DC busbars, or put a VSC between the AC and the DC side.');
+                }
             } else if (k === 'dcline' && vk !== 'dcbus') {
                 add('error', 'ac-dc', e, `${named('DC line', e)} is connected to ${named('', v)}`,
                     'A DC line must run between two DC busbars.');
@@ -332,7 +336,7 @@ export function checkConnections(cells) {
         const a = resolveBus(idx, e.source, e.id);
         const b = resolveBus(idx, e.target, e.id);
         if (!a || !b) continue;
-        if (idx.vKind.get(a.id) !== 'bus' || idx.vKind.get(b.id) !== 'bus') continue; // AC/DC mix-up reported above
+        if (idx.vKind.get(a.id) !== idx.vKind.get(b.id)) continue; // AC/DC mix-up reported above
         if (a.id === b.id) {
             add('warning', 'line-loop', e, `${named('Line', e)} starts and ends at ${named('busbar', a)}`,
                 'Connect the other end to the busbar at the far end of the cable.');

@@ -4,9 +4,9 @@
  * things or renaming them changes nothing, and an undo back to the calculated network makes the results valid again.
  */
 import { isAsking } from '../utils/confirmDialog.js?v=f83f7cac6d';
-import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=1e1bc3e602';
+import { edgeKind, isElectricalEdgeKind, shapeFromStyle, vertexKind } from '../utils/connectionRules.js?v=764d67059d';
 import { installResultUndo, lastStudy } from './resultUndo.js?v=383a392726';
-import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=a9c30be429';
+import { isOutdated, setOutdated } from '../utils/diagramColours.js?v=840f47aab4';
 
 /** Data that no study reads. */
 const NO_INPUT = /^(?:id|name|label|placeholders?|placeholderId|tooltip|link|nameplate|timestamp|term_label_\d|geo_\w+|latitude|longitude|lat|lng|lon)$|cost|[Ee]conomic|_parameters$/;
