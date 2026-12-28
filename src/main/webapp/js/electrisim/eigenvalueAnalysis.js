@@ -1,7 +1,7 @@
 // eigenvalueAnalysis.js - ANDES small-signal (eigenvalue) engine
-import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=018bf75582';
+import { EigenvalueAnalysisDialog } from './dialogs/EigenvalueAnalysisDialog.js?v=44bbebf667';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=e8e0d97e81';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
 import {
     startSimulationProgress,
     settleSimulationProgress,

@@ -1,4 +1,4 @@
-import { OpenDssControlDialog, elementsOf } from './openDssControlDialog.js?v=51269ebaff';
+import { OpenDssControlDialog, elementsOf } from './openDssControlDialog.js?v=3542d1908f';
 
 const HINT = {
     Voltage: 'Secondary voltage (120 V = nominal): switches on below the ON setting, off above the OFF setting.',

@@ -10,12 +10,12 @@ import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
 import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=b2f5ac1061';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=70755b5e33';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { CHART_CSS } from '../owfDesign/designCharts.js?v=0c9770cf65';
 import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=172d1fdf67';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=c059db5e33';
-import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=59f1cbe7bf';
+import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=382aee380d';
 import { SOURCES, communeDetails, communeList, where } from '../microgrid/communeData.js?v=0e0777cfba';
 import { CommunePicker, PICKER_CSS } from '../microgrid/CommunePicker.js?v=b1ea939c3f';
 import { COLORS, MAP_EXTRA_CSS, MicrogridMap } from '../microgrid/MicrogridMap.js?v=9e20479e19';
