@@ -19,9 +19,9 @@ import { gridOptionsStaticGenerator } from '../staticGeneratorDialog.js?v=3fd433
 import { gridOptionsStorage } from '../storageDialog.js?v=e7bee51f1c';
 import { gridOptionsSVC } from '../SVCDialog.js?v=394a32d5b8';
 import { gridOptionsTCSC } from '../TCSCDialog.js?v=5760cf6e76';
-import { gridOptionsThreeWindingTransformerBase } from '../threeWindingTransformerBaseDialog.js?v=896a9702a4';
+import { gridOptionsThreeWindingTransformerBase } from '../threeWindingTransformerBaseDialog.js?v=6a8d096839';
 import { gridOptionsThreeWindingTransformerLibrary } from '../threeWindingTransformerLibraryDialog.js?v=d0283606d3';
-import { gridOptionsTransformerBase } from '../transformerBaseDialog.js?v=a0b310bb6b';
+import { gridOptionsTransformerBase } from '../transformerBaseDialog.js?v=ddb4aecc87';
 import { gridOptionsTransformerLibrary } from '../transformerLibraryDialog.js?v=0177a198d9';
 import { gridOptionsWard } from '../wardDialog.js?v=a231ecb0db';
 
