@@ -1,11 +1,11 @@
 /** Results of the Microgrid Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { bars, fmt } from '../owfDesign/designCharts.js?v=0c9770cf65';
-import { tableElement } from '../owfDesign/ResultsPage.js?v=4730638ffc';
-import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=3a6fc10261';
-import { microgridSheets } from './singleLine.js?v=b429f189eb';
-import { FORMS, resultTables } from './designReport.js?v=9e404d3441';
-import { cashChart, durationChart, monthChart, outageChart, weekChart } from './charts.js?v=9e901fea05';
+import { bars, fmt } from '../owfDesign/designCharts.js?v=1334011d20';
+import { tableElement } from '../owfDesign/ResultsPage.js?v=84e9c48043';
+import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=75b7e2dbca';
+import { microgridSheets } from './singleLine.js?v=91efec5aa2';
+import { FORMS, resultTables } from './designReport.js?v=1dc12a668a';
+import { cashChart, durationChart, monthChart, outageChart, weekChart } from './charts.js?v=6a2365f5cd';
 
 export const MG_RESULTS_CSS = `${SINGLE_LINE_CSS}
 .mg .owf-page .owf-chart{margin-top:16px}

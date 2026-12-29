@@ -3,7 +3,10 @@
  * proposal of cable routes, landfall and onshore substation made with them (cableRouting.js).
  */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { CREDIT, choiceOf, corridorChoices, corridorsAt, covered, loadRouteData, proposeRoutes } from './cableRouting.js?v=84761e57f2';
+import { PLOT_LEGEND, PLOTS_CSS, PlotRoutesPanel } from './PlotRoutesPanel.js?v=a48f63aa73';
+import { DrillingsPanel } from './DrillingsPanel.js?v=e856ac3d98';
+import { SubstationPlotPanel } from './SubstationPlotPanel.js?v=80776f64ab';
+import { CREDIT, choiceOf, corridorChoices, corridorsAt, covered, loadRouteData, proposeRoutes } from './cableRouting.js?v=56df56efab';
 
 const PANE = 'cable-routes';
 const LAYERS = [
@@ -12,7 +15,7 @@ const LAYERS = [
 ];
 const KV_COLOUR = (kv) => (kv >= 380 ? '#c2185b' : '#7b1fa2');
 
-export const ROUTES_CSS = `
+export const ROUTES_CSS = PLOTS_CSS + `
 .emap-routes{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0}
 .emap-routes td,.emap-routes th{text-align:left;padding:4px 6px 4px 0;border-top:1px solid #e3e8ed;vertical-align:top;font-weight:400}
 .emap-routes thead th{color:#52606d;border-top:0}
@@ -50,6 +53,9 @@ export class CableRoutesPanel {
         this.open = false;
         this.proposal = null;
         this.chosen = null;
+        this.drill = new DrillingsPanel(host);
+        this.plots = new PlotRoutesPanel({ ...host, landDone: () => this.drill.run() });      // the drillings follow the routes on land
+        this.site = new SubstationPlotPanel(host);
     }
 
     async show() {
@@ -67,6 +73,9 @@ export class CableRoutesPanel {
         }
         if (!this.open || !this.host.map()) return;
         this._draw();
+        this.plots.start(this.data);
+        this.site.start(this.data);
+        this.plots.draw();
         this.refresh();
         const m = this.host.map();
         if (!m.nodes.size && !m.areas.size) m.map.fitBounds([[53.9, 14.4], [55.7, 18.9]]);
@@ -77,6 +86,8 @@ export class CableRoutesPanel {
         if (this.host.map()) this.host.map().onExistingCorridor = null;
         this.layer?.remove();
         this.layer = null;
+        this.plots.hide();
+        this.site.hide();
     }
 
     _build() {
@@ -91,16 +102,21 @@ export class CableRoutesPanel {
         this.through = el('button', { type: 'button', class: 'emap-primary emap-wide', text: 'Route the export cables through it', onclick: () => this.follow(choiceOf(this.data, this.pick.value, this.choices)) });
         this.card = el('div');
         this.panel.replaceChildren(
-            el('h3', { text: 'Cable routes in Poland' }),
+            el('h3', { style: 'margin-top:18px', text: 'Public route data of Poland' }),
             this.hint, this.button,
             el('h4', { text: 'Use an existing corridor' }),
             el('p', { class: 'emap-note', text: 'Choose one here, or click it on the map: green is the cable permit of a project, orange an area for cables in the sea plan. The submarine cables then follow it to its landfall.' }),
             el('label', { class: 'emap-field' }, [el('span', { text: 'Corridor' }), this.pick]), this.through, this.card,
             this.message, this.answer,
+            this.site.root,
+            this.plots.root,
+            this.drill.root,
             el('h4', { text: 'On the map' }), ...LAYERS.map((l) => box(...l)),
+            el('label', { class: 'emap-check' }, [el('input', { type: 'checkbox', checked: true, onchange: (e) => { this.plots.show = e.target.checked; this.plots.draw(); } }), el('span', { text: 'Plots under the routes on land, and permits around them' })]),
+            el('p', { class: 'emap-note', style: 'margin-left:22px' }, PLOT_LEGEND.flatMap(([c, name]) => [el('i', { class: 'emap-key', style: `background:${c}` }), `${name} `])),
             el('p', { class: 'emap-note', text: 'A landfall or a substation can be used with a click, too.' }),
-            el('p', { class: 'emap-credit', text: `Sources: ${CREDIT}. Copy of ${this.data.date}, outlines simplified, land in cells of 150 m. For studies only: ownership, `
-                + 'permits, seabed and soil surveys and free grid capacity are not in the data. Ask the maritime office and the TSO.' }));
+            el('p', { class: 'emap-credit', text: `Sources: ${CREDIT}. Copy of ${this.data.date}, outlines simplified, land in cells of 150 m. For studies only: `
+                + 'seabed and soil surveys and free grid capacity are not in the data. Ask the maritime office and the TSO.' }));
     }
 
     /** The corridors to choose from, the nearest first; the one in use is marked. */
@@ -139,6 +155,9 @@ export class CableRoutesPanel {
         if (!this.button) return;
         const site = this.host.site();
         this._drawChoices(site);
+        this.plots.refresh();
+        this.drill.refresh();
+        this.site.refresh();
         const missing = [['landfall', 'landfall'], ['onshore', 'onshore substation'], ['grid', 'grid substation']].filter(([k]) => !site[k]).map(([, name]) => name);
         const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0];
         this.button.disabled = !site.stations.length || this.busy;
@@ -185,6 +204,7 @@ export class CableRoutesPanel {
             this.host.apply(proposal, choice);
             this._say('');
             this._answer();
+            if (proposal.routes.some((r) => r.use !== 'sea')) setTimeout(() => this.plots.run(), 0);       // the parts on land once more, over the plots
         } catch (err) {
             if (!(err instanceof Error) || err.name !== 'Error') console.error('Cable routes:', err);
             this._say(err.message, 'emap-error');
@@ -213,11 +233,11 @@ export class CableRoutesPanel {
         this.answer.replaceChildren(...[
             el('table', { class: 'emap-routes' }, [
                 el('thead', {}, [el('tr', {}, ['Route', 'km', 'Through'].map((text) => el('th', { text })))]),
-                el('tbody', {}, routes.map((r) => el('tr', {}, [el('td', { text: r.name }), el('td', { text: km(r.facts.km) }), el('td', { text: factsText(r) })])))]),
+                el('tbody', {}, routes.filter((r) => r.use === 'sea').map((r) => el('tr', {}, [el('td', { text: r.name }), el('td', { text: km(r.facts.km) }), el('td', { text: factsText(r) })])))]),
             choice('grid', 'Grid substation', (p) => `${p.name}, ${p.kv.join('/')} kV${p.state ? ` (${p.state})` : ''}`),
             choice('landfall', 'Landfall', (p) => p.name),
             choice('onshore', 'Place of the onshore substation', (p, i) => `Place ${i + 1}: ${km(p.km)} km from the grid substation`),
-            el('p', { class: 'emap-note', text: (total ? `${km(total)} km on land. ` : 'Next: place the onshore substation and the grid connection point, or click "Propose cable routes" for the part on land. ') + 'Select a route on the map to change it: drag its white squares.' }),
+            el('p', { class: 'emap-note', text: (total ? '' : 'Next: place the onshore substation and the grid connection point, or click "Propose cable routes" for the part on land. ') + 'Click a route on the map to change it: drag its points, or a small circle between two of them to add one. Right-click removes a point.' }),
             ...notes.map((text) => el('p', { class: 'emap-note', text }))
         ].filter(Boolean));
     }

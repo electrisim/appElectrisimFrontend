@@ -4,18 +4,18 @@
  * Generates the electrical model with real cable lengths from geographic coordinates.
  */
 
-import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=e7c5630082';
+import { MapEditor, NODE_TYPES, NODE_TYPES_WITH_MW, nodeDisplayName } from '../map/MapEditor.js?v=c36dd453a4';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
 import { ArrayCablePanel } from '../map/ArrayCablePanel.js?v=234b669e40';
-import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=b7fea40a78';
+import { mapToElectricalModel } from '../map/mapToElectricalModel.js?v=5c87535250';
 import { modelWarnings } from '../map/farmLayout.js?v=7d09e2e87d';
 import { cableRow, libraryCableNames, positionsCsv } from '../map/arrayCables.js?v=7768f04b10';
-import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
+import { parseCoordinateText, polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
-import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=56838cb79e';
+import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=74ab35bdae';
 
 const DRAFT_KEY = 'electrisim-map-editor-draft';
 const OLD_SAVE_KEY = 'electrisim-map-editor-data'; // "Save to browser" of earlier versions
@@ -565,7 +565,7 @@ export class MapEditorDialog {
         const area = polygonAreaKm2(shape.coords);
         panel.append(el('h3', { text: zone ? 'Exclusion zone' : 'Wind farm area' }),
             textField('Name', shape.name, (v) => { if (v) editor.update(id, { name: v }); else this._renderSelection(); }),
-            el('p', { text: `${area.toFixed(1)} km². Drag the white squares to move the corners.` }));
+            el('p', { text: `${area.toFixed(1)} km². Drag the white squares to move the corners, a small circle to add one; right-click removes a corner.` }));
         if (shape.source) panel.append(el('p', { class: 'emap-note', text: `Outline: ${shape.source}.` }));
         if (zone) {
             panel.append(el('p', { class: 'emap-note', text: 'Array cables go around it and no turbine is placed in it.' }));

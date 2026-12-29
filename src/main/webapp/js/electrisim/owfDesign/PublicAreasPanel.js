@@ -3,7 +3,7 @@
  * Shared by the Offshore Wind Farm Design window and the Map Editor.
  */
 import { el, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=1b8bd941bf';
+import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=ebff0e1a66';
 
 const ROWS_SHOWN = 120;
 const PANE = 'public-areas';

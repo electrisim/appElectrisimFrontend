@@ -49,6 +49,9 @@ export function drawingData(result, request) {
         sMax: Number(grid.s_sc_max_mva) || null, sMin: Number(grid.s_sc_min_mva) || null, code: result.summary.code, load: result.cable_load,
         doubleBusbar: d.busbars ? d.busbars.onshore === 'double' : request?.reliability?.sl_busbar !== 'single',
         doubleArray: d.busbars?.offshore === 'double',
+        // busbars at the export voltage for all circuits of a substation: 'single' or 'double'; false: every circuit has its own
+        exportOn: !d.direct && d.busbars?.onshore_export !== 'block' && d.busbars?.onshore_export || false,
+        exportOff: d.busbars?.offshore_export !== 'block' && d.busbars?.offshore_export || false,
         link: (result.interlink?.chosen && { ...result.interlink.rows.find((r) => r.kind === result.interlink.chosen), links: result.interlink.links }) || null,
         turbine: { mw: result.summary.installed_mw / result.summary.turbines, mva: request?.turbine?.sn_mva, ik: request?.turbine?.ik_pu },
         ratings: checks.ampacity?.rows || [],
@@ -58,6 +61,9 @@ export function drawingData(result, request) {
             main: bay(kvg, farm, main),
             grid: bay(kvg, d.cables.grid ? cable(d.cables.grid) : farm, main),
             trafoOn: d.trafo_on ? bay(kvg, amps(d.trafo_on.sn_mva, kvg), main) : null,
+            trafoLow: d.trafo_on ? bay(d.export_kv, amps(d.trafo_on.sn_mva, d.export_kv), onshore) : null,
+            busOn: bay(d.export_kv, 1.1 * amps(result.summary.installed_mw / 0.95, d.export_kv), onshore),
+            busOff: bay(d.export_kv, 1.1 * amps(Math.max(...layout.stations.map((s) => s.mw)) / 0.95, d.export_kv), offshore),
             filter: bay(kvg, 1.3 * amps(d.filter_mvar || 1, kvg), main),
             filterReactor: bay(kvg, 1.1 * amps(d.filter_reactor_mvar || 1, kvg), main),
             cableOn: bay(shore[0], cable(d.cables.land || d.cables.landfall || d.cables.sea), shore[1]),
@@ -443,13 +449,18 @@ function overall(data, options) {
     const pocY = own ? 22 : 38;
     const mainY = own ? pocY + cableBay + 12 + upBay : pocY;
     const busB = double ? mainY + 4 : mainY;
-    const nodeY = d.direct ? busB : busB + pick + bay + 14 + 4;
-    const cableY = nodeY + (d.direct ? pick : 1) + shoreBay;
-    const pieces = [['land', 'Land cable', 'land_km'], ['landfall', 'Landfall cable', 'landfall_km'], ['sea', 'Submarine cable', 'sea_km']].filter(([k]) => d.cables[k]);
+    // a busbar for all export circuits: the grid transformers get a circuit breaker there
+    const [pairOn, pairOff] = [data.exportOn === 'double', data.exportOff === 'double'];
+    const lift = data.exportOn ? bay + (pairOn ? 8 : 1) + 1 : 0;
+    const nodeY = d.direct ? busB : busB + pick + bay + 14 + 4 + lift;
+    const nodeB = pairOn ? nodeY + 4 : nodeY;
+    const cableY = nodeB + (d.direct ? pick : pairOn ? 3 : 1) + shoreBay;
+    const pieces = [['land', d.cables.land?.material === 'overhead' ? 'Overhead line' : 'Land cable', 'land_km'], ['landfall', 'Landfall cable', 'landfall_km'], ['sea', 'Submarine cable', 'sea_km']].filter(([k]) => d.cables[k]);
     const seaY = cableY + pieces.length * PIECE;
-    const offY = seaY + cableBay;
+    const offY = seaY + cableBay + (pairOff ? 2 : 0);
+    const offB = pairOff ? offY + 4 : offY;
     const pair = data.doubleArray;
-    const lowY = offY + 1 + bay + 14 + bay + (pair ? 4 : 2);
+    const lowY = offB + (pairOff ? 3 : 1) + bay + 14 + bay + (pair ? 4 : 2);
     const lowB = pair ? lowY + 4 : lowY;
     const linkY = lowB + (detailed ? 20.5 : 16) + 46;               // the interlink runs below the texts of the array cables
     const height = data.link ? linkY + 5 : lowB + (detailed ? 20.5 : 16) + (d.aux ? 42 : 34);
@@ -476,6 +487,15 @@ function overall(data, options) {
             return pen(px, near + s * 6.5, direction, c).dot(0.4).wire(1);
         };
         const simple = (p) => p.wire(1).disconnector();
+        /** Bus coupler above the right end of a double busbar. */
+        const coupling = (r, y1, y2, c) => {
+            const [l, y] = [r - 10.5, y1 - 6];
+            pen(l, y1, 'up', c).dot().wire(6);
+            pen(r, y2, 'up', c).dot().wire(y2 - y);
+            const k = pen(l, y, 'right', c).wire(2.75);
+            sheet.text((l + r) / 2, y - 3.2, 'Coupler', { size: S, align: 'center' });
+            k.breaker('coupler').wire(2.75);
+        };
         /** Bay of a cable: breaker, current transformers, line disconnector with earthing switch, arrester, sealing end. */
         const lineBay = (p, b, tag, length) => {
             const end = p.at(length);
@@ -518,7 +538,7 @@ function overall(data, options) {
                 const p = simple(pen(lx, pocY, 'down', cg).dot());
                 lineBay(p, bays.poc, 'main', cableBay - 6);
                 p.wire(12);
-                sheet.lines(lx + 3, p.y - 8, [[`Grid cable ${d.n_grid > 1 ? i + 1 : ''}`.trim(), { bold: true }], `${fix(d.grid_km, 2)} km, ${d.cables.grid.name.replace(/^\S+ kV /, '')}`, `${Math.round(1000 * d.cables.grid.max_i_ka)} A`], { size: S });
+                sheet.lines(lx + 3, p.y - 8, [[`${d.cables.grid.material === 'overhead' ? 'Overhead line' : 'Grid cable'} ${d.n_grid > 1 ? i + 1 : ''}`.trim(), { bold: true }], `${fix(d.grid_km, 2)} km, ${d.cables.grid.name.replace(/^\S+ kV (overhead line )?/, '')}`, `${Math.round(1000 * d.cables.grid.max_i_ka)} A`], { size: S });
                 const up = fromBus(lx, 'up', cg, mainY, busB);
                 lineBay(up, bays.grid, 'main', up.y - p.y);
             });
@@ -563,22 +583,38 @@ function overall(data, options) {
             p.reactor();
         }
 
+        // the busbar all export circuits share on land
+        if (data.exportOn) {
+            const from = circuits[0].cx - (d.reactor_on_mvar ? 42 : 8);
+            const to = circuits[circuits.length - 1].cx + (d.statcom_mvar ? 38 : 8) + (pairOn ? (d.statcom_mvar ? 14 : 28) : 0);
+            bus(from, to, nodeY, ce);
+            if (pairOn) {
+                bus(from, to, nodeB, ce);
+                coupling(to - 1.5, nodeY, nodeB, ce);
+            }
+            busText(from, nodeY, nodeB, [`${g(data.kve)} kV ${pairOn ? 'double busbar' : 'busbar'}`], bays.busOn, false);
+        }
+
         const ends = {};                // of the interlinks, by substation
         circuits.forEach((c) => {
             const { cx, no } = c;
             // onshore: grid transformer, reactor, STATCOM, cable bay
             if (!d.direct) {
                 const p = plainBay(fromBus(cx, 'down', cg, busB, mainY), bays.trafoOn, 'main');
-                p.wire(Math.max(0, nodeY - 17 - p.y));
+                p.wire(Math.max(0, nodeY - 17 - lift - p.y));
                 const y = p.y;
                 p.transformer([d.trafo_on.vector_group.match(/^YN|^Y|^D/i)[0], d.trafo_on.vector_group.replace(/^(YN|Y|D)/i, '')], [cg, ce], true);
-                p.wire(nodeY - p.y);
+                if (data.exportOn) {
+                    const up = plainBay(fromBus(cx, 'up', ce, nodeY, nodeB, pairOn), bays.trafoLow, 'export');
+                    up.wire(up.y - p.y);
+                } else p.wire(nodeY - p.y);
                 sheet.lines(cx + 7.5, y + 3.4, [[`${dc ? 'Converter' : 'Grid'} transformer ${dc ? nameOf(c) : no}`, { bold: true, size: M }], `${g(d.trafo_on.sn_mva)} MVA, ${g(data.kvg)}/${g(data.kve)} kV`,
                     `${d.trafo_on.vector_group}, uk ${g(d.trafo_on.vk_percent)} %`, `OLTC ±${d.trafo_on.tap_range} × ${g(d.trafo_on.tap_step_percent)} %`], { size: S });
-                bus(cx - (d.reactor_on_mvar ? 42 : 8), cx + (d.statcom_mvar ? 38 : 8), nodeY, ce);
+                if (!data.exportOn) bus(cx - (d.reactor_on_mvar ? 42 : 8), cx + (d.statcom_mvar ? 38 : 8), nodeY, ce);
                 const node = `${g(data.kve)} kV${bays.cableOn.ik ? `, ${g(bays.cableOn.ik)} kA` : ''}`;
-                if (d.reactor_on_mvar) sheet.text(cx - 42, nodeY - 1.8, node, { size: M, bold: true });
-                else sheet.text(cx - 9.5, nodeY + 0.8, node, { size: M, bold: true, align: 'right' });    // a short busbar: beside it, clear of the transformer
+                // a common busbar is named once, for all circuits
+                if (d.reactor_on_mvar && !data.exportOn) sheet.text(cx - 42, nodeY - 1.8, node, { size: M, bold: true });
+                else if (!data.exportOn) sheet.text(cx - 9.5, nodeY + 0.8, node, { size: M, bold: true, align: 'right' });    // a short busbar: beside it, clear of the transformer
             }
             /** Converter between AC and DC with its text; the pen goes on with the colour of the other side. */
             const converter = (p, name, rows, to) => {
@@ -589,7 +625,7 @@ function overall(data, options) {
                 p.color = to;
                 return p;
             };
-            const start = (px) => (d.direct ? fromBus(px, 'down', cg, busB, mainY) : simple(pen(px, nodeY, 'down', ce).dot()));
+            const start = (px) => (d.direct ? fromBus(px, 'down', cg, busB, mainY) : data.exportOn ? fromBus(px, 'down', ce, nodeB, nodeY, pairOn) : simple(pen(px, nodeY, 'down', ce).dot()));
             if (d.reactor_on_mvar) {
                 const p = plainBay(start(cx - 38), bays.reactorOn, d.direct ? 'main' : 'export').wire(2);
                 sheet.lines(p.x + 4, p.y + 3, [['Shunt reactor', { bold: true, size: M }], [`onshore ${no}`, { bold: true, size: M }], `${g(d.reactor_on_mvar)} Mvar`], { size: S });
@@ -610,29 +646,43 @@ function overall(data, options) {
                 p.color = cd;
                 p.wire(PIECE);
                 if (i < pieces.length - 1) sheet.rect(cx - 0.8, p.y - 1.2, 1.6, 2.4, { width: THIN, stroke: cd, fill: cd });
-                sheet.lines(cx + 3, y + 4, [[`${name}${dc ? 's' : ''} ${dc ? nameOf(c) : no}`, { bold: true }], `${fix(c[km], 2)} km, ${dc ? `${dc.poles > 1 ? 1 : dc.cables} × ` : ''}${cable.name.replace(/^\S+ kV /, '')}`,
+                sheet.lines(cx + 3, y + 4, [[`${name}${dc ? 's' : ''} ${dc ? nameOf(c) : no}`, { bold: true }], `${fix(c[km], 2)} km, ${dc ? `${dc.poles > 1 ? 1 : dc.cables} × ` : ''}${cable.name.replace(/^\S+ kV (overhead line )?/, '')}`,
                     `${Math.round(1000 * cable.max_i_ka)} A${cable.steady_i_ka && cable.steady_i_ka !== cable.max_i_ka ? ` (${Math.round(1000 * cable.steady_i_ka)} A continuous)` : ''}`], { size: S });
             });
             // offshore substation
-            const up = simple(pen(cx, offY, 'up', ce).dot());
+            const up = data.exportOff ? fromBus(cx, 'up', ce, offY, offB, pairOff) : simple(pen(cx, offY, 'up', ce).dot());
+            const under = (px) => (data.exportOff ? fromBus(px, 'down', ce, offB, offY, pairOff) : simple(pen(px, offY, 'down', ce).dot()));
             if (dc) {
                 converter(up, `Offshore converter ${nameOf(c)}`, [`${g(dc.converter_mw)} MW, ±${g(dc.dc_kv)} kV DC`, 'forms the offshore grid'], cd).wire(up.y - p.y - 2.2).sealingEnd();
             } else lineBay(up, bays.cableOff, 'export', up.y - p.y);
             const xs = [cx, ...c.sections.map((s) => s.x), ...(d.reactor_off_mvar ? [c.reactorX] : [])];
             const busFrom = Math.min(Math.min(...xs) - 4, cx - 23);
-            bus(busFrom, Math.max(...xs) + 4, offY, ce);
-            sheet.text(busFrom, offY - 1.8, `${g(data.kve)} kV${bays.cableOff.ik ? `, ${g(bays.cableOff.ik)} kA` : ''}`, { size: M, bold: true });
+            const own = circuits.filter((q) => q.oss === c.oss);
+            if (!data.exportOff) {
+                bus(busFrom, Math.max(...xs) + 4, offY, ce);
+                sheet.text(busFrom, offY - 1.8, `${g(data.kve)} kV${bays.cableOff.ik ? `, ${g(bays.cableOff.ik)} kA` : ''}`, { size: M, bold: true });
+            } else if (own[0] === c) {                               // one busbar, from the first to the last circuit of the substation
+                const last = own[own.length - 1];
+                const to = Math.max(last.cx + (pairOff ? 14 : 0), ...last.sections.map((q) => q.x)) + 4 + (pairOff ? 14 : 0);
+                bus(busFrom, to, offY, ce);
+                if (pairOff) {
+                    bus(busFrom, to, offB, ce);
+                    coupling(to - 1.5, offY, offB, ce);
+                }
+                busText(busFrom, offY, offB, [`${g(data.kve)} kV ${pairOff ? 'double busbar' : 'busbar'}`], bays.busOff, false);
+            }
             if (d.reactor_off_mvar) {
-                const q = plainBay(simple(pen(c.reactorX, offY, 'down', ce).dot()), bays.reactorOff, 'export').wire(2);
+                const q = plainBay(under(c.reactorX), bays.reactorOff, 'export').wire(2);
                 sheet.lines(q.x + 4, q.y + 3, [['Shunt reactor', { bold: true, size: M }], [`offshore ${no}`, { bold: true, size: M }], `${g(d.reactor_off_mvar)} Mvar`], { size: S });
                 q.reactor();
             }
             if (c.linkX !== null) {
                 bus(c.linkX - 3, busFrom, offY, ce);
-                ends[c.oss] = plainBay(simple(pen(c.linkX, offY, 'down', ce).dot()), bays.cableOff, 'export');
+                if (pairOff) bus(c.linkX - 3, busFrom, offB, ce);
+                ends[c.oss] = plainBay(under(c.linkX), bays.cableOff, 'export');
             }
             c.sections.forEach((s) => {
-                const q = plainBay(simple(pen(s.x, offY, 'down', ce).dot()), bays.trafoOff, 'export').wire(1);
+                const q = plainBay(under(s.x), bays.trafoOff, 'export').wire(1);
                 const y = q.y;
                 q.transformer(['YN', d.trafo_off.vector_group.replace(/^(YN|Y|D)/i, '')], [ce, ca], true);
                 sheet.lines(s.x + 7.5, y + 3.4, [[`${dc ? 'Converter' : 'Offshore'} transformer ${s.tag}`, { bold: true, size: M }], `${g(d.trafo_off.sn_mva)} MVA, ${g(data.kve)}/${g(data.kva)} kV`,
@@ -869,7 +919,7 @@ function schedule(data, options, meta, breakers) {
     const trafo = (name, count, t) => [name, String(count), g(t.sn_mva), `${g(t.vn_hv_kv)}/${g(t.vn_lv_kv)}`, t.vector_group, g(t.vk_percent), g(t.vkr_percent), `±${t.tap_range} × ${g(t.tap_step_percent)}`, String(Math.round(t.pfe_kw))];
     const place = d.hvdc ? { array: 'Array cable', sea: 'Seabed, DC cables', landfall: 'Landfall, DC cables', land: 'Land, DC cables', grid: 'Land, grid connection' }
         : { array: 'Array cable', sea: 'Seabed', landfall: 'Landfall', land: 'Land, export circuits', grid: 'Land, grid connection' };
-    const loaded = (key, name) => data.ratings.find((r) => r.where === place[key] && r.cable === name);
+    const loaded = (key, name) => data.ratings.find((r) => (r.where === place[key] || (r.overhead && r.where === { land: 'Overhead line, export circuits', grid: 'Overhead line, grid connection' }[key])) && r.cable === name);
     const total = (key) => d.circuits.reduce((a, c) => a + c[key], 0);
     const dcLinks = d.hvdc;
     const cable = (name, c, key, circuits, km) => {
@@ -890,8 +940,8 @@ function schedule(data, options, meta, breakers) {
         ['Cables', [['Section'], ['Type'], ['Circuits', 'right'], ['Length\nkm', 'right'], ['Depth\nm', 'right'], ['Soil\nK·m/W', 'right'], ['Continuous\nrating A', 'right'], ['Rating with\nwind load A', 'right'], ['Highest\ncurrent A', 'right'], ['Loading\n%', 'right']],
             [...layout.cable_totals.map((r) => cable('Array cable', d.array_cables[r.cable], 'array', '–', r.length_km)),
                 cable('Submarine cable', d.cables.sea, 'sea', String(n), total('sea_km') * (dcLinks ? dcLinks.cables / dcLinks.poles : 1)), ...(d.cables.landfall ? [cable('Landfall cable', d.cables.landfall, 'landfall', String(n), total('landfall_km'))] : []),
-                ...(d.cables.land ? [cable('Land cable', d.cables.land, 'land', String(n), total('land_km'))] : []),
-                ...(d.cables.grid && !d.direct ? [cable('Grid cable', d.cables.grid, 'grid', String(d.n_grid), d.n_grid * d.grid_km)] : []),
+                ...(d.cables.land ? [cable(d.cables.land.material === 'overhead' ? 'Overhead line' : 'Land cable', d.cables.land, 'land', String(n), total('land_km'))] : []),
+                ...(d.cables.grid && !d.direct ? [cable(d.cables.grid.material === 'overhead' ? 'Overhead line to the grid' : 'Grid cable', d.cables.grid, 'grid', String(d.n_grid), d.n_grid * d.grid_km)] : []),
                 ...(data.link ? [['Interlink', data.link.cable, String(data.link.parallel), fix(data.link.parallel * data.link.links.reduce((a, p) => a + p.km, 0), 1), ...Array(6).fill(null)]] : [])]],
         ['Reactive power compensation', [['Equipment'], ['Number', 'right'], ['Rating\nMvar', 'right'], ['Voltage\nkV', 'right'], ['Remarks']],
             [...(d.reactor_on_mvar ? [['Shunt reactor onshore', String(n), g(d.reactor_on_mvar), g(d.direct ? data.kvg : data.kve), 'one per export circuit']] : []),
@@ -915,7 +965,7 @@ function schedule(data, options, meta, breakers) {
         'Highest current: at a corner of the reactive power requirement.',
         Object.keys(data.fault).length ? 'Breaking currents: the next standard value above the highest calculated short-circuit current.' : 'Short-circuit currents were not calculated; the switchgear has no breaking current.',
         'Rated voltages: IEC 62271-1. Rated currents: the next standard value for the equipment of the bay.',
-        data.doubleBusbar || data.doubleArray ? 'The bus couplers are not in the list; each has the ratings of its busbar.' : null,
+        data.doubleBusbar || data.doubleArray || data.exportOn === 'double' || data.exportOff === 'double' ? 'The bus couplers are not in the list; each has the ratings of its busbar.' : null,
         'Preliminary design: replace typical data with those of the manufacturers.'
     ]);
     return sheets;
@@ -942,13 +992,16 @@ export function singleLineSheets(result, request, { meta = {}, detailed = true, 
     sheet.within(area.x + (area.w - drawing.width * fit.k) / 2 + drawing.offset * fit.k, area.y + Math.max(0, (area.h - drawing.height * fit.k) / 2), fit.k, () => drawing.draw(sheet));
     legend(sheet, LEGEND.map((l) => l[0]).filter((name) => name !== 'Wind turbine' && (name !== 'Shunt reactor' || data.d.reactor_on_mvar || data.d.reactor_off_mvar) && (name !== 'STATCOM converter' || data.d.statcom_mvar) && (name !== 'HVDC converter' || data.d.hvdc)),
         [...levels([data.kvg, data.kve, data.kva]), ...(data.d.hvdc && coloured ? [['DC', colors('dc')]] : [])], detailed);
-    const { bays, doubleArray: pairs } = data;
+    const { bays } = data;
+    const doubles = [[data.doubleBusbar, data.kvg, 'onshore'], [data.exportOn === 'double', data.kve, 'onshore'], [data.exportOff === 'double', data.kve, 'offshore'], [data.doubleArray, data.kva, 'offshore']]
+        .filter(([on]) => on).map(([, kv, place]) => `${place} at ${g(kv)} kV`);
     notes(sheet, 'Notes', [
         `${g(data.summary.installed_mw)} MW, ${data.summary.turbines} turbines of ${g(data.turbine.mw)} MW. Array cables: see the next sheet.`,
         `Array feeder bays: ${g(bays.feeder.um)} kV, ${bays.feeder.ir} A${bays.feeder.ik ? `, ${g(bays.feeder.ik)} kA` : ''}.`,
         `Switchgear: rated voltage, rated current${bays.main.ik ? ', breaking current. Proposed standard values (IEC 62271) from the load flow and the short-circuit study.' : '. Proposed standard values (IEC 62271); the breaking current needs the short-circuit study.'}`,
         detailed ? 'Disconnectors, earthing switches, current transformers and arresters: typical arrangement of a bay, not sized by the study.' : 'Disconnectors: typical arrangement of a bay.',
-        data.doubleBusbar || pairs ? `Double busbar ${[data.doubleBusbar ? 'onshore' : '', pairs ? 'offshore' : ''].filter(Boolean).join(' and ')}: every bay has a disconnector to each busbar.` : null,
+        doubles.length ? `Double busbar ${doubles.join(' and ')}: every bay has a disconnector to each busbar.` : null,
+        data.exportOn || data.exportOff ? `The export circuits share the ${g(data.kve)} kV busbar ${[data.exportOff ? 'offshore' : '', data.exportOn ? 'onshore' : ''].filter(Boolean).join(' and ')}.` : null,
         data.d.aux ? `Every array busbar has an earthing transformer with an auxiliary winding: ${g(data.d.aux.trafo.earth_fault_ka)} kA earth-fault current, ${g(data.d.aux.load_mw)} MW auxiliaries per substation.` : null,
         data.d.hvdc ? `HVDC: ${data.d.hvdc.link}${data.d.hvdc.poles > 1 ? '; the metallic return cable beside the two pole cables is not drawn' : '; both cables are drawn as one line'}. The DC switchgear, the converter reactors and the starting equipment are not drawn.` : null,
         `Switches are drawn open, as IEC 60617 shows them. In normal operation every ${data.d.hvdc ? 'link' : 'export circuit'} is in service.`

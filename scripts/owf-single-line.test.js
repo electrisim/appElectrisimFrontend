@@ -27,7 +27,8 @@ function ok(name, value, detail = '') {
     ok('rated currents', d.ratedCurrent(300, 220) === 1250 && d.ratedCurrent(3061, 66) === 3150 && d.ratedCurrent(700, 33) === 800);
 
     const cases = [['grid voltage', sample('owf-design-result.json'), {}], ['rings', sample('owf-design-ring.json'), {}], ['one busbar', sample('owf-design-ring.json'), { reliability: { sl_busbar: 'single' } }],
-        ...Object.entries(sample('owf-design-hvdc.json')).map(([k, x]) => [`HVDC ${k}`, x.result, x.request])];
+        ...Object.entries(sample('owf-design-hvdc.json')).map(([k, x]) => [`HVDC ${k}`, x.result, x.request]),
+        ...Object.entries(sample('owf-design-busbars.json')).map(([k, x]) => [k, x.result, x.request])];
     for (const [label, result, request] of cases) {
         for (const options of [{}, { detailed: false, coloured: false }, { paper: 'A1' }]) {
             const name = `${label} ${JSON.stringify(options)}`;

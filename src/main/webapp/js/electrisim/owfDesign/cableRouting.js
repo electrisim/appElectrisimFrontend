@@ -3,17 +3,19 @@
  * and of granted permits, on land over open ground, away from buildings, forests, water and protected areas. Also proposes
  * the landfall, the grid substation and a place for the onshore substation. No DOM access; scripts/owf-cable-routing.test.js.
  */
-import { distanceKm } from '../map/mapUtils.js?v=e206492a5f';
+import { distanceKm } from '../map/mapUtils.js?v=e6b3bcc053';
 
 export const CREDIT = 'SIPAM (CC BY 3.0 PL); OpenStreetMap contributors (ODbL); ESA WorldCover 2021 (CC BY 4.0); GDOŚ';
-const [SEA, OPEN, FOREST, BUILT, WATER, STRICT] = [0, 1, 2, 3, 4, 5];
-const NATURA = 8;
+export const [SEA, OPEN, FOREST, BUILT, WATER, STRICT] = [0, 1, 2, 3, 4, 5];
+export const NATURA = 8;
 const LINE = 16;
 /** A metre counts as this many metres of the best ground. Planning values, compared with the cables built near Ustka and Choczewo. */
 export const LAND_COST = { [OPEN]: 1, [FOREST]: 2.2, [BUILT]: 10, [WATER]: 8, [STRICT]: 60 };
+/** The same for an overhead line: it spans water, but keeps away from houses and needs a wide lane in a forest. */
+export const OVERHEAD_COST = { [OPEN]: 1, [FOREST]: 3, [BUILT]: 15, [WATER]: 1.5, [STRICT]: 80 };
 const NATURA_FACTOR = 1.8;
 const LINE_FACTOR = 0.85;
-export const SEA_COST = { corridor: 1, beside: 4, ownFarm: 1.3, outside: 3, otherFarm: 8, closed: 12, wreck: 6 };
+export const SEA_COST = { turbine: 5, corridor: 1, beside: 4, ownFarm: 1.3, outside: 3, otherFarm: 8, closed: 12, wreck: 6 };
 const KM_LAT = 111.2;
 const kmLng = (lat) => 111.32 * Math.cos(lat * Math.PI / 180);
 
@@ -81,7 +83,7 @@ export const covered = (data, points) => points.length > 0 && points.every((p) =
 // ---- grid --------------------------------------------------------------------------------------------------------------------------
 
 /** Cells over the points with a margin: { rows, cols, cell (km), at(i) -> [lat, lng], index(lat, lng), cost }. */
-function makeGrid(points, margin, finest, most) {
+export function makeGrid(points, margin, finest, most) {
     const lats = points.map((p) => p.lat);
     const lngs = points.map((p) => p.lng);
     const mid = (Math.min(...lats) + Math.max(...lats)) / 2;
@@ -128,12 +130,13 @@ function makeGrid(points, margin, finest, most) {
     };
 }
 
-function landGrid(data, points, zones, margin = 8) {
+export function landGrid(data, points, zones, margin = 8, overhead = false) {
+    const [table, natura] = overhead ? [OVERHEAD_COST, 3] : [LAND_COST, NATURA_FACTOR];
     const g = makeGrid(points, margin, 0.15, 260000);
     for (let i = 0; i < g.cost.length; i++) {
         const [lat, lng] = g.at(i);
         const v = groundAt(data, lat, lng);
-        g.cost[i] = v === null || (v & 7) === SEA ? Infinity : LAND_COST[v & 7] * (v & NATURA ? NATURA_FACTOR : 1) * (v & LINE ? LINE_FACTOR : 1);
+        g.cost[i] = v === null || (v & 7) === SEA ? Infinity : table[v & 7] * (v & NATURA ? natura : 1) * (v & LINE ? LINE_FACTOR : 1);
     }
     g.fill(zones.map((z) => [z]), (i) => { g.cost[i] = Infinity; });
     return g;
@@ -176,7 +179,9 @@ export const choiceOf = (data, key, choices) => (key?.startsWith('#') ? planChoi
 
 const ringsOf = (group) => group.pieces.flatMap((c) => c.polygons.map(([outline]) => outline));
 
-function seaGrid(data, points, zones, own, drawn, chosen) {
+const TURBINE_KM = 0.3;
+
+function seaGrid(data, points, zones, own, drawn, chosen, turbines = []) {
     const g = makeGrid(points, 15, 0.18, 260000);
     g.cost.fill(chosen ? SEA_COST.beside : SEA_COST.outside);
     const set = (v) => (i) => { g.cost[i] = v; };
@@ -189,6 +194,16 @@ function seaGrid(data, points, zones, own, drawn, chosen) {
         if (Math.abs(a - lat) * KM_LAT < g.cell && Math.abs(b - lng) * 60 < g.cell) g.cost[i] = Math.max(g.cost[i], SEA_COST.wreck);
     });
     g.fill(drawn.map((c) => [c]), set(SEA_COST.corridor));
+    turbines.forEach((t) => {           // the export cables pass between the turbines, not over them
+        const [i, n] = [g.index(t.lat, t.lng), Math.ceil(TURBINE_KM / g.cell)];
+        const [r, c] = [Math.floor(i / g.cols), i % g.cols];
+        for (let y = Math.max(0, r - n); y <= Math.min(g.rows - 1, r + n); y++) {
+            for (let x = Math.max(0, c - n); x <= Math.min(g.cols - 1, c + n); x++) {
+                const [lat, lng] = g.at(y * g.cols + x);
+                if (distanceKm(lat, lng, t.lat, t.lng) < TURBINE_KM) g.cost[y * g.cols + x] = Math.max(g.cost[y * g.cols + x], SEA_COST.turbine);
+            }
+        }
+    });
     for (let i = 0; i < g.cost.length; i++) {
         const [lat, lng] = g.at(i);
         const v = groundAt(data, lat, lng);
@@ -199,7 +214,7 @@ function seaGrid(data, points, zones, own, drawn, chosen) {
 }
 
 /** Nearest cell a cable may use, within `reach` km. */
-function snap(g, lat, lng, reach = 2.5) {
+export function snap(g, lat, lng, reach = 2.5) {
     const start = g.index(lat, lng);
     if (Number.isFinite(g.cost[start])) return start;
     const [r0, c0] = [Math.floor(start / g.cols), start % g.cols];
@@ -217,9 +232,12 @@ function snap(g, lat, lng, reach = 2.5) {
 
 const MOVES = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].map(([r, c]) => [r, c, Math.hypot(r, c)]);
 
-/** Least cost (km of the best ground) from one cell to every cell: { cost, before }. */
-function spread(g, from) {
-    const { rows, cols, cell } = g;
+/**
+ * Least cost (km of the best ground) from one cell to every cell, or until `to` is reached: { cost, before }.
+ * With g.plot (number of the plot of every cell) and g.entry (cost of entering a plot, by its number) routes over few plots are cheaper.
+ */
+export function spread(g, from, to = -1) {
+    const { rows, cols, cell, plot, entry } = g;
     const best = new Float64Array(rows * cols).fill(Infinity);
     const before = new Int32Array(rows * cols).fill(-1);
     if (from < 0) return { cost: best, before };
@@ -257,6 +275,7 @@ function spread(g, from) {
             heap[i] = v;
             keys[i] = k;
         }
+        if (u === to) break;
         if (d > best[u]) continue;
         const [r, c] = [Math.floor(u / cols), u % cols];
         for (const [dr, dc, len] of MOVES) {
@@ -266,7 +285,7 @@ function spread(g, from) {
             let step = (g.cost[u] + g.cost[w]) / 2;
             if (len > 2) step = (g.cost[u] + g.cost[w] + g.cost[(r + Math.trunc(dr / 2)) * cols + c + Math.trunc(dc / 2)] + g.cost[(r + Math.sign(dr)) * cols + c + Math.sign(dc)]) / 4;
             else if (dr && dc) step = Math.max(step, Math.min(g.cost[r * cols + c2], g.cost[r2 * cols + c]));
-            const next = d + step * len * cell;
+            const next = d + step * len * cell + (plot && plot[u] !== plot[w] ? entry[plot[w]] : 0);
             if (next < best[w]) {
                 best[w] = next;
                 before[w] = u;
@@ -277,32 +296,36 @@ function spread(g, from) {
     return { cost: best, before };
 }
 
-const wayBack = (field, to) => {
+export const wayBack = (field, to) => {
     const out = [];
     for (let i = to; i >= 0; i = field.before[i]) out.push(i);
     return out;
 };
 
-/** Straightens the steps of the grid where that costs nothing. cells -> [[lat, lng], …] */
-function straighten(g, cells) {
+/** Straightens the steps of the grid where that costs nothing, or no more than `slack`. cells -> [[lat, lng], …] */
+export function straighten(g, cells, slack = 1.015) {
     const pts = cells.map((i) => g.at(i));
     const xy = cells.map((i) => [i % g.cols, Math.floor(i / g.cols)]);
     const along = (i, j) => {
         const n = Math.max(1, Math.ceil(2 * Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1])));
         let sum = 0;
+        let entries = 0;
+        let last = g.plot ? g.plot[cells[i]] : 0;
         for (let k = 0; k <= n; k++) {
             const x = Math.round(xy[i][0] + (xy[j][0] - xy[i][0]) * k / n);
             const y = Math.round(xy[i][1] + (xy[j][1] - xy[i][1]) * k / n);
-            sum += g.cost[y * g.cols + x] * (k && k < n ? 1 : 0.5);
+            const at = y * g.cols + x;
+            sum += g.cost[at] * (k && k < n ? 1 : 0.5);
+            if (g.plot && g.plot[at] !== last) { last = g.plot[at]; entries += g.entry[last] / g.cell; }
         }
-        return sum / n * Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1]);
+        return entries + sum / n * Math.hypot(xy[j][0] - xy[i][0], xy[j][1] - xy[i][1]);
     };
     const total = [0];
     for (let i = 1; i < cells.length; i++) total.push(total[i - 1] + along(i - 1, i));
     const out = [pts[0]];
     for (let i = 0; i < cells.length - 1;) {
         let j = i + 1;
-        for (let k = Math.min(cells.length - 1, i + 400); k > i + 1; k--) if (along(i, k) <= (total[k] - total[i]) * 1.015 + 0.05) { j = k; break; }
+        for (let k = Math.min(cells.length - 1, i + 400); k > i + 1; k--) if (along(i, k) <= (total[k] - total[i]) * slack + 0.05) { j = k; break; }
         out.push(pts[j]);
         i = j;
     }
@@ -364,7 +387,7 @@ function lengthInside(coords, test) {
     return km;
 }
 
-const exact = (from, coords, to) => {
+export const exact = (from, coords, to) => {
     const inner = coords.slice(1, -1);
     return [[from.lat, from.lng], ...inner, [to.lat, to.lng]].map((p) => p.map((v) => Number(v.toFixed(6))));
 };
@@ -441,7 +464,7 @@ export function proposeRoutes(data, site) {
     const reach = Math.min(...stations.map((s) => Math.min(...data.landfalls.map((l) => distanceKm(s.lat, s.lng, l.lat, l.lng)))));
     const landfalls = site.landfall ? [site.landfall] : corridor?.landfalls.length ? corridor.landfalls
         : data.landfalls.filter((l) => distanceKm(l.lat, l.lng, mean.lat, mean.lng) < 2.2 * reach + 40);
-    const sea = seaGrid(data, [...stations, ...landfalls, ...(chosen || []).flat().map(([lat, lng]) => ({ lat, lng }))], zones, own, drawn, !!chosen);
+    const sea = seaGrid(data, [...stations, ...landfalls, ...(chosen || []).flat().map(([lat, lng]) => ({ lat, lng }))], zones, own, drawn, !!chosen, site.turbines);
     const land = seaOnly ? null : landGrid(data, [...landfalls, ...ends], zones);
     const seaFields = stations.map((s) => spread(sea, snap(sea, s.lat, s.lng)));
     const seaCell = landfalls.map((l) => snap(sea, l.lat, l.lng));

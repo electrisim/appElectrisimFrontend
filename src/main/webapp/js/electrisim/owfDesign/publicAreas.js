@@ -2,7 +2,7 @@
  * Public offshore wind farm areas (Europe: EMODnet, Poland: also the permits in SIPAM, USA: BOEM), from the copy in publicAreasData.js.
  * No DOM access; checked by scripts/owf-public-areas.test.js.
  */
-import { polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
+import { polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
 
 export const SOURCES = [
     {

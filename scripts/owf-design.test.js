@@ -24,7 +24,8 @@ const load = (file, scope = {}) => {
     return new Function(...Object.keys(scope), `${strip(src)}\nreturn { ${names(src).join(', ')} };`)(...Object.values(scope));
 };
 const utils = load('map/mapUtils.js');
-const model = load('owfDesign/designModel.js', utils);
+const drill = load('owfDesign/drillings.js', utils);
+const model = load('owfDesign/designModel.js', { ...utils, ...drill });
 // Node before 21.2 has no 'deflate-raw', which every current browser has
 const DecompressionStream = class { constructor() { return require('stream').Duplex.toWeb(zlib.createInflateRaw()); } };
 const geo = load('owfDesign/geoImport.js', { ...utils, DecompressionStream });
@@ -39,7 +40,21 @@ const farm = load('map/farmLayout.js', { TURBINE: 'offshore_wind_turbine', SUBST
 const { layoutDesign } = load('owfDesign/designLayout.js', { layoutFarm: farm.layoutFarm });
 
 const xlsx = load('utils/xlsxWriter.js');
-const report = load('owfDesign/designReport.js', { XlsxWorkbook: xlsx.XlsxWorkbook });
+const profile = load('owfDesign/loadProfile.js', { timeChart: (x) => x });
+const further = load('owfDesign/furtherStudies.js');
+const report = load('owfDesign/designReport.js', { XlsxWorkbook: xlsx.XlsxWorkbook, ...profile, ...further });
+
+// ---- the steps of the window: every field stands in one group, and every group in a step
+{
+    const { PHASES, SECTIONS, STEPS, sectionFields } = model;
+    const shown = SECTIONS.flatMap((x) => sectionFields(x).map(([s, f]) => `${s.id}.${f.key}`));
+    const all = STEPS.flatMap((s) => s.fields.map((f) => `${s.id}.${f.key}`));
+    ok('steps: every field in exactly one group', shown.length === new Set(shown).size && [...shown].sort().join() === [...all].sort().join(), all.filter((x) => !shown.includes(x)).join());
+    ok('steps: the groups follow the order of the steps', SECTIONS.map((x) => PHASES.findIndex((p) => p.id === x.phase)).every((k, i, a) => k >= 0 && (!i || a[i - 1] <= k)));
+    ok('steps: in the order of the work', PHASES.map((p) => p.id).join() === 'site,grid,routes,system,basis,studies,results,report');
+    ok('steps: HVDC and interlinks have groups of their own', ['export', 'interlinks', 'reactive'].every((id) => SECTIONS.find((x) => x.id === id)?.phase === 'system') && /HVDC/.test(SECTIONS.find((x) => x.id === 'export').title)
+        && sectionFields(SECTIONS.find((x) => x.id === 'export'))[0][1].key === 'technology' && model.sectionOf('options', 'interlink').id === 'interlinks' && model.sectionOf('grid', 'kv').id === 'grid');
+}
 
 // ---- input data and request
 const site = model.exampleSite();
@@ -50,6 +65,34 @@ settings.code.pq = [[0.2, -0.33, 0.33], [1, -0.33, 0.33]];
 settings.code.uq = [[0.9, 0, 0.33], [1.1, -0.33, 0]];
 ok('example is complete', !model.checkInputs(site, settings).errors.length, model.checkInputs(site, settings).errors.join(' '));
 const req = model.buildRequest(site, settings, 'Test code');
+{
+    const empty = model.checkInputs({ nodes: [] }, model.defaultSettings());
+    ok('every error says in which step it is put right', empty.at.length === empty.errors.length && empty.at[0] === 'site' && empty.at.includes('grid') && empty.at.every((x, i, a) => !i || model.PHASES.findIndex((p) => p.id === a[i - 1]) <= model.PHASES.findIndex((p) => p.id === x)), empty.at.join());
+    const ask = (change) => { const s = JSON.parse(JSON.stringify(settings)); change(s); return s; };
+    const send = (change) => model.buildRequest(site, ask(change), 'x').options;
+    ok('turbine Q: decided by cost needs no word', !('turbine_q' in req.options) && req.options.max_turbine_q_pct === 100);
+    ok('turbine Q: sent when chosen', send((s) => { s.options.turbine_q = 'compensate'; }).turbine_q === 'compensate' && send((s) => { s.options.turbine_q = 'none'; }).max_turbine_q_pct === undefined
+        && !('turbine_q' in send((s) => { s.options.turbine_q = 'compensate'; s.export.technology = 'hvdc'; })));
+    ok('turbine Q: nothing left to compensate with', model.checkInputs(site, ask((s) => { s.options.turbine_q = 'compensate'; s.limits.max_turbine_q_pct = 0; })).at.join() === 'system');
+    ok('turbine Q: changes the operation', [...model.affectedStudies(req, model.buildRequest(site, ask((s) => { s.options.turbine_q = 'compensate'; }), 'Test code'), {}, {})].sort().join() === 'harmonics,stability');
+    ok('depths of the cables', req.environment.sea_depth_m === 1 && req.environment.landfall_depth_m === 5);
+    const rows = (s) => Object.fromEntries(model.designChoices(site, s, 'Test code').map((r) => [r.section, r.value]));
+    const plain = rows(settings);
+    ok('choices: before the design', plain.turbine === '40 × 15 MW = 600 MW' && plain.export.startsWith('AC cables, voltage chosen by the design') && plain.interlinks === 'none, one offshore substation' && plain.costs === 'defaults from public sources' && plain.code === 'Test code', JSON.stringify(plain));
+    ok('choices: every one leads to a group', model.designChoices(site, settings, 'x').every((r) => r.value && model.SECTIONS.some((x) => x.id === r.section)));
+    const other = rows(ask((s) => { s.export.technology = 'compare'; s.export.export_voltages = ['220', '275']; s.options.turbine_q = 'compensate'; s.limits.max_turbine_q_pct = 60; s.costs.sea_install = 1; }));
+    ok('choices: as chosen', /AC and HVDC compared\. AC: 220 kV and 275 kV compared/.test(other.export) && /compensate the export cables with up to 60 %/.test(other.reactive) && other.costs.startsWith('1 of your own'), JSON.stringify(other));
+    const before = JSON.parse(JSON.stringify(settings.costs));
+    Object.assign(before, { array_base: 110, sea_install: 500 });
+    ok('unit costs: two of the earlier defaults are values of the user', model.costOrigin(before).own === 2 && !model.costOrigin(before).earlier && model.costOrigin(settings.costs).own === 0);
+    const saved = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-earlier-costs.json'), 'utf8'));
+    ok('unit costs: a design saved with the earlier defaults says so', model.costOrigin(saved).earlier && model.costOrigin(saved).own === 0 && /earlier version/.test(rows(ask((s) => { s.costs = saved; })).costs), JSON.stringify(model.costOrigin(saved)));
+    ok('unit costs: one more change of the user', model.costOrigin({ ...saved, trafo_fixed: 1 }).own === 1 && model.costOrigin({ ...saved, trafo_fixed: 1 }).earlier);
+    const dc = rows(ask((s) => { s.export.technology = 'hvdc'; }));
+    ok('choices: HVDC', /HVDC/.test(dc.export) && !dc.reactive && !dc.control && /HVDC/.test(dc.interlinks));
+    const order = model.inputRows(site, settings, 'x').map((r) => r[0]).filter((x, i, a) => a.indexOf(x) === i);
+    ok('input data of the report in the order of the window', order.slice(0, 5).join('|') === 'Site|Wind turbines|Offshore substations|Grid connection|Grid code requirements', order.join('|'));
+}
 ok('request: site', req.site.turbines.length === 40 && req.site.landfall.lat === 54.69 && req.site.exclusions.length === 1 && req.site.substations.length === 1);
 ok('request: optional fields stay out', !('s_sc_max_mva' in req.grid) && !('sn_mva' in req.turbine) && !('q_type' in req.turbine) && !('station_mode' in req.options) && !('export_voltages' in req.options) && !('sea_km' in req.site));
 ok('request: numbers and names', req.options.array_voltages[0] === 66 && req.options.sea_materials[1] === 'aluminium' && req.frequency === 50 && !('frequency' in req.grid));
@@ -88,6 +131,100 @@ const tso = (change) => model.checkInputs(site, changed((x) => Object.assign(x.h
 ok('harmonic data: chosen but not entered', tso({ background_type: 'values' }).length === 1 && !tso({ background_type: 'values', background_values: '5 0.9' }).length && tso({ wtg_model: 'table' })[0].includes('admittance'));
 const harmonic = request((x) => Object.assign(x.harmonics, { background_type: 'values', background_values: '5 0.9', harmonic_set: 'pl_reg_gen', wtg_spectrum: '5 1.1' }));
 ok('request: harmonic data', harmonic.harmonic.background_values === '5 0.9' && harmonic.harmonic.wtg_spectrum === '5 1.1' && harmonic.grid_code.harmonic_set === 'pl_reg_gen' && !('background_percent_of_planning' in harmonic.harmonic) && !('wtg_table_form' in harmonic.harmonic));
+{
+    // every text of the harmonic data has a button that inserts an example, which the field then understands
+    const made = [];
+    const node = (tag, attrs = {}, children = []) => { const x = { tag, attrs, children, value: '', replaceChildren(...c) { x.children = c; } }; made.push(x); return x; };
+    const charts = load('utils/harmonicAssessmentCharts.js');
+    const { HarmonicDataPanel } = load('owfDesign/HarmonicDataPanel.js', { ...model, ...charts, el: node, numberField: () => node('label'), selectField: () => node('label') });
+    const own = changed((x) => Object.assign(x.harmonics, { background_type: 'values', locus_type: 'tso', wtg_model: 'table', statcom_model: 'table' }));
+    const panel = new HarmonicDataPanel({ settings: () => own, set: (key, value) => { own.harmonics[key] = value; }, grid: () => ({ kv: 400, mw: 900 }) });
+    panel.render();
+    const texts = made.filter((x) => x.tag === 'div' && /owf-text/.test(x.attrs.class || ''));
+    ok('harmonic data: all texts are drawn', texts.length === model.STEPS.find((s) => s.id === 'harmonics').fields.filter((f) => f.text).length, texts.length);
+    texts.forEach((x) => {
+        const [title, area, row] = x.children;
+        ok(`example for "${title.attrs.text}": empty before`, area.value === '', area.value);
+        row.children.find((b) => b.attrs.text === 'Insert an example').attrs.onclick();
+        const note = row.children[row.children.length - 1];
+        ok(`example for "${title.attrs.text}"`, area.value && area.value !== 'undefined' && note.textContent && note.className === '', `${area.value} / ${note.textContent}`);
+    });
+    ok('harmonic data: the examples are taken over', Object.keys(charts.parseOrderValues(own.harmonics.emission_limits)).length === 10 && !model.checkInputs(site, own).errors.length, own.harmonics.emission_limits);
+}
+// ---- load of the cables over time, cross-sections, busbars
+{
+    // the values of export_availability_electrisim.wind_output_distribution() on the server
+    [[9.5, 2.2, 0.6838], [13, 2.2, 0.8003], [8, 1.6, 0.5772]].forEach(([mean, k, rms]) => near(`rms output at ${mean} m/s`, profile.rmsOutput(mean, k), rms, 2e-4));
+    const calm = profile.loadEvents({ profile: 'tb610_worst_case' }, { mean_ms: 9.5, k: 2.2 });
+    const windy = profile.loadEvents({ profile: 'tb610_worst_case' }, { mean_ms: 13, k: 2.2 });
+    ok('load: a windy site raises the load before the event', calm[0].before_pu === 0.7 && windy[0].before_pu === 0.8, JSON.stringify(windy));
+    const chart = profile.loadChartData(calm);
+    ok('load: steps of the event in the chart', chart.time.every((t, i, all) => !i || t >= all[i - 1]) && Math.max(...chart.series[0].values) === 1 && chart.series[0].values[0] === 0.7 && new Set(chart.series[0].values).size === 4, JSON.stringify(chart));
+    const area = chart.time.slice(1).reduce((a, t, i) => a + (t - chart.time[i]) * chart.series[0].values[i + 1], 0);
+    near('load: energy of the event', area, 0.12 * 1200 * 0.7 + 830 + 114 + 80, 0.5);
+    ok('load: two cases are two curves', profile.loadChartData(profile.loadEvents({ profile: 'tb610_two_cases' }, {})).series.map((s) => s.values[0]).join() === '0.8,0.5');
+    const year = Array.from({ length: 8760 }, (_, i) => 500 + 500 * Math.sin(i / 50));
+    const long = profile.loadChartData([], year);
+    ok('load: a year of values is shortened, in per unit of the highest', long.time.length <= 400 && long.series.length === 2 && Math.max(...long.series[0].values) === 1 && !profile.loadChartData([], []), long.time.length);
+    ok('load: own event with an unfinished row', profile.loadEvents({ profile: 'custom', preload_pu: 0.6, steps: [[1, 80], [NaN, 5]] }, {})[0].steps.length === 1);
+    const plain = request(() => {});
+    ok('request: defaults of the new choices are left out, so that earlier results stay valid', !('array_sections' in plain.options) && !('export_sections' in plain.options) && !('offshore_export_busbar' in plain.switchgear));
+    const chosen = request((x) => { x.options.array_sections = '2'; x.export.export_sections = '1'; x.switchgear.offshore_export_busbar = 'double'; x.switchgear.onshore_export_busbar = 'single'; });
+    ok('request: cross-sections and busbars', chosen.options.array_sections === 2 && chosen.options.export_sections === 1 && chosen.switchgear.offshore_export_busbar === 'double' && chosen.switchgear.onshore_export_busbar === 'single' &&
+        chosen.switchgear.offshore_busbar === 'single' && chosen.switchgear.onshore_busbar === 'double', JSON.stringify([chosen.options, chosen.switchgear]));
+    ok('another number of cross-sections needs another array layout', model.layoutKey(plain) !== model.layoutKey(chosen) && model.layoutKey(plain) === model.layoutKey(request((x) => { x.export.export_sections = '1'; })));
+    ok('joined circuits change every study', model.affectedStudies(plain, request((x) => { x.switchgear.onshore_export_busbar = 'single'; }), {}, {}).size === model.STUDIES.length);
+    const joined = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-busbars.json'), 'utf8'))['single offshore, double onshore'].result;
+    const busbars = report.equipmentRows(joined).filter((r) => /^Busbars/.test(r[1])).map((r) => `${r[0]} ${r[1]}: ${r[3]}`);
+    ok('report: four kinds of busbars', busbars.length === 4 && busbars.includes('Offshore substation Busbars 220 kV: single busbar') && busbars.includes('Onshore substation Busbars 220 kV: double busbar') && busbars.includes('Onshore substation Busbars 400 kV: single busbar'), busbars.join('; '));
+}
+// ---- typical short-circuit power, overhead lines, interlinks
+{
+    // the values of owf_design_electrisim.clean() for an empty field: [kV, MW, maximum, minimum]
+    [[400, 1005, 43648, 6900], [220, 300, 24006, 3000], [110, 200, 12003, 1200], [400, 3000, 43648, 15000]].forEach(([kv, mw, max, min]) => {
+        const t = model.typicalShortCircuit(kv, mw);
+        ok(`typical short-circuit power at ${kv} kV for ${mw} MW`, t.max === max && t.min === min, JSON.stringify(t));
+    });
+    ok('typical minimum never above the entered maximum', model.typicalShortCircuit(400, 3000, 9000).min === 9000);
+    const grid = model.STEPS.find((s) => s.id === 'grid');
+    const s = model.defaultSettings();
+    ok('the note says the values', /43 648 MVA \(63\.0 kA, typical value\)/.test(grid.live(s, 1005)) && /6 900 MVA \(10\.0 kA/.test(grid.live(s, 1005)), grid.live(s, 1005));
+    s.grid.s_sc_max_mva = 20000;
+    ok('the note says what was entered', /maximum 20 000 MVA \(28\.9 kA\)/.test(grid.live(s, 1005)), grid.live(s, 1005));
+    ok('the report has the typical value', model.inputRows(site, model.defaultSettings(), 'x').some((r) => r[1] === 'Short-circuit power, maximum' && r[2] === '43648 (typical value)'));
+
+    // turbines per string, and the plot of the onshore substation
+    ok('request: turbines per string', request((x) => { x.options.max_turbines_per_string = 4; }).options.max_turbines_per_string === 4 && !('max_turbines_per_string' in request(() => {}).options));
+    ok('turbines per string of an earlier version are taken over', model.mergeSettings({ limits: { max_turbines_per_string: 5 }, options: { topology: 'radial' } }).options.max_turbines_per_string === 5 && model.mergeSettings({ limits: { max_turbines_per_string: 5 } }).options.max_turbines_per_string === 5);
+    ok('another number per string needs another layout', model.layoutKey(request(() => {})) !== model.layoutKey(request((x) => { x.options.max_turbines_per_string = 4; })));
+    const plot = { id: '221504_2.0016.17/128', number: '17/128', region: 'Kierzkowo', commune: 'Choczewo', use: 'arable land', owner: 'Private person', ha: 12.3, outline: [[54.63, 17.01], [54.63, 17.03], [54.64, 17.03], [54.64, 17.01], [54.63, 17.01]] };
+    const at = (lat) => ({ ...site, nodes: site.nodes.map((x) => (x.type === model.ONSHORE_SUBSTATION ? { ...x, lat, lng: 17.02, plot } : x)) });
+    const row = (d) => model.inputRows(d, model.defaultSettings(), 'x').find((r) => r[1] === 'Plot of the onshore substation');
+    ok('report: the plot of the onshore substation', /Choczewo, Kierzkowo, 17\/128 .*arable land, Private person, 12\.3 ha/.test(row(at(54.635))?.[2]), row(at(54.635))?.[2]);
+    ok('a substation dragged off its plot has none', !row(at(54.7)) && model.sitePlot(null) === null);
+
+    const lines = request((x) => { x.export.land_line = 'overhead'; });
+    ok('request: overhead line only where it was chosen', lines.options.land_line === 'overhead' && !('grid_line' in lines.options) && !('land_line' in request(() => {}).options));
+
+    const three = [['a', 55, 17], ['b', 55, 17.1], ['c', 55, 17.3]].map(([id, lat, lng]) => ({ id, type: model.SUBSTATION, name: id.toUpperCase(), lat, lng }));
+    const data = { nodes: [...site.nodes.filter((x) => x.type !== model.SUBSTATION), ...three], areas: [], exclusions: [], corridors: [] };
+    const plan = (change = () => {}, corridors = []) => { const x = model.defaultSettings(); change(x); return model.plannedInterlinks({ ...data, corridors }, x).map((l) => l.a.name + l.b.name); };
+    ok('interlinks: the shortest tree', plan().join() === 'AB,BC', plan().join());
+    ok('interlinks: the pairs of the user', plan((x) => { x.options.interlink_pairs = [['a', 'c'], ['a', 'gone']]; }).join() === 'AC');
+    const line = { id: 'l', kind: 'line', use: 'interlink', name: 'mine', coords: [[55, 17.001], [55.1, 17.2], [55, 17.299]] };
+    ok('interlinks: a drawn one', plan(() => {}, [line]).join() === 'AC' && plan((x) => { x.options.interlink = 'none'; }).length === 0);
+    const s3 = model.defaultSettings();
+    s3.options.interlink_pairs = [['a', 'c'], ['a', 'gone']];
+    const req3 = model.buildRequest({ ...data, corridors: [line, { id: 'p', kind: 'line', use: 'sea', auto: true, station: 'a', coords: [[55, 17], [54.69, 17.06]] }] }, s3);
+    ok('request: interlinks between substations of the map', JSON.stringify(req3.options.interlink_pairs) === '[["a","c"]]' && req3.site.corridors.find((c) => c.use === 'interlink').coords.length === 3);
+    ok('request: a proposed route may be moved, a drawn one not', req3.site.corridors.find((c) => c.use === 'sea').proposed === true && !('proposed' in req3.site.corridors.find((c) => c.use === 'interlink')));
+    ok('results from before that flag stay valid', !/proposed/.test(model.requestSignature(req3)));
+    ok('settings: the pairs are kept', JSON.stringify(model.mergeSettings(JSON.parse(JSON.stringify(s3))).options.interlink_pairs) === JSON.stringify(s3.options.interlink_pairs));
+
+    const facts = { plots: [{ id: '221504_2.0016.18', number: '18', region: 'Kierzkowo', commune: 'Choczewo', use: 'road', owner: 'Commune', public: true, km: 0.008, power: [{ name: 'Cable', kind: 'line', year: '2024' }], houses: false, solar: false }] };
+    const rows = model.inputRows({ ...data, corridors: [{ id: 'r', kind: 'line', use: 'land', name: 'Overhead line route', coords: [[54.69, 17.06], [54.635, 17.02]], plots: { text: '5.7 km, 21 plots', facts } }] }, s3, 'x');
+    ok('report: the plots of the route', rows.some((r) => r[0] === 'Routes on land' && /21 plots/.test(r[2])) && rows.some((r) => r[0] === 'Plots: Overhead line route' && /Commune; permit: Cable \(2024\)/.test(r[2]) && r[3] === '8 m'));
+}
 const old = model.mergeSettings({ turbine: { q_curve: [[0, 0, 0], [15, -5, 5]] }, code: { harmonic_set: 'ie_eirgrid' }, options: { export_voltages: ['275'], circuits_per_station: ['2'], sea_materials: ['copper'], land_materials: ['copper', 'aluminium'], substations: ['2'] } });
 ok('settings of the first version are taken over', old.export.export_voltages.join() === '275' && old.export.circuits_rule === 'own' && old.export.sea_materials === 'copper' && old.export.land_materials === 'compare' &&
     old.harmonics.harmonic_set === 'ie_eirgrid' && old.turbine.q_type === 'own' && old.options.station_mode === 'design', JSON.stringify(old.export));
@@ -230,9 +367,12 @@ function shapefile() {
 
     // ---- single line diagram
     const size = { trafo: [72, 108], grid: [58, 58], gen: [58, 58], reactor: [28, 56], capacitor: [50, 75], statcom: [50, 84], load: [50, 64], coupler: [74, 38], vsc: [70, 48] };
+    const plant = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-control.json'), 'utf8'));       // with controllers and the currents of the capability studies
     const links = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-hvdc.json'), 'utf8'));     // HVDC: a monopole and a bipole
+    // busbars at the export voltage that all circuits of a substation share
+    const shared = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-busbars.json'), 'utf8'));
     const networks = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-networks.json'), 'utf8'));
-    for (const network of [...networks, ...Object.entries(links).map(([name, x]) => ({ ...x.result.network, name: `HVDC ${name}` }))]) {
+    for (const network of [...networks, ...Object.entries(links).map(([name, x]) => ({ ...x.result.network, name: `HVDC ${name}` })), ...Object.entries(shared).map(([name, x]) => ({ ...x.result.network, name })), { ...plant.network, name: 'with controllers' }]) {
         const plan = layoutDesign(network, size);
         const label = network.name;
         const box = new Map(plan.vertices.map((v) => [v.name, v]));
@@ -254,6 +394,11 @@ function shapefile() {
         });
         ok(`${label}: connections on the busbars`, plan.leads.every((l) => l.entryX >= 0 && l.entryX <= 1) &&
             plan.lines.every((l) => [...l.exit, ...l.entry].every((v) => v >= 0 && v <= 1)));
+        // two leads on one vertical line between a pair of busbars would look connected
+        const ends = plan.leads.filter((l) => !/_vsc_|coupler/.test(l.from)).map((l) => ({ ...l, x: box.get(l.to).x + box.get(l.to).w * l.entryX }));
+        const pairOf = (n) => n.replace(/_b$/, '');
+        const mixed = ends.filter((p, i) => ends.slice(i + 1).some((q) => pairOf(p.to) === pairOf(q.to) && p.to !== q.to && Math.abs(p.x - q.x) < 5));
+        ok(`${label}: no leads on one line`, !mixed.length || !/bus|offshore, |onshore, /.test(label), mixed.map((l) => l.from).join());
         // a lead meets its busbar straight above or below the symbol, or after its last bend
         plan.leads.forEach((l) => {
             const [v, b] = [box.get(l.from), box.get(l.to)];
@@ -290,6 +435,30 @@ function shapefile() {
         ok(`HVDC ${name}: the equipment of a result`, fixed.dc_kv === h.dc_kv && fixed.converter_mva === h.converter_mva && fixed.sea.area_mm2 === x.result.design.cables.sea.area_mm2 && !('statcom_mvar' in fixed), JSON.stringify(fixed));
         ok(`HVDC ${name}: workbook`, (await report.buildDesignWorkbook(x.result, [], new Date(2026, 0, 2)).bytes()).length > 10000);
     }
+    // plant control and the highest currents of the export cables
+    const own = report.resultTables(plant);
+    Object.values(own).forEach((t) => ok(`control: ${t.title}`, t.rows.length > 0 && t.rows.every((r) => r.length === t.head.length && r.every((v) => v !== undefined && !/undefined|NaN|\[object/.test(String(v))))));
+    ok('control: tables', own.controllers.rows.length === 3 && own.control.rows.length === 5 && own.control.rows.every((r) => Math.abs(r[3] - r[4]) < 1.5), JSON.stringify(own.control?.rows[0]));
+    ok('currents: every cable of the export system', own.currents.rows.map((r) => r[0]).join() === 'On land,At the landfall,At sea,From the onshore substation to the grid', own.currents.rows.map((r) => r[0]).join());
+    ok('currents: loading fits the current', own.currents.rows.every((r) => Math.abs(100 * r[5] / r[2] - r[6]) < 0.2 && Math.abs(100 * r[8] / r[2] - r[9]) < 0.2), JSON.stringify(own.currents.rows[2]));
+    ok('currents: at least those at the corners of the grid code', own.currents.rows.every((r) => Math.max(r[6], r[9]) >= r[4] - 1), own.currents.rows.map((r) => `${r[4]} ${r[6]} ${r[9]}`).join('; '));
+    {
+        const s = model.defaultSettings();
+        s.code.pq = [[0.2, -0.33, 0.33], [1, -0.33, 0.33]];
+        s.code.uq = [[0.9, 0, 0.33], [1.1, -0.33, 0]];
+        const plain = model.buildRequest(model.exampleSite(), s, 'x');
+        ok('control: the usual settings are not in the request', !plain.control && !('detail' in plain.checks));
+        s.control.psc_mode = 'V_droop';
+        s.control.psc_droop_pct = 5;
+        const droop = model.buildRequest(model.exampleSite(), s, 'x');
+        ok('control: other settings are', droop.control.psc_mode === 'V_droop' && droop.control.psc_droop_pct === 5 && !('psc_q_mvar' in droop.control) && !('psc_cos_phi' in droop.control), JSON.stringify(droop.control));
+        s.checks.detail = true;
+        const more = model.buildRequest(model.exampleSite(), s, 'x');
+        ok('detail: only the capability studies run again', more.checks.detail === true && [...model.affectedStudies(droop, more, {}, {})].join() === 'pq,uq', [...model.affectedStudies(droop, more, {}, {})].join());
+        s.export.technology = 'hvdc';
+        ok('control: none for HVDC', !model.buildRequest(model.exampleSite(), s, 'x').control);
+        ok('control: in the input data of the report', model.inputRows(model.exampleSite(), model.defaultSettings(), 'x').some((r) => r[0] === 'Plant control' && r[1] === 'Target at the grid connection point'));
+    }
     const asked = (technology) => { const s = model.defaultSettings(); s.export.technology = technology; return model.buildRequest(model.exampleSite(), s, 'x').options; };
     ok('request: AC sends no technology', !('technology' in asked('ac')) && asked('hvdc').technology === 'hvdc' && asked('compare').technology === 'compare');
     // the number of export cables, the conductors and the data of the harmonic study, from a farm with two offshore substations
@@ -317,6 +486,14 @@ function shapefile() {
     ok('recalculation: new checks replace old ones, valid ones stay', merged.checks.pq.status === 'fail' && merged.checks.short_circuit === result.checks.short_circuit && !merged.checks.stability &&
         merged.summary.status === 'fail' && merged.summary.failed.join() === 'pq');
     ok('recalculation: the other options stay in the comparison', merged.alternatives.length === result.alternatives.length + 1 && merged.alternatives.filter((a) => a.chosen).length === 1 && merged.alternatives[0].own);
+    {
+        const later = JSON.parse(JSON.stringify(plant));
+        later.circuits.forEach((r) => { r.with_mvar = []; r.tries.forEach((t) => delete t.mvar_loading_pct); });
+        const rows = model.mergeResults(plant, later, new Set()).circuits;
+        ok('recalculation: the load flows for the number of cables stay', rows.every((r) => r.with_mvar.length && r.tries[r.tries.length - 1].mvar_loading_pct > 0));
+        later.circuits.forEach((r) => { r.rating_a *= 0.8; });
+        ok('recalculation: not after the soil has changed', model.mergeResults(plant, later, new Set()).circuits.every((r) => !r.with_mvar.length));
+    }
     const overlay = model.resultOverlay(result, site);
     ok('map: array cables and routes', overlay.array.length === result.layout.sections.length && overlay.routes.length === result.routes.length);
 

@@ -2,9 +2,9 @@
  * Order in which the site is put on the map: turbines, offshore substations, landfall, onshore substation, grid connection.
  * The bar under the tools shows what is done and what comes next. siteSteps() and suggestStations() have no DOM access.
  */
-import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=e206492a5f';
+import { distanceKm, nearPolygon } from '../map/mapUtils.js?v=e6b3bcc053';
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { siteSummary } from './designModel.js?v=69c8ae0c0d';
+import { siteSummary } from './designModel.js?v=551919801f';
 
 export const GUIDE_CSS = `
 .owf-guide{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;padding:7px 12px;border-bottom:1px solid #dde3e8;background:#fff;flex-shrink:0}
@@ -71,7 +71,7 @@ export function suggestStations(turbines, n, zones = []) {
     });
 }
 
-/** The bar. host: { go(id), suggest(n), another(), inputs() } */
+/** The bar. host: { go(id), suggest(n), another(), next() } */
 export class SiteGuide {
     constructor(host) {
         this.host = host;
@@ -80,7 +80,7 @@ export class SiteGuide {
     }
 
     /** routes: '' = no public route data here, 'none', 'old' (a place was moved since), 'sea' (only the part at sea) or 'done' */
-    draw(data, settings, routes = '') {
+    draw(data, settings, routes = '', cables = false, plots = false) {
         const steps = siteSteps(data, settings);
         const now = steps.find((s) => !s.done && !s.optional) || null;
         this.now = now?.id || null;
@@ -93,14 +93,19 @@ export class SiteGuide {
             const pick = el('select', { 'aria-label': 'Number of offshore substations', onchange: (e) => { this.count = Number(e.target.value); } }, [1, 2, 3, 4].map((n) => el('option', { value: String(n), text: String(n) })));
             pick.value = String(usual);
             next.append('Click the map to place it, or let Electrisim propose', pick, button('Propose positions', () => this.host.suggest(Number(pick.value))));
-        } else if (now) next.append(`Click the map to place the ${now.name.toLowerCase()}.`);
+        } else if (now) {
+            next.append(`Click the map to place the ${now.name.toLowerCase()}.`);
+            if (now.id === 'onshore' && plots) next.append(button('Choose a plot', () => this.host.plot(), { title: 'Plots of the Polish land register, with owner group, land use and building permits' }));
+        }
         else {
             const landfall = steps.find((x) => x.id === 'landfall');
-            next.append(landfall.done ? 'The site is complete. Check the input data, then design the electrical system.' : 'Ready. A landfall splits the export cable into its part at sea and on land.');
+            next.append(landfall.done ? 'The site is complete. Go on with the grid.' : 'Ready. A landfall splits the export cable into its part at sea and on land.');
+            next.append(button('Next: Grid', () => this.host.next()));
         }
-        if (routes === 'old') next.append('A place was moved: the proposed cable routes no longer fit.');
+        if (routes === 'old') next.append(' A place was moved: the proposed cable routes no longer fit.');
         if (routes === 'none') next.append(button('Use an existing corridor', () => this.host.corridors(), { title: 'Cable permits and the corridors of the sea plan: the export cables follow the one you choose' }));
         if (routes && routes !== 'done') next.append(button({ old: 'Propose the routes again', sea: 'Propose the routes on land' }[routes] || 'Propose cable routes', () => this.host.routes(), { title: 'Routes at sea and on land, landfall and onshore substation from public data' }));
+        if (cables && (!routes || routes === 'done')) next.append(button('Draw array cables', () => this.host.cables(), { title: 'Calculates the array cables and the interlinks and draws them on the map, before the design' }));
         if (s.substations.length && now?.id !== 'stations') next.append(button('Another offshore substation', () => this.host.another()));
         this.root.replaceChildren(el('ol', {}, steps.map((x, i) => el('li', { class: x.done ? 'done' : x === now ? 'now' : null }, [
             el('button', { type: 'button', 'aria-current': x === now ? 'step' : null, onclick: () => this.host.go(x.id) }, [el('i', { text: x.done ? '✓' : String(i + 1) }), x.value ? `${x.name}: ${x.value}` : x.name])]))), next);

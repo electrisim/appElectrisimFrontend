@@ -1,22 +1,39 @@
-/** Results of the Offshore Wind Farm Design: one page with tabs, next to the map. */
+/** Results of the Offshore Wind Farm Design: the steps "Results" and "Report" of its window, with their parts in a list at the side. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { bars, capabilityChart, fmt, harmonicChart, timeChart } from './designCharts.js?v=0c9770cf65';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=6c926e27c4';
-import { RecalculatePanel } from './RecalculatePanel.js?v=af5e61418d';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=d798c9da44';
-import { countCards } from './ExportCableCount.js?v=3d5c3d4312';
-import { ReportPanel } from './ReportPanel.js?v=bceaeb9b5f';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=3a6fc10261';
+import { bars, fmt, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=b035a3cc2a';
+import { loadChart } from './loadProfile.js?v=4101333f79';
+import { RecalculatePanel } from './RecalculatePanel.js?v=49b44f8905';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=8ea0e2dcf8';
+import { CompliancePanel } from './CompliancePanel.js?v=191e0b65d0';
+import { countCards } from './ExportCableCount.js?v=9f6856769e';
+import { FURTHER_CSS, FurtherPanel } from './FurtherPanel.js?v=f8363bc20f';
+import { stillValid } from './furtherStudies.js?v=9a425d7ed4';
+import { ReportPanel } from './ReportPanel.js?v=e53b0add89';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=75b7e2dbca';
 
-export const RESULTS_CSS = `${SINGLE_LINE_CSS}
+export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}
 .owf-page h3{font-size:16px;margin:0 0 6px}
 .owf-page h4{font-size:14px;margin:18px 0 6px}
 .owf-page .owf-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .owf-page .emap-tiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));max-width:1080px}
-.owf-page .owf-subtabs{display:flex;flex-wrap:wrap;border-bottom:1px solid #dde3e8;margin:12px 0}
-.owf-page .owf-subtabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 12px}
-.owf-page .owf-subtabs button[aria-selected=true]{border-bottom-color:#1565c0;font-weight:600}
+.owf-parts{display:flex;gap:26px;align-items:flex-start;margin-top:14px}
+.owf-parts>.owf-body{flex:1;min-width:0}
+.owf-parts>.owf-body>:first-child{margin-top:0}
+.owf-list{flex:0 0 212px;position:sticky;top:0;border-right:1px solid #dde3e8;padding-right:8px}
+.owf-list b{display:block;font-size:12px;color:#52606d;margin:14px 0 4px 10px}
+.owf-list b:first-child{margin-top:0}
+.emap .owf-list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:6px 8px 6px 9px}
+.emap .owf-list button:hover{background:#f1f5f9}
+.emap .owf-list button[aria-selected=true]{border-left-color:#1565c0;background:#eef5fc;font-weight:600}
+.owf-list i{font:700 12px/18px sans-serif;width:18px;height:18px;border-radius:50%;text-align:center;flex:none}
+.owf-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;max-width:1080px}
+.owf-cards section{border:1px solid #dde3e8;border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.owf-page .owf-cards h4{margin:0}
+.owf-cards p{margin:0;flex:1;font-size:13px;color:#3e4c59}
+.owf-engine{color:#52606d;font-size:13px;margin:-6px 0 12px}
+@media (max-width:900px){.owf-parts{flex-direction:column}.owf-list{position:static;width:100%;border-right:0;border-bottom:1px solid #dde3e8;padding:0 0 8px}}
 .owf-scroll{overflow-x:auto;max-width:1180px}
 .owf-scroll .emap-table td{vertical-align:top}
 .owf-scroll .emap-table th{vertical-align:bottom;white-space:normal}
@@ -52,56 +69,98 @@ export function tableElement(tab, { status } = {}) {
 const million = (v) => `${fmt(v / 1000, v >= 1e6 ? 0 : 1)} M€`;
 
 export class ResultsPage {
-    /** actions: { draw, excel, powerfactory, map, report, request, recalculate, restore, affected } */
+    /** actions: { draw, excel, powerfactory, report, request, recalculate, restore, affected, study, go } */
     constructor(host, actions) {
         this.host = host;
         this.actions = actions;
-        this.tab = 'overview';
+        this.tab = { results: 'overview', report: 'outputs' };         // the part on show of each step
+        this.state = {};
     }
 
-    /** proposed: the design of the study, when `result` is a version of it the user changed. */
-    show(result, stale, proposed = null, tab = null) {
-        if (tab) this.tab = tab;
+    /**
+     * proposed: the design of the study, when `result` is a version of it the user changed. step: 'results' or 'report'
+     */
+    show(result, stale, proposed = null, tab = null, step = 'results') {
+        if (tab) this.tab[step] = tab;
         this.result = result;
         this.panel = new RecalculatePanel(result, proposed, this.actions);
         this.tables = resultTables(result);
-        const { summary: s } = result;
+        const { summary: s, checks: c } = result;
         const list = (keys) => keys.map((k) => CHECK_NAMES[k] || k).join(', ');
-        const banner = s.status === 'fail' ? `The design does not meet every requirement: ${list(s.failed)}. See the "Checks" tab.`
+        const banner = s.status === 'fail' ? `The design does not meet every requirement: ${list(s.failed)}.`
             : s.status === 'review' ? `Every calculated requirement is met. Points to look at: ${list(s.review)}.` : 'The design meets every requirement that was checked.';
-        const tabs = [['overview', 'Overview', () => this._overview()], ['options', 'Options compared', () => this._options()], ['equipment', 'Equipment', () => this._equipment()],
-            ['drawing', 'Single line diagram', () => new SingleLinePanel(result, this.actions.request()).render()],
-            ['cables', 'Export cables', () => this._cables()],
-            ...(result.cable_loading ? [['loading', 'Cable loading', () => new CableLoadingPanel(result).render(tableElement)]] : []),
-            ...(result.interlink ? [['interlinks', 'Interlinks', () => this._interlinks()]] : []),
-            ['change', 'Change and recalculate', () => this.panel.render()],
-            ['checks', 'Checks', () => this._checks()], ['studies', 'Studies', () => this._studies()],
-            ...(result.checks.availability ? [['reliability', 'Reliability', () => this._reliability()]] : []), ['cost', 'Losses and cost', () => this._cost()],
-            ['strings', 'Array cables', () => this._table('strings')], ['word', 'Word report', () => new ReportPanel(result, this.actions).render()]];
+        const groups = step === 'report' ? this._reportParts() : this._resultParts();
         this.host.textContent = '';
-        const body = el('div');
-        const buttons = tabs.map(([key, label, render]) => {
-            const b = el('button', { type: 'button', role: 'tab', text: label, onclick: () => open(key) });
+        const body = el('div', { class: 'owf-body' });
+        const buttons = [];
+        const item = ([key, label, render, checks = []]) => {
+            const found = checks.map((k) => c[k]?.status).filter(Boolean);
+            const worst = ['fail', 'review', 'pass'].find((x) => found.includes(x));
+            const b = el('button', { type: 'button', role: 'tab', onclick: () => open(key), title: worst ? `${label}: ${STATUS[worst]}` : null }, [label, worst ? el('i', { class: `owf-${worst}`, text: SIGN[worst], 'aria-label': STATUS[worst] }) : null]);
             b.dataset.key = key;
             b.render = render;
+            buttons.push(b);
             return b;
-        });
-        const open = (key) => {
-            this.tab = key;
-            buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.key === key)));
-            body.replaceChildren(...buttons.find((b) => b.dataset.key === key).render().filter(Boolean));
         };
-        const button = (text, onclick, attrs = {}) => el('button', { type: 'button', text, onclick, ...attrs });
+        const open = (key) => {
+            this.tab[step] = key;
+            buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.key === key)));
+            const chosen = buttons.find((b) => b.dataset.key === key);
+            body.replaceChildren(...chosen.render().filter(Boolean));
+        };
+        const nav = el('div', { class: 'owf-list', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': step === 'report' ? 'Reports and drawings' : 'Results' },
+            groups.flatMap(([title, parts]) => [title ? el('b', { text: title }) : null, ...parts.map(item)]).filter(Boolean));
         this.host.append(el('h3', { text: `${fmt(s.installed_mw, 0)} MW offshore wind farm: ${proposed ? 'your version of the design' : 'proposed design'}` }),
-            stale ? el('div', { class: 'emap-warning', style: 'max-width:1080px;margin-bottom:8px', text: 'The input data have changed since this design was calculated. Recalculate it with "Change and recalculate", or let the study look for a new design with "Design again".' }) : '',
-            el('div', { class: `owf-banner owf-${s.status}`, role: 'status', text: banner }),
-            el('div', { class: 'owf-actions' }, [
-                button('Draw the network diagram', this.actions.draw, { class: 'emap-primary', title: 'Draws the design as a single line diagram for every Electrisim study' }),
-                button('Single line diagram for a report', () => open('drawing'), { title: 'Drawing set with switchgear, equipment and ratings, as PDF, SVG or PNG' }),
-                button('Change and recalculate', () => open('change')), button('Word report', () => open('word'), { title: 'Report with assumptions, results, drawings, charts and comments (.docx)' }), button('Excel report', this.actions.excel), button('PowerFactory model', this.actions.powerfactory, { title: 'The electrical model of the design as a DGS file for DIgSILENT PowerFactory' }), button('Show on the map', this.actions.map)]),
-            el('div', { class: 'owf-subtabs', role: 'tablist' }, buttons), body);
-        open(tabs.some(([key]) => key === this.tab) ? this.tab : 'overview');
+            stale ? el('div', { class: 'emap-warning', style: 'max-width:1080px;margin-bottom:8px' }, ['The input data have changed since this design was calculated. Recalculate it, or let the study look for a new design in the step "Studies". ',
+                el('button', { type: 'button', text: 'Recalculate…', onclick: () => (step === 'report' ? this.actions.go('results', 'change') : open('change')) })]) : '',
+            el('div', { class: `owf-banner owf-${s.status}`, role: 'status', text: banner }), el('div', { class: 'owf-parts' }, [nav, body]));
+        open(buttons.some((b) => b.dataset.key === this.tab[step]) ? this.tab[step] : buttons[0].dataset.key);
         this.host.scrollTop = 0;
+    }
+
+    /** The parts of the step "Results": the design, what the studies found, and what to do with it. */
+    _resultParts() {
+        const { result } = this;
+        const c = result.checks;
+        const has = (...keys) => keys.some((k) => c[k]);
+        return [
+            ['Design', [['overview', 'Overview', () => this._overview()], ['equipment', 'Equipment', () => this._equipment()], ['cables', 'Export cables', () => this._cables()], ['strings', 'Array cables', () => this._table('strings')],
+                ...(result.interlink ? [['interlinks', 'Interlinks', () => this._interlinks()]] : []), ...(this._reactive().length ? [['reactive', 'Reactive power', () => this._reactive()]] : []),
+                ['options', 'Options compared', () => this._options()], ['cost', 'Losses and cost', () => this._cost()]]],
+            ['Studies', [...(result.cable_loading ? [['loading', 'Cable loading', () => [...this._found('load_flow'), ...new CableLoadingPanel(result).render(tableElement)], ['load_flow']]] : []),
+                ['checks', 'Cable ratings', () => this._ratings(), ['ampacity']], ...(has('pq', 'uq') ? [['compliance', 'P-Q and U-Q', () => new CompliancePanel(result, this.actions).render((k) => this._table(k)), ['pq', 'uq']]] : []),
+                ...(has('short_circuit') ? [['short_circuit', 'Short circuit', () => [...this._found('short_circuit'), ...this._table('short_circuit')], ['short_circuit']]] : []),
+                ...(has('energisation', 'rvc') ? [['voltage', 'Energising and voltage change', () => this._voltage(), ['energisation', 'rvc']]] : []),
+                ...(has('stability', 'grid_strength') ? [['fault', 'Fault ride-through', () => this._fault(), ['stability', 'grid_strength']]] : []),
+                ...(has('harmonics') ? [['harmonics', 'Harmonics', () => this._harmonics(), ['harmonics']]] : []),
+                ...(has('control') ? [['control', 'Plant control', () => [...this._found('control'), ...this._table('controllers'), ...this._table('control')], ['control']]] : []),
+                ...(has('dc_link') ? [['dc_link', 'HVDC link', () => this._found('dc_link'), ['dc_link']]] : []),
+                ...(has('availability') ? [['reliability', 'Reliability', () => this._reliability(), ['availability']]] : [])]],
+            ['Continue', [['further', 'Further analyses', () => new FurtherPanel(result, this.actions, tableElement, this.state).render()], ['change', 'Change and recalculate', () => this.panel.render()]]]
+        ];
+    }
+
+    /** The parts of the step "Report". */
+    _reportParts() {
+        const { result, actions } = this;
+        const n = (result.further || []).filter((x) => x.inReport && stillValid(x, result)).length;
+        const card = (title, text, label, onclick, attrs = {}) => el('section', {}, [el('h4', { text: title }), el('p', { text }), el('button', { type: 'button', text: label, onclick, ...attrs })]);
+        const show = (key) => () => actions.go('report', key);
+        return [['', [['outputs', 'All outputs', () => [el('div', { class: 'owf-cards' }, [
+            card('Network diagram', 'Draws the design into the Electrisim diagram, with every turbine, cable and controller, ready for every study there.', 'Draw the network diagram', actions.draw, { class: 'emap-primary' }),
+            card('Word report', `Basis, design, options, results of every study${n ? `, ${n} further ${n === 1 ? 'analysis' : 'analyses'}` : ''}, comments and recommendations, with drawings and charts.`, 'Set up the Word report…', show('word')),
+            card('Single line diagram', 'Drawing set with switchgear, equipment and ratings, as PDF, SVG or PNG.', 'Open the drawing set…', show('drawing')),
+            card('Excel report', 'Every table of the results and the input data, one sheet for each study.', 'Save the Excel report', actions.excel),
+            card('PowerFactory model', 'The electrical model as a DGS file for PowerFactory.', 'Export the model…', actions.powerfactory)])]],
+        ['word', 'Word report', () => new ReportPanel(result, actions).render()], ['drawing', 'Single line diagram', () => new SingleLinePanel(result, actions.request()).render()]]]];
+    }
+
+    /** The finding of a study, and what calculated it. */
+    _found(...keys) {
+        return keys.filter((k) => this.result.checks[k]).flatMap((k) => {
+            const c = this.result.checks[k];
+            return [el('p', { style: 'max-width:1000px' }, [state(c.status), el('b', { text: ` ${CHECK_NAMES[k]}: ` }), c.text]), c.engine ? el('p', { class: 'owf-engine', text: `Calculated with ${c.engine}.` }) : null];
+        });
     }
 
     _table(key, options) {
@@ -165,7 +224,7 @@ export class ResultsPage {
         return [
             el('p', { style: 'max-width:1000px', text: r.text }),
             el('p', { class: 'emap-note', text: `${r.links.map(names).join('; ')}. The interlink is open in normal operation. At the array voltage it bridges a failed export circuit or offshore transformer, through the transformers and export cables of the neighbour. ` +
-                'At the export voltage it bridges a failed export circuit only. The choice is under "Options to compare" in the input data.' }),
+                'At the export voltage it bridges a failed export circuit only. The choice is under "Interlinks between offshore substations" in the step "Electrical system".' }),
             possible.length ? bars({ title: 'Interlinks: energy saved against cost (M€, present value)', unit: 'M€', digits: 1,
                 rows: possible.flatMap((x) => [{ label: `${fmt(x.kv, 0)} kV: value of the energy saved`, parts: [x.pv_saved / 1000], best: x.kind === r.better }, { label: `${fmt(x.kv, 0)} kV: cost with operation`, parts: [0, x.pv_cost / 1000] }]) }) : null,
             ...this._table('interlinks')
@@ -176,16 +235,16 @@ export class ResultsPage {
     _cables() {
         const { design: d, circuits = [], conductors = [] } = this.result;
         const names = { sea: 'at sea', landfall: 'at the landfall', land: 'on land', grid: 'from the onshore substation to the grid' };
-        const metal = { copper: 'copper', aluminium: 'aluminium' };
+        const metal = { copper: 'copper', aluminium: 'aluminium', overhead: 'overhead line' };
         const rows = circuits.filter((r) => r.tries);
         const now = circuits.find((r) => r.kv === d.export_kv && r.stations === d.stations);
-        const why = !now?.needed ? '' : d.n_circuits === now.needed ? ' It is the smallest number that carries the power.' : d.n_circuits > now.needed ? ` ${now.needed} would carry the power.` : '';
+        const why = !now?.needed ? '' : d.n_circuits === now.needed ? ' It is the smallest number that carries the power with the reactive power of the grid code.' : d.n_circuits > now.needed ? ` ${now.needed} would carry the power.` : '';
         const array = [...new Set((d.array_cables || []).map((c) => c.material))].map((m) => metal[m]).join(' and ');
         const h = d.hvdc;
         return [
             el('p', { style: 'max-width:1000px;font-size:14px' }, h ? [el('b', { text: `The design has ${fmt(h.links, 0)} HVDC link${h.links === 1 ? '' : 's'}, ${h.link}, with ${h.cables} cables${h.returns ? ' and a metallic return' : ''} each.` }), ` ${fmt(1000 * h.current_ka, 0)} A at full power.`] : [el('b', { text: `The design has ${fmt(d.n_circuits, 0)} export cable${d.n_circuits === 1 ? '' : 's'} at ${fmt(d.export_kv, 0)} kV, ${fmt(d.circuits_per_station, 0)} from each offshore substation.` }), why]),
             el('ul', { style: 'max-width:1000px;padding-left:20px;margin:0' }, [...Object.entries(names).filter(([k]) => d.cables[k] && (k !== 'grid' || d.grid_km)).map(([k, where]) =>
-                el('li', { text: `${metal[d.cables[k].material].replace(/^./, (x) => x.toUpperCase())} ${where}: ${k === 'grid' ? `${fmt(d.n_grid, 0)} × ` : ''}${d.cables[k].name}` })), array ? el('li', { text: `${array.replace(/^./, (x) => x.toUpperCase())} between the turbines: ${d.array_cables.map((c) => c.name).join(', ')}` }) : null].filter(Boolean)),
+                el('li', { text: `${metal[d.cables[k].material].replace(/^./, (x) => x.toUpperCase())} ${where}: ${k === 'grid' ? `${fmt(d.n_grid, 0)} × ` : ''}${d.cables[k].name.replace('overhead line ', '')}` })), array ? el('li', { text: `${array.replace(/^./, (x) => x.toUpperCase())} between the turbines: ${d.array_cables.map((c) => c.name).join(', ')}` }) : null].filter(Boolean)),
             rows.length ? el('h4', { text: 'How the number was found' }) : null,
             el('div', { class: 'owf-row' }, countCards(rows)),
             ...(conductors.length ? [...this._table('conductors'), el('p', { class: 'emap-note', text: 'For every cable the smallest section of each metal that carries the current was compared by investment and losses over the lifetime. The load flows at the corners of the reactive power requirement can ask for a larger section afterwards.' })] : []),
@@ -197,63 +256,83 @@ export class ResultsPage {
         return [...this._table('equipment'), ...this._table('quantities')];
     }
 
-    _checks() {
-        const { pq, uq } = this.result.checks;
-        const requirement = (r, x, k = 1) => r[x].map((v, i) => [v * k, r.q_min_mvar[i], r.q_max_mvar[i]]);
-        const pair = (a, b, qa, qb) => a.map((v, i) => [v, qa[i], qb[Math.min(i, b.length - 1)]]);
-        const charts = [];
-        if (pq?.curve && pq.requirement) {
-            charts.push(capabilityChart({ title: 'P-Q capability at nominal voltage', levelLabel: 'Active power (MW)', levelUnit: 'MW',
-                curve: pair(pq.curve.p_max_mw, pq.curve.p_min_mw, pq.curve.q_min_mvar, pq.curve.q_max_mvar), requirement: requirement(pq.requirement, 'p_mw') }));
-        }
-        if (uq?.curve && uq.requirement) {
-            charts.push(capabilityChart({ title: 'U-Q capability at full power', levelLabel: 'Voltage (pu)', levelUnit: 'pu', levelDigits: 3,
-                curve: pair(uq.curve.u_pu, uq.curve.u_pu, uq.curve.q_min_mvar, uq.curve.q_max_mvar), requirement: requirement(uq.requirement, 'u_pu') }));
-        }
+    /** What gives and takes the reactive power: the choice for the turbines, and the normal operation over the output. */
+    _reactive() {
+        const { design: d, energy } = this.result;
+        if (d.hvdc || !this.tables.reactive_levels) return [];
+        const flows = energy.levels;
+        const n = d.n_circuits;
+        const words = { compensate: `The turbines compensate the export cables with up to ${fmt(d.q_share_pct, 0)} % of their reactive capability, as you chose. In normal operation they take up as much of the cable charging as they can, and the STATCOMs keep their range for changes.`,
+            none: 'The turbines run at power factor 1, as you chose. Shunt reactors and STATCOMs do the whole work.',
+            cost: d.q_share_pct >= 0.5 ? `At the corners of the grid code requirement the turbines give up to ${fmt(d.q_share_pct, 0)} % of their reactive capability, because this costs least over the lifetime. In normal operation they run at power factor 1 as long as the STATCOMs have enough.`
+                : 'It costs least over the lifetime when the turbines run at power factor 1.' };
+        return [
+            el('p', { style: 'max-width:1000px', text: words[d.turbine_q || 'cost'] }),
+            el('p', { style: 'max-width:1000px', text: `The export cables supply ${fmt(d.charging_mvar, 0)} Mvar of charging with the array cables. The design has ${fmt(n * d.reactor_off_mvar, 0)} Mvar of shunt reactors offshore, ${fmt(n * d.reactor_on_mvar, 0)} Mvar onshore and ${d.statcom_mvar ? `${n} STATCOM${n > 1 ? 's' : ''} of ±${fmt(d.statcom_mvar, 0)} Mvar` : 'no STATCOM'}. The choice for the turbines is in the step "Electrical system".` }),
+            ...this._table('turbine_q'), this.tables.turbine_q ? el('p', { class: 'emap-note', style: 'max-width:1000px', text: 'Each share was sized with the first choice of cables, before the harmonic filter. More reactive power from the turbines saves reactors and STATCOMs but loads the export cables.' }) : null,
+            timeChart({ title: 'Reactive power in normal operation, with none at the connection point', time: flows.map((r) => 100 * r.output), xLabel: 'Output of the wind farm (%)', yLabel: 'Supplied (+) or absorbed (-), Mvar', digits: 0,
+                series: [{ name: 'Wind turbines', values: flows.map((r) => r.q_turbines_mvar) }, { name: 'STATCOMs', values: flows.map((r) => r.q_statcoms_mvar) }] }),
+            ...this._table('reactive_levels')
+        ];
+    }
+
+    _ratings() {
         const curves = this.result.checks.ampacity?.curves || [];
         const cables = curves.map((c) => timeChart({ title: `${c.where}: conductor temperature`, time: c.hours, xLabel: 'Time (h)', yLabel: 'Conductor (°C)', digits: 0,
             series: [{ name: 'Conductor', values: c.conductor_c }], limits: [[90, 'Limit in °C:']] }));
-        if (curves.length) {
+        const load = this._load();
+        if (load) cables.unshift(load);
+        else if (curves.length) {
             const [c] = curves;
             cables.unshift(timeChart({ title: 'Load of the cables over time', time: c.hours, xLabel: 'Time (h)', yLabel: 'Load (pu of full wind power)', digits: 2, series: [{ name: 'Load', values: c.load_pu }] }));
         }
         return [
-            ...this._table('ampacity'), cables.length ? el('p', { class: 'emap-note', text: `Load: ${this.result.cable_load}. The curves are for the highest current at a corner of the reactive power requirement.` }) : null,
-            el('div', { class: 'owf-row' }, cables),
-            el('h4', { text: 'Reactive power' }), el('div', { class: 'owf-row' }, charts), ...this._table('pq'), ...this._table('uq'), ...this._table('short_circuit')
+            ...this._found('ampacity'), ...this._table('cable_load'), ...this._table('ampacity'), cables.length ? el('p', { class: 'emap-note', text: `Load: ${this.result.cable_load}. The curves are for the highest current at a corner of the reactive power requirement.` }) : null,
+            el('div', { class: 'owf-row' }, cables)
         ];
+    }
+
+    /** The load over time the cables are rated for. */
+    _load() {
+        const p = this.result.cable_load_profile;
+        return p ? loadChart(p.events, p.series_hours ? this.actions.request()?.cable_load?.series || [] : []) : null;
     }
 
     _reliability() {
         const { availability: a } = this.result.checks;
         return [
-            el('p', { style: 'max-width:1000px' }, [state(a.status), ` ${a.text}`]),
+            ...this._found('availability'),
             a.report ? el('div', { class: 'owf-actions' }, [el('button', { type: 'button', text: 'Open the full reliability study', onclick: () => this.actions.report(a.report) })]) : null,
             ...this._table('availability'), ...this._table('availability_devices')
         ];
     }
 
-    _studies() {
-        const { stability, harmonics, rvc } = this.result.checks;
-        const charts = [];
+    _voltage() {
+        const { rvc } = this.result.checks;
         const inrush = inrushChart(rvc);
-        if (inrush) charts.push(timeChart(inrush));
-        if (stability?.series?.length) {
-            charts.push(timeChart({ title: `Voltage during a three-phase fault at the connection point, ${fmt(1000 * (stability.fault[1] - stability.fault[0]), 0)} ms`,
-                time: stability.time, series: stability.series, xLabel: 'Time (s)', yLabel: 'Voltage (pu)' }));
-        }
-        if (harmonics?.orders?.length) {
-            const filter = !!harmonics.filter;
-            charts.push(harmonicChart({ title: `Harmonic voltages caused by the wind farm${filter ? ', with the proposed filter' : ''}`, yLabel: 'Voltage (% of nominal)',
-                valueName: filter ? 'Farm with filter' : 'Farm', limitName: 'Limit for the farm',
-                rows: harmonics.orders.map((r) => ({ order: r.order, value: filter ? r.filter_owf_pct : r.owf_pct, limit: r.limit_pct })) }),
-            harmonicChart({ title: `Total harmonic voltages with the background of the grid${filter ? ' and the filter' : ''}`, yLabel: 'Voltage (% of nominal)', valueName: 'Farm and background', limitName: 'Planning level',
-                rows: harmonics.orders.map((r) => ({ order: r.order, value: filter ? r.filter_combined_pct : r.combined_pct, limit: r.planning_pct })) }));
-        }
-        const text = ['rvc', 'energisation', 'stability', 'harmonics', 'grid_strength'].filter((k) => this.result.checks[k]).map((k) =>
-            el('p', { style: 'max-width:1000px' }, [state(this.result.checks[k].status), el('b', { text: ` ${CHECK_NAMES[k]}: ` }), this.result.checks[k].text]));
         const assumed = rvc?.assumptions ? [el('details', { class: 'emap-note', style: 'max-width:1000px' }, [el('summary', { text: 'How the rapid voltage changes are calculated' }), el('ul', {}, rvc.assumptions.map((t) => el('li', { text: t })))])] : [];
-        return [el('div', { class: 'owf-row' }, charts), ...text, ...this._table('rvc'), ...assumed, ...this._table('harmonic_data'), ...this._table('harmonics')];
+        return [...this._found('energisation', 'rvc'), ...this._table('rvc'), inrush ? timeChart(inrush) : null, ...assumed];
+    }
+
+    _fault() {
+        const { stability } = this.result.checks;
+        return [...this._found('stability', 'grid_strength'), stability?.series?.length ? timeChart({ title: `Voltage during a three-phase fault at the connection point, ${fmt(1000 * (stability.fault[1] - stability.fault[0]), 0)} ms`,
+            time: stability.time, series: stability.series, xLabel: 'Time (s)', yLabel: 'Voltage (pu)' }) : null];
+    }
+
+    _harmonics() {
+        const { harmonics } = this.result.checks;
+        if (!harmonics.orders?.length) return this._found('harmonics');
+        const filter = !!harmonics.filter;
+        const chart = (o) => harmonicChart({ yLabel: 'Voltage (% of nominal)', ...o });
+        return [...this._found('harmonics'), el('div', { class: 'owf-row' }, [
+            chart({ title: 'Background of the grid, alone and with the wind farm connected', valueName: 'With the wind farm, without a filter', beforeName: 'Background alone', limitName: 'Planning level',
+                rows: harmonics.orders.map((r) => ({ order: r.order, value: r.combined_pct, before: r.background_pct, limit: r.planning_pct })) }),
+            filter ? chart({ title: 'The same with the filter', valueName: 'With the wind farm and the filter', beforeName: 'Background alone', limitName: 'Planning level',
+                rows: harmonics.orders.map((r) => ({ order: r.order, value: r.filter_combined_pct, before: r.background_pct, limit: r.planning_pct })) }) : null,
+            chart({ title: `Harmonic voltages caused by the wind farm itself${filter ? ', with the filter' : ''}`, valueName: filter ? 'Farm with filter' : 'Farm', limitName: 'Limit for the farm',
+                rows: harmonics.orders.map((r) => ({ order: r.order, value: filter ? r.filter_owf_pct : r.owf_pct, limit: r.limit_pct })) })].filter(Boolean)),
+        ...this._table('harmonic_data'), ...this._table('harmonics')];
     }
 
     _cost() {

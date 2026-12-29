@@ -1,8 +1,8 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { STUDIES, fixedOf } from './designModel.js?v=69c8ae0c0d';
-import { CHECK_NAMES } from './designReport.js?v=6c926e27c4';
-import { fmt } from './designCharts.js?v=0c9770cf65';
+import { STUDIES, fixedOf } from './designModel.js?v=551919801f';
+import { CHECK_NAMES } from './designReport.js?v=b035a3cc2a';
+import { fmt } from './designCharts.js?v=1334011d20';
 
 const SECTIONS = {
     sea: { copper: [500, 630, 800, 1000, 1200, 1400, 1600, 1800, 2000], aluminium: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500] },
@@ -11,6 +11,10 @@ const SECTIONS = {
 };
 SECTIONS.grid = SECTIONS.land;
 const DC_SECTIONS = { copper: [800, 1000, 1200, 1400, 1600, 1800, 2000, 2500, 3000], aluminium: [1000, 1200, 1400, 1600, 1800, 2000, 2500, 3000] };
+/** Overhead lines by voltage: [aluminium of a phase in mm², conductors], as in owf_library.py. */
+const LINES = [[180, [[490, '1x490-AL1/64'], [486, '2x243-AL1/39'], [610, '2x305-AL1/39'], [679, '1x679-AL1/86'], [980, '2x490-AL1/64']]], [300, [[490, '1x490-AL1/64'], [610, '2x305-AL1/39'], [729, '3x243-AL1/39'], [915, '3x305-AL1/39'], [980, '2x490-AL1/64'], [1358, '2x679-AL1/86'],
+    [1470, '3x490-AL1/64'], [2037, '3x679-AL1/86']]], [999, [[915, '3x305-AL1/39'], [972, '4x243-AL1/39'], [980, '2x490-AL1/64'], [1220, '4x305-AL1/39'], [1358, '2x679-AL1/86'], [1470, '3x490-AL1/64'], [1960, '4x490-AL1/64'], [2037, '3x679-AL1/86'], [2716, '4x679-AL1/86']]]];
+const lineOptions = (kv) => LINES.find(([top]) => kv < top)[1].map(([a, name]) => [`overhead ${a}`, `Overhead line ${name}-ST1A`]);
 const cableOptions = (kind) => ['copper', 'aluminium'].flatMap((m) => SECTIONS[kind][m].map((a) => [`${m} ${a}`, `${a} mm² ${m}`]));
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
@@ -47,7 +51,7 @@ export class RecalculatePanel {
         const dc = !!fixed.dc_kv;
         const direct = !dc && Math.abs(fixed.export_kv - result.summary.grid_kv) <= 0.06 * result.summary.grid_kv;
         const number = (key, label, unit, attrs) => numberField(label, fixed[key], unit, attrs, (v) => this._set(key, v));
-        const cable = (key, label) => (fixed[key] ? selectField(label, dc && key !== 'grid' ? ['copper', 'aluminium'].flatMap((m) => DC_SECTIONS[m].map((a) => [`${m} ${a}`, `${a} mm² ${m}`])) : cableOptions(key), `${fixed[key].material} ${fixed[key].area_mm2}`, (v) => {
+        const cable = (key, label) => (fixed[key] ? selectField(label, dc && key !== 'grid' ? ['copper', 'aluminium'].flatMap((m) => DC_SECTIONS[m].map((a) => [`${m} ${a}`, `${a} mm² ${m}`])) : [...cableOptions(key), ...(key === 'land' || key === 'grid' ? lineOptions(key === 'grid' ? result.summary.grid_kv : fixed.export_kv) : [])], `${fixed[key].material} ${fixed[key].area_mm2}`, (v) => {
             const [material, area] = v.split(' ');
             this._set(key, { material, area_mm2: Number(area) });
         }) : null);
@@ -65,20 +69,20 @@ export class RecalculatePanel {
                 group('Onshore substation', [number('converter_mva', 'Rating of the converter per pole', 'MVA', { min: 5, max: 3000 }), number('trafo_on_mva', 'Rating of its transformer', 'MVA', { min: 5, max: 3000 }),
                     number('filter_mvar', 'Harmonic filter', 'Mvar', { min: 0, max: 2000 }), number('filter_reactor_mvar', 'Shunt reactor of the filter', 'Mvar', { min: 0, max: 2000 }),
                     checkField('Size the converter again', this.sizeAgain, (v) => { this.sizeAgain = v; this._draw(); }, 'For the P-Q and U-Q requirement; the values above are then replaced')]),
-                fixed.grid ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable')]) : null
+                fixed.grid ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable or overhead line')]) : null
             ] : [
                 group('Offshore substation', [number('transformers_per_circuit', 'Transformers per export circuit', '', { min: 1, max: 4, step: 1 }),
                     number('trafo_off_mva', 'Rating of a transformer', 'MVA', { min: 5, max: 2000 }), number('reactor_off_mvar', 'Shunt reactor per circuit', 'Mvar', { min: 0, max: 1000 })]),
                 group('Export circuits', [selectField('Voltage (kV)', voltages.map((v) => [String(v), String(v)]), String(fixed.export_kv), (v) => this._set('export_kv', Number(v))),
                     numberField('Other voltage', '', 'kV', { min: 60, max: 420, placeholder: 'e.g. 245' }, (v) => { if (v) this._set('export_kv', v); }),
                     number('circuits_per_station', 'Circuits per offshore substation', '', { min: 1, max: 8, step: 1 }),
-                    cable('sea', 'Submarine cable'), cable('landfall', 'Landfall cable'), cable('land', 'Land cable')]),
+                    cable('sea', 'Submarine cable'), cable('landfall', 'Landfall cable'), cable('land', 'Land cable or overhead line')]),
                 group('Onshore substation', [direct ? null : numberField('Rating of a transformer', fixed.trafo_on_mva, 'MVA', { min: 5, max: 2000, placeholder: 'e.g. 400' }, (v) => this._set('trafo_on_mva', v)),
                     number('reactor_on_mvar', 'Shunt reactor per circuit', 'Mvar', { min: 0, max: 1000 }), number('statcom_mvar', 'STATCOM per circuit, ±', 'Mvar', { min: 0, max: 2000 }),
                     number('q_share_pct', 'Reactive power used from the turbines', '%', { min: 0, max: 100 }), number('filter_mvar', 'Harmonic filter', 'Mvar', { min: 0, max: 2000 }),
                     number('filter_reactor_mvar', 'Shunt reactor of the filter', 'Mvar', { min: 0, max: 2000 }),
                     checkField('Size onshore reactors and STATCOMs again', this.sizeAgain, (v) => { this.sizeAgain = v; this._draw(); }, 'For the P-Q and U-Q requirement; the values above are then replaced')]),
-                fixed.grid && !direct ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable')]) : null
+                fixed.grid && !direct ? group('Grid connection', [number('n_grid', 'Circuits', '', { min: 1, max: 8, step: 1 }), cable('grid', 'Land cable or overhead line')]) : null
             ]),
             el('h4', { text: 'Studies' }),
             el('p', { class: 'emap-note', text: `Ticked are the studies this change affects. Always calculated: ${quick}. Studies without a tick keep their result only if the change does not affect them.` }),

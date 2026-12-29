@@ -2,7 +2,7 @@
  * Input data of the Microgrid Design: the fields of the form, the values a commune starts with, the request to the server
  * (microgrid_design_electrisim.py) and the checks before it. No DOM access.
  */
-import { polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
+import { polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
 
 const round = (v, d = 0) => Number(Number(v).toFixed(d));
 export const g = (v, d = 1) => (Number.isFinite(Number(v)) ? String(round(v, d)) : '–');

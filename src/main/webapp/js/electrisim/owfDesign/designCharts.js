@@ -4,6 +4,7 @@ import { el } from '../map/mapDom.js?v=f81fa3089c';
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600'];
 const INK = '#191919';
 const MUTED = '#666666';
+const BEFORE = '#9aa5b1';
 const GRID = '#e6e6e6';
 export const [W, H] = [560, 320];
 export const BOX = { left: 58, right: 18, top: 14, bottom: 42 };
@@ -123,7 +124,7 @@ export function courseChart(r) {
     x.hi = k.km[k.km.length - 1];
     x.values = x.values.filter((v) => v <= x.hi);
     const y = ticks(0, Math.max(...k.current_a, ...k.places.map((p) => p.rating_a)) * 1.02, 5);
-    const c = frame(`Current along one ${fmt(r.kv, 0)} kV cable with ${fmt(r.station_mw / r.needed_per_station, 0)} MW`, x, y, 'Distance from the onshore end (km)', 'Current (A)');
+    const c = frame(r.title || `Current along one ${fmt(r.kv, 0)} kV cable with ${fmt(r.station_mw / r.needed_per_station, 0)} MW`, x, y, 'Distance from the onshore end (km)', 'Current (A)');
     const line = (values) => 'M' + values.map((v, i) => `${c.X(k.km[i]).toFixed(1)} ${c.Y(v).toFixed(1)}`).join('L');
     c.svg.append(s('path', { d: k.places.map((p) => `M${c.X(p.from_km).toFixed(1)} ${c.Y(p.rating_a).toFixed(1)}H${c.X(p.from_km + p.km).toFixed(1)}`).join(''), fill: 'none', stroke: MUTED, 'stroke-width': 2, 'stroke-dasharray': '6 4' }),
         s('path', { d: line(k.charging_a), fill: 'none', stroke: SERIES[1], 'stroke-width': 2, 'stroke-linejoin': 'round' }), s('path', { d: line(k.current_a), fill: 'none', stroke: SERIES[0], 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
@@ -141,6 +142,33 @@ export function courseChart(r) {
     area.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); c.hide(); });
     c.svg.append(cross, area);
     c.figure.append(legend([['Current', SERIES[0], 'line'], ['Charging current in it', SERIES[1], 'line'], ['The cable may carry', MUTED, 'line dash']]), c.svg, c.tip);
+    return c.figure;
+}
+
+/**
+ * Lines with their own points, each point with a tooltip. series: [{ name, points: [[x, y, text]] }]; limit: [value, name, unit].
+ * Used for the highest cable current over the active power or the voltage.
+ */
+export function pointChart({ title, series, xLabel, yLabel, limit = null, xDigits = 0 }) {
+    const all = series.flatMap((r) => r.points);
+    const xs = all.map((p) => p[0]);
+    const far = Math.min(...xs) / Math.max(...xs) > 0.6;                // voltages: the axis need not start at zero
+    const x = ticks(far ? Math.min(...xs) : 0, Math.max(...xs), 6);
+    const y = ticks(0, Math.max(...all.map((p) => p[1]), limit ? limit[0] : 0) * 1.02, 5);
+    x.digits = Math.max(x.digits, xDigits);
+    const c = frame(title, x, y, xLabel, yLabel);
+    if (limit) {
+        c.svg.append(s('line', { x1: BOX.left, x2: W - BOX.right, y1: c.Y(limit[0]), y2: c.Y(limit[0]), stroke: MUTED, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }),
+            s('text', { x: W - BOX.right, y: c.Y(limit[0]) - 4, 'text-anchor': 'end', fill: MUTED }, `${limit[1]} ${fmt(limit[0], 0)} ${limit[2] || ''}`));
+    }
+    series.forEach((r, i) => c.svg.append(s('path', { d: 'M' + r.points.map((p) => `${c.X(p[0]).toFixed(1)} ${c.Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: SERIES[i], 'stroke-width': 2, 'stroke-linejoin': 'round' })));
+    series.forEach((r, i) => r.points.forEach((p) => {
+        const hit = s('circle', { cx: c.X(p[0]), cy: c.Y(p[1]), r: 11, fill: 'transparent' });
+        hit.addEventListener('mousemove', (e) => c.show(e, `${r.name}\n${p[2]}`));
+        hit.addEventListener('mouseleave', c.hide);
+        c.svg.append(s('circle', { cx: c.X(p[0]), cy: c.Y(p[1]), r: 4, fill: SERIES[i], stroke: '#fff', 'stroke-width': 2 }), hit);
+    }));
+    c.figure.append(legend([...series.map((r, i) => [r.name, SERIES[i], 'line']), ...(limit ? [[limit[1], MUTED, 'line dash']] : [])]), c.svg, c.tip);
     return c.figure;
 }
 
@@ -248,26 +276,30 @@ export function cableChart({ title, rows, chosen = null, onPick = null }) {
 }
 
 /** One column per harmonic order with its limit as a mark. rows: [{ order, value, limit }] */
-export function harmonicChart({ title, rows, valueName, limitName, yLabel }) {
-    const y = ticks(0, Math.max(...rows.flatMap((r) => [r.value || 0, r.limit || 0]), 0.1), 5);
+/** rows: [{ order, value, limit, before }]; before: the value without the wind farm, drawn into the same bar. */
+export function harmonicChart({ title, rows, valueName, limitName, yLabel, beforeName = null }) {
+    const y = ticks(0, Math.max(...rows.flatMap((r) => [r.value || 0, r.limit || 0, beforeName ? r.before || 0 : 0]), 0.1), 5);
     const c = frame(title, { lo: 0, hi: 1, values: [] }, y, 'Harmonic order', yLabel);
     const slot = (W - BOX.left - BOX.right) / rows.length;
     const every = Math.ceil(26 / slot);
     rows.forEach((r, i) => {
         const x = BOX.left + slot * i;
         const w = Math.min(24, Math.max(2, slot - 2));
-        const top = c.Y(r.value || 0);
-        const h = Math.max(0, H - BOX.bottom - top);
-        const k = Math.min(4, w / 2, h);
-        c.svg.append(s('path', { d: `M${x + (slot - w) / 2} ${H - BOX.bottom}v${-(h - k)}q0 ${-k} ${k} ${-k}h${w - 2 * k}q${k} 0 ${k} ${k}v${h - k}z`, fill: SERIES[0] }));
+        const bar = (value, fill) => {
+            const h = Math.max(0, H - BOX.bottom - c.Y(value || 0));
+            const k = Math.min(4, w / 2, h);
+            c.svg.append(s('path', { d: `M${x + (slot - w) / 2} ${H - BOX.bottom}v${-(h - k)}q0 ${-k} ${k} ${-k}h${w - 2 * k}q${k} 0 ${k} ${k}v${h - k}z`, fill }));
+        };
+        // the higher one behind
+        [[r.value, SERIES[0]], ...(beforeName ? [[r.before, BEFORE]] : [])].sort((a, b) => (b[0] || 0) - (a[0] || 0)).forEach(([v, fill]) => bar(v, fill));
         if (Number.isFinite(r.limit)) c.svg.append(s('line', { x1: x + 0.5, x2: x + slot - 0.5, y1: c.Y(r.limit), y2: c.Y(r.limit), stroke: INK, 'stroke-width': 1.5 }));
         if (i % every === 0) c.svg.append(s('text', { x: x + slot / 2, y: H - BOX.bottom + 15, 'text-anchor': 'middle', fill: MUTED }, r.order));
         const hit = s('rect', { x, y: BOX.top, width: slot, height: H - BOX.top - BOX.bottom, fill: 'transparent' });
-        hit.addEventListener('mousemove', (e) => c.show(e, `Order ${r.order}\n${valueName}: ${fmt(r.value, 3)} %\n${limitName}: ${fmt(r.limit, 3)} %`));
+        hit.addEventListener('mousemove', (e) => c.show(e, `Order ${r.order}\n${beforeName ? `${beforeName}: ${fmt(r.before, 3)} %\n` : ''}${valueName}: ${fmt(r.value, 3)} %\n${limitName}: ${fmt(r.limit, 3)} %`));
         hit.addEventListener('mouseleave', c.hide);
         c.svg.append(hit);
     });
-    c.figure.append(legend([[valueName, SERIES[0]], [limitName, INK, 'line']]), c.svg, c.tip);
+    c.figure.append(legend([...(beforeName ? [[beforeName, BEFORE]] : []), [valueName, SERIES[0]], [limitName, INK, 'line']]), c.svg, c.tip);
     return c.figure;
 }
 

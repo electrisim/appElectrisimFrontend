@@ -132,7 +132,12 @@ function coerceBool(v) {
     return !!v;
 }
 
-function gridCodePqAnalysis(a, b, c) {
+/**
+ * @param {object} a editorUi; its graph is the network of the study
+ * @param {object} [host] another window that runs the study: { opened(dialog), done(result, parameters, values) }. done() takes the result instead of the
+ *   results window (Offshore Wind Farm Design, owfDesign/designStudies.js)
+ */
+function gridCodePqAnalysis(a, b, c, host = null) {
     devLog('Grid Code Compliance (P-Q) started');
 
     const editorUi = a || window.App?.main?.editor?.editorUi;
@@ -381,6 +386,10 @@ function gridCodePqAnalysis(a, b, c) {
                     max_loading_percent: parseFloat(values.maxLoadingPercent) || 100
                 };
             }
+            if (host?.done) {
+                host.done(dataJson, pqParams, values);
+                return;
+            }
             const resultsDialog = new GridCodePqResultsDialog(editorUi);
             resultsDialog.show(dataJson);
         } catch (error) {
@@ -408,6 +417,7 @@ function gridCodePqAnalysis(a, b, c) {
             alert('Grid code compliance (P-Q) analysis failed: ' + text + hint);
         }
     });
+    host?.opened?.(dialog);
 }
 
 window.gridCodePqAnalysis = gridCodePqAnalysis;

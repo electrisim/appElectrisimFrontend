@@ -322,3 +322,6 @@ export function nextName(prefix, usedNames, digits = 2) {
     while (used.has(prefix + String(n).padStart(digits, '0'))) n++;
     return prefix + String(n).padStart(digits, '0');
 }
+
+/** Marks for which line something was found (plots, drillings): it no longer holds when the line is moved. */
+export const lineKey = (coords) => coords.map((p) => p.map((v) => v.toFixed(5)).join()).join(';');

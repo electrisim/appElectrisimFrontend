@@ -2,9 +2,11 @@
  * Offshore Wind Farm Design: the report as a Word document: basis and assumptions, design, options, results, comments and
  * recommendations. No DOM access: pictures come as PNG bytes (ReportPanel.js). Checked by scripts/owf-word-report.test.js.
  */
+import { describeLoad } from './loadProfile.js?v=4101333f79';
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
-import { countFacts } from './ExportCableCount.js?v=3d5c3d4312';
-import { CHECK_NAMES, COST_NAMES, STATUS, optionName, resultTables } from './designReport.js?v=6c926e27c4';
+import { countFacts } from './ExportCableCount.js?v=9f6856769e';
+import { levelTable, pointTable, reported } from './furtherStudies.js?v=9a425d7ed4';
+import { CHECK_NAMES, COST_NAMES, CURRENT_PLACES, STATUS, optionName, resultTables } from './designReport.js?v=b035a3cc2a';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [
@@ -20,6 +22,16 @@ const million = (kEur) => `${num(kEur / 1000, 1)} M€`;
 const list = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] || '');
 const lower = (s) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);          // STATCOMs and P-Q stay as they are
 const FILL = { pass: 'E3F4E5', review: 'FFF1CF', fail: 'FDE4E4' };
+
+/** The busbars of the design in one sentence. */
+function busbarSentence(d, s) {
+    const b = d.busbars;
+    const kind = { block: 'one single busbar per export circuit', single: 'single busbar', double: 'double busbar' };
+    const place = (rows) => rows.filter(([k]) => k).map(([k, kv]) => `${kind[k]} at ${num(kv)} kV`).join(', ');
+    const shared = [b.offshore_export, b.onshore_export].some((k) => k && k !== 'block') && d.n_circuits > 1;
+    return `Busbars offshore: ${place([[b.offshore, d.array_kv], [b.offshore_export, d.export_kv]])}. Onshore: ${place([[b.onshore_export, d.export_kv], [b.onshore, s.grid_kv]])}.` +
+        (shared ? ' Where the export circuits share a busbar they all feed a fault on it, which raises the breaking current of its switchgear.' : '');
+}
 
 /** What an engineer would remark on these results. Every sentence comes from numbers of the result. */
 export function commentary(result) {
@@ -64,7 +76,10 @@ export function commentary(result) {
     // reactive power
     if (d.hvdc) out.reactive.push(`The converters on land give the reactive power: ${n} × ${num(d.hvdc.converter_mva)} MVA. They need no STATCOM, and DC cables have no charging current to compensate.`);
     else out.reactive.push(d.statcom_mvar ? `The turbines use up to ${num(d.q_share_pct)} % of their reactive capability. The rest comes from ${n} STATCOM${n > 1 ? 's' : ''} of ±${num(d.statcom_mvar)} Mvar, and shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`
+        : d.q_share_pct < 0.5 ? `The reactive power requirement is met without the turbines and without a STATCOM. Shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`
         : `The turbines meet the reactive power requirement by themselves with up to ${num(d.q_share_pct)} % of their capability; no STATCOM is needed. Shunt reactors take up ${num(d.compensation_pct)} % of the cable charging.`);
+    if (!d.hvdc && d.turbine_q === 'compensate') out.reactive.push('In normal operation the turbines also compensate the export cables, as chosen in the input data: they take up as much of the charging as they can, and the STATCOMs keep their range for changes. This needs the converters of the turbines in service without wind as well.');
+    if (!d.hvdc && d.turbine_q === 'none') out.reactive.push('The turbines run at power factor 1, as chosen in the input data.');
     const margin = Math.min(...['pq', 'uq'].flatMap((k) => (c[k] && Number.isFinite(c[k].margin_max_mvar) ? [c[k].margin_max_mvar, c[k].margin_min_mvar] : [])));
     if (Number.isFinite(margin)) {
         out.reactive.push(margin < 0 ? `The requirement is missed by ${num(-margin)} Mvar at the worst point.` : `The smallest reserve against the requirement is ${num(margin)} Mvar${margin < 0.02 * s.installed_mw ? ', which is little: tolerances of the reactors and the transformer taps can use it up' : ''}.`);
@@ -76,7 +91,7 @@ export function commentary(result) {
     if (d.hvdc) out.design.push(`Export by HVDC: ${num(d.hvdc.links)} link${d.hvdc.links > 1 ? 's' : ''}, ${d.hvdc.link}. The turbines are connected to the converter platform at ${num(d.array_kv)} kV. One outage of a converter or a cable loses ${num(d.hvdc.converter_mw)} MW${d.hvdc.poles > 1 ? ', the other pole goes on' : ''}.`);
     else if (d.stations === 1 && d.circuits_per_station === 1) out.design.push('There is one export circuit: after a failure of the export cable the whole wind farm is out of service until the repair, typically for weeks to months.');
     if (link?.chosen) out.design.push('The interlink between the offshore substations is open in normal operation. The switching sequence, the protection and the transfer capacity after a failure have to be agreed with the operator.');
-    if (d.busbars) out.design.push(`Busbars: ${d.busbars.onshore} onshore, ${d.busbars.offshore} offshore. ${d.busbars.offshore === 'single' ? 'Work on an offshore busbar takes its transformer and strings out of service.' : 'With the double busbar offshore a busbar can be maintained without losing strings, for a larger and heavier switchgear room.'}`);
+    if (d.busbars) out.design.push(`${busbarSentence(d, s)} ${d.busbars.offshore === 'single' ? 'Work on an offshore busbar takes its transformer and strings out of service.' : 'With the double busbar offshore a busbar can be maintained without losing strings, for a larger and heavier switchgear room.'}`);
 
     // recommendations: every finding that is not simply met, and what a study of this kind cannot answer
     const r = out.recommendations;
@@ -92,7 +107,7 @@ export function commentary(result) {
     if (!c.availability) r.push('Reliability: run the reliability study if the TSO or the investor asks for an availability of the export system.');
     if (!c.short_circuit) r.push('Short circuit: the study was not run, so the switchgear has no breaking current yet.');
     r.push('Cables: replace the typical cable data by those of the manufacturer, and measure the thermal resistivity of the soil along the route. J-tubes, crossings and the landfall need their own rating.');
-    r.push('Costs: replace the unit costs by quotations and repeat the comparison of the options.');
+    r.push('Costs: the unit costs are planning values from public sources. Replace them by quotations and repeat the comparison of the options.');
     r.push('Protection, insulation coordination and the control of the reactive power were not part of this study.');
     out.energy = `Of ${num(e.gross_mwh / 1000)} GWh per year the electrical system loses ${num(e.losses_pct, 2)} %, and ${num(e.not_exported_pct, 2)} % is not exported because of failures of the export system. ${num(e.net_mwh / 1000)} GWh per year reach the connection point.`;
     return out;
@@ -154,8 +169,10 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
     // ---- 2 basis
     doc.heading(1, 'Basis and assumptions');
     doc.heading(2, 'Site and cable routes');
-    const lengths = [['Submarine cables', d.circuits.map((x) => `${num(x.sea_km, 1)} km`)], ['Landfall', d.circuits.map((x) => `${num(x.landfall_km, 1)} km`)], ['Land cables', d.circuits.map((x) => `${num(x.land_km, 1)} km`)]];
+    const lengths = [['Submarine cables', d.circuits.map((x) => `${num(x.sea_km, 1)} km`)], ['Landfall', d.circuits.map((x) => `${num(x.landfall_km, 1)} km`)], [d.cables.land?.material === 'overhead' ? 'Overhead line' : 'Land cables', d.circuits.map((x) => `${num(x.land_km, 1)} km`)]];
     doc.text(`The routes were found on the map around the exclusion zones and inside the corridors that were given. ${lengths.map(([a, b]) => `${a}: ${list([...new Set(b)])} per circuit`).join('. ')}${d.grid_km ? `. Grid connection: ${num(d.grid_km, 1)} km` : ''}.`);
+    inputs.filter(([, f]) => f === 'Plot of the onshore substation').forEach(([, , v]) => doc.text(`The onshore substation stands on the plot ${v}.`));
+    inputs.filter(([step]) => step === 'Routes on land').forEach(([, name, text]) => doc.text(`${name}: ${text}. The plots are listed in the input data at the end.`));
     const outlines = inputs.filter(([, f]) => String(f).startsWith('Outline of '));
     if (outlines.length) doc.text(`Sources of the outlines: ${outlines.map(([, f, v]) => `${f.replace('Outline of ', '')}: ${v}`).join('; ')}.`);
     doc.heading(2, 'Grid and grid code');
@@ -173,6 +190,11 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
             ['Land', num(env.land_depth_m, 1), num(env.land_rho, 2), num(env.land_temp_c), num(env.land_circuit_spacing_m, 1)]], { align: ['left', 'right', 'right', 'right', 'right'], caption: 'Laying conditions' });
     }
     doc.text(`Load of the cables over time: ${result.cable_load}.`);
+    if (result.cable_load_profile?.events.length) doc.text(`Load in per unit of full wind power: ${describeLoad(result.cable_load_profile.events)}.`);
+    picture(pictures.load, 'Load of the cables over time', { w: 135 });
+    if (d.cross_sections) {
+        doc.text(`Different cross-sections: ${num(d.cross_sections.array)} for the array cables (at most ${num(d.cross_sections.array_max)} allowed) and ${num(d.cross_sections.export)} for the export cables (at most ${num(d.cross_sections.export_max)}).`);
+    }
     doc.heading(2, 'Methods and standards');
     doc.bullets([
         'Load flow: Newton-Raphson on the full network with every turbine, transformer and array cable.',
@@ -180,6 +202,7 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         ...(c.short_circuit ? ['Short circuit: IEC 60909, maximum currents.'] : []), ...(c.stability ? ['Fault ride-through: time-domain simulation with generic converter models (REGCA1, REECA1).'] : []),
         ...(c.harmonics ? ['Harmonics: propagation of the emission of all turbines, and amplification of the background distortion.'] : []),
         ...(c.availability ? ['Reliability: failure rates and repair times of every device, with a load flow for every outage.'] : []),
+        ...Object.keys(CHECK_NAMES).filter((k) => c[k]?.engine).map((k) => `${CHECK_NAMES[k]}, calculated with: ${c[k].engine}.`),
         'Economy: investment, and the present value of losses, of energy not exported and of operation.', 'Array cables: layout with the optimiser OptiWindNet of DTU.'
     ]);
     doc.heading(2, 'Assumptions and limits');
@@ -256,6 +279,29 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         picture(pictures.uq, 'U-Q capability at full power', { w: 135 });
         addTable(doc, t.pq);
         addTable(doc, t.uq);
+        if (t.currents) {
+            doc.heading(2, 'Highest current of the export cables in the capability studies');
+            doc.text('The P-Q and U-Q studies look for the most reactive power the design can give or take. That is more than the grid code asks for, so the currents are higher than at the corners of the requirement, for which the cables are chosen.');
+            const all = ['pq', 'uq'].flatMap((k) => Object.entries(c[k]?.currents?.highest || {}));
+            const [place] = all.reduce((a, b) => (b[1].loading_pct > a[1].loading_pct ? b : a));
+            picture(pictures.current_pq, `Current ${CURRENT_PLACES[place]} in the P-Q study, the cable with the highest loading`, { w: 135 });
+            picture(pictures.current_uq, `Current ${CURRENT_PLACES[place]} in the U-Q study`, { w: 135 });
+            addTable(doc, t.currents, { columns: [0, 1, 2, 3, 4, 5, 6, 8, 9], caption: 'Highest currents' });
+        }
+    }
+    if (t.reactive_levels) {
+        doc.heading(2, 'Reactive power in normal operation');
+        if (t.turbine_q) {
+            doc.text('The work can be shared between the turbines, shunt reactors and STATCOMs. Each share of the turbines was sized with the first choice of cables, before the harmonic filter.');
+            addTable(doc, t.turbine_q);
+        }
+        addTable(doc, t.reactive_levels);
+    }
+    if (c.control) {
+        doc.heading(2, 'Plant control');
+        doc.text(c.control.text);
+        addTable(doc, t.controllers);
+        addTable(doc, t.control, { columns: [0, 1, 2, 3, 4, 5, 6, 9], caption: 'Load flows with the controllers' });
     }
     if (c.short_circuit) {
         doc.heading(2, 'Short circuit');
@@ -278,6 +324,8 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         doc.heading(2, 'Harmonics');
         doc.text(c.harmonics.text);
         addTable(doc, t.harmonic_data);
+        picture(pictures.background, 'Background of the grid, alone and with the wind farm connected, without a filter', { w: 135 });
+        picture(pictures.filtered, 'The same with the filter', { w: 135 });
         picture(pictures.harmonics, 'Harmonic voltages caused by the wind farm', { w: 135 });
     }
     if (c.availability) {
@@ -285,6 +333,21 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         doc.text(c.availability.text);
         addTable(doc, t.availability);
         addTable(doc, t.availability_devices);
+    }
+
+    const further = reported(result);
+    if (further.length) {
+        doc.heading(1, 'Further analyses');
+        doc.text('Studies that were set up on the finished design, on its network and with their own settings.');
+        further.forEach((x) => {
+            doc.heading(2, x.name);
+            doc.text(x.summary.text);
+            doc.table(['Setting', 'Value'], x.settings, { widths: [1.2, 3], caption: `${x.name}: settings` });
+            addTable(doc, levelTable(x));
+            const shown = pictures.further?.[x.id];
+            if (shown) picture(shown.picture, shown.title, { w: 135 });
+            addTable(doc, pointTable(x));
+        });
     }
 
     // ---- 6 losses and cost

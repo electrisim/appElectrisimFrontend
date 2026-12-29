@@ -3,16 +3,19 @@ import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymb
 import {
     BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, STATIC_GEN_STYLE, STORAGE_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE, VSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=b7fea40a78';
+} from '../map/mapToElectricalModel.js?v=5c87535250';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureStaticGeneratorAttributes, configureStorageAttributes, configureSwitchAttributes,
-    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes
+    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes,
+    configureParkControllerAttributes, configurePlantSupervisoryControllerAttributes
 } from '../configureAttributes.js?v=412f6d6634';
 import { nameShortBar } from '../utils/nameplates.js?v=36ea8937c1';
 import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { layoutDesign } from './designLayout.js?v=922d5463ca';
+import { layoutDesign } from './designLayout.js?v=6960236b35';
 
 const DC_COLOUR = '#c2410c';           // as the DC busbar of the palette
+/** As in the palette (app.min.js). */
+const CONTROLLER_STYLE = (fill, stroke, shape) => `rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=${fill};strokeColor=${stroke};fontSize=12;shapeELXXX=${shape}`;
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],
     'DC Bus': [`${vertexStyleImportedBusbar('DC Bus')};strokeColor=${DC_COLOUR}`, configureDcBusAttributes],
@@ -27,6 +30,8 @@ const TYPES = {
     'Shunt Reactor': [SHUNT_REACTOR_STYLE, configureShuntReactorAttributes],
     'Capacitor': [CAPACITOR_STYLE, configureCapacitorAttributes],
     'SSC': [SSC_STYLE, configureSSCAttributes],
+    'ParkController': [CONTROLLER_STYLE('#f3e5f5', '#6a1b9a', 'ParkController'), configureParkControllerAttributes],
+    'PlantSupervisoryController': [CONTROLLER_STYLE('#e8f5e9', '#2e7d32', 'PlantSupervisoryController'), configurePlantSupervisoryControllerAttributes],
     'Line': [LINE_STYLE_BASE, configureLineAttributes]
 };
 /** What the network data hold about the wiring; the diagram has it from its connections. */
@@ -115,6 +120,13 @@ export function drawPlan(graph, network, plan, origin = { x: 100, y: 100 }, mark
             setData(graph, cell, e, mark);
             cells.set(v.name, cell);
             if (type === 'Bus') buses.push(cell);
+        });
+        // a controller finds its machines, STATCOMs and reactors by the cell, and by the name in results that are read elsewhere
+        const cellOf = new Map([...cells].map(([name, cell]) => [elements.get(name).userFriendlyName, cell.id]));
+        plan.vertices.filter((v) => /Controller$/.test(elements.get(v.name).typ)).forEach((v) => {
+            const { value } = cells.get(v.name);
+            ['machines_json', 'statcoms_json'].filter((k) => elements.get(v.name)[k]).forEach((k) =>
+                value.setAttribute(k, JSON.stringify(JSON.parse(elements.get(v.name)[k]).map((m) => ({ ...m, id: cellOf.get(m.name) || '' })))));
         });
         plan.leads.forEach((l) => {
             let style = (l.top ? LEAD_UP : LEAD_DOWN).replace(/entryX=[\d.]+/, `entryX=${Number(l.entryX.toFixed(5))}`);
