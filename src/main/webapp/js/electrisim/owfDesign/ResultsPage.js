@@ -6,10 +6,10 @@ import { loadChart } from './loadProfile.js?v=4101333f79';
 import { RecalculatePanel } from './RecalculatePanel.js?v=4578885ff5';
 import { CableLoadingPanel } from './CableLoadingPanel.js?v=b70c1a1c5b';
 import { CompliancePanel } from './CompliancePanel.js?v=a2b3e683fc';
-import { countCards } from './ExportCableCount.js?v=9f6856769e';
+import { countCards } from './ExportCableCount.js?v=e4b005343d';
 import { FURTHER_CSS, FurtherPanel } from './FurtherPanel.js?v=23baf4528b';
 import { stillValid } from './furtherStudies.js?v=e587824ca9';
-import { ReportPanel } from './ReportPanel.js?v=94a95bcd06';
+import { ReportPanel } from './ReportPanel.js?v=184831e175';
 import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=75b7e2dbca';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}
