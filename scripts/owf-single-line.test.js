@@ -26,7 +26,9 @@ function ok(name, value, detail = '') {
     ok('rated voltages (IEC 62271-1)', [[33, 36], [66, 72.5], [110, 123], [132, 145], [220, 245], [275, 300], [345, 362], [400, 420]].every(([kv, um]) => d.ratedVoltage(kv) === um));
     ok('rated currents', d.ratedCurrent(300, 220) === 1250 && d.ratedCurrent(3061, 66) === 3150 && d.ratedCurrent(700, 33) === 800);
 
-    const cases = [['grid voltage', sample('owf-design-result.json'), {}], ['rings', sample('owf-design-ring.json'), {}], ['one busbar', sample('owf-design-ring.json'), { reliability: { sl_busbar: 'single' } }]];
+    const cases = [['grid voltage', sample('owf-design-result.json'), {}], ['rings', sample('owf-design-ring.json'), {}], ['one busbar', sample('owf-design-ring.json'), { reliability: { sl_busbar: 'single' } }],
+        ...Object.entries(sample('owf-design-hvdc.json')).map(([k, x]) => [`HVDC ${k}`, x.result, x.request]),
+        ...Object.entries(sample('owf-design-busbars.json')).map(([k, x]) => [k, x.result, x.request])];
     for (const [label, result, request] of cases) {
         for (const options of [{}, { detailed: false, coloured: false }, { paper: 'A1' }]) {
             const name = `${label} ${JSON.stringify(options)}`;
@@ -48,7 +50,7 @@ function ok(name, value, detail = '') {
             const count = (kv) => sheets.breakers.filter((b) => b.kv === kv).length;
             const { design: x, layout } = result;
             const cables = layout.sections.filter((s) => !s.normally_open && layout.stations.some((t) => t.id === s.to)).length;
-            ok(`${name}: one breaker per array cable and transformer`, count(x.array_kv) === cables + x.n_circuits * x.transformers_per_circuit, count(x.array_kv));
+            ok(`${name}: one breaker per array cable and transformer`, count(x.array_kv) === cables + x.n_circuits * x.transformers_per_circuit * (x.aux ? 2 : 1), count(x.array_kv));
             const listed = result.quantities.filter((q) => /^Bay/.test(q[1])).reduce((a, q) => a + q[2], 0);
             ok(`${name}: as many bays as in the quantities`, sheets.breakers.length - count(x.array_kv) === listed, `${sheets.breakers.length - count(x.array_kv)} and ${listed}`);
             const names = sheets.slice(1, -1).flatMap((s) => s.items.filter((i) => i.kind === 'text').map((i) => i.text));

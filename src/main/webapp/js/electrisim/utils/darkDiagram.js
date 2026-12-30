@@ -3,7 +3,7 @@
  * editor: wires, symbols and colours have a light version (diagramColours.js), and every text is as light or dark as it
  * takes to read it where it stands. Only the view changes: files, exports and print stay as they are.
  */
-import { canvasInk } from './diagramColours.js?v=a9c30be429';
+import { canvasInk } from './diagramColours.js?v=840f47aab4';
 import { htmlOn, inkOn } from './readableInk.js?v=8577853697';
 
 const KEY = 'electrisimDarkDiagram';

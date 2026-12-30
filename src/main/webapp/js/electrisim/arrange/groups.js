@@ -1,7 +1,7 @@
 /** Groups and containers around elements that are arranged: their frames go along, as far around them as before. */
 import { seenBox } from '../autoConnect/rules.js?v=181acf5847';
-import { boxOf, originOf, turnOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { around } from './notes.js?v=9e638068fa';
+import { boxOf, originOf, turnOf } from '../utils/networkCells.js?v=2283694c7e';
+import { around } from './notes.js?v=99842d8911';
 
 /** @returns {Map<mxCell, mxCell[]>} every group around these cells -> which of them, and which groups, are in it */
 export function groupsAround(model, cells) {

@@ -1,6 +1,6 @@
 /** Tables of a microgrid design, for the results page and the Excel report. No DOM access. */
 import { XlsxWorkbook } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { monthRows } from './charts.js?v=9e901fea05';
+import { monthRows } from './charts.js?v=6a2365f5cd';
 
 export const FORMS = ['cluster', 'cooperative', 'own'];
 export const PART_NAMES = { solar: 'New solar plants', battery: 'Battery', other: 'Wind and biogas', works: 'Grid works, control, design', existing: 'Energy of existing plants', grid: 'Energy bought from the grid', surplus: 'Surplus sold' };

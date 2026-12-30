@@ -4,7 +4,8 @@
  * The panels and buttons around the map are in dialogs/MapEditorDialog.js and map/ArrayCablePanel.js.
  */
 
-import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=e206492a5f';
+import { distanceKm, polylineLengthKm, generateMapId, nextName, placeTurbinesInPolygon, nearPolygon } from './mapUtils.js?v=e6b3bcc053';
+import { addPowerInfrastructure } from './powerInfrastructure.js?v=f7e0bbdcbe';
 import { cableStyle } from './arrayCables.js?v=7768f04b10';
 import { escapeHtml } from '../utils/htmlEscape.js?v=82651b2fd5';
 
@@ -103,12 +104,22 @@ NODE_SVG[T.GRID_POINT] = NODE_SVG[T.ONSHORE_GRID];
 const MAIN_NODES = new Set([T.OFFSHORE_SUBSTATION, T.ONSHORE_GRID, T.LANDFALL, T.ONSHORE_SUBSTATION, T.GRID_POINT]);
 /** One of these on the map; placing it again moves it. */
 const SINGLE_NODES = new Set([T.LANDFALL, T.ONSHORE_SUBSTATION, T.GRID_POINT]);
-const DRAW_MODES = { draw_area: ['areas', 'area'], draw_exclusion: ['exclusions', 'area'], draw_corridor: ['corridors', 'area'], draw_route: ['corridors', 'line'] };
-const SHAPE_COLORS = { areas: '#1e88e5', exclusions: '#c62828', corridors: '#00897b' };
+const DRAW_MODES = { draw_area: ['areas', 'area'], draw_exclusion: ['exclusions', 'area'], draw_corridor: ['corridors', 'area'], draw_route: ['corridors', 'line'],
+    draw_site: ['sites', 'area'] };          // the area of a substation: only reported with the event 'site'
+const SHAPE_COLORS = { areas: '#1e88e5', exclusions: '#c62828', corridors: '#00897b', sites: '#6a1b9a' };
+const HANDLE_ROOM = 46;              // pixels between two points of a shape from which on a new one is offered between them
 const SELECTED_COLOR = '#ff9800';
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const TRANSPARENT_PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+
+/** With a browser zoom such as 90 % the tiles do not end on whole pixels and thin light lines show between them: each one covers them. */
+export function closeSeams({ tile, target }) {
+    const { x, y } = target.getTileSize();
+    tile.style.width = `${x + 1}px`;
+    tile.style.height = `${y + 1}px`;
+    tile.style.mixBlendMode = 'normal';
+}
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isMulti = (e) => !!(e.originalEvent && (e.originalEvent.ctrlKey || e.originalEvent.shiftKey || e.originalEvent.metaKey));
@@ -127,7 +138,7 @@ export class MapEditor {
         this.markers = new Map(); // id -> L.Marker
         this.polylines = new Map(); // id -> L.Polyline
         this.shapes = new Map(); // id of an area, exclusion zone or corridor -> L.Polygon or L.Polyline
-        this.mode = 'select'; // 'select' | 'select_box' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion' | 'draw_corridor' | 'draw_route'
+        this.mode = 'select'; // 'select' | 'select_box' | 'add_node' | 'draw_cable' | 'draw_area' | 'draw_exclusion' | 'draw_corridor' | 'draw_route' | 'draw_site' | 'pick_plot'
         this.nodeType = T.OFFSHORE_WIND_TURBINE;
         this.cableDrawFrom = null;
         this.cableDrawPoints = [];
@@ -139,7 +150,7 @@ export class MapEditor {
         this._undo = [];
         this._redo = [];
         this._quiet = 0;
-        this._listeners = { change: [], selection: [], mode: [], status: [], placed: [] };
+        this._listeners = { change: [], selection: [], mode: [], status: [], placed: [], pick: [], site: [], overlay: [] };
     }
 
     // ---- set-up ------------------------------------------------------------------------------------
@@ -155,7 +166,7 @@ export class MapEditor {
         const layer = (path, attribution, extra = {}) => L.tileLayer(TILES + path + '/MapServer/tile/{z}/{y}/{x}', {
             attribution: `Tiles &copy; Esri &mdash; Source: ${attribution}`,
             maxZoom: 19, crossOrigin: true, errorTileUrl: TRANSPARENT_PX, ...extra
-        });
+        }).on('tileloadstart', closeSeams);
         const bases = {
             Street: layer('World_Street_Map', 'Esri, Garmin, USGS, HERE, OpenStreetMap contributors'),
             'Sea depth': layer('Ocean/World_Ocean_Base', 'Esri, GEBCO, NOAA, Garmin and others', { maxNativeZoom: 10 }),
@@ -164,7 +175,8 @@ export class MapEditor {
         let wanted = 'Street';
         try { wanted = localStorage.getItem('electrisim-map-base') || wanted; } catch (e) { /* storage blocked */ }
         (bases[wanted] || bases.Street).addTo(this.map);
-        L.control.layers(bases, null, { position: 'topright' }).addTo(this.map);
+        const layers = L.control.layers(bases, null, { position: 'topright' }).addTo(this.map);
+        this.powerGrid = addPowerInfrastructure(this.map, layers);
         L.control.scale({ imperial: false }).addTo(this.map);
         this.map.on('baselayerchange', (e) => {
             try { localStorage.setItem('electrisim-map-base', e.name); } catch (err) { /* storage blocked */ }
@@ -186,6 +198,7 @@ export class MapEditor {
             else if (this._drawsShape() && this.areaDrawPoints.length) this._drawTempShape(e.latlng);
         });
         this.map.on('zoomend', () => this._refreshMarkers());
+        this.map.on('zoomend moveend', () => this._showMidpoints());
         this._watchBox();
         return this;
     }
@@ -360,7 +373,11 @@ export class MapEditor {
                 this.cableDrawPoints.push([latlng.lat, latlng.lng]);
                 this._drawTempCable();
             }
-        } else this.clearSelection();
+        } else if (this.mode === 'pick_plot') this._emit('pick', latlng);
+        else {
+            this.clearSelection();
+            if (this.mode === 'select') this.powerGrid.showAt(latlng);
+        }
     }
 
     _cableClick(node) {
@@ -435,6 +452,11 @@ export class MapEditor {
         const extra = kind === 'corridors' ? { kind: form, use: 'sea' } : {};
         const coords = this.areaDrawPoints.map((p) => [...p]);
         this._cancelDrawing();
+        if (kind === 'sites') {
+            this.setMode('select');
+            this._emit('site', coords);
+            return true;
+        }
         const id = this.transact(() => this._insertShape({ coords, ...extra }, kind));
         this.setMode('select');
         this.select(id);
@@ -459,7 +481,8 @@ export class MapEditor {
         poly.bindTooltip(() => escapeHtml(a.name), { sticky: true });
         poly.on('click', (e) => {
             stop(e);
-            if (this.mode === 'select') this.select(id, isMulti(e));
+            if (this.mode === 'select' && a.existing && this.onExistingCorridor) this.onExistingCorridor(e.latlng);    // the panel of the public corridors is open
+            else if (this.mode === 'select') this.select(id, isMulti(e));
             else this._mapClick(e.latlng);
         });
         this.shapes.set(id, poly);
@@ -477,6 +500,7 @@ export class MapEditor {
             color, fillColor: color, fill: !line, fillOpacity: zone ? 0.22 : corridor ? 0.12 : 0.08, weight: (selected ? 4 : 2) + (line ? 1 : 0),
             dashArray: zone ? '6, 5' : line ? '10, 6' : null
         });
+        if (selected && line) this.shapes.get(id)?.bringToFront();
     }
 
     _showVertexHandles() {
@@ -484,10 +508,12 @@ export class MapEditor {
         this.vertexHandles = [];
         const [id] = this.selection;
         const shape = this.selection.size === 1 ? this.shapeOf(id) : null;
+        this._showMidpoints();
         if (!shape) return;
+        const line = shape.kind === 'line';
         shape.coords.forEach((c, i) => {
             const handle = L.marker(c, {
-                draggable: true, zIndexOffset: 500, title: 'Drag to move this corner',
+                draggable: true, zIndexOffset: 500, title: `Drag to move this ${line ? 'point' : 'corner'}. Right-click removes it.`,
                 icon: L.divIcon({ className: 'map-vertex-handle', iconSize: [12, 12],
                     html: `<div style="width:12px;height:12px;box-sizing:border-box;background:#fff;border:2px solid ${SELECTED_COLOR};border-radius:2px;"></div>` })
             }).addTo(this.map);
@@ -496,9 +522,73 @@ export class MapEditor {
                 return shape.coords.map((q, k) => (k === i ? [p.lat, p.lng] : q));
             };
             handle.on('drag', () => this.shapes.get(id)?.setLatLngs(moved()));
-            handle.on('dragend', () => this.transact(() => { shape.coords = moved(); }));
+            handle.on('dragend', () => {
+                const coords = moved();
+                // the end of a route that is dropped on an element is joined to it
+                const node = line && (i === 0 || i === coords.length - 1) && this._nodeNear(handle.getLatLng());
+                if (node) coords[i] = [node.lat, node.lng];
+                this._reshape(id, coords);
+            });
+            const remove = (e) => {
+                L.DomEvent.stop(e);
+                if (shape.coords.length > (line ? 2 : 3)) this._reshape(id, shape.coords.filter((_, k) => k !== i));
+                else this._emit('status', line ? 'A route needs at least two points.' : 'A polygon needs at least three corners.');
+            };
+            handle.on('contextmenu', remove);
+            handle.on('dblclick', remove);
             this.vertexHandles.push(handle);
         });
+    }
+
+    /** Small circles between the points of the selected shape: dragging one adds a point there. */
+    _showMidpoints() {
+        (this.midpoints || []).forEach((h) => h.remove());
+        this.midpoints = [];
+        const [id] = this.selection;
+        const shape = this.selection.size === 1 && this.mode === 'select' ? this.shapeOf(id) : null;
+        if (!shape) return;
+        const { coords } = shape;
+        const view = this.map.getBounds().pad(0.1);
+        for (let i = shape.kind === 'line' ? 1 : 0; i < coords.length; i++) {
+            const [a, b] = [coords[(i || coords.length) - 1], coords[i]];
+            const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+            if (this._pixels(a, b) < HANDLE_ROOM || !view.contains(middle)) continue;
+            const handle = L.marker(middle, {
+                draggable: true, zIndexOffset: 400, title: 'Drag to add a point here',
+                icon: L.divIcon({ className: 'map-midpoint-handle', iconSize: [12, 12],
+                    html: `<div style="width:12px;height:12px;box-sizing:border-box;background:#fff;border:2px solid ${SELECTED_COLOR};border-radius:50%;opacity:.75"></div>` })
+            }).addTo(this.map);
+            const added = () => { const p = handle.getLatLng(); return [...coords.slice(0, i), [p.lat, p.lng], ...coords.slice(i)]; };
+            handle.on('drag', () => this.shapes.get(id)?.setLatLngs(added()));
+            handle.on('dragend', () => this._reshape(id, added()));
+            this.midpoints.push(handle);
+        }
+    }
+
+    /** New points for a shape, as one change. A proposed cable route becomes the user's own with it. */
+    _reshape(id, coords) {
+        const shape = this.shapeOf(id);
+        this.transact(() => {
+            shape.coords = coords;
+            if (shape.auto) { delete shape.auto; shape.changed = true; }
+        });
+        this.shapes.get(id)?.setLatLngs(coords);
+        this._showVertexHandles();
+    }
+
+    /** The cable route drawn within some pixels of a place, or null. */
+    _routeNear(latlng, pixels = 10) {
+        const p = this.map.latLngToContainerPoint(latlng);
+        let best = null;
+        this.corridors.forEach((c) => {
+            if (c.kind !== 'line') return;
+            const at = c.coords.map((q) => this.map.latLngToContainerPoint(q));
+            for (let i = 1; i < at.length; i++) {
+                const d = L.LineUtil.pointToSegmentDistance(p, at[i - 1], at[i]);
+                if (d <= (best?.d ?? pixels)) best = { id: c.id, d };
+            }
+        });
+        return best?.id || null;
     }
 
     /** Turbines on a regular grid in the area; turbines placed there before are replaced. */
@@ -755,14 +845,23 @@ export class MapEditor {
     }
 
     /** Lines on top of the map that are not part of it, such as the routes of a calculated design.
-     *  [{ coords, color, weight, dashArray, tooltip }], with one point in coords a dot; an empty list removes them. */
+     *  [{ coords, color, weight, dashArray, tooltip, info }], with one point in coords a dot; an empty list removes them. A click on
+     *  a line with info selects the cable route under it; without one the event 'overlay' has the info. */
     showOverlay(lines = []) {
         (this.overlayLines || []).forEach((l) => l.remove());
-        this.overlayLines = lines.map(({ coords, tooltip, color = '#333', weight = 4, dashArray = null }) => {
+        this.overlayLines = lines.map(({ coords, tooltip, color = '#333', weight = 4, dashArray = null, info = null }) => {
             const line = (coords.length === 1 ? L.circleMarker(coords[0], { radius: 9, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 })
                 : L.polyline(coords, { color, weight, dashArray, opacity: 0.9 })).addTo(this.map);
             if (tooltip) line.bindTooltip(escapeHtml(tooltip), { sticky: true });
-            line.on('click', (e) => { stop(e); this._mapClick(e.latlng); });
+            line.on('click', (e) => {
+                stop(e);
+                const route = this.mode === 'select' && info ? this._routeNear(e.latlng) : null;
+                if (route) this.select(route, isMulti(e));
+                else if (this.mode === 'select' && info) {
+                    this.clearSelection();
+                    this._emit('overlay', info);
+                } else this._mapClick(e.latlng);
+            });
             return line;
         });
     }

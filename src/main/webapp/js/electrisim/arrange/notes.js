@@ -4,8 +4,8 @@
  */
 import { facing, seenBox, terminalAt } from '../autoConnect/rules.js?v=181acf5847';
 import { isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
-import { boxOf, isBar, kindOf, nameOf, turnOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { portsOf } from './readNetwork.js?v=096da4ec45';
+import { boxOf, isBar, kindOf, nameOf, turnOf } from '../utils/networkCells.js?v=2283694c7e';
+import { portsOf } from './readNetwork.js?v=1137a5b438';
 
 const NEAR = 90; // so far from an element a text with its name belongs to it
 const ABOUT = 150; // and any remark is about it

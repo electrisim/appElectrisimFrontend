@@ -1,19 +1,25 @@
 /** Draws the network of a calculated design (offshore wind farm, microgrid) as an Electrisim diagram, with the same data the studies used. */
-import { ELECTRICAL_SYMBOLS } from '../electricalSymbols.js?v=9ee781dfca';
+import { ELECTRICAL_SYMBOLS, vertexStyleImportedBusbar } from '../electricalSymbols.js?v=9ee781dfca';
 import {
-    BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, STATIC_GEN_STYLE, STORAGE_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE,
+    BUS_STYLE, EXTERNAL_GRID_STYLE, WIND_TURBINE_STYLE, LOAD_STYLE, STATIC_GEN_STYLE, STORAGE_STYLE, SWITCH_STYLE, TRANSFORMER_V_STYLE, SHUNT_REACTOR_STYLE, CAPACITOR_STYLE, SSC_STYLE, VSC_STYLE,
     LINE_STYLE_BASE, LEAD_UP, LEAD_DOWN
-} from '../map/mapToElectricalModel.js?v=af0b3eea8b';
+} from '../map/mapToElectricalModel.js?v=5c87535250';
 import {
     configureBusAttributes, configureExternalGridAttributes, configureWindTurbineAttributes, configureTransformerAttributes, configureLoadAttributes, configureStaticGeneratorAttributes, configureStorageAttributes, configureSwitchAttributes,
-    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes
-} from '../configureAttributes.js?v=05efa265d8';
+    configureShuntReactorAttributes, configureCapacitorAttributes, configureSSCAttributes, configureLineAttributes, configureDcBusAttributes, configureVscAttributes,
+    configureParkControllerAttributes, configurePlantSupervisoryControllerAttributes
+} from '../configureAttributes.js?v=412f6d6634';
 import { nameShortBar } from '../utils/nameplates.js?v=36ea8937c1';
 import { levelColour } from '../utils/voltageLevels.js?v=a25dcbf8f5';
-import { layoutDesign } from './designLayout.js?v=60d581a50e';
+import { layoutDesign } from './designLayout.js?v=6960236b35';
 
+const DC_COLOUR = '#c2410c';           // as the DC busbar of the palette
+/** As in the palette (app.min.js). */
+const CONTROLLER_STYLE = (fill, stroke, shape) => `rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=${fill};strokeColor=${stroke};fontSize=12;shapeELXXX=${shape}`;
 const TYPES = {
     'Bus': [BUS_STYLE, configureBusAttributes],
+    'DC Bus': [`${vertexStyleImportedBusbar('DC Bus')};strokeColor=${DC_COLOUR}`, configureDcBusAttributes],
+    'VSC': [VSC_STYLE, configureVscAttributes],
     'External Grid': [EXTERNAL_GRID_STYLE, configureExternalGridAttributes],
     'Wind Turbine': [WIND_TURBINE_STYLE, configureWindTurbineAttributes],
     'Load': [LOAD_STYLE, configureLoadAttributes],
@@ -24,10 +30,12 @@ const TYPES = {
     'Shunt Reactor': [SHUNT_REACTOR_STYLE, configureShuntReactorAttributes],
     'Capacitor': [CAPACITOR_STYLE, configureCapacitorAttributes],
     'SSC': [SSC_STYLE, configureSSCAttributes],
+    'ParkController': [CONTROLLER_STYLE('#f3e5f5', '#6a1b9a', 'ParkController'), configureParkControllerAttributes],
+    'PlantSupervisoryController': [CONTROLLER_STYLE('#e8f5e9', '#2e7d32', 'PlantSupervisoryController'), configurePlantSupervisoryControllerAttributes],
     'Line': [LINE_STYLE_BASE, configureLineAttributes]
 };
 /** What the network data hold about the wiring; the diagram has it from its connections. */
-const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus', 'element']);
+const WIRING = new Set(['typ', 'id', 'name', 'userFriendlyName', 'bus', 'busFrom', 'busTo', 'hv_bus', 'lv_bus', 'element', 'bus_dc']);
 export const size = (key) => [ELECTRICAL_SYMBOLS[key].w, ELECTRICAL_SYMBOLS[key].h];
 
 const MARK = 'owf_design';
@@ -67,7 +75,7 @@ function setData(graph, cell, element, mark) {
 export function drawDesign(graph, network, origin) {
     return drawPlan(graph, network, layoutDesign(network, {
         trafo: size('sym-transformer-v'), grid: size('sym-ext-grid'), gen: size('sym-wind-turbine'), load: size('sym-load'), coupler: size('sym-switch'),
-        reactor: [28, 56], capacitor: size('sym-capacitor'), statcom: size('sym-ssc')
+        reactor: [28, 56], capacitor: size('sym-capacitor'), statcom: size('sym-ssc'), vsc: size('sym-vsc')
     }), origin, MARK);
 }
 
@@ -108,10 +116,17 @@ export function drawPlan(graph, network, plan, origin = { x: 100, y: 100 }, mark
         plan.vertices.forEach((v) => {
             const e = elements.get(v.name);
             const type = e.typ.replace(/\d+$/, '');
-            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (type === 'Bus' ? ';strokeWidth=5' : '') + (v.turned ? `;rotation=${v.turned === true ? 180 : v.turned}` : ''));
+            const cell = graph.insertVertex(parent, null, '', v.x + dx, v.y + dy, v.w, v.h, TYPES[type][0] + (/Bus$/.test(type) ? ';strokeWidth=5' : '') + (v.turned ? `;rotation=${v.turned === true ? 180 : v.turned}` : ''));
             setData(graph, cell, e, mark);
             cells.set(v.name, cell);
             if (type === 'Bus') buses.push(cell);
+        });
+        // a controller finds its machines, STATCOMs and reactors by the cell, and by the name in results that are read elsewhere
+        const cellOf = new Map([...cells].map(([name, cell]) => [elements.get(name).userFriendlyName, cell.id]));
+        plan.vertices.filter((v) => /Controller$/.test(elements.get(v.name).typ)).forEach((v) => {
+            const { value } = cells.get(v.name);
+            ['machines_json', 'statcoms_json'].filter((k) => elements.get(v.name)[k]).forEach((k) =>
+                value.setAttribute(k, JSON.stringify(JSON.parse(elements.get(v.name)[k]).map((m) => ({ ...m, id: cellOf.get(m.name) || '' })))));
         });
         plan.leads.forEach((l) => {
             let style = (l.top ? LEAD_UP : LEAD_DOWN).replace(/entryX=[\d.]+/, `entryX=${Number(l.entryX.toFixed(5))}`);
@@ -120,7 +135,8 @@ export function drawPlan(graph, network, plan, origin = { x: 100, y: 100 }, mark
         });
         plan.lines.forEach((l) => {
             const e = elements.get(l.name);
-            const style = LINE_STYLE_BASE + ';' + cableStyle(Number(elements.get(l.from).vn_kv)) + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
+            const dc = /^DC Bus/.test(elements.get(l.from).typ);
+            const style = LINE_STYLE_BASE + ';' + (dc ? cableStyle(1).replace(/strokeColor=[^;]+/, `strokeColor=${DC_COLOUR}`) : cableStyle(Number(elements.get(l.from).vn_kv))) + `;exitX=${l.exit[0]};exitY=${l.exit[1]};entryX=${l.entry[0]};entryY=${l.entry[1]};` +
                 'exitDx=0;exitDy=0;entryDx=0;entryDy=0;exitPerimeter=0;entryPerimeter=0' + (l.open ? ';dashed=1' : '');
             const edge = graph.insertEdge(parent, null, '', cells.get(l.from), cells.get(l.to), style);
             route(edge, l.points);

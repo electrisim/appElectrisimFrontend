@@ -94,4 +94,9 @@ for (const edges of [[left, right], [right, left]]) {
 }
 assert.deepStrictEqual(busesByTerminal(Object.assign(link, { edges: [left] }), null), {}, 'one side open');
 
+// Load Flow collects the network itself: the no-load losses of a converter were missing there
+const loadFlow = read('electrisim/loadFlow.js');
+const converter = loadFlow.slice(loadFlow.indexOf('r_ohm:"r_ohm",x_ohm:"x_ohm",r_dc_ohm'), loadFlow.indexOf('V.vsc.push('));
+for (const field of fieldsOf('vscDialog.js').filter((f) => !['name', 'cost_per_unit_by_currency'].includes(f))) assert.ok(has(converter, field), `VSC: ${field} reaches Load Flow`);
+
 console.log(`dialog fields: ${checked} fields of ${Object.keys(DIALOGS).length} dialogs and ${kinds.size} symbols OK`);

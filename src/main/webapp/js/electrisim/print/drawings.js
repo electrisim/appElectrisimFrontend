@@ -3,7 +3,7 @@
  * print does not wait for files.
  */
 import { lineWidth } from './sheet.js?v=f422c79d42';
-import { diagramLegend } from '../utils/diagramColours.js?v=a9c30be429';
+import { diagramLegend } from '../utils/diagramColours.js?v=840f47aab4';
 
 const EDGE = 2; // px: lines at the border keep their width
 

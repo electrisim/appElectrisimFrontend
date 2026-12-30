@@ -3,7 +3,7 @@
  * Shared by the Offshore Wind Farm Design window and the Map Editor.
  */
 import { el, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=4da136a534';
+import { SOURCES, findAreas, loadPublicAreas, shapesToUse, valuesOf } from './publicAreas.js?v=ebff0e1a66';
 
 const ROWS_SHOWN = 120;
 const PANE = 'public-areas';
@@ -75,15 +75,15 @@ export class PublicAreasPanel {
         const link = (text, href) => el('a', { text, href, target: '_blank', rel: 'noopener noreferrer' });
         this.panel.replaceChildren(
             el('h3', { text: 'Public wind farm areas' }),
-            el('p', { class: 'emap-note', text: 'Existing and planned offshore wind farms in Europe and lease areas in the USA. Choose one in the list or on the map.' }),
+            el('p', { class: 'emap-note', text: 'Existing and planned offshore wind farms in Europe, with the permits in Poland, and lease areas in the USA. Choose one in the list or on the map.' }),
             el('label', { class: 'emap-field' }, [el('span', { text: 'Search' }), search]),
             el('div', { class: 'emap-row' }, [
                 selectField('Country', options('country', 'All countries'), '', (v) => this._filter({ country: v })),
                 selectField('Status', options('status', 'Any status'), '', (v) => this._filter({ status: v }))]),
             this.note, this.list, this.card,
             el('p', { class: 'emap-credit' }, [
-                'Sources: ', link(SOURCES[0].name, SOURCES[0].url), ', ', link(SOURCES[0].licence, SOURCES[0].licenceUrl), '; ',
-                link(SOURCES[1].name, SOURCES[1].url), `, ${SOURCES[1].licence}. Copy of ${this.date}, outlines simplified. `,
+                'Sources: ', ...SOURCES.flatMap((s, i) => [i ? '; ' : '', link(s.name, s.url), ', ', s.licenceUrl ? link(s.licence, s.licenceUrl) : s.licence]),
+                `. Copy of ${this.date}, outlines simplified. `,
                 'For studies only: ask the authority for the binding boundaries.'])
         );
         this._list();
@@ -153,8 +153,9 @@ export class PublicAreasPanel {
         this.layer?.remove();
         this.shapes.clear();
         if (!map.getPane(PANE)) map.createPane(PANE).style.zIndex = 390;       // below the site itself
-        this.layer = L.featureGroup([], { attribution: 'Areas: EMODnet Human Activities, CETMAR (CC BY 4.0); BOEM' });
-        this.found.forEach((a) => {
+        this.layer = L.featureGroup([], { attribution: 'Areas: EMODnet Human Activities, CETMAR (CC BY 4.0); SIPAM (CC BY 3.0 PL); BOEM' });
+        // large areas first: the wind farms inside an area of the sea plan stay on top
+        [...this.found].sort((a, b) => b.km2 - a.km2).forEach((a) => {
             const shape = L.polygon(a.polygons, { pane: PANE });
             shape.bindTooltip(() => { const s = document.createElement('span'); s.textContent = `${a.name} (${a.status.toLowerCase()})`; return s; }, { sticky: true });
             shape.on('click', (e) => {
@@ -170,7 +171,7 @@ export class PublicAreasPanel {
         if (!fit || !this.found.length) return;
         // all areas together would show the whole Atlantic: start with Europe
         const all = this.found.length === this.areas.length;
-        const bounds = L.latLngBounds(this.found.filter((a) => !all || a.source === 0).flatMap((a) => a.polygons.map(([outline]) => outline).flat()));
+        const bounds = L.latLngBounds(this.found.filter((a) => !all || a.source !== 1).flatMap((a) => a.polygons.map(([outline]) => outline).flat()));
         map.fitBounds(bounds, { padding: [30, 30], maxZoom: 11 });
     }
 

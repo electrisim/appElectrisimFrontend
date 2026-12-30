@@ -1,9 +1,9 @@
 // voltageStability.js - Voltage Stability Margin (P-V curves) study runner
-import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=8196ceca23';
+import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=93aded402d';
 import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1409267e59';
 import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=15ce2fde31';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8aa37f143a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -103,7 +103,7 @@ function voltageStabilityPandaPower(a, b, c) {
             runVoltageStabilityStudy(graph, values);
             return;
         }
-        const { runNetworkStudy } = await import('./networkStudy.js?v=95f74ccdb0');
+        const { runNetworkStudy } = await import('./networkStudy.js?v=038202b81c');
         runNetworkStudy('pv_contingency', graph, { frequency: values.frequency });
     });
 }

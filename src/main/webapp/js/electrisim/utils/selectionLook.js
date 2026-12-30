@@ -4,7 +4,7 @@
  * arrows offer copies of an element. Texts and drawn shapes keep what the editor has. (The size of a symbol can still be
  * entered in the panel, Arrange.)
  */
-import { isBar, kindOf, turnOf } from './networkCells.js?v=26063fe5fe';
+import { isBar, kindOf, turnOf } from './networkCells.js?v=2283694c7e';
 
 const BLUE = '#2563eb';
 const GREEN = '#16a34a';

@@ -26,7 +26,7 @@ const WORDS = { waiting: 'waiting', running: 'in progress', done: 'done' };
 
 export class DesignProgress {
     /** hint: how long it takes, shown while it runs */
-    constructor(host, { stop, hint = 'A large wind farm takes a few minutes; you can look at the map meanwhile.' }) {
+    constructor(host, { stop, hint = 'A large wind farm takes a few minutes; the other steps stay open meanwhile.' }) {
         this.host = host;
         this.stop = stop;
         this.hint = hint;

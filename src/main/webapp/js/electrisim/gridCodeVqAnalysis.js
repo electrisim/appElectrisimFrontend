@@ -7,7 +7,7 @@ import {
 } from './dialogs/RPCDialog.js?v=4991290e7a';
 import { GridCodeVqDialog } from './dialogs/GridCodeVqDialog.js?v=b176e10f00';
 import { GridCodeVqResultsDialog } from './dialogs/GridCodeVqResultsDialog.js?v=a978096baf';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8aa37f143a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     createSimulationProgressOverlay,
     isAbortError,
@@ -147,7 +147,12 @@ function _mergeVoltageLevels(voltageLevels, extraU) {
     return out.length ? out : [1.0];
 }
 
-function gridCodeVqAnalysis(a, b, c) {
+/**
+ * @param {object} a editorUi; its graph is the network of the study
+ * @param {object} [host] another window that runs the study: { opened(dialog), done(result, parameters, values) }. done() takes the result instead of the
+ *   results window (Offshore Wind Farm Design, owfDesign/designStudies.js)
+ */
+function gridCodeVqAnalysis(a, b, c, host = null) {
     devLog('Grid Code Compliance (V-Q) started');
 
     const editorUi = a || window.App?.main?.editor?.editorUi;
@@ -372,6 +377,10 @@ function gridCodeVqAnalysis(a, b, c) {
                     max_loading_percent: parseFloat(values.maxLoadingPercent) || 100
                 };
             }
+            if (host?.done) {
+                host.done(dataJson, vqParams, values);
+                return;
+            }
             const resultsDialog = new GridCodeVqResultsDialog(editorUi);
             resultsDialog.show(dataJson);
         } catch (error) {
@@ -397,6 +406,7 @@ function gridCodeVqAnalysis(a, b, c) {
             alert('Grid code compliance (V-Q) analysis failed: ' + text + hint);
         }
     });
+    host?.opened?.(dialog);
 }
 
 window.gridCodeVqAnalysis = gridCodeVqAnalysis;

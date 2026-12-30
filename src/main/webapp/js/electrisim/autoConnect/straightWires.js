@@ -2,7 +2,7 @@
  * Wires stay straight: when elements or busbars are moved, by whatever command, the taps slide along their busbar, and
  * when a busbar gets another length the taps keep their place.
  */
-import { boxOf, isBar, kindOf, levelBar, pinOf, turnOf } from '../utils/networkCells.js?v=26063fe5fe';
+import { boxOf, isBar, kindOf, levelBar, pinOf, turnOf } from '../utils/networkCells.js?v=2283694c7e';
 import { facing, lineOf, reachOut, seenBox, straightTaps, tapAt, terminalAt } from './rules.js?v=181acf5847';
 
 const NEAR = 80; // a tap set by hand so near to the straight wire was meant to be straight

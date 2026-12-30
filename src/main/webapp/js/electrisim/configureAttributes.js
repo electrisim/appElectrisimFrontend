@@ -1520,6 +1520,7 @@ export function configureVscAttributes(grafka, vertex, options = {}) {
     g.setAttribute("r_ohm", options.r_ohm || "0.01");         // Coupling transformer resistance
     g.setAttribute("x_ohm", options.x_ohm || "0.1");          // Coupling transformer reactance
     g.setAttribute("r_dc_ohm", options.r_dc_ohm || "0.01");   // Internal DC resistance
+    g.setAttribute("pl_dc_mw", options.pl_dc_mw || "0");       // No-load losses
     g.setAttribute("control_mode_ac", options.control_mode_ac || "vm_pu");  // 'vm_pu' or 'q_mvar'
     g.setAttribute("control_value_ac", options.control_value_ac || "1.0");  // AC control setpoint
     g.setAttribute("control_mode_dc", options.control_mode_dc || "p_mw");   // 'vm_pu' or 'p_mw'

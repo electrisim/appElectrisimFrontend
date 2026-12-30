@@ -231,7 +231,8 @@ def main():
             cable = 'cable' in (t.get('power'), t.get('construction'), t.get('construction:power'))
             lines.append([v, 1 if cable else 0, 0 if t.get('power') in ('line', 'cable') else 1, pack(g.simplify(0.0005).coords, closed=False)])
 
-    farms = [[p['short_name'].replace('Morska Farma Wiatrowa ', ''), polygons(g)] for p, g in feats('Morskie_farmy_wiatrowe')]
+    named = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'polish-wind-farms.json'), encoding='utf-8'))['farms']
+    farms = [[named.get(p['owf_id'], [p['short_name'].replace('Morska Farma Wiatrowa ', '')])[0], polygons(g)] for p, g in feats('Morskie_farmy_wiatrowe')]
     zones = [[p['short_name'], polygons(g)] for p, g in feats('a_view_restricted_zone') if p['zone_closing_period_code'] == 'permament' and area_km2(g) > 0.05]
     wrecks = [[round(g.y * SCALE), round(g.x * SCALE)] for _, g in feats('a_view_wreck')]
 

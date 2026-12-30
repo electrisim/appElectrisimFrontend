@@ -16,7 +16,7 @@
  * The rules themselves are in utils/connectionRules.js.
  */
 import { installFlowArrows } from './results/flowArrows.js?v=63eb29b866';
-import { installAutoConnect } from './autoConnect/index.js?v=258f1c5816';
+import { installAutoConnect } from './autoConnect/index.js?v=7bac0c62cc';
 import {
     shapeFromStyle,
     vertexKind,
@@ -30,8 +30,8 @@ import {
     indexModel,
     checkConnections,
     summariseModel
-} from './utils/connectionRules.js?v=1e1bc3e602';
-import { installBusbarLeads } from './utils/busbarLeads.js?v=52148de930';
+} from './utils/connectionRules.js?v=764d67059d';
+import { installBusbarLeads } from './utils/busbarLeads.js?v=fdb5eb2ce8';
 
 export const CONNECTION_LOCK_STORAGE = 'electrisim.connectionLock';
 const SNAP_PX = 22;          // screen pixels around a shape that count as "on" it

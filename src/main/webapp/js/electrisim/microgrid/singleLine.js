@@ -4,7 +4,7 @@
  * No DOM access; checked by scripts/microgrid-design.test.js.
  */
 import { textWidth } from '../utils/vectorDrawing.js?v=ecaa69fcf6';
-import { BUS, LEGEND, M, Pen, S, THIN, WIRE, choosePaper, legend, newSheet, notes, ratedCurrent, ratedVoltage, tableSheets } from '../owfDesign/singleLine.js?v=89ac8b6344';
+import { BUS, LEGEND, M, Pen, S, THIN, WIRE, choosePaper, legend, newSheet, notes, ratedCurrent, ratedVoltage, tableSheets } from '../owfDesign/singleLine.js?v=c6bcec7ae4';
 
 const BREAKING_KA = [16, 20, 25, 31.5, 40, 50, 63];
 const [FEEDER, PLANT, BATTERY, BETWEEN] = [44, 28, 28, 27];     // width of the bays, and from one busbar section to the next

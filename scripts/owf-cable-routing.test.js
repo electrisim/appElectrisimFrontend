@@ -63,6 +63,25 @@ const ok = (name, good, detail = '') => { if (!good) failed++; console.log(`${go
         ok(`land route like the real one of ${name}`, km > 0 && Math.abs(route.facts.km - km) < 0.3 * km && off < 2.5, `${route.facts.km.toFixed(1)} km, real ${km.toFixed(1)} km, at most ${off.toFixed(1)} km apart`);
     });
 
+    // an existing corridor chosen by the user: Baltica 3 with its landfall, first only at sea, then with the part on land
+    const farm = [{ id: 'a', name: 'OSS 1', lat: 55.05, lng: 17.33 }, { id: 'b', name: 'OSS 2', lat: 55.05, lng: 17.47 }];
+    const list = r.corridorChoices(data, farm[1]);
+    const pick = (name) => list.find((g) => g.name === name);
+    ok('corridors to choose from: every project once, the nearest first', list.length >= 12 && new Set(list.map((g) => g.name)).size === list.length && list.every((g, i) => !i || g.km >= list[i - 1].km) && ['Baltica 2', 'Baltica 3'].includes(list[0].name),
+        list.map((g) => g.name).join(', '));
+    ok('every corridor of a project has a landfall', list.every((g) => g.landfalls.length > 0), list.filter((g) => !g.landfalls.length).map((g) => g.name).join());
+    ok('a corridor shared by two projects belongs to both', pick('Bałtyk II').pieces.some((c) => c.name === 'Bałtyk II and III') && pick('Bałtyk III').pieces.some((c) => c.name === 'Bałtyk II and III') && !pick('Bałtyk I').pieces.some((c) => c.name !== 'Bałtyk I'));
+    const c3 = timed({ stations: farm, corridor: pick('Baltica 3'), part: 'sea' });
+    ok('cables follow the corridor of Baltica 3', c3.routes.length === 2 && c3.routes.every((x) => x.use === 'sea' && x.facts.chosen > 0.85 * x.facts.km), c3.routes.map((x) => `${x.facts.chosen.toFixed(0)} of ${x.facts.km.toFixed(0)} km`).join(', '));
+    ok('up to its landfall, nothing on land yet', /Baltica 3/.test(c3.landfall.name) && !c3.onshore && !c3.grid);
+    const power = r.proposeRoutes(data, { stations: farm, corridor: pick('Baltic Power'), part: 'sea' });
+    ok('another corridor gives another way', /Baltic Power/.test(power.landfall.name) && power.routes.every((x) => x.facts.chosen > 0.5 * x.facts.km), power.routes.map((x) => `${x.facts.chosen.toFixed(0)} of ${x.facts.km.toFixed(0)} km`).join(', '));
+    const whole = r.proposeRoutes(data, { stations: farm, corridor: pick('Baltica 3'), landfall: c3.landfall, gridKv: 400 });
+    ok('then the part on land', whole.onshore && whole.grid && ['sea', 'sea', 'land', 'grid'].join() === whole.routes.map((x) => x.use).join() && whole.routes[0].facts.chosen > 0.85 * whole.routes[0].facts.km);
+    const here = r.corridorsAt(data, 54.95, 17.55, list);
+    ok('a click finds the corridors that lie on top of each other', ['Baltica 2', 'Baltica 3'].every((n) => here.some((g) => g.name === n)) && here.some((g) => !g.permit), here.map((g) => g.name).join(', '));
+    ok('a corridor is found again by its key', here.every((g) => r.choiceOf(data, g.key, list).name === g.name) && r.choiceOf(data, null, list) === null);
+
     // exclusion zone in the way, and a site elsewhere
     const zone = [[54.75, 16.7], [54.75, 17.05], [54.8, 17.05], [54.8, 16.7]];
     const z = timed({ stations: [two[0]], landfall: a.landfall, onshore: a.onshore, grid: a.grid, zones: [zone] });

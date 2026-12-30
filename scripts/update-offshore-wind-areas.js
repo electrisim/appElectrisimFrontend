@@ -6,6 +6,8 @@
  *
  * Sources
  *   Europe: EMODnet Human Activities, "Wind Farms" (CETMAR), licence CC BY 4.0
+ *   Poland: SIPAM, the Polish maritime administration, permits of offshore wind farms, licence CC BY 3.0 PL (EMODnet has the areas of the
+ *           sea plan only, several wind farms in each); names in polish-wind-farms.json
  *   USA:    BOEM, "Offshore Wind Lease Outlines", work of the US Government, public domain
  */
 const fs = require('fs');
@@ -14,6 +16,9 @@ const path = require('path');
 const OUT = path.join(__dirname, '../src/main/webapp/js/electrisim/owfDesign/publicAreasData.js');
 const EMODNET = 'https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=1.1.0&request=GetFeature&typeName=emodnet:windfarmspoly&outputFormat=application/json&srsName=EPSG:4326';
 const BOEM = 'https://services7.arcgis.com/G5Ma95RzqJRPKsWL/arcgis/rest/services/Wind_Lease_Boundaries__BOEM_/FeatureServer/8/query?where=1%3D1&outFields=*&outSR=4326&f=geojson';
+const SIPAM = 'https://ogc.sipam.gov.pl/geoserver/SIPAM/wfs?service=WFS&version=1.1.0&request=GetFeature&typeName=SIPAM:Morskie_farmy_wiatrowe&outputFormat=application/json&srsName=EPSG:4326';
+const POLISH = require('./polish-wind-farms.json').farms;
+const POLISH_STATUS = { construction: 'Construction', approved: 'Approved', production: 'Production', operational: 'Production' };      // otherwise planned
 const SCALE = 1e4;          // coordinates are kept to 0.0001 degrees, about 10 m
 const MAX_CORNERS = 120;    // per outline; the design accepts 400
 
@@ -76,6 +81,12 @@ function shapes(geometry) {
     }).filter((r) => r.length >= 3)).filter((p) => p.length && areaKm2(p[0]) > 0.05);
 }
 
+const inside = ([x, y], ring) => ring.reduce((is, [ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length];
+    return (ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !is : is;
+}, false);
+const middle = (ring) => [0, 1].map((k) => ring.reduce((s, p) => s + p[k], 0) / ring.length);
+
 async function get(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${res.status} ${url}`);
@@ -85,12 +96,26 @@ async function get(url) {
 }
 
 (async () => {
-    const [europe, usa] = await Promise.all([get(EMODNET), get(BOEM)]);
+    const [europe, usa, poland] = await Promise.all([get(EMODNET), get(BOEM), get(SIPAM)]);
     const areas = [];
     for (const { properties: p, geometry } of europe) {
         if (!geometry || p.status === 'Dismantled') continue;
         areas.push({ source: 0, name: text(p.name) || 'Without a name', country: text(p.country), status: text(p.status), mw: number(p.power_mw), turbines: number(p.n_turbines), note: text(p.type_inst), polygons: shapes(geometry) });
     }
+    // the permits in Poland, each with the area of the sea plan it lies in, and that area with its wind farms
+    const plans = areas.filter((a) => a.country === 'Poland');
+    const within = new Map(plans.map((a) => [a, []]));
+    for (const { properties: p, geometry } of poland) {
+        if (!geometry) continue;
+        const [name, other] = POLISH[p.owf_id] || [text(p.short_name).replace(/^Morska Farma Wiatrowa /, ''), ''];
+        if (!POLISH[p.owf_id]) console.warn(`No name for ${p.owf_id} (${name}) in polish-wind-farms.json`);
+        const polygons = shapes(geometry);
+        const plan = plans.find((a) => a.polygons.some(([outline]) => inside(middle(polygons[0][0]), outline)));
+        if (plan) within.get(plan).push(name);
+        areas.push({ source: 2, name, country: 'Poland', status: POLISH_STATUS[p.status_explanation] || 'Planned', mw: number(p.target_mw), turbines: null,
+            note: [other && `also ${other}`, plan && `sea plan area ${plan.name.replace(/ \(.*/, '')}`].filter(Boolean).join(', '), polygons });
+    }
+    within.forEach((farms, plan) => { if (farms.length) plan.note = `sea plan area with ${farms.sort((a, b) => a.localeCompare(b, 'pl')).join(', ')}`; });
     const leases = new Map();
     for (const { properties: p, geometry } of usa) {
         const wide = p.Shape__Area / 1000 / p.Shape__Length;        // km² per km of outline; cable corridors are narrow
@@ -101,11 +126,12 @@ async function get(url) {
         leases.set(lease, true);
     }
     const kept = areas.filter((a) => a.polygons.length).sort((a, b) => a.country.localeCompare(b.country, 'en') || a.name.localeCompare(b.name, 'en', { numeric: true }));
-    if (kept.length < 400 || leases.size < 30) throw new Error(`Only ${kept.length} areas; the sources may have changed. Nothing was written.`);
+    if (kept.length < 400 || leases.size < 30 || kept.filter((a) => a.source === 2).length < 15) throw new Error(`Only ${kept.length} areas; the sources may have changed. Nothing was written.`);
 
     const rows = kept.map((a) => JSON.stringify([a.name, a.country, a.status, a.mw, a.turbines, a.note, a.source, a.polygons.map((rings) => rings.map(pack))]));
     fs.writeFileSync(OUT, `// Written by scripts/update-offshore-wind-areas.js; do not edit.
 // Europe: EMODnet Human Activities, Wind Farms (data originator CETMAR), CC BY 4.0, outlines simplified.
+// Poland: SIPAM, Polish maritime administration, permits of offshore wind farms, CC BY 3.0 PL, outlines simplified.
 // USA: Bureau of Ocean Energy Management, Offshore Wind Lease Outlines, public domain, outlines simplified.
 // Row: name, country, status, MW, turbines, note, source, polygons (rings of whole numbers: first corner, then steps, 1/${SCALE} degree).
 export const DOWNLOADED = '${new Date().toISOString().slice(0, 10)}';

@@ -4,7 +4,7 @@ import { formatResultNameHeader, enrichResultJsonWithDialogNames } from './utils
 import { ArcFlashDialog } from './dialogs/ArcFlashDialog.js?v=b4ce3b170d';
 import { ArcFlashResultsDialog } from './dialogs/ArcFlashResultsDialog.js?v=94f0271171';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8aa37f143a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -212,7 +212,7 @@ PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
         const dialog = new ArcFlashDialog(a);
         dialog.show(async function (values) {
             if (values?.method === 'dguv' || values?.method === 'open_air') {
-                const { runNetworkStudy } = await import('./networkStudy.js?v=95f74ccdb0');
+                const { runNetworkStudy } = await import('./networkStudy.js?v=038202b81c');
                 if (values.method === 'dguv') await runNetworkStudy('arc_flash_dguv', b, values);
                 else await runNetworkStudy('arc_flash_open_air', b, { clearing_s: values.clearing_s, distance_mm: values.air_distance_mm, gap_mm: values.gap_mm, rating_cal: values.rating_cal });
                 return;

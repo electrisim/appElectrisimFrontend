@@ -2,11 +2,11 @@
  * The diagram as the rules see it: busbars with their wires, what takes room, which terminals and ends of lines are open,
  * the course of the lines. In diagram units.
  */
-import { edgeKind, isElectricalEdgeKind } from '../utils/connectionRules.js?v=1e1bc3e602';
+import { edgeKind, isElectricalEdgeKind } from '../utils/connectionRules.js?v=764d67059d';
 import { isNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import {
     attribute, boxOf, facesOf, isBar, kindOf, levelBar, openTerminals, otherEnd, pinOf, styleOf, terminalsIn, turnOf, typeOf, wiresOf
-} from '../utils/networkCells.js?v=26063fe5fe';
+} from '../utils/networkCells.js?v=2283694c7e';
 import { lineOf, seenBox, terminalAt } from './rules.js?v=181acf5847';
 
 /** What the studies accept behind a switch, besides lines and transformers. */
