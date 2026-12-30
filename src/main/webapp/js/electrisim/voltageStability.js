@@ -3,7 +3,7 @@ import { VoltageStabilityDialog } from './dialogs/VoltageStabilityDialog.js?v=81
 import { VoltageStabilityResultsDialog } from './dialogs/VoltageStabilityResultsDialog.js?v=1409267e59';
 import { VoltageStabilityRankingDialog } from './dialogs/VoltageStabilityRankingDialog.js?v=15ce2fde31';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8aa37f143a';
 import {
     startSimulationProgress,
     settleSimulationProgress,
@@ -103,7 +103,7 @@ function voltageStabilityPandaPower(a, b, c) {
             runVoltageStabilityStudy(graph, values);
             return;
         }
-        const { runNetworkStudy } = await import('./networkStudy.js?v=9996057d57');
+        const { runNetworkStudy } = await import('./networkStudy.js?v=95f74ccdb0');
         runNetworkStudy('pv_contingency', graph, { frequency: values.frequency });
     });
 }

@@ -2,7 +2,7 @@
 import { OvervoltageCascadeDialog } from './dialogs/OvervoltageCascadeDialog.js?v=a345e2b83c';
 import { OvervoltageCascadeResultsDialog } from './dialogs/OvervoltageCascadeResultsDialog.js?v=fd14569b8c';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=df4934a44a';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=8aa37f143a';
 import {
     startSimulationProgress,
     settleSimulationProgress,

@@ -351,7 +351,7 @@ async function postProtectionPayload(payload, signal) {
 async function buildPayloadFromGraph(graph, dialogValues) {
     // Dynamic import keeps protectionCoordination.js a leaf module that does not
     // force the heavy loadFlow.js to be parsed up front.
-    const { prepareNetworkData } = await import('./utils/networkDataPreparation.js?v=df4934a44a');
+    const { prepareNetworkData } = await import('./utils/networkDataPreparation.js?v=8aa37f143a');
 
     const userEmail = (() => {
         try {
