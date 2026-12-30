@@ -3,7 +3,7 @@
 import { ExportAvailabilityDialog } from './dialogs/ExportAvailabilityDialog.js?v=610e77c7a0';
 import { ExportAvailabilityResultsDialog } from './dialogs/ExportAvailabilityResultsDialog.js?v=6b512c64dc';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     startSimulationProgress,
     settleSimulationProgress,

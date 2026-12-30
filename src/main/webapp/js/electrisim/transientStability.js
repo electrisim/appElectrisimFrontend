@@ -2,7 +2,7 @@
 // ATP-EMTP input file) from one window and one list of events
 import { TransientAnalysisDialog } from './dialogs/TransientAnalysisDialog.js?v=09b8a0e59d';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     startSimulationProgress,
     settleSimulationProgress,

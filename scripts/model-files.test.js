@@ -89,6 +89,7 @@ const ui = (file, empty) => ({
 
     // a drawing 30 times larger than the window was fitted with 0 %: a blank page
     const source = fs.readFileSync(path.join(app, 'app.min.js'), 'utf8').replace(/\r/g, '');
+    assert.ok(/a\[q\]\.size > p && !\(window\.electrisimModelFiles && window\.electrisimModelFiles\.isModelFile\(a\[q\]\.name\)\)/.test(source), 'a large .raw file is not asked about as an image');
     const at = source.search(/Graph\.prototype\.fitWindow ?= ?function/);
     const from = source.indexOf('{', at);
     let depth = 0, to = from;

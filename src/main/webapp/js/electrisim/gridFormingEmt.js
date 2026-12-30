@@ -3,7 +3,7 @@ import { GridFormingEmtDialog } from './dialogs/GridFormingEmtDialog.js?v=8d377d
 import { GridFormingEmtResultsDialog } from './dialogs/GridFormingEmtResultsDialog.js?v=c9e9bee306';
 import { GridFormingStatcomDialog, GRID_FORMING_REQUIREMENT_SETS } from './dialogs/GridFormingStatcomDialog.js?v=b335c36ca7';
 import ENV from './config/environment.js?v=d8318d17a9';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import {
     startSimulationProgress,
     settleSimulationProgress,

@@ -1716,7 +1716,7 @@ export class OffshoreWindDesignDialog {
     async _study(kind, share = null, again = null) {
         const { data, request } = this.result;
         try {
-            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=04df774450');
+            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=8a3f156286');
             await openDesignStudy(kind, this.ui, {
                 result: data, request, share, template: this.settings.code[kind === 'pq' ? 'template' : 'uq_template'], values: again?.values || null, same: !!again && stillValid(again, data),
                 done: (report, params, values) => {

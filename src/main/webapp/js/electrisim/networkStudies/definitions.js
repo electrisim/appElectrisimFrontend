@@ -316,6 +316,23 @@ export const STUDIES = {
         parameters: [choice('resource', 'Resource', [['wind', 'Wind (Weibull distribution)'], ['solar', 'Solar (typical duration curve)']]), num('mean_wind', 'Mean wind speed at hub height (m/s)', 9, 1, 25, 0.1), num('weibull_k', 'Weibull shape factor k', 2, 0.5, 10, 0.1), num('wake_percent', 'Wake losses (%)', 8, 0, 60, 0.5),
             num('full_load_hours', 'Solar: full-load hours', 1000, 50, 3500, 10), num('availability_percent', 'Availability (%)', 97, 1, 100, 0.5), num('price_mwh', 'Price of energy (per MWh)', 70, 0, undefined, 1), FREQUENCY]
     },
+    site_hourly: {
+        title: 'Site Study: DC Power Flow for 8,760 Hours',
+        menu: 'Site Study: DC Power Flow for 8,760 Hours',
+        description: '<strong>In which hours of the year can the network serve one site?</strong><br>DC power flow for every hour, with load, wind, sun and the site changing from hour to hour: the hours in which a line or transformer is overloaded, the power available at the site, and what limits it. Made for large cases, such as a PSS/E planning case with thousands of buses.',
+        progress: 'DC power flow for 8,760 hours…',
+        button: 'Run 8,760 hours',
+        parameters: [section('Site'), { id: 'bus_id', label: 'Bus where the site is connected', type: 'bus', description: 'Select the bus on the diagram before you open this window to have it chosen here.' },
+            num('site_load_mw', 'Highest load of the site (MW)', 300, 0, undefined, 1), choice('site_load_shape', 'Load over the year', [['data_center', 'Data centre: nearly constant, more cooling on hot days'], ['constant', 'Constant'], ['day_shift', 'Working days, 7 to 18 h'], ['system', 'Like the load of the network']], 'select'),
+            num('site_generation_mw', 'Rated generation at the site (MW)', 0, 0, undefined, 1), choice('site_generation_shape', 'Generation over the year', [['solar', 'Sun'], ['wind', 'Wind'], ['constant', 'Constant']], 'select'),
+            section('Network over the year', 'The case is taken as the peak hour. Without a table, load, wind and sun follow typical shapes of a hot-summer system.'),
+            { ...rows('hourly_table', 'Hourly values (CSV, one header line, 8,760 rows)', 4, 'load;wind;solar;site_load_mw\n0.52;0.31;0;280', 'Columns, all optional: load, wind, solar, site_load_mw, site_generation_mw. "load:COAST" is the load of the area or zone COAST of the case. MW or p.u.; the highest value of a load column is the load of the case.'), file: '.csv,.txt' },
+            { id: 'wind_names', label: 'Wind farms: part of the name', type: 'text', value: 'wind, wnd', description: 'Wind machines of a PSS/E case are found without it.' }, { id: 'solar_names', label: 'Solar plants: part of the name', type: 'text', value: 'solar, sun, pv' },
+            num('load_factor_percent', 'Load of the network (% of the case)', 100, 1, 300, 1),
+            section('Limits'), num('limit_percent', 'Highest loading (% of the rating)', 100, 10, 200, 1), num('lowest_kv', 'Watch lines and transformers from (kV)', 60, 0, undefined, 1),
+            num('cutoff_percent', 'Watch them when they carry this share of the site\'s power or more (%)', 3, 0.1, 50, 0.1), tick('only_new', 'Do not count overloads that exist without the site', false), FREQUENCY],
+        validate: (v) => (!v.bus_id ? 'Choose the bus where the site is connected.' : !(Number(v.site_load_mw) > 0) && !(Number(v.site_generation_mw) > 0) && !/site_(load|generation)_mw/i.test(String(v.hourly_table || '')) ? 'Enter the load or the generation of the site.' : '')
+    },
     generation_adequacy: {
         title: 'Generation Adequacy',
         menu: 'Generation Adequacy (LOLE)',

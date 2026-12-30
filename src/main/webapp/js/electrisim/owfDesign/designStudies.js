@@ -89,7 +89,7 @@ function prefill(dialog, kind, graph, { result, request, template, values, same 
  *   earlier run to start from; same: it was a run on this very network
  */
 export async function openDesignStudy(kind, ui, { done, ...study }) {
-    const module = kind === 'pq' ? await import('../gridCodePqAnalysis.js?v=1a81ac664b') : await import('../gridCodeVqAnalysis.js?v=aa10bf9b24');
+    const module = kind === 'pq' ? await import('../gridCodePqAnalysis.js?v=238227efb1') : await import('../gridCodeVqAnalysis.js?v=7c795c5410');
     const editorUi = designEditor(ui, study.result.network, study.share);
     module.default(editorUi, null, null, {
         opened: (dialog) => {

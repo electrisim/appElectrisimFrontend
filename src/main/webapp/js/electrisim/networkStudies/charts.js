@@ -277,10 +277,12 @@ export function contour(x, y, z, level) {
 function heatChart(chart) {
     const { x, y, z } = chart, W = 860, left = 62, right = 130, top = 12, bottom = 44;
     const [x0, x1, y0, y1] = [x[0], x[x.length - 1], y[0], y[y.length - 1]];
-    const scale = Math.min((W - left - right) / (x1 - x0), 460 / (y1 - y0));
-    const H = top + bottom + scale * (y1 - y0);
-    const sx = (v) => left + (v - x0) * scale, sy = (v) => H - bottom - (v - y0) * scale;
-    const flat = z.flat(), low = Math.min(...flat), high = Math.max(...flat), span = high - low || 1;
+    // A map has one scale; `height` stretches a raster of two different things, such as the hour over the day.
+    const scale = chart.height ? (W - left - right) / (x1 - x0) : Math.min((W - left - right) / (x1 - x0), 460 / (y1 - y0));
+    const rise = chart.height ? chart.height / (y1 - y0) : scale;
+    const H = top + bottom + rise * (y1 - y0);
+    const sx = (v) => left + (v - x0) * scale, sy = (v) => H - bottom - (v - y0) * rise;
+    const flat = z.flat(), low = flat.reduce((a, b) => Math.min(a, b)), high = flat.reduce((a, b) => Math.max(a, b)), span = high - low || 1;
     const host = div('position:relative;');
     const root = svg('svg', { viewBox: `0 0 ${W} ${Math.round(H)}`, width: '100%', role: 'img', 'aria-label': chart.title });
     const canvas = document.createElement('canvas');
@@ -292,13 +294,14 @@ function heatChart(chart) {
         pixels.data.set([...heatColour((v - low) / span), 255], at);
     }));
     context.putImageData(pixels, 0, 0);
-    root.appendChild(svg('image', { x: sx(x0), y: sy(y1), width: (x1 - x0) * scale, height: (y1 - y0) * scale, preserveAspectRatio: 'none', href: canvas.toDataURL() }));
+    root.appendChild(svg('image', { x: sx(x0), y: sy(y1), width: (x1 - x0) * scale, height: (y1 - y0) * rise, preserveAspectRatio: 'none', href: canvas.toDataURL() }));
     (chart.lines || []).forEach(([a, b]) => root.appendChild(svg('line', { x1: sx(a[0]), y1: sy(a[1]), x2: sx(b[0]), y2: sy(b[1]), stroke: '#ffffff', 'stroke-width': 1, 'stroke-opacity': 0.75 })));
     (chart.points || []).forEach((p) => root.appendChild(svg('circle', { cx: sx(p[0]), cy: sy(p[1]), r: 4, fill: '#ffffff', stroke: INK, 'stroke-width': 1.5 })));
     const crossed = chart.limit !== undefined && chart.limit > low && chart.limit < high;
     if (crossed) contour(x, y, z, chart.limit).forEach(([a, b, c, d]) => root.appendChild(svg('line', { x1: sx(a), y1: sy(b), x2: sx(c), y2: sy(d), stroke: '#dc3c3d', 'stroke-width': 2.5, 'stroke-linecap': 'round' })));
-    niceTicks(x0, x1, 8).filter((t) => t >= x0 && t <= x1).forEach((t) => root.appendChild(svg('text', { x: sx(t), y: H - bottom + 17, 'text-anchor': 'middle', 'font-size': 11, fill: MUTED }, formatNumber(t))));
-    niceTicks(y0, y1, 6).filter((t) => t >= y0 && t <= y1).forEach((t) => root.appendChild(svg('text', { x: left - 8, y: sy(t) + 4, 'text-anchor': 'end', 'font-size': 11, fill: MUTED }, formatNumber(t))));
+    const ticks = (own, a, b, count) => own || niceTicks(a, b, count).filter((t) => t >= a && t <= b).map((t) => [t, formatNumber(t)]);
+    ticks(chart.x_ticks, x0, x1, 8).forEach(([t, text]) => root.appendChild(svg('text', { x: sx(t), y: H - bottom + 17, 'text-anchor': chart.x_ticks ? 'start' : 'middle', 'font-size': 11, fill: MUTED }, text)));
+    ticks(chart.y_ticks, y0, y1, 6).forEach(([t, text]) => root.appendChild(svg('text', { x: left - 8, y: sy(t) + 4, 'text-anchor': 'end', 'font-size': 11, fill: MUTED }, text)));
     root.append(svg('text', { x: (sx(x0) + sx(x1)) / 2, y: H - 6, 'text-anchor': 'middle', 'font-size': 12, fill: MUTED }, chart.x_label || ''));
     // scale of the colours
     const bar = sx(x1) + 26, height = Math.min(200, sy(y0) - sy(y1));
@@ -306,13 +309,13 @@ function heatChart(chart) {
     [[high, 0], [(low + high) / 2, 0.5], [low, 1]].forEach(([v, share]) => root.appendChild(svg('text', { x: bar + 20, y: sy(y1) + height * share + (share === 0 ? 9 : share === 1 ? 0 : 4), 'font-size': 11, fill: INK }, `${formatNumber(v, 0)} ${chart.unit || ''}`)));
     if (crossed) root.append(svg('line', { x1: bar, x2: bar + 14, y1: sy(y1) + height + 22, y2: sy(y1) + height + 22, stroke: '#dc3c3d', 'stroke-width': 2.5 }), svg('text', { x: bar + 20, y: sy(y1) + height + 26, 'font-size': 11, fill: INK }, `limit ${formatNumber(chart.limit, 0)} ${chart.unit || ''}`));
     const tip = readout(host);
-    const hit = svg('rect', { x: sx(x0), y: sy(y1), width: (x1 - x0) * scale, height: (y1 - y0) * scale, fill: 'transparent' });
+    const hit = svg('rect', { x: sx(x0), y: sy(y1), width: (x1 - x0) * scale, height: (y1 - y0) * rise, fill: 'transparent' });
     const nearest = (list, v) => list.reduce((best, a, i) => (Math.abs(a - v) < Math.abs(list[best] - v) ? i : best), 0);
     hit.addEventListener('mousemove', (e) => {
         const box = root.getBoundingClientRect(), k = W / box.width;
-        const i = nearest(x, ((e.clientX - box.left) * k - left) / scale + x0), j = nearest(y, (H - bottom - (e.clientY - box.top) * k) / scale + y0);
+        const i = nearest(x, ((e.clientX - box.left) * k - left) / scale + x0), j = nearest(y, (H - bottom - (e.clientY - box.top) * k) / rise + y0);
         const host0 = host.getBoundingClientRect();
-        tip.show(e.clientX - host0.left, e.clientY - host0.top, `${formatNumber(x[i])}, ${formatNumber(y[j])} ${chart.x_label || ''}`, [[`rgb(${heatColour((z[j][i] - low) / span).join(',')})`, chart.title, `${formatNumber(z[j][i], 0)} ${chart.unit || ''}`]]);
+        tip.show(e.clientX - host0.left, e.clientY - host0.top, chart.height ? `${chart.x_label} ${formatNumber(x[i])}, ${chart.y_label} ${formatNumber(y[j])}` : `${formatNumber(x[i])}, ${formatNumber(y[j])} ${chart.x_label || ''}`, [[`rgb(${heatColour((z[j][i] - low) / span).join(',')})`, chart.title, `${formatNumber(z[j][i], 0)} ${chart.unit || ''}`]]);
     });
     hit.addEventListener('mouseleave', () => tip.hide());
     root.appendChild(hit);

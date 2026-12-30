@@ -2,9 +2,9 @@
 import ENV from './config/environment.js?v=d8318d17a9';
 import { ensureSubscriptionFunctions } from './ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { attachBackdropCloseHandler } from './utils/dialogStyles.js?v=c6070de861';
-import { prepareNetworkData } from './utils/networkDataPreparation.js?v=d93197ff06';
+import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import { startSimulationProgress, settleSimulationProgress, isAbortError } from './utils/simulationProgressOverlay.js?v=da74fa9ffa';
-import { NetworkStudyResultsDialog } from './dialogs/NetworkStudyResultsDialog.js?v=2bd0d95ef8';
+import { NetworkStudyResultsDialog } from './dialogs/NetworkStudyResultsDialog.js?v=212c8cace8';
 import { compareSnapshots, describeChanges, isEmpty, readVariants, showVariants, takeSnapshot, withEachState, writeVariants } from './variantModel.js?v=d684491bde';
 
 let recording = null;
