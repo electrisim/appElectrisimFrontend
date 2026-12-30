@@ -13,8 +13,11 @@
         graph: null,
         dataJson: null,
         canvas: null,
-        scrollHandler: null
+        scrollHandler: null,
+        cells: null,
+        frame: 0
     };
+    var clouds = {}; // colour -> its cloud, drawn once
 
     function readPref() {
         try { return localStorage.getItem(LS_KEY) === '1'; } catch (_) { return false; }
@@ -76,6 +79,38 @@
         };
     }
 
+    /** The busbars of the results with their voltage: looked up once, not at every scroll. */
+    function busCells(graph, data) {
+        if (!active.cells) {
+            active.cells = [];
+            (data.busbars || data.buses || []).forEach(function (row) {
+                var vm = Number(row.vm_pu);
+                var cell = isFinite(vm) && resolveCell(graph, row);
+                if (cell) active.cells.push({ cell: cell, vm: vm });
+            });
+        }
+        return active.cells;
+    }
+
+    function cloudOf(vm, radius, dpr) {
+        var rgb = voltageRgb(vm).map(Math.round).join(',');
+        var key = rgb + '|' + dpr;
+        if (!clouds[key]) {
+            var cloud = document.createElement('canvas');
+            cloud.width = cloud.height = Math.ceil(2 * radius * dpr);
+            var ctx = cloud.getContext('2d');
+            ctx.scale(dpr, dpr);
+            var g = ctx.createRadialGradient(radius, radius, radius * 0.08, radius, radius, radius);
+            g.addColorStop(0, 'rgba(' + rgb + ',0.55)');
+            g.addColorStop(0.55, 'rgba(' + rgb + ',0.28)');
+            g.addColorStop(1, 'rgba(' + rgb + ',0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 2 * radius, 2 * radius);
+            clouds[key] = cloud;
+        }
+        return clouds[key];
+    }
+
     function ensureCanvas() {
         var existing = document.getElementById(CANVAS_ID);
         if (existing) return existing;
@@ -111,25 +146,12 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
 
-        var buses = data.busbars || data.buses || [];
         var radius = 110;
-        buses.forEach(function (row) {
-            var vm = Number(row.vm_pu);
-            if (!isFinite(vm)) return;
-            var cell = resolveCell(graph, row);
-            if (!cell) return;
-            var pt = busViewPoint(graph, cell);
+        busCells(graph, data).forEach(function (bus) {
+            var pt = busViewPoint(graph, bus.cell);
             if (!pt) return;
             if (pt.x < -radius || pt.y < -radius || pt.x > w + radius || pt.y > h + radius) return;
-            var rgb = voltageRgb(vm);
-            var g = ctx.createRadialGradient(pt.x, pt.y, radius * 0.08, pt.x, pt.y, radius);
-            g.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.55)');
-            g.addColorStop(0.55, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.28)');
-            g.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.drawImage(cloudOf(bus.vm, radius, dpr), pt.x - radius, pt.y - radius, 2 * radius, 2 * radius);
         });
     }
 
@@ -141,6 +163,8 @@
             window.removeEventListener('resize', active.scrollHandler);
         }
         active.scrollHandler = null;
+        if (active.frame) cancelAnimationFrame(active.frame);
+        active.frame = 0;
     }
 
     function stopLoadFlowDiagramColour() {
@@ -149,12 +173,19 @@
         active.canvas = null;
         active.graph = null;
         active.dataJson = null;
+        active.cells = null;
         try { delete window.__electrisimLfColourLookup; } catch (_) { window.__electrisimLfColourLookup = null; }
     }
 
     function bind(graph) {
         detach();
-        active.scrollHandler = function () { paint(); };
+        active.scrollHandler = function () {
+            if (active.frame) return;
+            active.frame = requestAnimationFrame(function () {
+                active.frame = 0;
+                paint();
+            });
+        };
         if (graph.container) graph.container.addEventListener('scroll', active.scrollHandler, { passive: true });
         window.addEventListener('resize', active.scrollHandler);
     }
