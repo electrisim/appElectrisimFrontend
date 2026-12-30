@@ -2,7 +2,7 @@
 // the ANDES stability study
 import { Dialog } from '../Dialog.js?v=62521e0fc5';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=159d86db52';
+import { parseCellStyle, getLineBusEndpointsForPayload } from '../loadFlow.js?v=875384bcf1';
 
 /** Shapes the study knows: what the list calls them, whether a breaker can be put there, and its sides. */
 const TYPES = {

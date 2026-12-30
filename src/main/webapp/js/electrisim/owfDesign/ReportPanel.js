@@ -1,12 +1,16 @@
 /** Offshore Wind Farm Design: tab "Word report". Title data, comments, and the document with drawings and charts as pictures. */
 import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
-import { barsChart, cableChart, capabilityChart, harmonicChart, timeChart } from './designCharts.js?v=0c9770cf65';
-import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName } from './designReport.js?v=03b9adee51';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=0c385b60eb';
-import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=30ebe485dc';
-import { singleLineSheets } from './singleLine.js?v=89ac8b6344';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=8ef02e18d0';
+import { barsChart, cableChart, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
+import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=f4862e5ab8';
+import { capability, currentChart, hardestPlace } from './CompliancePanel.js?v=a2b3e683fc';
+import { furtherChart, hardestLevel } from './FurtherPanel.js?v=23baf4528b';
+import { reported } from './furtherStudies.js?v=e587824ca9';
+import { loadChart } from './loadProfile.js?v=4101333f79';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=b70c1a1c5b';
+import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=75b7e2dbca';
+import { singleLineSheets } from './singleLine.js?v=c6bcec7ae4';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=f775312466';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];
@@ -73,21 +77,35 @@ export async function reportPictures(result, request, { meta = {}, drawings = tr
         const top = loads.profiles.reduce((a, b) => (Math.max(...b.full_ka) > Math.max(...a.full_ka) ? b : a));
         out.profile = { title: `Export circuit ${top.circuit}, the one with the highest current: current along the cable from the shore to the sea`, picture: await chartPicture(profileChart(top)) };
     }
-    const requirement = (r, x) => r[x].map((v, i) => [v, r.q_min_mvar[i], r.q_max_mvar[i]]);
-    if (c.pq?.curve) {
-        await chart('pq', () => capabilityChart({ title: '', levelLabel: 'Active power (MW)', levelUnit: 'MW', curve: c.pq.curve.p_max_mw.map((v, i) => [v, c.pq.curve.q_min_mvar[Math.min(i, c.pq.curve.q_min_mvar.length - 1)], c.pq.curve.q_max_mvar[i]]), requirement: requirement(c.pq.requirement, 'p_mw') }));
+    const load = result.cable_load_profile;
+    if (load) await chart('load', () => loadChart(load.events, load.series_hours ? request?.cable_load?.series || [] : [], ''));
+    const place = hardestPlace(c);
+    for (const kind of ['pq', 'uq']) {
+        if (c[kind]?.curve) await chart(kind, () => capability(c[kind], kind, ''));
+        if (place && c[kind]?.currents?.highest[place]) await chart(`current_${kind}`, () => currentChart(c[kind], kind, place, ''));
     }
-    if (c.uq?.curve) await chart('uq', () => capabilityChart({ title: '', levelLabel: 'Voltage (pu)', levelUnit: 'pu', levelDigits: 3, curve: c.uq.curve.u_pu.map((v, i) => [v, c.uq.curve.q_min_mvar[i], c.uq.curve.q_max_mvar[i]]), requirement: requirement(c.uq.requirement, 'u_pu') }));
     if (c.ampacity?.curves?.length) {
         const x = c.ampacity.curves.reduce((a, b) => (Math.max(...b.conductor_c) > Math.max(...a.conductor_c) ? b : a));
         out.temperature = { title: `${x.where}, the warmest place: conductor temperature during the load event`, picture: await chartPicture(timeChart({ title: '', time: x.hours, xLabel: 'Time (h)', yLabel: 'Conductor (°C)', digits: 0, series: [{ name: 'Conductor', values: x.conductor_c }], limits: [[90, 'Limit in °C:']] })) };
     }
+    const technology = technologyChart(result.technology);
+    if (technology) await chart('technology', () => timeChart({ ...technology, title: '' }));
     const inrush = inrushChart(c.rvc);
     if (inrush) await chart('inrush', () => timeChart({ ...inrush, title: '' }));
     if (c.stability?.series?.length) await chart('stability', () => timeChart({ title: '', time: c.stability.time, series: c.stability.series, xLabel: 'Time (s)', yLabel: 'Voltage (pu)' }));
     if (c.harmonics?.orders?.length) {
         const filter = !!c.harmonics.filter;
+        const alone = (key) => harmonicChart({ title: '', yLabel: 'Voltage (% of nominal)', valueName: key === 'combined_pct' ? 'With the wind farm, without a filter' : 'With the wind farm and the filter', beforeName: 'Background alone', limitName: 'Planning level',
+            rows: c.harmonics.orders.map((r) => ({ order: r.order, value: r[key], before: r.background_pct, limit: r.planning_pct })) });
+        await chart('background', () => alone('combined_pct'));
+        if (filter) await chart('filtered', () => alone('filter_combined_pct'));
         await chart('harmonics', () => harmonicChart({ title: '', yLabel: 'Voltage (% of nominal)', valueName: filter ? 'Farm with filter' : 'Farm', limitName: 'Limit for the farm', rows: c.harmonics.orders.map((r) => ({ order: r.order, value: filter ? r.filter_owf_pct : r.owf_pct, limit: r.limit_pct })) }));
+    }
+    out.further = {};
+    for (const x of reported(result)) {
+        const level = hardestLevel(x);
+        const drawn = furtherChart(x, level, '');
+        if (drawn) out.further[x.id] = { title: `${x.name}: ${x.kind === 'pq' ? `at ${level.name}, the voltage with the smallest reserve` : `at ${level.name}`}`, picture: await chartPicture(drawn) };
     }
     await chart('losses', () => barsChart({ title: '', rows: single(e.losses_mwh, LOSS_NAMES, 0.001), unit: 'GWh', digits: 1 }));
     await chart('capex', () => barsChart({ title: '', rows: single(result.capex, COST_NAMES, 0.001), unit: 'M€', digits: 1 }));

@@ -1,5 +1,5 @@
 /** Charts of the Microgrid Design that the shared ones (owfDesign/designCharts.js) do not cover. */
-import { BOX, H, SERIES, W, fmt, frame, legend, s, ticks, timeChart } from '../owfDesign/designCharts.js?v=0c9770cf65';
+import { BOX, H, SERIES, W, fmt, frame, legend, s, ticks, timeChart } from '../owfDesign/designCharts.js?v=1334011d20';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const INK = '#191919';

@@ -5,7 +5,7 @@
  * those of ISO 7200; a double-click edits them. The legend shows what the colours mean at the moment: the voltage levels
  * of this page or, after a study, its limits.
  */
-import { diagramLegend } from './diagramColours.js?v=a9c30be429';
+import { diagramLegend } from './diagramColours.js?v=840f47aab4';
 
 const MARK = 'electrisimFrame';
 const MARGIN = 30;

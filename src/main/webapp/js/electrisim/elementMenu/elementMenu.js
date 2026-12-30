@@ -2,13 +2,13 @@
  * The menu of the right mouse button for the network: what an engineer does with a busbar, an element, a switch, a line
  * or the empty page. Texts and drawn shapes keep the menu of the editor.
  */
-import { addElement } from '../autoConnect/index.js?v=258f1c5816';
-import { straightenWire } from '../autoConnect/straightWires.js?v=cb3f84c3ff';
-import { changeData } from '../elementPanel/changes.js?v=9db7dba90a';
+import { addElement } from '../autoConnect/index.js?v=7bac0c62cc';
+import { straightenWire } from '../autoConnect/straightWires.js?v=d9c5272298';
+import { changeData } from '../elementPanel/changes.js?v=80197b62a9';
 import { isTrue, yesText } from '../elementPanel/fields.js?v=8dc6c71a59';
 import { isAsking } from '../utils/confirmDialog.js?v=f83f7cac6d';
-import { attribute, isBar, kindOf, nameOf, openTerminals, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { isInService } from '../utils/supply.js?v=160f2b9d6e';
+import { attribute, isBar, kindOf, nameOf, openTerminals, typeOf } from '../utils/networkCells.js?v=2283694c7e';
+import { isInService } from '../utils/supply.js?v=eec2abc464';
 import { formatKv, levelIndex, voltagesOf } from '../utils/voltageLevels.js?v=a25dcbf8f5';
 import { entriesOf } from './entries.js?v=389e7be7c7';
 

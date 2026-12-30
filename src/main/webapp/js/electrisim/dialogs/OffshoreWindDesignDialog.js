@@ -4,51 +4,61 @@
  * the map, drawn as a network diagram and written as an Excel report.
  */
 import ENV from '../config/environment.js?v=d8318d17a9';
-import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=86f9a1d124';
+import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=c36dd453a4';
 import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
 import { cableStyle } from '../map/arrayCables.js?v=7768f04b10';
-import { polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e206492a5f';
+import { distanceKm, polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e6b3bcc053';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=70755b5e33';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=fef32d882d';
 import {
     PQ_TO_UQ_TEMPLATE, UQ_GRID_CODE_TEMPLATES, getGridTemplateRequirementsMw, getUqGridTemplateRequirementsMw, listGridTemplates
 } from './RPCDialog.js?v=4991290e7a';
 import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 import {
-    CUSTOM, EXAMPLE_SETTINGS, STEPS, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, defaultSettings, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
-    mergeResults, mergeSettings, readSeries, resultOverlay, routeFits, siteSummary
-} from '../owfDesign/designModel.js?v=8ee7edbd6c';
-import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=e398bf17db';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=03b9adee51';
-import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=0c9770cf65';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=51e21fd836';
-import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=b5664493c0';
-import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=d20c4b50a3';
-import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=13c8e3dc1e';
+    CUSTOM, EXAMPLE_SETTINGS, PHASES, SECTIONS, STEPS, STUDIES, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, costOrigin, defaultSettings, designChoices, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
+    interlinkPairs, mergeResults, mergeSettings, plannedInterlinks, readSeries, requestSignature, sectionFields, sitePlot, resultOverlay, routeFits, siteSummary
+} from '../owfDesign/designModel.js?v=551919801f';
+import { describeLoad, loadChart, loadEvents } from '../owfDesign/loadProfile.js?v=4101333f79';
+import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=30bf79ac1f';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=f4862e5ab8';
+import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=1334011d20';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=0886809c48';
+import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=8272401b26';
+import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=74ab35bdae';
+import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=e77429c552';
+import { keptPlot, plotTitle } from '../owfDesign/plotSites.js?v=86a35368a4';
+import { thin } from '../owfDesign/drillings.js?v=e0ec425eef';
+import { furtherEntry, stillValid } from '../owfDesign/furtherStudies.js?v=e587824ca9';
+import { plotLine } from '../owfDesign/SubstationPlotPanel.js?v=80776f64ab';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
-import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=97a781cf30';
+import { PHASE_CSS, PhaseBar } from '../owfDesign/PhaseBar.js?v=0d03652cbd';
+import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=9cc483fdbc';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=fc5070dca4';
-import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=7236146df5';
-import { COUNT_CSS, countCards } from '../owfDesign/ExportCableCount.js?v=d92d61f8f9';
-import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=c059db5e33';
-import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=382aee380d';
+import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f9cdf17db4';
+import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=9f6856769e';
+import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=f7ff490ad1';
+import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=3ccc50fdff';
 
+const WIDE = new Set(['results', 'report']);          // steps that take the whole window
 const DRAFT_KEY = 'electrisim-owf-design-draft';
 const FILE_KIND = 'electrisim-offshore-wind-design';
-const ROUTE_COLORS = { sea: '#1565c0', land: '#795548', landfall: '#00838f', grid: '#c62828' };
-const USES = [['sea', 'Submarine cable'], ['land', 'Land cable'], ['grid', 'Grid connection cable']];
+const DOCS = 'https://electrisim.com/docs-offshore-wind-design';
+const ROUTE_COLORS = { sea: '#1565c0', land: '#795548', landfall: '#00838f', grid: '#c62828', interlink: '#8e24aa' };
+const USES = [['sea', 'Submarine cable'], ['land', 'Landfall to onshore substation'], ['grid', 'Onshore substation to grid connection'], ['interlink', 'Interlink between two offshore substations']];
 const SHAPE_HINT = 'click the corners. Double-click, press Enter or click the first corner to close it.';
 const HINTS = {
-    select: 'Click an element to edit it. Ctrl or Shift and click selects more. Drag a marker to move it.',
+    select: 'Click an element or a cable route to change it. Ctrl or Shift and click selects more. Drag a marker to move it.',
     select_box: 'Drag a box around the elements. Hold Ctrl or Shift to add them to the selection. Areas, corridors and cables count when they lie in the box completely. Esc goes back.',
     draw_area: `Wind farm area: ${SHAPE_HINT}`,
     draw_exclusion: `Exclusion zone: ${SHAPE_HINT}`,
     draw_corridor: `Cable corridor: ${SHAPE_HINT}`,
+    draw_site: `Area of the onshore substation: ${SHAPE_HINT}`,
+    pick_plot: 'Plot of the onshore substation: click a place on land. Esc goes back.',
     draw_route: 'Cable route: click the points of the route. Double-click or press Enter to end it.'
 };
 
@@ -57,6 +67,15 @@ const CSS = `
 .owf .owf-foot{border-top:1px solid #dde3e8;padding:10px 12px;flex-shrink:0}
 .owf .owf-foot .emap-message{margin-top:0;max-height:120px;overflow:auto}
 .owf .owf-foot .emap-message:empty{display:none}
+.owf .owf-nav{display:flex;flex-wrap:wrap;gap:6px}
+.owf .owf-nav button{flex:1 1 auto}
+.owf .owf-tools{display:contents}
+.owf .owf-tools[hidden]{display:none}
+.owf .owf-link{border:0;background:none;padding:0;color:#1565c0;text-decoration:underline;cursor:pointer;font:inherit}
+.owf .owf-choices td{vertical-align:top;padding:5px 6px 5px 0}
+.owf .owf-choices td:first-child{color:#52606d;white-space:nowrap}
+.owf .owf-choices td:last-child{text-align:right;padding-right:0}
+.owf .owf-routes{margin:6px 0 8px;padding-left:18px}
 .owf .owf-missing{margin:0 0 8px;padding-left:18px;font-size:12px;max-height:96px;overflow:auto}
 .owf .owf-missing li{color:#8f1414}
 .owf .owf-missing li.owf-soft{color:#52606d}
@@ -74,6 +93,10 @@ const CSS = `
 @keyframes owf-run{from{transform:translateX(-100%)}to{transform:translateX(330%)}}
 @media (prefers-reduced-motion:reduce){.owf .owf-progress i{animation:none;width:100%}}
 @media (max-width:900px){.owf .emap-side{width:100%}}
+.owf .owf-help{float:right;width:18px;height:18px;border-radius:50%;border:1px solid #9fb0bf;color:#1565c0;font:600 12px/17px sans-serif;text-align:center;text-decoration:none;background:#fff}
+.owf .owf-help:hover,.owf .owf-help:focus-visible{background:#1565c0;color:#fff}
+.emap .owf-docs{display:inline-flex;align-items:center;padding:0 12px;height:32px;box-sizing:border-box;border:1px solid #c3ced8;border-radius:4px;color:#1565c0;background:#fff;text-decoration:none;font-size:13px}
+.emap .owf-docs:hover{background:#eef5fc}
 `;
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -81,6 +104,9 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function userEmail() {
     try { return JSON.parse(localStorage.getItem('user') || 'null')?.email || 'unknown@user.com'; } catch (e) { return 'unknown@user.com'; }
 }
+
+/** A result without the full reports of its studies: the browser's store is too small for them. */
+const withoutReports = (data) => data && ({ ...data, ...(data.further ? { further: data.further.map(({ report, ...x }) => { void report; return x; }) } : {}), checks: Object.fromEntries(Object.entries(data.checks).map(([k, c]) => [k, ['pq', 'uq'].includes(k) && c.report ? { ...c, report: undefined } : c])) });
 
 /** The window that waits behind the diagram ("Back to the wind farm design"). */
 let parked = null;
@@ -100,7 +126,9 @@ export class OffshoreWindDesignDialog {
         this.result = null;         // { data, signature, inputs, stale, request, fixed }
         this.proposed = null;       // the design of the study, while the result is a version the user changed
         this.controller = null;
-        this.open = new Set(['site', 'turbine', 'grid', 'code', 'options', 'harmonics', 'export', 'switchgear', 'cable_load', 'environment', 'checks']);
+        this.open = new Set(SECTIONS.map((x) => x.id).filter((id) => !['switchgear', 'control', 'economics', 'costs', 'harmonics', 'reliability'].includes(id)));
+        this.phase = 'site';        // the open step, see PHASES
+        this.seen = new Set(['site']);
     }
 
     show() {
@@ -123,10 +151,14 @@ export class OffshoreWindDesignDialog {
         this.map.on('selection', (ids) => {
             this._renderSelection();
             if (ids.length && !this._applying) this._tab('selected');
+            else if (!ids.length && this.tab === 'selected') this._tab('inputs');
         });
         this.map.on('mode', (mode) => this._modeChanged(mode));
         this.map.on('status', (text) => this._status(text));
         this.map.on('placed', (node) => this._placed(node));
+        this.map.on('pick', (at) => this.cableRoutes.site.picked(at));
+        this.map.on('site', (coords) => this.cableRoutes.site.drawn(coords));
+        this.map.on('overlay', (info) => this._lineChosen(info));
         this.places = new PlaceSearch(this.map, this.mapBox);
         this._restoreDraft();
         this._renderForm();
@@ -167,17 +199,13 @@ export class OffshoreWindDesignDialog {
         this.undoButton = button('Undo', () => this.map.undo(), { title: 'Undo (Ctrl+Z)' });
         this.redoButton = button('Redo', () => this.map.redo(), { title: 'Redo (Ctrl+Y)' });
         this.fileInput = el('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: (e) => this._openFile(e.target) });
-        this.viewButtons = {
-            map: button('Map', () => this._view('map'), { 'aria-pressed': 'true' }),
-            progress: button('Progress', () => this._view('progress'), { 'aria-pressed': 'false', style: 'display:none' }),
-            results: button('Results', () => this._view('results'), { 'aria-pressed': 'false', disabled: true })
-        };
+        this.bar = new PhaseBar((id) => this._go(id));
         const head = el('div', { class: 'emap-head' }, [
-            el('h2', { text: 'Offshore Wind Farm Design' }), this.viewButtons.map, this.viewButtons.progress, this.viewButtons.results, el('span', { class: 'emap-sep' }),
+            el('h2', { text: 'Offshore Wind Farm Design' }),
             this.undoButton, this.redoButton, button('New', () => this._new()), button('Load example', () => this._example()),
             button('Open…', () => this.fileInput.click(), { title: 'Open a saved design (.json)' }), button('Save', () => this._save(), { title: 'Save the site, the input data and the result as a file' }),
             button('Import site data…', () => this._importDialog(), { title: 'Areas, corridors, turbines and connection points from GIS files' }),
-            this.fileInput, el('span', { class: 'emap-gap' }), button('Close', () => this._close())
+            this.fileInput, el('span', { class: 'emap-gap' }), el('a', { class: 'owf-docs', href: DOCS, target: '_blank', rel: 'noopener', text: 'Documentation', title: 'How the design works and what every input means (electrisim.com, new tab)' }), button('Close', () => this._close())
         ]);
         this.toolButtons = [];
         const tool = (text, title, mode, type) => {
@@ -186,23 +214,27 @@ export class OffshoreWindDesignDialog {
             return b;
         };
         const sep = () => el('span', { class: 'emap-sep' });
+        // the tools of the open step; the others are hidden
+        const only = (phase, parts) => el('span', { class: 'owf-tools', 'data-phase': phase }, [...parts, sep()]);
+        const zone = () => tool('Exclusion zone', 'Draw a zone without turbines and cables', 'draw_exclusion');
         this.tools = el('div', { class: 'emap-tools', role: 'toolbar', 'aria-label': 'Map tools' }, [
             tool('Select', 'Select, move and edit elements. Shift and drag selects in a box', 'select'),
             tool('Select in a box', 'Drag a box around the elements to select', 'select_box'),
             button('Select all', () => { this._view('map'); this.map.selectAll(); }, { title: 'Select everything on the map (Ctrl+A)' }), sep(),
-            tool('Wind farm area', 'Draw an area and fill it with turbines', 'draw_area'),
-            tool('Turbine', 'Place wind turbines one by one', 'add_node', T.OFFSHORE_WIND_TURBINE), sep(),
-            tool('Offshore substation', 'Place an offshore substation, one click for each', 'add_node', T.OFFSHORE_SUBSTATION),
-            tool('Landfall', 'Where the export cables come ashore', 'add_node', T.LANDFALL),
-            tool('Onshore substation', 'Site of the onshore substation', 'add_node', T.ONSHORE_SUBSTATION),
-            tool('Grid connection', 'Connection point at the substation of the grid operator', 'add_node', T.GRID_POINT), sep(),
-            tool('Exclusion zone', 'Draw a zone without turbines and cables', 'draw_exclusion'),
-            tool('Cable corridor', 'Draw an area the export cables must stay in', 'draw_corridor'),
-            tool('Cable route', 'Draw the route of the export cables as a line', 'draw_route'), sep(),
+            only('site', [
+                tool('Wind farm area', 'Draw an area and fill it with turbines', 'draw_area'),
+                tool('Turbine', 'Place wind turbines one by one', 'add_node', T.OFFSHORE_WIND_TURBINE), zone(), sep(),
+                tool('Offshore substation', 'Place an offshore substation, one click for each', 'add_node', T.OFFSHORE_SUBSTATION),
+                tool('Landfall', 'Where the export cables come ashore', 'add_node', T.LANDFALL),
+                tool('Onshore substation', 'Site of the onshore substation', 'add_node', T.ONSHORE_SUBSTATION),
+                tool('Grid connection', 'Connection point at the substation of the grid operator', 'add_node', T.GRID_POINT)]),
+            only('routes', [
+                tool('Cable corridor', 'Draw an area the export cables must stay in', 'draw_corridor'),
+                tool('Cable route', 'Draw the route of the export cables as a line', 'draw_route'), zone()]),
             button('Fit view', () => this.map.fitView(), { title: 'Show the whole site' }),
             (this.deleteButton = button('Delete', () => this._delete(), { title: 'Delete the selected elements (Del)' }))
         ]);
-        this.guide = new SiteGuide({ go: (id) => this._goTo(id), suggest: (n) => this._suggest(n), another: () => this._goTo('stations'), routes: () => this._proposeRoutes() });
+        this.guide = new SiteGuide({ go: (id) => this._goTo(id), suggest: (n) => this._suggest(n), another: () => this._goTo('stations'), routes: () => this._proposeRoutes(), plot: () => this._choosePlot(), cables: () => { this._show('array'); this._drawCables(); }, corridors: () => this._go('routes'), next: () => this._go('grid') });
         this.harmonicPanel = new HarmonicDataPanel({
             settings: () => this.settings, set: (key, value) => this._set('harmonics', key, value),
             grid: () => ({ kv: Number(this.settings.grid.kv), mw: (this.map ? siteSummary(this.map.getData()).turbines.length : 0) * this.settings.turbine.p_mw })
@@ -214,65 +246,127 @@ export class OffshoreWindDesignDialog {
             map: () => this.map, turbineMw: () => this.settings.turbine.p_mw,
             use: (kind, ids, area) => this._usePublicArea(kind, ids, area)
         });
-        this.routesPanel = el('div', { class: 'emap-panel', role: 'tabpanel' });
-        this.cableRoutes = new CableRoutesPanel(this.routesPanel, {
-            map: () => this.map, site: () => this._routeSite(), apply: (p) => this._applyRoutes(p), fits: () => this._routesFit(),
-            place: (kind, item) => this._usePlace(kind, item), corridor: (c) => this._useCorridor(c)
+        const publicRoutes = el('div');
+        this.ownRoutes = el('div');
+        this.lengthsBox = el('div', { style: 'margin-top:14px' });
+        this.routesPanel = el('div', { class: 'emap-panel', role: 'tabpanel' }, [this.ownRoutes, publicRoutes, this.lengthsBox]);
+        this.cableRoutes = new CableRoutesPanel(publicRoutes, {
+            map: () => this.map, site: () => this._routeSite(), apply: (p, chosen) => this._applyRoutes(p, chosen), fits: () => this._routesFit(),
+            place: (kind, item) => this._usePlace(kind, item), corridor: (c) => this._useCorridor(c),
+            power: () => siteSummary(this.map.getData()).turbines.length * this.settings.turbine.p_mw, sitePlot: () => sitePlot(siteSummary(this.map.getData()).onshore), usePlot: (p) => this._usePlot(p),
+            landSite: () => this._landSite(), kind: (use) => this._landLine(use), setKind: (use, v) => { this._set('export', `${use}_line`, v); this._renderForm(); },
+            routes: () => [...this.map.corridors.values()].filter((c) => c.kind === 'line' && (c.use === 'land' || c.use === 'grid')), applyLand: (r) => this._applyLand(r),
+            placeGrid: () => this.map.setMode('add_node', T.GRID_POINT), register: (at) => inPoland([at]), drillRoutes: () => this._drillRoutes(), applyDrillings: (list) => this._applyDrillings(list),
+            found: () => [...this.map.corridors.values()].filter((c) => c.kind === 'line')
         });
         this.tabs = {
             inputs: button('Input data', () => this._tab('inputs'), { role: 'tab' }),
-            selected: button('Selected element', () => this._tab('selected'), { role: 'tab' }),
-            areas: button('Public areas', () => { this._view('map'); this._tab('areas'); }, { role: 'tab', title: 'Existing and planned offshore wind farm areas' }),
-            routes: button('Cable routes', () => { this._view('map'); this._tab('routes'); }, { role: 'tab', title: 'Public cable corridors, landfalls and grid substations; proposed cable routes' })
+            routes: button('Cable routes', () => this._tab('routes'), { role: 'tab', title: 'Your own routes, public cable corridors, plots on land and drillings' }),
+            areas: button('Public areas', () => this._tab('areas'), { role: 'tab', title: 'Existing and planned offshore wind farm areas' }),
+            selected: button('Selected element', () => this._tab('selected'), { role: 'tab' })
         };
         this.missing = el('ul', { class: 'owf-missing' });
-        this.runButton = button('Design the electrical system', () => this.run(), { class: 'emap-primary', style: 'flex:2' });
+        this.backButton = button('Back', () => this._go(PHASES[PHASES.findIndex((p) => p.id === this.phase) - 1].id), { style: 'flex:0 0 auto' });
+        this.nextButton = button('Next', () => this._go(PHASES[PHASES.findIndex((p) => p.id === this.phase) + 1].id), { class: 'emap-primary' });
+        this.runButton = button('Design the electrical system', () => this.run());
         this.stopButton = button('Stop', () => this.controller?.abort(), { style: 'display:none' });
         this.progress = el('div', { class: 'owf-progress', style: 'display:none' }, [el('i')]);
         this.stepsPage = el('div', { class: 'owf-page', style: 'display:none' });
         this.steps = new DesignProgress(this.stepsPage, { stop: () => this.controller?.abort() });
+        this.stepsOn = false;       // the page with the steps of the calculation covers the map
         this.message = el('div', { class: 'emap-message', role: 'status' });
         this.page = el('div', { class: 'owf-page', style: 'display:none' });
-        this.results = new ResultsPage(this.page, { draw: () => this._draw(), excel: () => this._excel(), powerfactory: () => this._powerFactory(), map: () => this._view('map'), report: (r) => this._report(r), request: () => this.result.request, inputs: () => this.result.inputs || [],
+        this.results = new ResultsPage(this.page, { draw: () => this._draw(), excel: () => this._excel(), powerfactory: () => this._powerFactory(), report: (r) => this._report(r), compliance: (kind, r) => this._compliance(kind, r), detail: () => this._detail(), study: (kind, share, entry) => this._study(kind, share, entry), keep: () => this._keepDraft(),
+            go: (step, tab) => { this._go(step); this._showResult(tab); }, request: () => this.result.request, inputs: () => this.result.inputs || [],
             recalculate: (fixed, studies, sizeAgain) => this.recalculate(fixed, studies, sizeAgain), restore: () => this._restoreProposed(), affected: (fixed) => this._affected(fixed) });
         this.statusText = el('span', { role: 'status' });
         this.countText = el('span');
         this.mapBox = el('div', { class: 'emap-map' }, [el('div', { id: 'electrisim-owf-map', style: 'position:absolute;inset:0' }), this.stepsPage, this.page]);
-        const side = el('div', { class: 'emap-side' }, [
-            el('div', { class: 'emap-tabs', role: 'tablist' }, [this.tabs.inputs, this.tabs.selected, this.tabs.areas, this.tabs.routes]), this.inputPanel, this.selectionPanel, this.areasPanel, this.routesPanel,
-            el('div', { class: 'owf-foot' }, [this.missing, el('div', { class: 'emap-row', style: 'margin-top:0' }, [this.runButton, this.stopButton]), this.progress, this.message])
+        this.side = el('div', { class: 'emap-side' }, [
+            el('div', { class: 'emap-tabs', role: 'tablist' }, Object.values(this.tabs)), this.inputPanel, this.routesPanel, this.areasPanel, this.selectionPanel,
+            el('div', { class: 'owf-foot' }, [this.missing, el('div', { class: 'owf-nav' }, [this.backButton, this.nextButton, this.runButton, this.stopButton]), this.progress, this.message])
         ]);
+        this.grip = sidebarGrip(this.side, () => this.map?.map.invalidateSize({ pan: false }));
         this.box = el('div', { class: 'emap owf', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Offshore Wind Farm Design', style: 'position:relative' }, [
-            head, this.tools, this.guide.root,
-            el('div', { class: 'emap-main' }, [this.mapBox, sidebarGrip(side, () => this.map?.map.invalidateSize({ pan: false })), side]),
+            head, this.bar.root, this.tools, this.guide.root,
+            el('div', { class: 'emap-main' }, [this.mapBox, this.grip, this.side]),
             el('div', { class: 'emap-status' }, [this.statusText, this.countText])
         ]);
-        this.overlay = el('div', { class: 'emap-overlay', style: 'z-index:10003' }, [el('style', { text: MAP_CSS + CSS + PLACE_CSS + RESIZE_CSS + GUIDE_CSS + CHART_CSS + RESULTS_CSS + PUBLIC_AREAS_CSS + ROUTES_CSS + HARMONIC_CSS + COUNT_CSS + PROGRESS_CSS }), this.box]);
+        this.overlay = el('div', { class: 'emap-overlay', style: 'z-index:10003' }, [el('style', { text: MAP_CSS + CSS + PLACE_CSS + RESIZE_CSS + GUIDE_CSS + CHART_CSS + RESULTS_CSS + PUBLIC_AREAS_CSS + ROUTES_CSS + HARMONIC_CSS + COUNT_CSS + PROGRESS_CSS + PHASE_CSS }), this.box]);
+        this._layout();
         this._tab('inputs');
     }
 
+    /** Opens a step of the design (see PHASES). */
+    _go(id) {
+        if (WIDE.has(id) && !this.result) return;
+        const changed = id !== this.phase;
+        this.phase = id;
+        this.seen.add(id);
+        if (!WIDE.has(id)) this.mapPhase = id;
+        this._layout();
+        if (WIDE.has(id)) this._showResult();
+        else if (changed) {
+            if (this.map && !this.map.areaDrawPoints?.length && this.map.mode !== 'select') this.map.setMode('select');
+            this._renderForm();
+            this._tab('inputs');
+        }
+        this.map?.map.invalidateSize();
+        this._refresh();
+    }
+
+    /** To a group of the form, from another step. */
+    _show(section) {
+        this.open.add(section);
+        const { phase } = SECTIONS.find((x) => x.id === section);
+        if (this.phase === phase) this._renderForm();
+        this._go(phase);
+        this._tab('inputs');
+        this.side.querySelector(`[data-section="${section}"]`)?.scrollIntoView({ block: 'start' });
+    }
+
+    /** What the open step shows of the window. */
+    _layout() {
+        const wide = WIDE.has(this.phase);
+        const progress = this.phase === 'studies' && this.stepsOn;
+        this.side.style.display = this.grip.style.display = wide ? 'none' : '';
+        this.page.style.display = wide ? '' : 'none';
+        this.stepsPage.style.display = progress ? '' : 'none';
+        this.tools.style.display = wide || progress ? 'none' : '';
+        this.tools.querySelectorAll('.owf-tools').forEach((x) => { x.hidden = x.dataset.phase !== this.phase; });
+        this.guide.root.style.display = this.phase === 'site' ? '' : 'none';
+    }
+
+    /** Is the map in front? */
+    get onMap() { return !WIDE.has(this.phase) && !(this.phase === 'studies' && this.stepsOn); }
+
+    /** Tab of the side panel. 'inputs' stands for the input data of the open step. */
     _tab(name) {
+        if (name === 'routes' && this.phase !== 'routes') { this._go('routes'); return; }
+        if (name === 'areas' && this.phase !== 'site') this._go('site');
+        if (name === 'inputs' && this.phase === 'routes') name = 'routes';
         this.inputPanel.style.display = name === 'inputs' ? '' : 'none';
         this.selectionPanel.style.display = name === 'selected' ? '' : 'none';
         this.areasPanel.style.display = name === 'areas' ? '' : 'none';
         this.routesPanel.style.display = name === 'routes' ? '' : 'none';
+        // a click on a public area, a corridor or a landfall selects it, instead of placing the element of the tool used last
+        if ((name === 'areas' || name === 'routes') && this.map && !this.map.areaDrawPoints?.length && this.map.mode !== 'select') this.map.setMode('select');
         if (name === 'areas') this.publicAreas.show();
         else this.publicAreas.hide();
         if (name === 'routes') this.cableRoutes.show();
         else this.cableRoutes.hide();
         this.tab = name;
-        Object.entries(this.tabs).forEach(([key, b]) => b.setAttribute('aria-selected', String(key === name)));
+        const shown = { inputs: this.phase !== 'routes', routes: this.phase === 'routes', areas: this.phase === 'site', selected: true };
+        Object.entries(this.tabs).forEach(([key, b]) => { b.setAttribute('aria-selected', String(key === name)); b.style.display = shown[key] ? '' : 'none'; });
     }
 
+    /** 'map': the site; 'progress': the steps of the calculation; 'results'. */
     _view(name) {
-        if (name === 'results' && !this.result) return;
-        this.view = name;
-        this.page.style.display = name === 'results' ? '' : 'none';
-        this.stepsPage.style.display = name === 'progress' ? '' : 'none';
-        this.tools.style.display = name === 'map' ? '' : 'none';
-        this.guide.root.style.display = name === 'map' ? '' : 'none';
-        Object.entries(this.viewButtons).forEach(([key, b]) => b.setAttribute('aria-pressed', String(key === name)));
-        if (name === 'map') this.map?.map.invalidateSize();
+        if (name === 'results') { this._go('results'); return; }
+        this.stepsOn = name === 'progress';
+        if (name === 'progress') this._go('studies');
+        else if (WIDE.has(this.phase)) this._go(this.mapPhase || 'site');
+        else { this._layout(); this.map?.map.invalidateSize(); }
     }
 
     _status(text) {
@@ -280,6 +374,7 @@ export class OffshoreWindDesignDialog {
     }
 
     _say(text, kind = '') {
+        if (WIDE.has(this.phase) && text) this._status(text);           // the side panel with the message is hidden there
         this.message.textContent = text;
         this.message.className = 'emap-message' + (kind ? ` emap-${kind}` : '');
     }
@@ -287,6 +382,7 @@ export class OffshoreWindDesignDialog {
     _modeChanged(mode) {
         const type = this.map.nodeType;
         this.toolButtons.forEach((t) => t.b.setAttribute('aria-pressed', String(t.mode === mode && (!t.type || t.type === type))));
+        if (this.tab === 'routes' && this.cableRoutes.site.data) this.cableRoutes.site.refresh();
         this._status(HINTS[mode] || `Click the map to place: ${nodeDisplayName(type)}. Esc goes back.`);
     }
 
@@ -305,7 +401,7 @@ export class OffshoreWindDesignDialog {
         }
         const ctrl = e.ctrlKey || e.metaKey;
         const key = e.key.toLowerCase();
-        const onMap = (this.view || 'map') === 'map';
+        const { onMap } = this;
         let used = true;
         if (ctrl && key === 's') this._save();
         else if (!onMap) used = false;
@@ -328,7 +424,7 @@ export class OffshoreWindDesignDialog {
 
     /** A step of the bar: the tool for it. */
     _goTo(id) {
-        this._view('map');
+        this._go('site');
         const s = siteSummary(this.map.getData());
         if (id === 'turbines') this.map.setMode(s.turbines.length || !(this.map.areas.size) ? 'draw_area' : 'select');
         else this.map.setMode('add_node', { stations: T.OFFSHORE_SUBSTATION, landfall: T.LANDFALL, onshore: T.ONSHORE_SUBSTATION, grid: T.GRID_POINT }[id]);
@@ -338,7 +434,10 @@ export class OffshoreWindDesignDialog {
     _placed(node) {
         this._drawGuide();
         const next = { stations: T.OFFSHORE_SUBSTATION, onshore: T.ONSHORE_SUBSTATION, grid: T.GRID_POINT }[this.guide.now];
-        if (next && next !== node.type && node.type !== T.OFFSHORE_WIND_TURBINE && node.type !== T.OFFSHORE_SUBSTATION) {
+        if (this.tab === 'routes') {
+            if (this.map.mode === 'add_node') this.map.setMode('select');
+            this._status(`${node.name} placed.`);
+        } else if (next && next !== node.type && node.type !== T.OFFSHORE_WIND_TURBINE && node.type !== T.OFFSHORE_SUBSTATION) {
             this.map.setMode('add_node', next);
             this._status(`${node.name} placed. Now click the map to place: ${nodeDisplayName(next)}. Esc goes back.`);
         } else this._status(`${node.name} placed.` + (node.type === T.OFFSHORE_SUBSTATION ? ' Drag it to move it. "Another offshore substation" adds one more.' : ''));
@@ -348,8 +447,9 @@ export class OffshoreWindDesignDialog {
         const data = this.map.getData();
         const s = siteSummary(data);
         const places = [...s.substations, s.landfall, s.onshore, s.grid].filter(Boolean);
-        const routes = s.substations.length && inPoland(places) ? this._routesFit() ? 'done' : (data.corridors || []).some((c) => c.auto) ? 'old' : 'none' : '';
-        this.guide.draw(data, this.settings, routes);
+        const routes = s.substations.length && inPoland(places) ? this._routesFit() ? (s.landfall && !(data.corridors || []).some((c) => c.kind === 'line' && c.use === 'land') ? 'sea' : 'done') : (data.corridors || []).some((c) => !routeFits(c, s)) ? 'old' : 'none' : '';
+        const drawn = (this.result && !this.result.stale) || this._previewFits() || !!this.drawing;
+        this.guide.draw(data, this.settings, routes, !drawn && !this.controller && !checkInputs(data, this.settings).errors.length, inPoland(places));
         if (this.tab === 'routes') this.cableRoutes.refresh();
     }
 
@@ -363,11 +463,11 @@ export class OffshoreWindDesignDialog {
     _routeSite() {
         const data = this.map.getData();
         const s = siteSummary(data);
-        const own = (node) => (node && !this._isProposed(node) ? { lat: node.lat, lng: node.lng, name: node.name } : null);
+        const own = (node) => (node && !this._isProposed(node) ? { lat: node.lat, lng: node.lng, name: node.name, corridor: node.corridor } : null);
         return {
             stations: this.settings.options.station_mode === 'design' ? [] : s.substations, landfall: own(s.landfall), onshore: own(s.onshore), grid: own(s.grid),
-            zones: (data.exclusions || []).map((z) => z.coords), drawn: (data.corridors || []).filter((c) => c.kind !== 'line' && (c.use || 'sea') === 'sea').map((c) => c.coords),
-            gridKv: Number(this.settings.grid.kv)
+            turbines: s.turbines, zones: (data.exclusions || []).map((z) => z.coords), drawn: (data.corridors || []).filter((c) => c.kind !== 'line' && (c.use || 'sea') === 'sea').map((c) => c.coords),
+            gridKv: Number(this.settings.grid.kv), land: !!(s.onshore || s.grid), corridor: (data.corridors || []).find((c) => c.existing)?.existing || null
         };
     }
 
@@ -381,30 +481,233 @@ export class OffshoreWindDesignDialog {
     }
 
     _proposeRoutes() {
-        this._view('map');
-        this._tab('routes');
+        this._go('routes');
         this.cableRoutes.propose();
     }
 
-    /** Puts the proposed places and routes on the map, in one step that can be undone. */
-    _applyRoutes(p) {
+    // ---- the parts on land, over the plots -----------------------------------------------------------------------------------
+
+    /** Cable or overhead line: 'land' from the landfall to the onshore substation, 'grid' from there to the grid. DC links have cables on land. */
+    _landLine(use) {
+        const { export: e } = this.settings;
+        return use === 'land' && e.technology === 'hvdc' ? 'cable' : e[`${use}_line`];
+    }
+
+    _landSite() {
+        const data = this.map.getData();
+        const s = siteSummary(data);
+        const { export: e, environment, grid, turbine } = this.settings;
+        const kv = Number(grid.kv);
+        const wanted = [...e.export_voltages, e.export_kv_other].filter((v) => v !== '').map(Number);
+        const exportKv = wanted.length ? Math.max(...wanted) : kv > 291 ? 275 : kv > 233 ? 220 : kv;
+        const design = this.result && !this.result.stale ? this.result.data.design : null;
+        const estimate = Math.max(s.substations.length || 1, Math.ceil(s.turbines.length * turbine.p_mw / (exportKv >= 250 ? 450 : 350)));
+        const own = Object.fromEntries(['land', 'grid'].map((use) => [use, (data.corridors || []).find((c) => c.kind === 'line' && !c.auto && c.use === use)?.coords || null]));
+        return {
+            landfall: s.landfall, onshore: s.onshore, grid: s.grid, zones: (data.exclusions || []).map((z) => z.coords), own,
+            line: (use) => ({
+                overhead: this._landLine(use) === 'overhead', kv: use === 'grid' ? kv : design?.export_kv || exportKv, spacingM: environment.land_circuit_spacing_m,
+                circuits: use === 'grid' ? design?.n_grid || Math.max(1, Math.ceil(s.turbines.length * turbine.p_mw / 1300)) : design?.n_circuits || estimate
+            })
+        };
+    }
+
+    /** The routes over the plots in place of the proposed ones; a route the user drew only gets its plots. */
+    _applyLand(results) {
         const { map } = this;
-        const s = siteSummary(map.getData());
-        const drawn = new Set([...map.corridors.values()].filter((c) => c.kind === 'line' && !c.auto).map((c) => c.use || 'sea'));   // the user's own routes stay
+        const uses = new Set(results.map((r) => r.use));
         this._applying = true;
         try {
             map.transact(() => {
-                [...map.corridors.values()].filter((c) => c.auto).forEach((c) => map._dropShape(c.id));
+                [...map.corridors.values()].filter((c) => c.auto && uses.has(c.use)).forEach((c) => map._dropShape(c.id));
+                results.forEach((r) => {
+                    const own = r.own && [...map.corridors.values()].find((c) => c.kind === 'line' && !c.auto && c.use === r.use);
+                    if (own) own.plots = r.plots;
+                    else map._insertShape({ coords: r.coords, kind: 'line', use: r.use, name: r.name, auto: true, source: 'land register of the counties and building permits', plots: r.plots }, 'corridors');
+                });
+            });
+        } finally { this._applying = false; }
+        const points = results.flatMap((r) => r.coords);
+        if (points.length) map.map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+        this._status('The routes on land follow the plots now. The design uses them. Undo takes them away.');
+    }
+
+    // ---- array cables and interlinks before the design --------------------------------------------------------------------------
+
+    /** What the cables on the map depend on. */
+    _cableSignature() {
+        const { site, turbine, options, environment, cable_load, wind, grid } = buildRequest(this.map.getData(), this.settings);
+        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options]);
+    }
+
+    _previewFits() {
+        return !!this.preview && this.preview.signature === this._cableSignature();
+    }
+
+    _cablesPart() {
+        this.cablesButton = el('button', { type: 'button', class: 'emap-primary emap-wide', text: 'Draw array cables and interlinks', onclick: () => this._drawCables() });
+        this.cablesText = el('p', { class: 'emap-message', role: 'status' });
+        return [el('h4', { text: 'See them on the map before the design' }),
+            el('p', { class: 'emap-note', text: 'Calculates the array cables for the first array voltage you ticked. They do not cross the export cables. The interlinks between the offshore substations are drawn as well.' }),
+            this.cablesButton, this.cablesText];
+    }
+
+    async _drawCables() {
+        if (this.drawing || !this.map) return;
+        const data = this.map.getData();
+        const say = (text, kind = '') => { if (this.cablesText) { this.cablesText.textContent = text; this.cablesText.className = `emap-message ${kind}`; } this._status(text); };
+        const { errors } = checkInputs(data, this.settings);
+        if (errors.length) { say(errors[0], 'emap-error'); return; }
+        if (!await this._allowed(busCount(data)) || !this.map) return;
+        const signature = this._cableSignature();
+        this.drawing = new AbortController();
+        if (this.cablesButton) this.cablesButton.disabled = true;
+        this._drawGuide();
+        say('Calculating the array cables…');
+        try {
+            const found = await this._send({ ...buildRequest(data, this.settings, this._codeName()), only: 'cables' }, this.drawing.signal, { onProgress: (text) => say(`${text}…`) });
+            if (!this.map) return;
+            this.preview = { signature, data: found };
+            const { totals, checks, stations } = found.layout;
+            const crossed = checks.barrier_crossings;
+            say(`${totals.strings} strings, ${totals.length_km.toFixed(1)} km of array cable at ${found.array_kv} kV for ${count(stations.length, 'offshore substation')}. `
+                + (crossed ? `${count(crossed, 'crossing')} with export cables: there is no way around ${crossed > 1 ? 'them' : 'it'}.` : 'No array cable crosses an export cable.') + found.notes.filter((x) => /another way out/.test(x)).map((x) => ` ${x}`).join(''), crossed ? 'emap-warning' : '');
+        } catch (error) {
+            if (this.map) say(isAbortError(error) ? 'Stopped.' : describeRequestError(error), 'emap-error');
+        } finally {
+            this.drawing = null;
+            if (this.cablesButton) this.cablesButton.disabled = false;
+            if (this.map) { this._overlayLines(); this._drawGuide(); }
+        }
+    }
+
+    /** To the choice of a plot for the onshore substation. */
+    async _choosePlot(pick = true) {
+        this._go('routes');
+        this._tab('routes');
+        await this.cableRoutes.show();
+        if (!this.map) return;
+        this.cableRoutes.site.root.scrollIntoView({ block: 'start' });
+        if (pick && this.map.mode !== 'pick_plot') this.cableRoutes.site.pick();
+    }
+
+    /** The onshore substation on a plot of the land register, and the routes on land to it. */
+    _usePlot(p) {
+        const { map } = this;
+        const old = siteSummary(map.getData()).onshore;
+        this._applying = true;
+        try {
+            map.transact(() => {
+                if (old) map._dropNode(old.id);
+                map.addNode({ type: T.ONSHORE_SUBSTATION, ...(old ? { id: old.id, name: old.name } : {}), lat: p.at.lat, lng: p.at.lng, plot: keptPlot(p) });
+            });
+        } finally { this._applying = false; }
+        map.setMode('select');
+        this._status(`The onshore substation stands on ${plotTitle(p)}. Drag it to move it there.`);
+        if (inPoland([p.at])) this.cableRoutes.plots.run();
+    }
+
+    /** What is looked at for drillings: the routes on land, the ends of the routes at sea, and the length at the landfall from the design margins. */
+    _drillRoutes() {
+        const lines = [...this.map.corridors.values()].filter((c) => c.kind === 'line');
+        const { landfall } = siteSummary(this.map.getData());
+        return {
+            land: lines.filter((c) => c.use === 'land' || c.use === 'grid').map((c) => ({ id: c.id, use: c.use, name: c.name, coords: c.coords, overhead: this._landLine(c.use) === 'overhead' })),
+            // the cables of all substations come ashore at one place: one drilling for each of them, drawn once
+            sea: landfall ? lines.filter((c) => (c.use || 'sea') === 'sea').slice(0, 1).map((c) => ({ id: c.id, name: c.name, coords: c.coords })) : [],
+            landfall: !!landfall, landfallKm: Number(this.settings.limits.landfall_km) || 0
+        };
+    }
+
+    _applyDrillings(list) {
+        const { map } = this;
+        map.transact(() => {
+            map.corridors.forEach((c) => { if (c.drillings) delete c.drillings; });
+            list.forEach(({ id, drillings }) => { const c = map.corridors.get(id); if (c) c.drillings = drillings; });
+        });
+    }
+
+    /** A line of the design or of the preview was clicked that is no route of the user yet. */
+    _lineChosen(info) {
+        const panel = this.selectionPanel;
+        const array = info.kind === 'array';
+        panel.replaceChildren(el('h3', { text: array ? 'Array cable' : info.name }), el('p', { text: info.text }),
+            array ? el('p', { class: 'emap-note', text: 'The design lays the array cables out itself. To change them, move turbines or the substation, draw exclusion zones, or set the turbines per string.' })
+                : el('p', { class: 'emap-note', text: 'This route was found by the design. You can take it over and change it: then the design follows your line.' }),
+            ...(array ? [] : [el('button', { type: 'button', class: 'emap-primary emap-wide', text: 'Change this route on the map', onclick: () => this._takeRoute(info) })]));
+        this._tab('selected');
+    }
+
+    /** A route of the design as a line of the user, with points to drag. */
+    _takeRoute(info) {
+        const { map } = this;
+        const near = ([lat, lng]) => siteSummary(map.getData()).substations.find((s) => distanceKm(lat, lng, s.lat, s.lng) < 0.1);
+        const station = info.use === 'sea' ? near(info.coords[0])?.id : undefined;
+        const id = map.transact(() => {
+            [...map.corridors.values()].filter((c) => c.auto && c.use === info.use && (info.use !== 'sea' || !station || c.station === station)).forEach((c) => map._dropShape(c.id));
+            return map._insertShape({ coords: thin(info.coords), kind: 'line', use: info.use, name: info.name, changed: true, ...(station ? { station } : {}) }, 'corridors');
+        });
+        map.select(id);
+        this._status('Drag a point to move it, or a small circle to add one. Right-click removes a point.');
+    }
+
+    /** The outline of the chosen plot, also while other tabs are open. */
+    _drawPlot() {
+        const plot = sitePlot(siteSummary(this.map.getData()).onshore);
+        const key = plot ? JSON.stringify(plot.outline) : '';
+        if (this._plotShown === key) return;
+        this._plotShown = key;
+        this.plotShape?.remove();
+        this.plotShape = plot ? L.polygon(plot.outline, { color: '#6a1b9a', weight: 2, dashArray: '5 4', fillOpacity: 0.1, interactive: false }).addTo(this.map.map) : null;
+    }
+
+    /** Which offshore substations get an interlink; only a question with more than two of them. */
+    _drawInterlinks() {
+        if (!this.linkBox || !this.map) return;
+        const { substations } = siteSummary(this.map.getData());
+        const { options } = this.settings;
+        const shown = substations.length > 2 && options.station_mode !== 'design' && options.interlink !== 'none' && this.settings.export.technology !== 'hvdc';
+        const pairs = shown ? substations.flatMap((a, i) => substations.slice(i + 1).map((b) => [a, b])) : [];
+        const chosen = new Set(interlinkPairs(this.settings, substations).map((p) => [...p].sort().join('|')));
+        const key = JSON.stringify([pairs.map(([a, b]) => [a.id, b.id, a.name, b.name, distanceKm(a.lat, a.lng, b.lat, b.lng).toFixed(1)]), [...chosen]]);
+        if (key === this._linkKey && this.linkBox.childElementCount === (pairs.length ? 1 : 0)) return;
+        this._linkKey = key;
+        this.linkBox.replaceChildren(...(pairs.length ? [el('fieldset', { class: 'owf-many' }, [el('legend', { text: 'Interlinks between (none ticked: the shortest connection of all)' }), el('div', { style: 'display:block' }, pairs.map(([a, b]) => {
+            const id = [a.id, b.id].sort().join('|');
+            return checkField(`${a.name} – ${b.name}, ${distanceKm(a.lat, a.lng, b.lat, b.lng).toFixed(1)} km`, chosen.has(id), (on) => {
+                if (on) chosen.add(id); else chosen.delete(id);
+                this._set('options', 'interlink_pairs', pairs.map(([x, y]) => [x.id, y.id]).filter((p) => chosen.has([...p].sort().join('|'))));
+            });
+        }))])] : []));
+    }
+
+    /** Puts the proposed places and routes on the map, in one step that can be undone. */
+    /** chosen: an existing corridor the user chose for the submarine cables, null when it was given up, undefined when nothing changed there. */
+    _applyRoutes(p, chosen) {
+        const { map } = this;
+        const s = siteSummary(map.getData());
+        const drawn = [...map.corridors.values()].filter((c) => c.kind === 'line' && !c.auto);   // the user's own routes stay
+        const own = (r) => drawn.some((c) => (c.use || 'sea') === r.use && (!c.station || !r.station || c.station === r.station));
+        this._applying = true;
+        try {
+            map.transact(() => {
+                [...map.corridors.values()].filter((c) => c.auto || (chosen !== undefined && c.existing)).forEach((c) => map._dropShape(c.id));
+                if (chosen) this._markCorridor(chosen);
+                const atCorridor = !!chosen?.landfalls.length && chosen.landfalls.some((l) => l.lat === p.landfall.lat && l.lng === p.landfall.lng);
+                if (chosen !== undefined && s.landfall && (s.landfall.lat !== p.landfall.lat || s.landfall.lng !== p.landfall.lng)) {
+                    map._dropNode(s.landfall.id);
+                    s.landfall = null;
+                }
                 [[T.LANDFALL, s.landfall, p.landfall], [T.ONSHORE_SUBSTATION, s.onshore, p.onshore], [T.GRID_POINT, s.grid, p.grid]].forEach(([type, old, place]) => {
                     if (!place || (old && !this._isProposed(old))) return;
                     if (old) map._dropNode(old.id);
-                    map.addNode({ type, lat: place.lat, lng: place.lng, proposed: [place.lat, place.lng], ...(type === T.GRID_POINT ? { name: place.name } : {}) });
+                    map.addNode({ type, lat: place.lat, lng: place.lng, ...(type === T.LANDFALL && atCorridor ? { corridor: true } : { proposed: [place.lat, place.lng] }), ...(type === T.GRID_POINT ? { name: place.name } : {}) });
                 });
-                p.routes.filter((r) => !drawn.has(r.use)).forEach((r) => map._insertShape({ coords: r.coords, kind: 'line', use: r.use, name: r.name, auto: true, station: r.station, source: 'proposed from public data' }, 'corridors'));
+                p.routes.filter((r) => !own(r)).forEach((r) => map._insertShape({ coords: r.coords, kind: 'line', use: r.use, name: r.name, auto: true, station: r.station, source: 'proposed from public data' }, 'corridors'));
             });
         } finally { this._applying = false; }
         map.map.fitBounds(L.latLngBounds(p.routes.flatMap((r) => r.coords)), { padding: [40, 40] });
-        this._status('Cable routes placed. The design follows them. Undo takes them away.' + (drawn.size ? ' Routes you drew yourself are kept.' : ''));
+        this._status((chosen ? `The export cables follow the corridor ${chosen.name}. Undo takes them away.` : 'Cable routes placed. The design follows them. Undo takes them away.') + (drawn.length ? ' Routes you drew or changed yourself are kept.' : ''));
     }
 
     /** A landfall or grid substation from the public data as the user's own choice. */
@@ -423,9 +726,14 @@ export class OffshoreWindDesignDialog {
         } else this._status(`${kind === 'grid' ? `${item.name} is the grid connection point.` : 'The landfall is on the map.'}`);
     }
 
+    /** The outlines of an existing corridor (see corridorChoices) as corridors of the site; existing: it is the one the export cables follow. */
+    _markCorridor(c, existing = c.key) {
+        const outlines = c.pieces.flatMap((x) => x.polygons.map(([outline]) => outline));
+        outlines.forEach((coords, i) => this.map._insertShape({ coords, name: outlines.length > 1 ? `${c.name}, part ${i + 1}` : c.name, use: 'sea', source: 'SIPAM, CC BY 3.0 PL, simplified', ...(existing ? { existing } : {}) }, 'corridors'));
+    }
+
     _useCorridor(c) {
-        this.map.transact(() => c.polygons.forEach(([outline], i) => this.map._insertShape({
-            coords: outline, name: c.polygons.length > 1 ? `${c.name}, part ${i + 1}` : c.name, use: 'sea', source: 'SIPAM, CC BY 3.0 PL, simplified' }, 'corridors')));
+        this.map.transact(() => this._markCorridor(c, ''));
         this._status(`${c.name} is a cable corridor of your site. "Propose cable routes" prefers it to the others.`);
     }
 
@@ -522,20 +830,25 @@ export class OffshoreWindDesignDialog {
                 })))]);
             return box;
         }
-        if (f.flag) return checkField(f.label, value, set, f.title);
+        if (f.flag) return checkField(f.label, value, (v) => { set(v); if (f.redraw) this._renderForm(); }, f.title);
         if (f.options) {
             const select = selectField(f.label, f.options, value, (v) => {
                 set(v);
-                if (step.id === 'cable_load' || ['circuits_rule', 'station_mode', 'rvc_limits'].includes(f.key)) this._renderForm();
+                if (f.redraw || step.id === 'cable_load' || ['circuits_rule', 'station_mode', 'rvc_limits', 'technology', 'turbine_q', 'interlink'].includes(f.key)) this._renderForm();
             });
-            if (Math.max(...f.options.map((o) => o[1].length)) > 26) select.classList.add('owf-wide');
+            if (f.suffix || Math.max(...f.options.map((o) => o[1].length)) > 26) select.classList.add('owf-wide');
+            if (f.suffix) this.liveLabels.push([select.querySelector('span'), f]);
             return select;
         }
-        return numberField(f.label, value, f.unit, f.attrs, set);
+        const box = numberField(f.label, value, f.unit, f.attrs, set);
+        if (f.typical) this.typicals.push([box.querySelector('input'), f]);
+        return box;
     }
 
     _group(id, title, children) {
-        const box = el('details', { class: 'emap-group' }, [el('summary', { text: title }), ...children]);
+        const help = el('a', { class: 'owf-help', href: `${DOCS}#offshore-wind-design-in-${id.replace('_', '-')}`, target: '_blank', rel: 'noopener', text: '?', title: `What the fields of "${title}" mean (documentation, new tab)`,
+            'aria-label': `Documentation of ${title}`, onclick: (e) => e.stopPropagation() });
+        const box = el('details', { class: 'emap-group', 'data-section': id }, [el('summary', {}, [title, help]), ...children.filter(Boolean)]);
         box.open = this.open.has(id);
         box.addEventListener('toggle', () => { if (box.open) this.open.add(id); else this.open.delete(id); });
         return box;
@@ -558,37 +871,124 @@ export class OffshoreWindDesignDialog {
         return holder;
     }
 
+    /** Remembers where the panel stands, and the control in use. Returns a function that brings both back after the form is drawn again:
+     * the control keeps its place on the screen, also when fields above it came or went. */
+    _keepPlace() {
+        const panel = this.phase === 'routes' ? this.routesPanel : this.inputPanel;
+        const [at, used] = [panel.scrollTop, document.activeElement];
+        const back = () => { panel.scrollTop = at; };
+        if (!panel.contains(used) || used === panel) return back;
+        const controls = () => [...panel.querySelectorAll('input,select,textarea,button,summary')];
+        const sign = (x) => [x.closest('.emap-group')?.querySelector('summary')?.textContent, x.closest('fieldset')?.querySelector('legend')?.textContent,
+            x.closest('label,.emap-field')?.querySelector('span')?.textContent || x.getAttribute('aria-label') || x.textContent, x.tagName].join('|');
+        const id = sign(used);
+        const nth = controls().filter((x) => sign(x) === id).indexOf(used);
+        const { top } = used.getBoundingClientRect();
+        return () => {
+            back();
+            const now = controls().filter((x) => sign(x) === id)[nth];
+            if (!now) return;
+            now.focus({ preventScroll: true });
+            panel.scrollTop += now.getBoundingClientRect().top - top;
+        };
+    }
+
+    _drawLabels() {
+        (this.liveLabels || []).forEach(([span, f]) => { span.textContent = f.label + f.suffix(this.settings); });
+        const mw = this.map ? siteSummary(this.map.getData()).turbines.length * this.settings.turbine.p_mw : 0;
+        (this.typicals || []).forEach(([input, f]) => { const v = f.typical(this.settings, mw); input.placeholder = v === '' ? f.attrs.placeholder : `typical: ${v}`; });
+        (this.liveNotes || []).forEach(([p, step]) => { p.textContent = step.live(this.settings, mw); });
+    }
+
+    /** The groups of the open step. */
     _renderForm() {
+        const comeBack = this._keepPlace();
+        this.liveLabels = [];
+        this.typicals = [];
+        this.liveNotes = [];
+        const groups = SECTIONS.filter((x) => x.phase === this.phase).map((x) => this._group(x.id, x.title, this._section(x)));
+        if (this.phase === 'studies') groups.unshift(this._choices());
+        this._drawLabels();
+        this._drawInterlinks();
+        (this.phase === 'routes' ? this.lengthsBox : this.inputPanel).replaceChildren(...groups);
+        this._renderSite();             // before the place is restored: it stands above everything else
+        this._drawRoutes();
+        comeBack();
+    }
+
+    /** What a group of the form shows. */
+    _section(section) {
         const { settings } = this;
-        this.siteBox = el('div');
-        const groups = [this._group('site', 'Site', [this.siteBox])];
-        STEPS.forEach((step) => {
-            const shown = step.id === 'harmonics' ? [] : step.fields.filter((f) => f.key !== 'q_type' && (!f.when || f.when(settings)));
-            const fields = el('div', { class: 'owf-grid' }, shown.map((f) => this._field(step, f)));
-            const parts = [step.note ? el('p', { class: 'emap-note', text: step.note }) : null];
-            if (step.id === 'code') parts.push(...this._codeFields(fields));
-            else parts.push(fields);
-            if (step.id === 'turbine') {
-                this.totalBox = el('p', { class: 'owf-total' });
-                parts.unshift(this.totalBox);
-                parts.push(this._renderCapability());
-            }
-            if (step.id === 'harmonics') parts.push(this.harmonicPanel.render());
-            if (step.id === 'export') parts.push(this._cableCount());
-            if (step.id === 'cable_load') parts.push(...this._loadFields());
-            if (step.id === 'costs') {
-                parts.push(el('button', { type: 'button', class: 'emap-wide', text: 'Back to the default costs', onclick: () => {
-                    settings.costs = defaultSettings().costs;
-                    this._renderForm();
-                    this._changed();
-                } }));
-            }
-            groups.push(this._group(step.id, step.title, parts));
-        });
-        const at = this.inputPanel.scrollTop;
-        this.inputPanel.replaceChildren(...groups);
-        this.inputPanel.scrollTop = at;
-        this._renderSite();
+        const { id } = section;
+        const step = STEPS.find((x) => x.id === id) || {};
+        const dc = settings.export.technology === 'hvdc';
+        const note = (text) => (text ? el('p', { class: 'emap-note', text }) : null);
+        const shown = id === 'harmonics' ? sectionFields(section).filter(([x]) => x.id === 'limits') : sectionFields(section).filter(([, f]) => f.key !== 'q_type' && (!f.when || f.when(settings)));
+        const fields = shown.length ? el('div', { class: 'owf-grid' }, shown.map(([x, f]) => this._field(x, f))) : null;
+        const parts = [note(section.note || step.note), fields];
+        if (step.live) {
+            const p = el('p', { class: 'emap-note' });
+            this.liveNotes.push([p, step]);
+            parts.push(p);
+        }
+        const own = {
+            site: () => { this.siteBox = el('div'); return [this.siteBox]; },
+            turbine: () => { this.totalBox = el('p', { class: 'owf-total' }); return [this.totalBox, ...parts, this._renderCapability()]; },
+            code: () => this._codeFields(fields),
+            lengths: () => [...parts, this._knownLengths()],
+            array: () => [...parts, ...this._cablesPart()],
+            export: () => [...parts, this._cableCount()],
+            interlinks: () => {
+                this.linkBox = el('div');
+                this._linkKey = null;
+                const n = this.map ? siteSummary(this.map.getData()).substations.length : 0;
+                const why = dc ? 'An HVDC design has no interlinks.' : settings.options.station_mode !== 'design' && n < 2 ? `The map has ${n ? 'one offshore substation' : 'no offshore substation yet'}: interlinks need at least two. Place another one in the step "Site".` : '';
+                return [...parts, this.linkBox, why ? el('p', { class: 'emap-warning', text: why }) : null];
+            },
+            reactive: () => [...parts, dc ? el('p', { class: 'emap-warning', text: 'HVDC is chosen as export system: the converter on land gives the reactive power, and the DC cables have no charging to compensate.' }) : null],
+            harmonics: () => [el('h4', { text: 'Filter' }), fields, this.harmonicPanel.render()],
+            cable_load: () => [parts[0], fields, ...this._loadFields()],
+            costs: () => [costOrigin(settings.costs).earlier ? el('p', { class: 'emap-warning', text: 'This design has the default costs of an earlier version. "Back to the default costs" at the end of the list takes the present ones, from public sources.' }) : null, ...parts, el('button', { type: 'button', class: 'emap-wide', text: 'Back to the default costs', onclick: () => {
+                settings.costs = defaultSettings().costs;
+                this._renderForm();
+                this._changed();
+            } })]
+        };
+        return own[id] ? own[id]() : parts;
+    }
+
+    /** Lengths the user knows; they replace those of the map. */
+    _knownLengths() {
+        const { lengths } = this.settings;
+        const length = (key, label) => numberField(label, lengths[key], 'km', { min: 0, max: 600, placeholder: 'from the map' }, (v) => this._set('lengths', key, v));
+        return el('div', {}, [el('h4', { text: 'Known cable lengths' }), el('div', { class: 'emap-row' }, [length('sea_km', 'At sea'), length('land_km', 'On land'), length('grid_km', 'To the grid')])]);
+    }
+
+    /** The routes of the site as they are: drawn, proposed, or the shortest way. */
+    _drawRoutes() {
+        if (!this.map || this.phase !== 'routes') return;
+        const data = this.map.getData();
+        const s = siteSummary(data);
+        const lines = (data.corridors || []).filter((c) => c.kind === 'line');
+        const areas = (data.corridors || []).filter((c) => c.kind !== 'line');
+        const one = (use, name, needed) => {
+            const own = lines.filter((c) => (c.use || 'sea') === use);
+            if (own.length) return own.map((c) => `${c.name}: ${polylineLengthKm(c.coords).toFixed(1)} km, ${!routeFits(c, s) ? 'no longer fits the places' : c.auto ? 'proposed' : 'your route'}`);
+            return needed ? [`${name}: the shortest way around the exclusion zones${use === 'sea' && areas.length ? ' and inside the corridors' : ''}, found by the design`] : [];
+        };
+        const rows = [...one('sea', 'Submarine cables', s.substations.length || this.settings.options.station_mode === 'design'), ...one('land', 'Landfall to onshore substation', s.landfall && s.onshore), ...one('grid', 'Onshore substation to grid', s.onshore && s.grid),
+            ...one('interlink', 'Interlinks', false)];
+        const button = (text, mode, title) => el('button', { type: 'button', text, title, onclick: () => this.map.setMode(mode) });
+        this.ownRoutes.replaceChildren(el('h3', { text: 'Your cable routes' }), rows.length ? el('ul', { class: 'owf-routes' }, rows.map((t) => el('li', { text: t }))) : el('p', { class: 'emap-note', text: 'Place the elements of the site first.' }),
+            el('div', { class: 'emap-row' }, [button('Draw a route', 'draw_route', 'Click the points of the route; double-click ends it'), button('Draw a corridor', 'draw_corridor', 'An area the export cables must stay in')]),
+            el('p', { class: 'emap-note', text: 'Click a route on the map to change it: drag its points, or choose which cable follows it.' }));
+    }
+
+    /** What was chosen in every step, before the design starts. */
+    _choices() {
+        const rows = this.map ? designChoices(this.map.getData(), this.settings, this._codeName()) : [];
+        return el('div', { class: 'emap-group', style: 'padding-top:4px' }, [el('h3', { text: 'What will be designed' }), el('table', { class: 'owf-choices', style: 'width:100%;border-collapse:collapse' }, [el('tbody', {}, rows.map((r) => el('tr', {}, [
+            el('td', { text: r.name }), el('td', { text: r.value }), el('td', {}, [el('button', { type: 'button', class: 'owf-link', text: 'Change', 'aria-label': `Change: ${r.name}`, onclick: () => this._show(r.section) })])])))])]);
     }
 
     /** How many export cables the power needs, calculated before the design. */
@@ -609,18 +1009,18 @@ export class OffshoreWindDesignDialog {
             found?.text ? el('p', { class: found.error ? 'emap-message emap-error' : 'emap-note', text: found.text }) : null,
             old ? el('div', { class: 'emap-warning', text: 'The input data have changed. Calculate again.' }) : null,
             ...(found?.rows ? countCards(found.rows, { used, use: (kv) => {
-                const ready = STEPS.find((s) => s.id === 'export').fields[0].options.some(([v]) => Number(v) === kv);
+                const ready = STEPS.find((s) => s.id === 'export').fields.find((x) => x.key === 'export_voltages').options.some(([v]) => Number(v) === kv);
                 Object.assign(this.settings.export, { export_voltages: ready ? [String(kv)] : [], export_kv_other: ready ? '' : kv });
                 this._renderForm();
                 this._changed();
-            } }) : [])
+            } }) : []), ...linkCards(found?.links)
         ].filter(Boolean));
     }
 
     /** What the number of cables depends on; the choice of the voltage among those calculated is not part of it. */
     _countSignature() {
         const { site, turbine, environment, cable_load, options, wind, grid } = buildRequest(this.map.getData(), this.settings);
-        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations]);
+        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations, options.technology, options.dc_voltages, options.dc_max_link_mw, options.dc_max_loss_mw]);
     }
 
     async _countCables() {
@@ -635,7 +1035,7 @@ export class OffshoreWindDesignDialog {
         try {
             const result = await this._send({ ...buildRequest(data, this.settings, this._codeName()), only: 'export_cables' });
             if (!this.map) return;
-            this.counted = { rows: result.rows, signature, text: `For ${Math.round(result.installed_mw)} MW. Loading limit ${result.loading_limit_pct} %. Load over time: ${result.cable_load}.` };
+            this.counted = { rows: result.rows, links: result.hvdc, signature, text: `For ${Math.round(result.installed_mw)} MW. Loading limit ${result.loading_limit_pct} %. Load over time: ${result.cable_load}.` };
             this._drawCount();
         } catch (error) {
             if (this.map) tell(describeRequestError(error), true);
@@ -644,8 +1044,27 @@ export class OffshoreWindDesignDialog {
         }
     }
 
-    /** The fields of the chosen load of the cables. */
+    /** Chart of the load of the cables over time, under the choice of the load. */
+    _drawLoad() {
+        if (!this.loadBox) return;
+        const { cable_load: load, economics } = this.settings;
+        const events = loadEvents(load, economics);
+        const key = JSON.stringify([events, load.profile === 'series' && [load.series.length, load.series_name]]);
+        if (key === this._loadKey && this.loadBox.firstChild) return;
+        this._loadKey = key;
+        const chart = loadChart(events, load.profile === 'series' ? load.series : []);
+        this.loadBox.replaceChildren(...[chart, chart && events.length ? el('p', { class: 'emap-note', text: `${describeLoad(events)}.${load.profile === 'tb610_worst_case' ? ' The load before the event follows from the wind speed under "Wind and economics", at least 0.7 pu.' : ''}` }) : null].filter(Boolean));
+    }
+
+    /** The fields of the chosen load of the cables, and its chart. */
     _loadFields() {
+        this.loadBox = el('div', { style: 'margin-top:12px' });
+        this._loadKey = null;
+        this._drawLoad();
+        return [...this._loadData(), this.loadBox];
+    }
+
+    _loadData() {
         const load = this.settings.cable_load;
         if (load.profile === 'custom') {
             return [numberField('Load before the event', load.preload_pu, 'pu', { min: 0, max: 1 }, (v) => this._set('cable_load', 'preload_pu', v)),
@@ -706,8 +1125,6 @@ export class OffshoreWindDesignDialog {
         const s = siteSummary(data);
         const place = (node) => (node ? `${node.lat.toFixed(4)}°, ${node.lng.toFixed(4)}°` : 'not placed');
         const row = (label, value) => [el('span', { text: label }), el('b', { text: value })];
-        const { lengths } = this.settings;
-        const length = (key, label) => numberField(label, lengths[key], 'km', { min: 0, max: 600, placeholder: 'from the map' }, (v) => this._set('lengths', key, v));
         this.siteBox.replaceChildren(
             el('p', { class: 'emap-note', text: 'Put the site on the map in the order shown above it: wind turbines, offshore substation, landfall, onshore substation, grid connection point. GIS files and public wind farm areas can be imported.' }),
             el('div', { class: 'owf-site' }, [
@@ -717,10 +1134,7 @@ export class OffshoreWindDesignDialog {
                 ...row('Exclusion zones, corridors', `${(data.exclusions || []).length}, ${(data.corridors || []).length}`)
             ]),
             el('div', { class: 'emap-row' }, [el('button', { type: 'button', text: 'Import site data…', onclick: () => this._importDialog() }),
-                el('button', { type: 'button', text: 'Public wind farm areas…', onclick: () => { this._view('map'); this._tab('areas'); } })]),
-            el('h4', { text: 'Known cable lengths' }),
-            el('p', { class: 'emap-note', text: 'Optional. They replace the lengths measured on the map, for each circuit.' }),
-            el('div', { class: 'emap-row' }, [length('sea_km', 'At sea'), length('land_km', 'On land'), length('grid_km', 'To the grid')])
+                el('button', { type: 'button', text: 'Public wind farm areas…', onclick: () => this._tab('areas') })])
         );
     }
 
@@ -747,6 +1161,11 @@ export class OffshoreWindDesignDialog {
                 numberField('Latitude', Number(node.lat.toFixed(7)), '°', { min: -84, max: 84 }, set('lat')),
                 numberField('Longitude', Number(node.lng.toFixed(7)), '°', { min: -180, max: 180 }, set('lng'))]));
             if (node.type === T.OFFSHORE_SUBSTATION) panel.append(...this._substation(node));
+            if (node.type === T.ONSHORE_SUBSTATION) {
+                const plot = sitePlot(node);
+                panel.append(el('h4', { text: 'Plot' }), el('p', { class: 'emap-note', text: plot ? `${plotTitle(plot).replace(/^./, (x) => x.toUpperCase())}: ${plotLine(plot)}.` : 'No plot was chosen for it.' }),
+                    el('button', { type: 'button', class: 'emap-wide', text: plot ? 'Choose or draw another plot…' : 'Choose or draw a plot…', onclick: () => this._choosePlot(false) }));
+            }
             if (node.type === T.OFFSHORE_WIND_TURBINE) panel.append(this._powerField());
             panel.append(remove);
             return;
@@ -758,12 +1177,12 @@ export class OffshoreWindDesignDialog {
             panel.append(el('h3', { text: line ? 'Cable route' : 'Cable corridor' }), named(shape),
                 selectField('Used by', USES, shape.use || 'sea', (v) => map.update(id, { use: v })),
                 shape.source ? el('p', { class: 'emap-note', text: `Source: ${shape.source}.` }) : '',
-                el('p', { text: line ? `${polylineLengthKm(shape.coords).toFixed(1)} km. The cables follow this line. Drag the white squares to change it.` : `${polygonAreaKm2(shape.coords).toFixed(1)} km². The cables stay inside where it can be reached.` }), remove);
+                el('p', { text: line ? `${polylineLengthKm(shape.coords).toFixed(1)} km. ${shape.use === 'interlink' ? 'It joins the two offshore substations next to its ends.' : 'The design follows this line.'} Drag the white squares to move its points, drag a small circle to add one, right-click a point to remove it.` : `${polygonAreaKm2(shape.coords).toFixed(1)} km². The cables stay inside where it can be reached.` }), remove);
             return;
         }
         const zone = map.exclusions.has(id);
         panel.append(el('h3', { text: zone ? 'Exclusion zone' : 'Wind farm area' }), named(shape),
-            el('p', { text: `${polygonAreaKm2(shape.coords).toFixed(1)} km². Drag the white squares to move the corners.` }));
+            el('p', { text: `${polygonAreaKm2(shape.coords).toFixed(1)} km². Drag the white squares to move the corners, a small circle to add one; right-click removes a corner.` }));
         if (shape.source) panel.append(el('p', { class: 'emap-note', text: `Outline: ${shape.source}.` }));
         if (zone) panel.append(el('p', { class: 'emap-note', text: 'Array and export cables go around it, and no turbine is placed in it.' }));
         else panel.append(...this._placement(id, shape));
@@ -781,11 +1200,12 @@ export class OffshoreWindDesignDialog {
             const d = result.design;
             const c = d.circuits_per_station;
             const rows = [['Power', `${Math.round(station.mw)} MW, ${station.strings} strings`],
+                ...(d.hvdc ? [['HVDC link', d.hvdc.link], ['Converter', `${Math.round(d.hvdc.converter_mw * d.hvdc.poles)} MW`]] : []),
                 ['Transformers', `${c * d.transformers_per_circuit} × ${d.trafo_off.sn_mva} MVA, ${d.export_kv}/${d.array_kv} kV`],
                 ['Shunt reactors', d.reactor_off_mvar ? `${c} × ${d.reactor_off_mvar} Mvar, ${d.export_kv} kV` : 'none'],
                 ['Export circuits', `${c} × ${d.cables.sea.name}`]];
             parts.push(el('div', { class: 'owf-site' }, rows.flatMap(([a, b]) => [el('span', { text: a }), el('b', { text: b })])),
-                el('button', { type: 'button', class: 'emap-wide', text: 'Change and recalculate…', onclick: () => { this._view('results'); this._showResult('change'); } }));
+                el('button', { type: 'button', class: 'emap-wide', text: 'Change and recalculate…', onclick: () => { this._go('results'); this._showResult('change'); } }));
         }
         return parts;
     }
@@ -833,8 +1253,12 @@ export class OffshoreWindDesignDialog {
 
     _changed() {
         this._refresh();
+        this._drawLabels();
+        this._drawLoad();
         if (!this.selectionPanel.contains(document.activeElement)) this._renderSelection();
         if (!this.siteBox?.contains(document.activeElement)) this._renderSite();
+        this._drawRoutes();
+        if (this.phase === 'studies' && !this.inputPanel.contains(document.activeElement)) this._renderForm();
         clearTimeout(this._draftTimer);
         this._draftTimer = setTimeout(() => this._keepDraft(), 500);
     }
@@ -843,24 +1267,28 @@ export class OffshoreWindDesignDialog {
         const { map } = this;
         if (!map) return;
         const data = map.getData();
-        const { errors, notes } = checkInputs(data, this.settings);
+        const { errors, notes, at } = checkInputs(data, this.settings);
         const running = !!this.controller;
         const empty = !data.nodes.length && !(data.areas || []).length;
         this._drawGuide();
         this._drawCount();
         const farm = siteSummary(data).turbines.length;
         if (this.totalBox) this.totalBox.replaceChildren(...(farm ? [`${farm} turbines × ${this.settings.turbine.p_mw} MW = `, el('b', { text: `${Number((farm * this.settings.turbine.p_mw).toFixed(1))} MW` })] : ['The wind farm has no turbines yet.']));
-        this.missing.replaceChildren(...(running ? [] : empty ? [el('li', { class: 'owf-soft', text: 'Start with "Wind farm area", "Import site data…", "Public areas" or "Load example".' })]
-            : [...errors.map((t) => el('li', { text: t })), ...(errors.length ? [] : notes.map((t) => el('li', { class: 'owf-soft', text: t })))]));
+        this._drawMissing({ errors, notes, at }, running, empty);
+        this._drawBar(at, empty);
+        const order = PHASES.findIndex((p) => p.id === this.phase);
+        this.backButton.style.display = order ? '' : 'none';
+        this.nextButton.style.display = this.phase === 'studies' ? 'none' : '';
+        this.nextButton.textContent = PHASES[order + 1] ? `Next: ${PHASES[order + 1].name}` : 'Next';
         this.runButton.disabled = running || errors.length > 0;
-        this.runButton.textContent = running ? 'Designing…' : this.result ? 'Design again' : 'Design the electrical system';
+        this.runButton.className = this.phase === 'studies' ? 'emap-primary' : '';
+        this.runButton.style.display = this.phase === 'studies' || running || !errors.length ? '' : 'none';
+        this.runButton.textContent = running ? 'Designing…' : this.phase !== 'studies' ? 'Design now' : this.result ? 'Design again' : 'Design the electrical system';
         this.stopButton.style.display = running ? '' : 'none';
         this.progress.style.display = running ? '' : 'none';
         this.undoButton.disabled = !map.canUndo();
         this.redoButton.disabled = !map.canRedo();
         this.deleteButton.disabled = !map.selection.size;
-        this.viewButtons.results.disabled = !this.result;
-        this.viewButtons.progress.style.display = this.steps.title ? '' : 'none';
         const s = siteSummary(data);
         this.countText.textContent = `${count(s.turbines.length, 'turbine')}, ${Number((s.turbines.length * this.settings.turbine.p_mw).toFixed(1))} MW`;
         if (this.result) {
@@ -868,31 +1296,68 @@ export class OffshoreWindDesignDialog {
             if (stale !== this.result.stale) {
                 this.result.stale = stale;
                 this._showResult();
-                this._overlayLines();
             }
         }
+        this._drawInterlinks();
+        this._drawPlot();
+        this.cableRoutes.drill.draw();
+        this._overlayLines();
+    }
+
+    /** What is still open: of the step on show, and of the steps before it with the way there. */
+    _drawMissing({ errors, notes, at }, running, empty) {
+        const order = PHASES.findIndex((p) => p.id === this.phase);
+        const number = (id) => PHASES.findIndex((p) => p.id === id);
+        const row = (text, k) => {
+            const p = PHASES[number(at[k])];
+            return el('li', {}, at[k] === this.phase ? [text] : [`${text} `, el('button', { type: 'button', class: 'owf-link', text: `Step ${number(at[k]) + 1}: ${p.name}`, onclick: () => this._go(at[k]) })]);
+        };
+        const soft = (text) => el('li', { class: 'owf-soft', text });
+        this.missing.replaceChildren(...(running ? [] : empty ? [soft(this.phase === 'site' ? 'Start with "Wind farm area", "Import site data…", "Public areas" or "Load example".' : 'The site is still empty: start with step 1.')]
+            : [...errors.map((t, k) => (number(at[k]) <= order ? row(t, k) : null)).filter(Boolean), ...(errors.length || !['routes', 'studies'].includes(this.phase) ? [] : notes.map(soft))]));
+    }
+
+    _drawBar(at, empty) {
+        const old = 'The input data have changed since this design was calculated';
+        this.bar.draw(Object.fromEntries(PHASES.map((p) => {
+            if (WIDE.has(p.id)) return [p.id, this.result ? { state: this.result.stale ? 'bad' : this.seen.has(p.id) ? 'done' : '', note: this.result.stale ? old : '' } : { off: true, note: 'Start the design in step 6 first' }];
+            const open = at.filter((x) => x === p.id).length;
+            const seen = this.seen.has(p.id) || !!this.result;
+            return [p.id, { state: empty || !seen ? '' : open ? 'bad' : p.id === 'studies' && !this.result ? '' : 'done', note: open && !empty ? `${count(open, 'point')} to settle` : '' }];
+        })), this.phase);
     }
 
     /** The design on the map: array cables by type, the routes of the export cables, and the offshore substations. */
     _overlayLines() {
-        if (!this.result || this.result.stale) {
-            this.map.showOverlay([]);
+        const ready = this.result && !this.result.stale;
+        const shown = ready ? this.result.data : this._previewFits() ? { ...this.preview.data, design: { cables: {} } } : null;
+        if (!shown) {
+            const links = plannedInterlinks(this.map.getData(), this.settings).filter((x) => !x.own);
+            const key = JSON.stringify(links.map((x) => x.coords));
+            if (this._overlay === key) return;
+            this._overlay = key;
+            this.map.showOverlay(links.map((x) => ({ coords: x.coords, color: ROUTE_COLORS.interlink, weight: 3, dashArray: '2 7',
+                info: { kind: 'route', use: 'interlink', name: `Interlink ${x.a.name} - ${x.b.name}`, coords: x.coords, text: `${x.km.toFixed(1)} km, planned as a straight line.` },
+                tooltip: `Interlink ${x.a.name} – ${x.b.name}, ${x.km.toFixed(1)} km, planned${this.settings.options.interlink === 'auto' ? ': built if it pays' : ''}` })));
             return;
         }
-        const o = resultOverlay(this.result.data, this.map.getData());
+        if (this._overlay === shown.layout) return;
+        this._overlay = shown.layout;
+        const o = resultOverlay(shown, this.map.getData());
         const own = new Set(siteSummary(this.map.getData()).substations.map((s) => s.id));
         this.map.showOverlay([
-            ...o.array.map((a) => ({ ...a, ...cableStyle({ cable_type: 'x', type_rank: a.rank, normally_open: a.open }) })),
-            ...o.routes.map((r) => ({ ...r, color: ROUTE_COLORS[r.use] || '#333', weight: 5 })),
+            ...o.array.map((a) => ({ ...a, ...cableStyle({ cable_type: 'x', type_rank: a.rank, normally_open: a.open }), info: { kind: 'array', text: `${a.tooltip}.` } })),
+            ...o.routes.map((r) => ({ ...r, color: ROUTE_COLORS[r.use] || '#333', weight: r.use === 'interlink' ? 4 : 5, dashArray: r.use === 'interlink' ? '10 6' : null, info: { kind: 'route', use: r.use, name: r.name, coords: r.coords, text: `${r.km.toFixed(1)} km${r.cable ? `, ${r.cable}` : ''}.` } })),
             ...o.stations.filter((s) => !own.has(s.id)).map((s) => ({ coords: [[s.lat, s.lng]], color: '#6a1b9a', tooltip: `${s.name}: proposed offshore substation, ${Math.round(s.mw)} MW` }))
         ]);
     }
 
-    _document(withResult) {
+    /** light: what to leave out of a result, for a store with little room. */
+    _document(withResult, light = (data) => data) {
         return {
             kind: FILE_KIND, version: 1, savedAt: new Date().toISOString(), map: this.map.getData(), settings: this.settings,
             // a result that no longer fits the inputs is kept with the request it was made for
-            ...(withResult && this.result ? { result: this.result.data, basis: { request: this.result.request, fixed: this.result.fixed }, proposed: this.proposed } : {})
+            ...(withResult && this.result ? { result: light(this.result.data), basis: { request: this.result.request, fixed: this.result.fixed }, proposed: this.proposed && { ...this.proposed, data: light(this.proposed.data) } } : {})
         };
     }
 
@@ -900,7 +1365,7 @@ export class OffshoreWindDesignDialog {
         if (!this.map) return;
         try {
             try {
-                localStorage.setItem(DRAFT_KEY, JSON.stringify(this._document(true)));
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(this._document(true, withoutReports)));
             } catch (full) {            // the result does not fit into the browser's store: at least the inputs
                 localStorage.setItem(DRAFT_KEY, JSON.stringify(this._document(false)));
             }
@@ -914,6 +1379,8 @@ export class OffshoreWindDesignDialog {
         try {
             const doc = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
             if (doc?.kind !== FILE_KIND) return;
+            const old = !doc.result && doc.settings?.costs && costOrigin({ ...this.settings.costs, ...doc.settings.costs });
+            if (old && old.earlier && !old.own) delete doc.settings.costs;          // never touched: the present defaults
             this._load(doc);
             this.map._undo = []; // opening the window is not a step to undo
         } catch (e) { console.warn('Offshore Wind Farm Design: stored design not readable', e); }
@@ -937,9 +1404,13 @@ export class OffshoreWindDesignDialog {
         this.map.setTurbinePower(this.settings.turbine.p_mw);
         if (code.uq.length < 2) this._applyTemplate('uq', UQ_GRID_CODE_TEMPLATES[code.uq_template] ? code.uq_template : 'entsoe_ppm_uq_inner');
         this.map.showOverlay([]);
+        this._overlay = null;
+        this.preview = null;
         this.map.loadData({ nodes, cables: [], areas: list(m.areas).filter(shape(3)), exclusions: list(m.exclusions).filter(shape(3)), corridors: list(m.corridors).filter(shape(3)) });
+        this.seen = new Set(['site']);
+        this.stepsOn = false;
+        this._go('site');
         this._renderForm();
-        this._view('map');
         this._say('');
         if (doc.result?.summary && doc.result.network && doc.result.design) {
             const now = buildRequest(this.map.getData(), this.settings, this._codeName());
@@ -980,6 +1451,7 @@ export class OffshoreWindDesignDialog {
             if (!this.map) return;
             if (doc?.kind !== FILE_KIND) throw new Error('it is not a saved offshore wind farm design. Use "Import site data…" for GIS files');
             this._load(doc);
+            if (this.result && !this.result.stale) this._view('results');
             this._status(`Opened ${file.name}.`);
         } catch (err) {
             this._status(`${file.name} cannot be opened: ${err instanceof SyntaxError ? 'it is not a design file' : err.message}.`);
@@ -1111,12 +1583,12 @@ export class OffshoreWindDesignDialog {
         const on = this.settings.checks;
         const studies = affectedStudies(request, now, this.result.fixed || fixedOf(this.result.data.design), fixed);
         // a study that was switched on but has no result yet belongs to it as well
-        const wanted = new Set(Object.keys(on).filter((k) => on[k] && (studies.has(k) || !had[k])));
+        const wanted = new Set(STUDIES.filter((k) => on[k] && (studies.has(k) || !had[k])));
         return { possible: layoutKey(request) === layoutKey(now), studies: wanted, inputs: !!this.result.stale };
     }
 
-    /** Runs the chosen studies on the design with the given equipment. */
-    async recalculate(fixed, studies, sizeAgain) {
+    /** Runs the chosen studies on the design with the given equipment. same: nothing of the design changes, it only gets more results. */
+    async recalculate(fixed, studies, sizeAgain, tab = 'change', same = false) {
         if (this.controller || !this.map || !this.result) return;
         const data = this.map.getData();
         const { possible } = this._affected(fixed);
@@ -1128,11 +1600,16 @@ export class OffshoreWindDesignDialog {
         const inputs = inputRows(data, this.settings, this._codeName());
         const result = await this._calculate({
             ...request, layout: before.data.layout, fixed: { ...fixed, size_reactive_again: sizeAgain },
-            checks: Object.fromEntries(Object.keys(this.settings.checks).map((k) => [k, studies.has(k) || (sizeAgain && this.settings.checks[k])]))
-        }, data, 'Calculating the changed design');
+            checks: { ...Object.fromEntries(STUDIES.map((k) => [k, studies.has(k) || (sizeAgain && this.settings.checks[k])])), detail: this.settings.checks.detail }
+        }, data, same ? 'Calculating the detailed P-Q and U-Q results' : 'Calculating the changed design');
         if (!result) return;
-        this.proposed ||= before;
-        this._setResult(mergeResults(before.data, result, sizeAgain ? new Set() : keep), { request, fixed: fixedOf(result.design), inputs }, 'change');
+        const merged = mergeResults(before.data, result, sizeAgain ? new Set() : keep);
+        if (same) {
+            merged.alternatives = before.data.alternatives;
+            merged.design.turbine_q_table = before.data.design.turbine_q_table || [];           // from the search for the design
+        }
+        else this.proposed ||= before;
+        this._setResult(merged, { request, fixed: same ? before.fixed : fixedOf(result.design), inputs }, tab);
         this._view('results');
     }
 
@@ -1168,12 +1645,12 @@ export class OffshoreWindDesignDialog {
         this.controller = controller;
         this._refresh();
         const { steps } = this;
-        const before = this.view || 'map';
+        const before = this.phase;
         try {
             if (!await this._allowed(busCount(data))) return null;
             const started = Date.now();
             steps.begin(title);
-            this._status('The design runs on the server. "Map" shows the site meanwhile.');
+            this._status('The design runs on the server. The other steps stay open meanwhile.');
             this._view('progress');
             this._refresh();
             const result = await this._send(request, controller.signal, {
@@ -1192,7 +1669,10 @@ export class OffshoreWindDesignDialog {
             const text = stopped ? 'Stopped.' : describeRequestError(error);
             steps.end(stopped ? 'stopped' : 'failed', text);
             this._say(text, stopped ? '' : 'error');
-            if (stopped && this.view === 'progress') this._view(before === 'progress' ? 'map' : before);
+            if (stopped && this.phase === 'studies') {
+                this.stepsOn = false;
+                this._go(before);
+            }
             return null;
         } finally {
             if (this.controller === controller) this.controller = null;
@@ -1202,17 +1682,18 @@ export class OffshoreWindDesignDialog {
 
     /** basis: { request, fixed, inputs } the result was calculated for. */
     _setResult(data, basis, tab) {
-        const signature = JSON.stringify({ ...basis.request, grid_code: { ...basis.request.grid_code, name: 'User-defined' } });
+        const signature = requestSignature(basis.request);
         const stale = !!this.map && signature !== designSignature(this.map.getData(), this.settings);
         this.result = { data, signature, stale, ...basis };
         this._showResult(tab);
+        this._overlay = null;
         this._overlayLines();
         this._refresh();
         this._draftTimer = setTimeout(() => this._keepDraft(), 500);
     }
 
     _showResult(tab) {
-        this.results.show(this.result.data, this.result.stale, this.proposed?.data || null, tab);
+        this.results.show(this.result.data, this.result.stale, this.proposed?.data || null, tab, this.phase === 'report' ? 'report' : 'results');
     }
 
     async _report(report) {
@@ -1220,6 +1701,52 @@ export class OffshoreWindDesignDialog {
         const dialog = new ExportAvailabilityResultsDialog(report, this.ui);
         dialog.show();
         if (dialog._overlay) dialog._overlay.style.zIndex = '10004'; // above this window
+    }
+
+    /** The whole result of the P-Q or U-Q study in the window of the grid code study. */
+    async _compliance(kind, report) {
+        const own = kind === 'pq' ? await import('./GridCodePqResultsDialog.js?v=2f97bf07fe') : await import('./GridCodeVqResultsDialog.js?v=a978096baf');
+        const dialog = new (kind === 'pq' ? own.GridCodePqResultsDialog : own.GridCodeVqResultsDialog)(this.ui);
+        dialog.show(structuredClone(report));
+        if (dialog.overlay) dialog.overlay.style.zIndex = '10004';                  // above this window
+    }
+
+    /** A P-Q or U-Q study on the design, set up in the window of the grid code study. share: part of the turbines' capability in %, null for the whole;
+     * again: an entry of the list, to start from its settings. */
+    async _study(kind, share = null, again = null) {
+        const { data, request } = this.result;
+        try {
+            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=04df774450');
+            await openDesignStudy(kind, this.ui, {
+                result: data, request, share, template: this.settings.code[kind === 'pq' ? 'template' : 'uq_template'], values: again?.values || null, same: !!again && stillValid(again, data),
+                done: (report, params, values) => {
+                    if (!this.map || this.result?.data !== data) { this._status('The design was replaced while the study was running. Its result was left out.'); return; }
+                    const entry = furtherEntry(kind, report, params, values, data, share);
+                    // an analysis of an earlier version of the design makes way for the new one
+                    data.further = [...(data.further || []).filter((x) => x !== again || stillValid(x, data)), again && !stillValid(again, data) ? { ...entry, name: again.name, inReport: again.inReport } : entry];
+                    this._showResult('further');
+                    this._keepDraft();
+                    this._status(`${entry.name}: ${entry.summary.text}`);
+                }
+            });
+        } catch (err) {
+            console.error('Offshore Wind Farm Design: further study', err);
+            this._status(`The study could not be opened: ${err.message}`);
+        }
+    }
+
+    /** Runs the P-Q and U-Q studies again with every load flow kept. */
+    _detail() {
+        const same = !this.result.stale;
+        this.settings.checks.detail = true;
+        this._renderForm();
+        this._changed();
+        const fixed = this.result.fixed || fixedOf(this.result.data.design);
+        if (!this._affected(fixed).possible) {
+            this._say('The site has changed since this design was calculated. The next design will have the detailed P-Q and U-Q results.', 'warning');
+            return;
+        }
+        this.recalculate(fixed, new Set(STUDIES.filter((k) => ['pq', 'uq'].includes(k) && this.settings.checks[k])), false, 'compliance', same);
     }
 
     // ---- diagram and report -----------------------------------------------------------------------------------------------------------
@@ -1293,6 +1820,8 @@ export class OffshoreWindDesignDialog {
         this._keepDraft();
         const { controller } = this;
         document.removeEventListener('keydown', this._keyHandler, true);
+        this.cableRoutes.plots.controller?.abort();
+        this.drawing?.abort();
         this.map?.destroy();
         this.map = null;
         controller?.abort();

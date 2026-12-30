@@ -2,10 +2,10 @@
  * What is said about an element under the pointer: its name, type and size, the figures of the last study, and why it has
  * no voltage. On a small scale nobody can read that on the diagram itself.
  */
-import { isOutdated, withoutVoltage } from './diagramColours.js?v=a9c30be429';
-import { attribute, isBar, nameOf, typeOf } from './networkCells.js?v=26063fe5fe';
+import { isOutdated, withoutVoltage } from './diagramColours.js?v=840f47aab4';
+import { attribute, isBar, nameOf, typeOf } from './networkCells.js?v=2283694c7e';
 import { ratingOf } from './nameplates.js?v=36ea8937c1';
-import { isOpenSwitch, isOutOfService } from './supply.js?v=160f2b9d6e';
+import { isOpenSwitch, isOutOfService } from './supply.js?v=eec2abc464';
 import { formatKv } from './voltageLevels.js?v=a25dcbf8f5';
 
 const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

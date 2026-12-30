@@ -3,9 +3,9 @@
  * study its results with how many elements are normal, near a limit and over it. After a load flow it has the switches for
  * what can be shown on top of the diagram. So nothing of this covers the diagram itself.
  */
-import { calculateAgain } from '../results/resultAge.js?v=d7cf76715a';
+import { calculateAgain } from '../results/resultAge.js?v=38614554ee';
 import { pointAt } from '../results/resultTables.js?v=f83683bddd';
-import { diagramLegend, isOutdated, resultStates } from '../utils/diagramColours.js?v=a9c30be429';
+import { diagramLegend, isOutdated, resultStates } from '../utils/diagramColours.js?v=840f47aab4';
 
 const HEIGHT = 27;
 const STYLE = `

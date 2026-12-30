@@ -1,8 +1,8 @@
 /**
- * Public offshore wind farm areas (Europe: EMODnet, USA: BOEM), from the copy in publicAreasData.js.
+ * Public offshore wind farm areas (Europe: EMODnet, Poland: also the permits in SIPAM, USA: BOEM), from the copy in publicAreasData.js.
  * No DOM access; checked by scripts/owf-public-areas.test.js.
  */
-import { polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
+import { polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
 
 export const SOURCES = [
     {
@@ -12,6 +12,10 @@ export const SOURCES = [
     {
         name: 'Bureau of Ocean Energy Management, Offshore Wind Lease Outlines', short: 'BOEM Offshore Wind Lease Outlines, public domain, simplified',
         url: 'https://www.boem.gov/renewable-energy/mapping-and-data/renewable-energy-gis-data', licence: 'public domain', licenceUrl: ''
+    },
+    {
+        name: 'SIPAM, Polish maritime administration, permits of offshore wind farms', short: 'SIPAM, Polish maritime administration, CC BY 3.0 PL, simplified',
+        url: 'https://sipam.gov.pl', licence: 'CC BY 3.0 PL', licenceUrl: 'https://creativecommons.org/licenses/by/3.0/pl/'
     }
 ];
 
@@ -42,18 +46,24 @@ export function readAreas(rows, scale) {
 let loading = null;
 /** All areas and the date of the copy; loaded when they are first needed. */
 export function loadPublicAreas() {
-    loading ||= import('./publicAreasData.js?v=63caee3f5c').then((m) => ({ date: m.DOWNLOADED, areas: readAreas(m.ROWS, m.SCALE) }))
+    loading ||= import('./publicAreasData.js?v=acbdc97dc0').then((m) => ({ date: m.DOWNLOADED, areas: readAreas(m.ROWS, m.SCALE) }))
         .catch((err) => { loading = null; throw err; });
     return loading;
 }
 
 const plain = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/gi, 'o').replace(/ł/gi, 'l').replace(/æ/gi, 'ae').toLowerCase();
 
+/** Is the word in the text? A number counts from its first digit: 3 is not in PZP_43. */
+function hasWord(text, word) {
+    for (let at = text.indexOf(word); at >= 0; at = text.indexOf(word, at + 1)) if (!/\d/.test(word[0]) || !/\d/.test(text[at - 1] || '')) return true;
+    return false;
+}
+
 /** Areas with every word of the search in the name, country or note, of one country and one status ('' = all). */
 export function findAreas(areas, { search = '', country = '', status = '' } = {}) {
     const words = plain(search).split(/\s+/).filter(Boolean);
     return areas.filter((a) => (!country || a.country === country) && (!status || a.status === status)
-        && (!words.length || words.every((w) => plain(`${a.name} ${a.country} ${a.note}`).includes(w))));
+        && (!words.length || words.every((w) => hasWord(plain(`${a.name} ${a.country} ${a.note}`), w))));
 }
 
 /** [value, number of areas] of one property, most common first or by name. */

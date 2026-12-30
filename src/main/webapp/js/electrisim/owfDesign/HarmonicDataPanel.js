@@ -4,7 +4,7 @@
  */
 import { el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { parseAdmittanceTable, parseLoci, parseOrderValues, requirementChartSvg, requirementCurves, sourceSpectrum, spectrumChartSvg } from '../utils/harmonicAssessmentCharts.js?v=19cebd127f';
-import { STEPS } from './designModel.js?v=8ee7edbd6c';
+import { STEPS } from './designModel.js?v=551919801f';
 
 export const HARMONIC_CSS = `
 .emap .owf-text textarea{width:100%;min-height:92px;font:12px/1.5 Consolas,monospace;border:1px solid #c5ced6;border-radius:4px;padding:6px 8px;resize:vertical}
@@ -18,6 +18,7 @@ export const HARMONIC_CSS = `
 
 const EXAMPLES = {
     background_values: '2 0.10\n3 0.35\n5 0.90\n7 0.55\n11 0.30\n13 0.25\n17 0.12\n19 0.10\n23 0.08\n25 0.07',
+    emission_limits: '2 0.20\n3 0.30\n5 0.50\n7 0.50\n11 0.60\n13 0.60\n17 0.50\n19 0.45\n23 0.35\n25 0.35',
     wtg_spectrum: '2 0.20\n3 0.20\n4 0.10\n5 0.90\n7 0.70\n11 0.40\n13 0.30\n17 0.20\n19 0.18\n23 0.12\n25 0.12',
     statcom_spectrum: '5 0.10\n7 0.08\n11 0.05\n13 0.05',
     tso_loci_text: '2-7: sector -85, 85\n8-19: sector -80, 80\n20-50: sector -75, 75',
@@ -54,7 +55,7 @@ export class HarmonicDataPanel {
         };
         const take = (text) => { area.value = text; this.set(key, text.trim()); check(); this._charts(); };
         const area = el('textarea', { class: key === 'emission_limits' ? 'owf-low' : null, 'aria-label': label, placeholder: hint, spellcheck: 'false', onchange: () => take(area.value), oninput: check });
-        area.value = this.values[key];
+        area.value = this.values[key] ?? '';
         const file = el('input', { type: 'file', accept: '.csv,.txt,.tsv,.dat', style: 'display:none', onchange: async () => { const f = file.files?.[0]; file.value = ''; if (f && f.size < 2e6) take(await f.text()); } });
         check();
         return el('div', { class: 'emap-field owf-text owf-wide' }, [el('span', { text: label }), area,

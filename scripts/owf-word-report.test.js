@@ -23,9 +23,11 @@ const load = (file, scope = {}) => {
 };
 const xlsx = load('utils/xlsxWriter.js');
 const docx = load('utils/docxWriter.js', xlsx);
-const report = load('owfDesign/designReport.js', { XlsxWorkbook: xlsx.XlsxWorkbook });
+const profile = load('owfDesign/loadProfile.js', { timeChart: (x) => x });
+const further = load('owfDesign/furtherStudies.js');
+const report = load('owfDesign/designReport.js', { XlsxWorkbook: xlsx.XlsxWorkbook, ...profile, ...further });
 const { countFacts } = load('owfDesign/ExportCableCount.js', { fmt: (v, d) => Number(v).toFixed(d), el: () => null });
-const word = load('owfDesign/wordReport.js', { ...docx, ...report, countFacts });
+const word = load('owfDesign/wordReport.js', { ...docx, ...report, ...profile, ...further, countFacts });
 const { result, request } = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-two.json'), 'utf8'));
 
 /** Checks that every tag is closed in order; returns the first problem. */
@@ -80,6 +82,19 @@ const textOf = (xml) => xml.replace(/<w:p[ >]/g, '\n$&').replace(/<[^>]+>/g, '')
     delete bare.design.aux;
     delete bare.design.busbars;
     ok('a result of an earlier version or with few studies', !/undefined|NaN/.test(textOf(word.buildWordReport({ result: bare, request: {} }).files().find((f) => f.name === 'word/document.xml').data)));
+
+    {
+        const plant = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-control.json'), 'utf8'));
+        const words = textOf(word.buildWordReport({ result: plant, request: {} }).files().find((f) => f.name === 'word/document.xml').data);
+        ok('plant control and highest currents', words.includes('Plant control') && words.includes('Park Controller 1') && words.includes('Highest current of the export cables') && !/undefined|NaN|\[object/.test(words), words.match(/.{40}(?:undefined|NaN|\[object).{20}/)?.[0]);
+    }
+    for (const [name, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/owf-design-hvdc.json'), 'utf8')))) {
+        const files = word.buildWordReport({ result: x.result, request: x.request }).files();
+        const part = files.find((f) => f.name === 'word/document.xml').data;
+        const words = textOf(part);
+        ok(`HVDC ${name}: the report is complete`, !xmlProblem(part) && !/undefined|NaN|\[object|null/.test(words), words.match(/.{40}(?:undefined|NaN|\[object|null).{20}/)?.[0]);
+        ok(`HVDC ${name}: the report explains the link`, words.includes(x.result.design.hvdc.link) && /converter platform/i.test(words) && !/STATCOMs? of|cable charging|no STATCOM is needed/.test(words), words.match(/.{60}(?:STATCOMs? of|cable charging|no STATCOM is needed).{20}/)?.[0]);
+    }
 
     console.log(failed ? `${failed} check(s) failed` : 'Word report: all checks passed');
     process.exit(failed ? 1 : 0);

@@ -12,7 +12,7 @@ import {
     describeApiError, estimateCost, createClient,
 } from '../utils/claudeApi.js?v=622dc66dd0';
 import { AgentSession } from './agentLoop.js?v=1952ff37d0';
-import { DiagramEditor, describeSelection } from './graphEditor.js?v=9981e395a6';
+import { DiagramEditor, describeSelection } from './graphEditor.js?v=0daedb2dd9';
 import { MUTATING_TOOLS } from './agentTools.js?v=fa7d3583ce';
 import {
     OPENAI_MODELS, createOpenAiClient, describeOpenAiError, readOpenAiKey, storeOpenAiKey,

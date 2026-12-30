@@ -2,8 +2,10 @@
  * Map of the Microgrid Design: the commune with its places, the solar panels and substations that exist, the sites for new
  * solar farms, and the network of the design. Tiles as in map/MapEditor.js.
  */
-import { polygonAreaKm2 } from '../map/mapUtils.js?v=e206492a5f';
-import { g, siteHa } from './designModel.js?v=0e0d2b76e5';
+import { polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
+import { closeSeams } from '../map/MapEditor.js?v=c36dd453a4';
+import { addPowerInfrastructure } from '../map/powerInfrastructure.js?v=f7e0bbdcbe';
+import { g, siteHa } from './designModel.js?v=2a0fd9680d';
 
 const TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
@@ -31,13 +33,14 @@ export class MicrogridMap {
 
     init() {
         this.map = L.map(this.id, { doubleClickZoom: false, preferCanvas: true }).setView([52.1, 19.4], 6);
-        const layer = (path, by) => L.tileLayer(`${TILES}${path}/MapServer/tile/{z}/{y}/{x}`, { attribution: `Tiles &copy; Esri &mdash; Source: ${by}`, maxZoom: 19, crossOrigin: true, errorTileUrl: EMPTY });
+        const layer = (path, by) => L.tileLayer(`${TILES}${path}/MapServer/tile/{z}/{y}/{x}`, { attribution: `Tiles &copy; Esri &mdash; Source: ${by}`, maxZoom: 19, crossOrigin: true, errorTileUrl: EMPTY }).on('tileloadstart', closeSeams);
         const bases = { Street: layer('World_Street_Map', 'Esri, Garmin, USGS, HERE, OpenStreetMap contributors'), Satellite: layer('World_Imagery', 'Esri, Maxar, Earthstar Geographics') };
         bases.Street.addTo(this.map);
         const group = () => L.layerGroup().addTo(this.map);
         this.layers = { outline: group(), network: group(), places: group(), panels: group(), sites: group(), stations: group(), draft: group() };
         this.map.attributionControl.addAttribution('Data &copy; OpenStreetMap contributors');
-        L.control.layers(bases, { 'Existing solar panels and plants': this.layers.panels, 'Places': this.layers.places, 'Sites for solar farms': this.layers.sites, 'Network of the design': this.layers.network }, { position: 'topright' }).addTo(this.map);
+        const control = L.control.layers(bases, { 'Existing solar panels and plants': this.layers.panels, 'Places': this.layers.places, 'Sites for solar farms': this.layers.sites, 'Network of the design': this.layers.network }, { position: 'topright' }).addTo(this.map);
+        this.powerGrid = addPowerInfrastructure(this.map, control);
         L.control.scale({ imperial: false }).addTo(this.map);
         this.map.on('click', (e) => this._click(e.latlng));
         this.map.on('dblclick', () => this.finish());
@@ -53,7 +56,8 @@ export class MicrogridMap {
     }
 
     _click(at) {
-        if (this.mode === 'place_pcc') {
+        if (this.mode === 'select') this.powerGrid.showAt(at);
+        else if (this.mode === 'place_pcc') {
             this.setMode('select');
             this.on.place(at);
         } else if (this.mode === 'add_site') {

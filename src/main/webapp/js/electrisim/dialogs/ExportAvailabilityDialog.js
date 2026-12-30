@@ -2,7 +2,7 @@
 // (Polish regulation Dz.U. 2022 poz. 1257, chapter 3, and the TSO's verification procedure of the design availability)
 import { Dialog } from '../Dialog.js?v=62521e0fc5';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
-import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=b77e030b03';
+import { listDiagramBusbars } from '../utils/scFaultBuses.js?v=ac1072d7bc';
 
 export class ExportAvailabilityDialog extends Dialog {
     constructor(editorUi) {

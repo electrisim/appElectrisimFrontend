@@ -10,21 +10,21 @@ import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v
 import { readNdjsonStream, isAbortError, describeRequestError } from '../utils/simulationProgressOverlay.js?v=da74fa9ffa';
 import { XLSX_MIME } from '../utils/xlsxWriter.js?v=ef7f379497';
 import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
-import { CSS as MAP_CSS } from './MapEditorDialog.js?v=70755b5e33';
+import { CSS as MAP_CSS } from './MapEditorDialog.js?v=fef32d882d';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
-import { CHART_CSS } from '../owfDesign/designCharts.js?v=0c9770cf65';
-import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=51e21fd836';
-import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=c059db5e33';
-import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=382aee380d';
+import { CHART_CSS } from '../owfDesign/designCharts.js?v=1334011d20';
+import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=0886809c48';
+import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=f7ff490ad1';
+import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=3ccc50fdff';
 import { SOURCES, communeDetails, communeList, where } from '../microgrid/communeData.js?v=0e0777cfba';
 import { CommunePicker, PICKER_CSS } from '../microgrid/CommunePicker.js?v=b1ea939c3f';
-import { COLORS, MAP_EXTRA_CSS, MicrogridMap } from '../microgrid/MicrogridMap.js?v=9e20479e19';
-import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=f0ce341504';
-import { buildWorkbook } from '../microgrid/designReport.js?v=9e404d3441';
+import { COLORS, MAP_EXTRA_CSS, MicrogridMap } from '../microgrid/MicrogridMap.js?v=005978fb8c';
+import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=53ef452512';
+import { buildWorkbook } from '../microgrid/designReport.js?v=1dc12a668a';
 import { layoutMicrogrid } from '../microgrid/networkLayout.js?v=eec9969d15';
 import {
     EXAMPLE_ID, GROUPS, buildRequest, busCount, checkInputs, communeSettings, defaultSettings, demandGwh, exampleSettings, g, inputRows, mergeSettings, readSeries, signature, siteHa, usedSites
-} from '../microgrid/designModel.js?v=0e0d2b76e5';
+} from '../microgrid/designModel.js?v=2a0fd9680d';
 
 const DRAFT_KEY = 'electrisim-microgrid-design-draft';
 const FILE_KIND = 'electrisim-microgrid-design';

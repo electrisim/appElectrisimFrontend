@@ -12,10 +12,10 @@
 import { isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=36ea8937c1';
 import {
     attribute, boxOf, isBar, kindOf, levelBar, nameOf, originOf, setData, terminalsIn, turnOf, typeOf
-} from '../utils/networkCells.js?v=26063fe5fe';
-import { spreadVoltages } from '../utils/voltageFill.js?v=69b77d3462';
+} from '../utils/networkCells.js?v=2283694c7e';
+import { spreadVoltages } from '../utils/voltageFill.js?v=0336d1d902';
 import { cutLine, inLine, planBar, planElement, planLine, planSwitch, tapAt, terminalAt } from './rules.js?v=181acf5847';
-import { described, fittingBars, survey } from './scene.js?v=aa51de7e15';
+import { described, fittingBars, survey } from './scene.js?v=7cfd68fb99';
 
 const middleOf = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 

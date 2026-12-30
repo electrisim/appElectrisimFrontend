@@ -7,12 +7,12 @@
 import { facing, terminalAt } from '../autoConnect/rules.js?v=181acf5847';
 import { layoutFeederTree, textWidth } from '../importFeederLayout.js?v=337701ebb3';
 import { NAME_LENGTH, below, busText, isNameplate, left, placeNameplate } from '../utils/nameplates.js?v=36ea8937c1';
-import { attribute, boxOf, isBar, kindOf, nameOf, originOf, styleOf, turnOf, typeOf } from '../utils/networkCells.js?v=26063fe5fe';
-import { holdsVoltage, isInService, isOpenSwitch } from '../utils/supply.js?v=160f2b9d6e';
+import { attribute, boxOf, isBar, kindOf, nameOf, originOf, styleOf, turnOf, typeOf } from '../utils/networkCells.js?v=2283694c7e';
+import { holdsVoltage, isInService, isOpenSwitch } from '../utils/supply.js?v=eec2abc464';
 import { rememberArrows } from '../results/flowArrows.js?v=63eb29b866';
-import { groupsAround, rememberGroups } from './groups.js?v=f4d5ef9022';
-import { rememberNotes } from './notes.js?v=9e638068fa';
-import { isBody, portOf, portsOf, readNetwork } from './readNetwork.js?v=096da4ec45';
+import { groupsAround, rememberGroups } from './groups.js?v=56693a3bde';
+import { rememberNotes } from './notes.js?v=99842d8911';
+import { isBody, portOf, portsOf, readNetwork } from './readNetwork.js?v=1137a5b438';
 
 const HANG = 76; // from a busbar to the terminal of what hangs below it: loops pass above it
 const STAND = 64; // from the terminal of a supply down to its busbar

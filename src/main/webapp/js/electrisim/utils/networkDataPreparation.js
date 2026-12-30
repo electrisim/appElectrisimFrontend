@@ -22,7 +22,7 @@ import {
     validateBusConnections,
     COMPONENT_TYPES,
     isSwitchClosedForPowerFlow
-} from '../loadFlow.js?v=159d86db52';
+} from '../loadFlow.js?v=875384bcf1';
 import { computeWindTurbinePMw, WIND_SC_DEFAULTS } from '../windTurbineDialog.js?v=383e0b37b4';
 import { resolveStorageFixedPf } from '../storageDialog.js?v=e7bee51f1c';
 import { resolveStorageQSetpoint } from './storageQCapability.js?v=157c5a644c';
@@ -200,6 +200,7 @@ const VSC_FIELDS = (cell) => getAttributesAsObject(cell, {
     r_ohm: 'r_ohm',
     x_ohm: 'x_ohm',
     r_dc_ohm: 'r_dc_ohm',
+    pl_dc_mw: { name: 'pl_dc_mw', optional: true },
     control_mode_ac: 'control_mode_ac',
     control_value_ac: 'control_value_ac',
     control_mode_dc: 'control_mode_dc',
