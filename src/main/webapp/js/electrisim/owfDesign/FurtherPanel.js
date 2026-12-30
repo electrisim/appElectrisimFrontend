@@ -4,7 +4,7 @@
  */
 import { el, checkField, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { capabilityChart, fmt } from './designCharts.js?v=1334011d20';
-import { levelTable, pointTable, stillValid } from './furtherStudies.js?v=9a425d7ed4';
+import { levelTable, pointTable, stillValid } from './furtherStudies.js?v=e587824ca9';
 
 export const FURTHER_CSS = `
 .owf-entry{border:1px solid #dde3e8;border-radius:6px;padding:12px 14px;margin:0 0 14px;max-width:1080px}

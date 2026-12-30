@@ -3,7 +3,7 @@
  * one that is not on show, so the user's diagram stays as it is.
  */
 import { drawDesign } from './designToModel.js?v=3ccc50fdff';
-import { limitTurbines } from './furtherStudies.js?v=9a425d7ed4';
+import { limitTurbines } from './furtherStudies.js?v=e587824ca9';
 import { CUSTOM } from './designModel.js?v=551919801f';
 
 const ABOVE = '10004';          // over the window of the wind farm design

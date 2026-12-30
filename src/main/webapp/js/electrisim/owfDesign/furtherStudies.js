@@ -97,7 +97,7 @@ export function summarise(kind, data) {
     const text = `${met === null ? 'No grid code requirement was given.' : met ? 'The requirement is met' + (kind === 'pq' && judged.length > 1 ? ' at every voltage' : '') + '.'
         : `The requirement is not met${kind === 'pq' ? ` at ${judged.filter((l) => !l.met).map((l) => l.name).join(', ')}` : ''}.`}` +
         (Number.isFinite(reserve) ? ` Smallest reserve ${num(reserve)} Mvar.` : '') +
-        (top ? ` Highest loading ${num(top.loading_pct)} %: ${top.name}, at ${num(top.u_pu, 2)} pu, ${SIDE[top.side] || top.side}.` : '');
+        (top ? ` Highest loading ${num(top.loading_pct)} %, where the range of reactive power ends: ${top.name}, at ${num(top.u_pu, 2)} pu, ${SIDE[top.side] || top.side}.` : '');
     return { met, levels, hardest: top, text, warnings: (r.warnings || []).slice(0, 20) };
 }
 

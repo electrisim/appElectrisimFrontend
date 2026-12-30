@@ -1,15 +1,15 @@
 /** Results of the Offshore Wind Farm Design: the steps "Results" and "Report" of its window, with their parts in a list at the side. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=b035a3cc2a';
+import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=f4862e5ab8';
 import { loadChart } from './loadProfile.js?v=4101333f79';
-import { RecalculatePanel } from './RecalculatePanel.js?v=49b44f8905';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=8ea0e2dcf8';
-import { CompliancePanel } from './CompliancePanel.js?v=191e0b65d0';
+import { RecalculatePanel } from './RecalculatePanel.js?v=4578885ff5';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=b70c1a1c5b';
+import { CompliancePanel } from './CompliancePanel.js?v=a2b3e683fc';
 import { countCards } from './ExportCableCount.js?v=9f6856769e';
-import { FURTHER_CSS, FurtherPanel } from './FurtherPanel.js?v=f8363bc20f';
-import { stillValid } from './furtherStudies.js?v=9a425d7ed4';
-import { ReportPanel } from './ReportPanel.js?v=e53b0add89';
+import { FURTHER_CSS, FurtherPanel } from './FurtherPanel.js?v=23baf4528b';
+import { stillValid } from './furtherStudies.js?v=e587824ca9';
+import { ReportPanel } from './ReportPanel.js?v=94a95bcd06';
 import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=75b7e2dbca';
 
 export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}

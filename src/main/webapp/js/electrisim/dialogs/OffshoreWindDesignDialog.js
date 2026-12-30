@@ -24,15 +24,15 @@ import {
 } from '../owfDesign/designModel.js?v=551919801f';
 import { describeLoad, loadChart, loadEvents } from '../owfDesign/loadProfile.js?v=4101333f79';
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=30bf79ac1f';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=b035a3cc2a';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=f4862e5ab8';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=1334011d20';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=84e9c48043';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=0886809c48';
 import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=8272401b26';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=74ab35bdae';
 import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=e77429c552';
 import { keptPlot, plotTitle } from '../owfDesign/plotSites.js?v=86a35368a4';
 import { thin } from '../owfDesign/drillings.js?v=e0ec425eef';
-import { furtherEntry, stillValid } from '../owfDesign/furtherStudies.js?v=9a425d7ed4';
+import { furtherEntry, stillValid } from '../owfDesign/furtherStudies.js?v=e587824ca9';
 import { plotLine } from '../owfDesign/SubstationPlotPanel.js?v=80776f64ab';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
@@ -1451,6 +1451,7 @@ export class OffshoreWindDesignDialog {
             if (!this.map) return;
             if (doc?.kind !== FILE_KIND) throw new Error('it is not a saved offshore wind farm design. Use "Import site data…" for GIS files');
             this._load(doc);
+            if (this.result && !this.result.stale) this._view('results');
             this._status(`Opened ${file.name}.`);
         } catch (err) {
             this._status(`${file.name} cannot be opened: ${err instanceof SyntaxError ? 'it is not a design file' : err.message}.`);
@@ -1715,7 +1716,7 @@ export class OffshoreWindDesignDialog {
     async _study(kind, share = null, again = null) {
         const { data, request } = this.result;
         try {
-            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=7414264f56');
+            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=04df774450');
             await openDesignStudy(kind, this.ui, {
                 result: data, request, share, template: this.settings.code[kind === 'pq' ? 'template' : 'uq_template'], values: again?.values || null, same: !!again && stillValid(again, data),
                 done: (report, params, values) => {

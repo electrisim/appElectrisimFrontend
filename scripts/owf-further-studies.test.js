@@ -28,7 +28,7 @@ const file = path.join(__dirname, '../src/main/webapp/js/electrisim/owfDesign/fu
     assert.ok(Math.abs(one.reserve_min - 5.4) < 1e-9, `the reserve is taken at the points of the requirement: ${one.reserve_min}`);
     assert.ok(low.reserve_max === -10 && low.reserve_min === -5, 'missing reactive power is negative');
     assert.deepStrictEqual(s.hardest, { name: 'Sea cable 1', loading_pct: 93.4, u_pu: 1, side: 'q_max' });
-    assert.ok(/not met at 0\.9 pu/.test(s.text) && /-10 Mvar/.test(s.text) && /93 %: Sea cable 1/.test(s.text), s.text);
+    assert.ok(/not met at 0\.9 pu/.test(s.text) && /-10 Mvar/.test(s.text) && /93 %, where the range of reactive power ends: Sea cable 1/.test(s.text), s.text);
     assert.strictEqual(one.rows[1][1], -40, 'Q min at the power of the other edge');
 
     const uq = { grid_code_vq_results: { uq_curve: { u_pu: [0.9, 1, 1.1], q_max_mvar: [40, 30, 10], q_min_mvar: [-5, -30, -40], p_mw: 100 }, p_pcc_mw: 96.4, uq_requirements: { u_pu: [0.9, 1.1], q_req_min_mvar: [0, -30], q_req_max_mvar: [30, 0] }, uq_compliance: true } };

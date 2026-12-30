@@ -2,15 +2,15 @@
 import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
 import { barsChart, cableChart, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
-import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=b035a3cc2a';
-import { capability, currentChart, hardestPlace } from './CompliancePanel.js?v=191e0b65d0';
-import { furtherChart, hardestLevel } from './FurtherPanel.js?v=f8363bc20f';
-import { reported } from './furtherStudies.js?v=9a425d7ed4';
+import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=f4862e5ab8';
+import { capability, currentChart, hardestPlace } from './CompliancePanel.js?v=a2b3e683fc';
+import { furtherChart, hardestLevel } from './FurtherPanel.js?v=23baf4528b';
+import { reported } from './furtherStudies.js?v=e587824ca9';
 import { loadChart } from './loadProfile.js?v=4101333f79';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=8ea0e2dcf8';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=b70c1a1c5b';
 import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=75b7e2dbca';
 import { singleLineSheets } from './singleLine.js?v=c6bcec7ae4';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=3f4dfb2d19';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=f775312466';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];

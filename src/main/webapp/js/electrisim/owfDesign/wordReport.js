@@ -5,8 +5,8 @@
 import { describeLoad } from './loadProfile.js?v=4101333f79';
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
 import { countFacts } from './ExportCableCount.js?v=9f6856769e';
-import { levelTable, pointTable, reported } from './furtherStudies.js?v=9a425d7ed4';
-import { CHECK_NAMES, COST_NAMES, CURRENT_PLACES, STATUS, optionName, resultTables } from './designReport.js?v=b035a3cc2a';
+import { levelTable, pointTable, reported } from './furtherStudies.js?v=e587824ca9';
+import { CHECK_NAMES, COST_NAMES, CURRENT_PLACES, STATUS, optionName, resultTables } from './designReport.js?v=f4862e5ab8';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [

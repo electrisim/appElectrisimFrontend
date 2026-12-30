@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { STUDIES, fixedOf } from './designModel.js?v=551919801f';
-import { CHECK_NAMES } from './designReport.js?v=b035a3cc2a';
+import { CHECK_NAMES } from './designReport.js?v=f4862e5ab8';
 import { fmt } from './designCharts.js?v=1334011d20';
 
 const SECTIONS = {

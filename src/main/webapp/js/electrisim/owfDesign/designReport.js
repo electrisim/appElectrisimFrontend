@@ -4,7 +4,7 @@
  */
 import { loadRows } from './loadProfile.js?v=4101333f79';
 import { XlsxWorkbook } from '../utils/xlsxWriter.js?v=ef7f379497';
-import { levelTable, pointTable, reported } from './furtherStudies.js?v=9a425d7ed4';
+import { levelTable, pointTable, reported } from './furtherStudies.js?v=e587824ca9';
 
 export const STATUS = { pass: 'Met', review: 'Check', fail: 'Not met' };
 
