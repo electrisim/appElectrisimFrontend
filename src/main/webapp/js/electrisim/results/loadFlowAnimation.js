@@ -11,6 +11,7 @@
     var COLOR_Q = '#1565C0';
     var OVERLAY_ID = 'electrisim-loadflow-animation-overlay';
     var LS_KEY = 'electrisimAnimatePowerFlow';
+    var MOST_BRANCHES = 250;
 
     var active = {
         raf: null,
@@ -587,8 +588,38 @@
         return withFlow <= against;
     }
 
-    function screenPointOnPath(pathNode, fraction, motionSign) {
+    var stops = new WeakMap(); // path -> { d, len, points }
+
+    /**
+     * The course of a drawn path, as points at equal distances. To ask the browser for a point of a path takes long; so it
+     * is asked once, until the path is drawn anew.
+     */
+    function courseOf(pathNode) {
+        var d = pathNode.getAttribute('d');
+        var known = stops.get(pathNode);
+        if (known && known.d === d) return known;
         var len = pathNode.getTotalLength();
+        var n = Math.max(8, Math.min(160, Math.ceil(len / 6)));
+        var points = [];
+        for (var i = 0; len > 1 && i <= n; i++) points.push(pathNode.getPointAtLength(len * i / n));
+        known = { d: d, len: len, points: points };
+        stops.set(pathNode, known);
+        return known;
+    }
+
+    function pointOnCourse(course, distance, ctm) {
+        var at = Math.max(0, Math.min(1, distance / course.len)) * (course.points.length - 1);
+        var i = Math.min(Math.floor(at), course.points.length - 2);
+        var a = course.points[i];
+        var b = course.points[i + 1];
+        var x = a.x + (b.x - a.x) * (at - i);
+        var y = a.y + (b.y - a.y) * (at - i);
+        return { x: ctm.a * x + ctm.c * y + ctm.e, y: ctm.b * x + ctm.d * y + ctm.f };
+    }
+
+    /** ctm: the matrix of the path to the screen, the same for all its arrows. */
+    function screenPointOnPath(course, fraction, motionSign, ctm) {
+        var len = course.len;
         if (!(len > 1)) return null;
         var f = ((fraction % 1) + 1) % 1;
         var d = f * len;
@@ -596,16 +627,35 @@
         var d2 = d + step;
         if (d2 < 0) d2 += len;
         if (d2 > len) d2 -= len;
-        var ctm = pathNode.getScreenCTM();
-        if (!ctm || typeof DOMPoint === 'undefined') return null;
-        var s1 = screenOf(pathNode, ctm, d);
-        var s2 = screenOf(pathNode, ctm, d2);
+        if (!ctm) return null;
+        var s1 = pointOnCourse(course, d, ctm);
+        var s2 = pointOnCourse(course, d2, ctm);
         return {
             x: s1.x,
             y: s1.y,
             angle: Math.atan2(s2.y - s1.y, s2.x - s1.x),
             len: len
         };
+    }
+
+    /**
+     * The branches that get arrows in this frame: those on the screen, and of very many those that carry most. All of a
+     * large network at every frame would leave the browser no time for anything else.
+     */
+    function branchesOnScreen(graph, specs) {
+        var c = graph.container;
+        var x0 = c.scrollLeft || 0;
+        var y0 = c.scrollTop || 0;
+        var x1 = x0 + c.clientWidth;
+        var y1 = y0 + c.clientHeight;
+        var seen = specs.filter(function (spec) {
+            var st = graph.view.getState(spec.branchCell);
+            // A line that is a vertex runs between its busbars, beyond its own box
+            if (!st || !st.absolutePoints) return true;
+            return st.x <= x1 && st.x + st.width >= x0 && st.y <= y1 && st.y + st.height >= y0;
+        });
+        if (seen.length <= MOST_BRANCHES) return seen;
+        return seen.sort(function (a, b) { return b.pScale - a.pScale; }).slice(0, MOST_BRANCHES);
     }
 
     function paintFrame(ts) {
@@ -632,17 +682,23 @@
 
         try {
             var origin = fitOverlayToDiagram(graph);
-            while (active.svg.firstChild) active.svg.removeChild(active.svg.firstChild);
+            var scrolled = { x: graph.container.scrollLeft || 0, y: graph.container.scrollTop || 0 };
+            // The arrows are put into the page together: a change of the page before each measurement lays it out each time
+            var layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
             var model = graph.getModel();
-            if (!active.branchCache || !active.branchCache.length) {
+            // Without any branch it is tried again, but not at every frame
+            if (!active.branchCache || (!active.branchCache.length && ts - active.collected > 1000)) {
+                active.collected = ts;
                 active.branchCache = collectBranchSpecs(graph, active.dataJson || {});
             }
 
-            active.branchCache.forEach(function (spec) {
+            branchesOnScreen(graph, active.branchCache).forEach(function (spec) {
                 if (!model.contains(spec.branchCell)) return;
                 var pathNode = svgPathNode(graph, spec.branchCell);
-                var pathLen = pathNode ? pathNode.getTotalLength() : 0;
+                var course = pathNode ? courseOf(pathNode) : null;
+                var pathLen = course ? course.len : 0;
+                var ctm = pathNode ? pathNode.getScreenCTM() : null;
                 if (pathNode && spec.pathForward == null) {
                     spec.pathForward = pathRunsSourceToTarget(graph, spec.branchCell, pathNode);
                 }
@@ -660,8 +716,8 @@
                         for (i = 0; i < count; i++) {
                             var frac = (travel + i / count) % 1;
                             if (!moveWithPath) frac = 1 - frac;
-                            var sp = screenPointOnPath(pathNode, frac, moveWithPath ? 1 : -1);
-                            if (sp) drawChevron(active.svg, sp.x - origin.x, sp.y - origin.y, sp.angle, color, size, side, kind);
+                            var sp = screenPointOnPath(course, frac, moveWithPath ? 1 : -1, ctm);
+                            if (sp) drawChevron(layer, sp.x - origin.x, sp.y - origin.y, sp.angle, color, size, side, kind);
                         }
                         return;
                     }
@@ -675,14 +731,14 @@
                     for (i = 0; i < count; i++) {
                         var pt = pointAtDistance(poly, ((travel + i / count) % 1) * len);
                         if (!pt) continue;
-                        var pc = toClientPoint(graph, pt.x, pt.y);
-                        drawChevron(active.svg, pc.x - origin.x, pc.y - origin.y, pt.angle, color, 7 + scale * 7, side, kind);
+                        drawChevron(layer, pt.x - scrolled.x, pt.y - scrolled.y, pt.angle, color, 7 + scale * 7, side, kind);
                     }
                 }
 
                 drawFlow(spec.pMag, spec.pScale, COLOR_P, active.phaseP, !!(spec.pDir && spec.pDir.reversed), -7);
                 drawFlow(spec.qMag, spec.qScale, COLOR_Q, active.phaseQ, !!(spec.qDir && spec.qDir.reversed), 7, spec.qKind);
             });
+            active.svg.replaceChildren(layer);
         } catch (err) {
             console.warn('Load flow animation frame skipped:', err);
         }
@@ -764,6 +820,7 @@
     window.__electrisimLoadFlowAnimationInternals = {
         trafoBusEdges: trafoBusEdges,
         orientTrafoRowToEdge: orientTrafoRowToEdge,
-        collectBranchSpecs: collectBranchSpecs
+        collectBranchSpecs: collectBranchSpecs,
+        branchesOnScreen: branchesOnScreen
     };
 })();

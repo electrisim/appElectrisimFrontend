@@ -525,6 +525,10 @@ function paintTransformerTerminalLabels(state) {
     if (!src) {
         return;
     }
+    if (state.sketch && state.sketch.image && state.sketch.image !== src) {
+        state.shape.redraw(); // it is in the picture of a large diagram (overviewPicture.js)
+        return;
+    }
 
     if (isHtmlShapeNode(host)) {
         const img = host.querySelector('img');
@@ -602,7 +606,8 @@ function installTrafoValidateSweepHook() {
         origValidate.apply(this, arguments);
         const view = this;
         const fn = window.__electrisimPaintTrafoLabels;
-        if (!fn || !view.states || typeof view.states.visit !== 'function') {
+        // A zoom of a large diagram changes no value; hidden cells are brought up to date when they are drawn (largeDiagrams.js)
+        if (view.onlyScaled || !fn || !view.states || typeof view.states.visit !== 'function') {
             return;
         }
         if (view.__electrisimTrafoRaf != null) {
@@ -612,7 +617,7 @@ function installTrafoValidateSweepHook() {
             view.__electrisimTrafoRaf = null;
             try {
                 view.states.visit(function (_id, st) {
-                    if (st && st.shape) {
+                    if (st && st.shape && (!st.late || st.sketch)) {
                         fn(st);
                         refreshLegend(st);
                     }
