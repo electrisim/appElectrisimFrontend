@@ -4,7 +4,7 @@
  */
 import { describeLoad } from './loadProfile.js?v=4101333f79';
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
-import { countFacts } from './ExportCableCount.js?v=9f6856769e';
+import { countFacts } from './ExportCableCount.js?v=e4b005343d';
 import { levelTable, pointTable, reported } from './furtherStudies.js?v=e587824ca9';
 import { CHECK_NAMES, COST_NAMES, CURRENT_PLACES, STATUS, optionName, resultTables } from './designReport.js?v=f4862e5ab8';
 

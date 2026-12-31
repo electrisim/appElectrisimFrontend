@@ -26,7 +26,7 @@ import { describeLoad, loadChart, loadEvents } from '../owfDesign/loadProfile.js
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=30bf79ac1f';
 import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=f4862e5ab8';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=1334011d20';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=0886809c48';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=9aab40ba90';
 import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=8272401b26';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=74ab35bdae';
 import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=e77429c552';
@@ -40,7 +40,7 @@ import { PHASE_CSS, PhaseBar } from '../owfDesign/PhaseBar.js?v=0d03652cbd';
 import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=9cc483fdbc';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=fc5070dca4';
 import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f9cdf17db4';
-import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=9f6856769e';
+import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=e4b005343d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=f7ff490ad1';
 import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=3ccc50fdff';
 

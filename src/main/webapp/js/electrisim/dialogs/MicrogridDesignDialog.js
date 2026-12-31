@@ -13,13 +13,13 @@ import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 import { CSS as MAP_CSS } from './MapEditorDialog.js?v=fef32d882d';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
 import { CHART_CSS } from '../owfDesign/designCharts.js?v=1334011d20';
-import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=0886809c48';
+import { RESULTS_CSS } from '../owfDesign/ResultsPage.js?v=9aab40ba90';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=f7ff490ad1';
 import { drawPlan, drawnCells, size } from '../owfDesign/designToModel.js?v=3ccc50fdff';
 import { SOURCES, communeDetails, communeList, where } from '../microgrid/communeData.js?v=0e0777cfba';
 import { CommunePicker, PICKER_CSS } from '../microgrid/CommunePicker.js?v=b1ea939c3f';
 import { COLORS, MAP_EXTRA_CSS, MicrogridMap } from '../microgrid/MicrogridMap.js?v=005978fb8c';
-import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=53ef452512';
+import { MG_RESULTS_CSS, MicrogridResults } from '../microgrid/ResultsPage.js?v=706ac09e42';
 import { buildWorkbook } from '../microgrid/designReport.js?v=1dc12a668a';
 import { layoutMicrogrid } from '../microgrid/networkLayout.js?v=eec9969d15';
 import {
