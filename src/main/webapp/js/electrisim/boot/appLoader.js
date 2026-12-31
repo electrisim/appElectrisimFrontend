@@ -386,7 +386,7 @@
 					'js/electrisim/sidebarInsert.js?v=1a96dd2bda',
 					'js/electrisim/startWindow/startWindow.js?v=837ed54c2d',
 					'js/electrisim/navigatorMap.js?v=476f482064',
-					'js/electrisim/lazy-loader.js?v=57820b8e9b',
+					'js/electrisim/lazy-loader.js?v=02edfabbc3',
 					// Then load performance utilities
 					'js/electrisim/utils/domCache.js?v=4f00b64461',
 					'js/electrisim/utils/batchDOM.js?v=2a6b81210e',
@@ -448,7 +448,7 @@
 					'js/electrisim/capacitorDialog.js?v=8c0b5d2a7e',
 					'js/electrisim/loadDialog.js?v=bcce12655b',
 					'js/electrisim/asymmetricLoadDialog.js?v=51d319a677',
-					'js/electrisim/shortCircuit.js?v=d971e5a1e2',
+					'js/electrisim/shortCircuit.js?v=ec820ecc2b',
 					'js/electrisim/impedanceDialog.js?v=da54b3ca8e',
 					'js/electrisim/wardDialog.js?v=a231ecb0db',
 					'js/electrisim/extendedWardDialog.js?v=f3ea799a3d',
@@ -471,10 +471,10 @@
 					'js/electrisim/map/mapInitializer.js?v=246c476aa3',
 					'js/electrisim/supportingFunctions.js?v=3ed80b672a',
 					'js/electrisim/loadFlow.js?v=875384bcf1',
-					'js/electrisim/loadflowOpenDss.js?v=6bdbfeba02',
-					'js/electrisim/optimalPowerFlow.js?v=4c236d521b',
+					'js/electrisim/loadflowOpenDss.js?v=0e3acf568d',
+					'js/electrisim/optimalPowerFlow.js?v=97c92c7532',
 					'js/electrisim/timeSeriesSimulation.js?v=76f4263a50',
-					'js/electrisim/contingencyAnalysis.js?v=5e3b2809d7',
+					'js/electrisim/contingencyAnalysis.js?v=8a54bf0406',
 					'js/electrisim/dataCenterSiteScreening.js?v=effa0d6759'
 					// Loaded on demand by their menu actions in app.min.js, which
 					// fall back to import() when the global is not defined yet:
@@ -495,12 +495,12 @@
 
 				// Studies loaded by their menu actions: fetched (not run) once the browser is idle, so they open at once
 				var idleModules = [
-					'js/electrisim/arcFlash.js?v=b83bc247f0',
+					'js/electrisim/arcFlash.js?v=3597123b05',
 					'js/electrisim/motorStarting.js?v=4ac25d12d5',
 					'js/electrisim/transientStability.js?v=6a2babd3ac',
 					'js/electrisim/eigenvalueAnalysis.js?v=e8a20216d7',
 					'js/electrisim/protectionCoordination.js?v=0012313e43',
-					'js/electrisim/dgInterconnection.js?v=b6024c727c',
+					'js/electrisim/dgInterconnection.js?v=183cc2b2bd',
 					'js/electrisim/bessDispatchReversal.js?v=862c2eac35'
 				];
 
@@ -583,7 +583,7 @@
 					// auth-globals.js runs before app.min.js, which uses its functions
 					addScript('js/electrisim/auth-globals.js?v=e62233e486', false, function()
 					{
-						addScript('js/app.min.js?v=e0dfdca03c', false, function(ok)
+						addScript('js/app.min.js?v=4288cac31f', false, function(ok)
 						{
 							if (!ok || typeof EditorUi === 'undefined')
 							{

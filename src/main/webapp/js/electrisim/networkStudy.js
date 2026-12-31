@@ -1,7 +1,7 @@
 // networkStudy.js - runs the studies of networkStudies/definitions.js: settings window, request, results window
-import { NetworkStudyDialog } from './dialogs/NetworkStudyDialog.js?v=53c02217f1';
+import { NetworkStudyDialog } from './dialogs/NetworkStudyDialog.js?v=3fd53a630d';
 import { NetworkStudyResultsDialog } from './dialogs/NetworkStudyResultsDialog.js?v=212c8cace8';
-import { STUDIES } from './networkStudies/definitions.js?v=bf9ff72a4e';
+import { STUDIES } from './networkStudies/definitions.js?v=c2c7294800';
 import ENV from './config/environment.js?v=d8318d17a9';
 import { prepareNetworkData } from './utils/networkDataPreparation.js?v=c32b94dc55';
 import { clearStudyLabels } from './networkStudies/diagramLabels.js?v=4e06e13442';
