@@ -331,7 +331,7 @@ export const STUDIES = {
             num('load_factor_percent', 'Load of the network (% of the case)', 100, 1, 300, 1),
             section('Limits'), num('limit_percent', 'Highest loading (% of the rating)', 100, 10, 200, 1), num('lowest_kv', 'Watch lines and transformers from (kV)', 60, 0, undefined, 1),
             num('cutoff_percent', 'Watch them when they carry this share of the site\'s power or more (%)', 3, 0.1, 50, 0.1), tick('only_new', 'Do not count overloads that exist without the site', false),
-            section('Outages (N-1)', 'Every hour is calculated again with each line and transformer out of service, one at a time. On a network of thousands of buses this can take a minute or more.'),
+            section('Outages (N-1)', 'Every hour is calculated again with each line and transformer out of service, one at a time. On a network of thousands of buses this can take a minute or two.'),
             tick('n_1', 'Include the outage of any one line or transformer', false), num('outage_limit_percent', 'Highest loading after an outage (% of the rating)', 100, 10, 200, 1), FREQUENCY],
         validate: (v) => (!v.bus_id ? 'Choose the bus where the site is connected.' : !(Number(v.site_load_mw) > 0) && !(Number(v.site_generation_mw) > 0) && !/site_(load|generation)_mw/i.test(String(v.hourly_table || '')) ? 'Enter the load or the generation of the site.' : '')
     },
