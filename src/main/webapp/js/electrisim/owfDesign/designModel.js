@@ -45,6 +45,7 @@ const shortCircuit = (s, mw) => typicalShortCircuit(Number(s.grid.kv), mw, s.gri
 const kA = (mva, kv) => (mva / Math.sqrt(3) / kv).toFixed(1);
 
 const COMPARE = 'compare';
+const ARMOUR = [['steel', 'Galvanised steel wires (usual)'], ['stainless', 'Stainless steel wires (low losses, dearer)']];
 const METALS = [[COMPARE, 'Compare both, use the cheaper one over the lifetime'], ['copper', 'Copper'], ['aluminium', 'Aluminium']];
 const metal = (key, label, value) => ({ ...pick(key, label, value, METALS), metal: true });
 const HARMONIC_MODELS = {
@@ -128,6 +129,10 @@ export const STEPS = [
             { ...many('circuits_per_station', 'Export cables per offshore substation', [], ['1', '2', '3', '4', '5', '6', '7', '8'].map((v) => [v, v]), 'Several numbers are compared by lifetime cost'), when: (s) => AC(s) && s.export.circuits_rule === 'own' },
             metal('sea_materials', 'Conductor of the submarine cable', COMPARE),
             metal('landfall_materials', 'Conductor at the landfall', COMPARE),
+            { ...pick('sea_armour', 'Armour of the submarine export cables', 'steel', ARMOUR), when: AC, title: 'Magnetic steel wires add losses, so the cable carries 15 to 25 % less than with stainless steel' },
+            { ...pick('landfall_form', 'Cables in the landfall drilling', 'three_core', [['three_core', 'One three-core cable per circuit, in one duct'], ['single_core', 'Three single-core cables per circuit, each in its own duct']]), when: AC,
+                title: 'A deep landfall often limits the whole cable. Single-core cables in three ducts carry far more. They need three drillings for each circuit and a joint to the three-core cable at the sea end' },
+            { ...pick('landfall_armour', 'Armour at the landfall', 'steel', ARMOUR), when: (s) => AC(s) && s.export.landfall_form !== 'single_core', title: 'Stainless steel in this section only is another way to more current at a deep landfall' },
             { ...pick('land_line', 'Landfall to onshore substation', 'cable', [['cable', 'Cable in the ground'], ['overhead', 'Overhead line']]), when: AC },
             pick('grid_line', 'Onshore substation to grid connection', 'cable', [['cable', 'Cable in the ground'], ['overhead', 'Overhead line']]),
             { ...metal('land_materials', 'Conductor of the land cable', COMPARE), when: (s) => s.export.land_line !== 'overhead' || s.export.grid_line !== 'overhead' || !AC(s) },
@@ -239,7 +244,7 @@ export const STEPS = [
             n('sea_base_132', 'Submarine cable 132 kV, per km', 'k€', 560), n('sea_base_220', 'Submarine cable 220 kV, per km', 'k€', 700),
             n('sea_base_275', 'Submarine cable 275 kV, per km', 'k€', 800), n('sea_per_mm2_al', 'Submarine cable, per km and mm² Al', 'k€', 0.25),
             n('sea_per_mm2_cu', 'Submarine cable, per km and mm² Cu', 'k€', 0.5), n('sea_install', 'Submarine cable laying, per km', 'k€', 600),
-            n('landfall_per_circuit', 'Landfall drilling, per circuit', 'k€', 7500),
+            n('landfall_per_circuit', 'Landfall drilling, per duct', 'k€', 7500), n('sea_stainless_extra', 'Stainless steel armour of an export cable, extra per km', 'k€', 100),
             n('land_base_132', 'Land cable 132 kV, per km', 'k€', 200), n('land_base_220', 'Land cable 220 kV, per km', 'k€', 300),
             n('land_base_275', 'Land cable 275 kV, per km', 'k€', 360), n('land_base_400', 'Land cable 400 kV, per km', 'k€', 1000),
             n('land_per_mm2_al', 'Land cable, per km and mm² Al', 'k€', 0.15), n('land_per_mm2_cu', 'Land cable, per km and mm² Cu', 'k€', 0.4),
@@ -343,6 +348,11 @@ export const sectionOf = (stepId, key) => SECTIONS.find((x) => x.fields.includes
 
 export const CUSTOM = 'custom_manual';
 
+/** Layout of the onshore substation (onshore/station.js): switchgear 'air', 'gas' or 'auto' (air-insulated where it fits), arrangement, bay widths, and what the user moved. It is not part of the request. */
+export const STATION_DEFAULTS = {
+    main: 'auto', export: 'auto', arrangement: 'auto', bay_main: '', bay_export: '', ring_road: true, setback: 5, planting: false, access: 'auto', quiet: false, noise_limit: 40, place: null, moves: {}
+};
+
 /** Default values of every field: { stepId: { key: value } }, and the tables of the grid code. */
 export function defaultSettings() {
     const out = {};
@@ -352,6 +362,7 @@ export function defaultSettings() {
     Object.assign(out.cable_load, { preload_pu: 0.7, steps: [[0.83, 1000], [0.95, 120], [1, 80]], series: [], series_name: 'no file' });
     out.options.interlink_pairs = [];      // ids of two offshore substations each; empty: the shortest connection of all
     out.lengths = { sea_km: '', land_km: '', grid_km: '' };
+    out.station = { ...STATION_DEFAULTS, moves: {} };
     return out;
 }
 
@@ -386,7 +397,7 @@ export function mergeSettings(old) {
             const v = saved[id]?.[key];
             const base = out[id][key];
             if (v === undefined || v === null || Array.isArray(v) !== Array.isArray(base)) return;
-            if (typeof base === 'number' ? (typeof v === 'number' && Number.isFinite(v)) : base === '' ? (v === '' || (isText(id, key) ? typeof v === 'string' : Number.isFinite(Number(v)))) : typeof v === typeof base) out[id][key] = v;
+            if (base === null) { if (typeof v === 'object') out[id][key] = v; } else if (typeof base === 'number' ? (typeof v === 'number' && Number.isFinite(v)) : base === '' ? (v === '' || (isText(id, key) ? typeof v === 'string' : Number.isFinite(Number(v)))) : typeof v === typeof base) out[id][key] = v;
         });
     });
     return out;
@@ -725,7 +736,7 @@ const EARLIER_COSTS = {
 
 /** Where the unit costs come from: { own: number the user changed, earlier: they are the defaults of an earlier version }. */
 export function costOrigin(costs) {
-    const differ = STEPS.find((x) => x.id === 'costs').fields.filter((f) => costs[f.key] !== f.value);
+    const differ = STEPS.find((x) => x.id === 'costs').fields.filter((f) => costs[f.key] !== undefined && costs[f.key] !== f.value);          // undefined: saved before this field existed
     const old = differ.filter((f) => costs[f.key] === EARLIER_COSTS[f.key]);
     const earlier = old.length === Object.keys(EARLIER_COSTS).length;
     return { own: earlier ? differ.length - old.length : differ.length, earlier };

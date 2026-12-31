@@ -67,6 +67,14 @@ export function bestPlace(polygons, buildings = []) {
 
 const box = (rings) => { const p = rings.flat(2); return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))]; };
 
+/** Houses are looked for this far around the substation: the sound of a large one may matter there. */
+export const HOMES_KM = 1.2;
+/** Outlines of the houses around a place, the nearest first: for the sound of the substation and its 3D view. */
+export function homesNear(at, buildings, reach = 1000 * HOMES_KM, most = 80) {
+    return buildings.filter((b) => b.home).map((b) => { const ring = b.polygons[0][0]; return { ring, m: 1000 * Math.min(...ring.map(([lat, lng]) => Math.hypot((lat - at.lat) * KM_LAT, (lng - at.lng) * kmLng(at.lat)))) }; })
+        .filter((h) => h.m < reach).sort((a, b) => a.m - b.m).slice(0, most).map((h) => h.ring.slice(0, -1).map((p) => p.map((v) => Number(v.toFixed(6)))));
+}
+
 /** What is known about a plot: { id, number, region, commune, use, owner, public, ha, at, freeM, houseM, buildings, power, solar, houses, polygons }. */
 export function plotInfo(plot, { buildings, permits, data }) {
     const [a, b, c, d] = box(plot.polygons);

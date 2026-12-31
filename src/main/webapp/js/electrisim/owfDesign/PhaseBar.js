@@ -1,6 +1,6 @@
 /** The steps of the wind farm design at the top of the window, in the order of the work. Every step can be opened at any time; results only after a design. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { PHASES } from './designModel.js?v=551919801f';
+import { PHASES } from './designModel.js?v=eefacab19e';
 
 export const PHASE_CSS = `
 .owf-phases{border-bottom:1px solid #dde3e8;background:#fff;flex-shrink:0;padding:0 8px;overflow-x:auto}

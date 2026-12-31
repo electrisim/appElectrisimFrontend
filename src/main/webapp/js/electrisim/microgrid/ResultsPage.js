@@ -1,9 +1,9 @@
 /** Results of the Microgrid Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt } from '../owfDesign/designCharts.js?v=1334011d20';
-import { tableElement } from '../owfDesign/ResultsPage.js?v=9aab40ba90';
-import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=75b7e2dbca';
-import { microgridSheets } from './singleLine.js?v=91efec5aa2';
+import { tableElement } from '../owfDesign/ResultsPage.js?v=6625245f2e';
+import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=9c4e78be50';
+import { microgridSheets } from './singleLine.js?v=f498169fa3';
 import { FORMS, resultTables } from './designReport.js?v=1dc12a668a';
 import { cashChart, durationChart, monthChart, outageChart, weekChart } from './charts.js?v=6a2365f5cd';
 

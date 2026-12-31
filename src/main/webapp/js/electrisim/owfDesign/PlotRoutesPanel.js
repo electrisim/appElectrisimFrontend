@@ -154,7 +154,7 @@ export class PlotRoutesPanel {
         this.layer = L.featureGroup([], { attribution: 'Plots: GUGiK, permits: GUNB' });
         const add = (p, style, text) => {
             const shape = L.polygon(p.polygons, { pane: PANE, weight: 1, ...style });
-            shape.bindTooltip(() => { const s = document.createElement('span'); s.style.whiteSpace = 'pre-line'; s.textContent = text; return s; }, { sticky: true });
+            shape.bindTooltip(() => { const s = document.createElement('span'); s.style.cssText = 'display:block;white-space:pre-line;width:max-content;max-width:340px'; s.textContent = text; return s; }, { sticky: true });
             shape.on('click', (e) => { L.DomEvent.stopPropagation(e); editor._mapClick(e.latlng); });
             this.layer.addLayer(shape);
         };

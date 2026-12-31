@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: every cable against its max_i_ka. A chart of all cables, the characteristic of one of them and the table. */
 import { el, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { cableChart, timeChart } from './designCharts.js?v=1334011d20';
-import { resultTables } from './designReport.js?v=f4862e5ab8';
+import { resultTables } from './designReport.js?v=3514d63861';
 
 /** The cable with the highest loading of every group. */
 export const topOfGroups = (rows) => Object.values(rows.reduce((out, r) => {

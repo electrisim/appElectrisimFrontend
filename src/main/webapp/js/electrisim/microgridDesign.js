@@ -1,5 +1,5 @@
 // microgridDesign.js - Microgrid Design: a commune of Poland that supplies itself with solar farms, batteries and heat pumps
-import { MicrogridDesignDialog } from './dialogs/MicrogridDesignDialog.js?v=8dd1abde42';
+import { MicrogridDesignDialog } from './dialogs/MicrogridDesignDialog.js?v=24ec6cfe59';
 
 /** Opens the window. a: editor UI, b: graph. */
 async function microgridDesign(a, b) {

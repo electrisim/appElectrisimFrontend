@@ -4,7 +4,7 @@
  */
 import { drawDesign } from './designToModel.js?v=3ccc50fdff';
 import { limitTurbines } from './furtherStudies.js?v=e587824ca9';
-import { CUSTOM } from './designModel.js?v=551919801f';
+import { CUSTOM } from './designModel.js?v=eefacab19e';
 
 const ABOVE = '10004';          // over the window of the wind farm design
 

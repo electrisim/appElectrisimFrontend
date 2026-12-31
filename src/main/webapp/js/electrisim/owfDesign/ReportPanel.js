@@ -2,15 +2,19 @@
 import { checkField, el, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { DOCX_MIME } from '../utils/docxWriter.js?v=3de1258aba';
 import { barsChart, cableChart, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
-import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=f4862e5ab8';
-import { capability, currentChart, hardestPlace } from './CompliancePanel.js?v=a2b3e683fc';
+import { COST_NAMES, LCC_PARTS, LOSS_NAMES, inrushChart, optionName, technologyChart } from './designReport.js?v=3514d63861';
+import { capability, currentChart, hardestPlace } from './CompliancePanel.js?v=ecc19642a0';
 import { furtherChart, hardestLevel } from './FurtherPanel.js?v=23baf4528b';
 import { reported } from './furtherStudies.js?v=e587824ca9';
 import { loadChart } from './loadProfile.js?v=4101333f79';
-import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=b70c1a1c5b';
-import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=75b7e2dbca';
-import { singleLineSheets } from './singleLine.js?v=c6bcec7ae4';
-import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=6fe3951baa';
+import { characteristic, profileChart, topOfGroups } from './CableLoadingPanel.js?v=6aa2d2fdae';
+import { DRAWING_STORE, sheetToPng } from './SingleLinePanel.js?v=9c4e78be50';
+import { singleLineSheets } from './singleLine.js?v=850c91fe65';
+import { buildStation, stationReport } from './onshore/station.js?v=fbee40e647';
+import { stationSheets } from './onshore/drawing.js?v=3ac97c088a';
+import { stationPictures } from './onshore/scene.js?v=c58acce5c9';
+import { PICTURE_CREDIT } from './onshore/groundPicture.js?v=2a30ffb828';
+import { COMMENT_FIELDS, buildWordReport, commentary } from './wordReport.js?v=8865811889';
 
 const STORE = 'electrisim-owf-report';
 const FIELDS = [['project', 'Project'], ['client', 'Client'], ['number', 'Document number'], ['revision', 'Revision'], ['status', 'Status'], ['drawn', 'Prepared by'], ['checked', 'Checked by'], ['approved', 'Approved by'], ['date', 'Date']];
@@ -108,7 +112,25 @@ export async function reportPictures(result, request, { meta = {}, drawings = tr
         if (drawn) out.further[x.id] = { title: `${x.name}: ${x.kind === 'pq' ? `at ${level.name}, the voltage with the smallest reserve` : `at ${level.name}`}`, picture: await chartPicture(drawn) };
     }
     await chart('losses', () => barsChart({ title: '', rows: single(e.losses_mwh, LOSS_NAMES, 0.001), unit: 'GWh', digits: 1 }));
-    await chart('capex', () => barsChart({ title: '', rows: single(result.capex, COST_NAMES, 0.001), unit: 'M€', digits: 1 }));
+    await chart('capex', () => barsChart({ title: '', rows: single({ ...result.capex, offshore_platforms: 0 }, COST_NAMES, 0.001), unit: 'M€', digits: 1 }));
+    return out;
+}
+
+const asPicture = async (canvas) => ({ data: new Uint8Array(await (await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); })).arrayBuffer()), width: canvas.width, height: canvas.height });
+
+/** Drawings and 3D pictures of the onshore substation; a browser without WebGL gives the drawings only. */
+export async function substationPictures(station, meta, poland) {
+    const sheets = stationSheets(station, { meta, paper: 'A3', poland }).filter((s) => !/schedule/i.test(s.title));
+    const out = { drawings: [], views: [] };
+    for (const s of sheets) {
+        const blob = await sheetToPng(s, 3600 / (s.width / 25.4));
+        out.drawings.push({ title: s.title, picture: { data: new Uint8Array(await blob.arrayBuffer()), width: s.width, height: s.height } });
+    }
+    try {
+        const list = [['overview', 'The onshore substation on its plot'], ['machines', 'Transformers and switchgear of the onshore substation']];
+        const views = await stationPictures(station, list.map(([k]) => k), { width: 1800, height: 1000 });
+        for (const [i, canvas] of views.entries()) out.views.push({ title: `${list[i][1]}${views.satellite ? `. ${PICTURE_CREDIT}` : ''}`, picture: await asPicture(canvas) });
+    } catch (err) { console.warn('Report: 3D pictures of the onshore substation', err); }
     return out;
 }
 
@@ -120,6 +142,7 @@ export class ReportPanel {
         this.meta = { revision: '0', status: 'Preliminary design', ...(read(DRAWING_STORE).meta || {}), ...saved.meta, date: new Date().toISOString().slice(0, 10) };
         this.comments = { ...saved.comments };
         this.drawings = true;
+        this.substation = true;
     }
 
     render() {
@@ -134,11 +157,12 @@ export class ReportPanel {
             el('h4', { text: 'Your comments' }), el('p', { class: 'emap-note', text: 'Optional. They stand in the chapter of the same name, marked as comments.' }),
             el('div', { style: 'max-width:1080px' }, COMMENT_FIELDS.map(area)),
             checkField('With the single line diagram and the array cable drawings, on A3 pages', this.drawings, (v) => { this.drawings = v; }),
+            this.actions.stationPlace() ? checkField('With the onshore substation: layout, sections, equipment and 3D pictures', this.substation, (v) => { this.substation = v; }) : null,
             el('div', { class: 'owf-actions' }, [this.button, this.message]),
             el('h4', { text: 'Comments the report adds from the results' }),
             ...[['Design', auto.design], ['Options', auto.options], ['Cables', auto.cables], ['Reactive power', auto.reactive], ['Recommendations', auto.recommendations]].filter(([, x]) => x.length)
                 .flatMap(([title, rows]) => [el('b', { text: title }), el('ul', { style: 'max-width:1000px;padding-left:20px;margin:2px 0 10px' }, rows.map((r) => el('li', { text: r })))])
-        ];
+        ].filter(Boolean);
     }
 
     _keep() {
@@ -154,7 +178,11 @@ export class ReportPanel {
         try {
             const request = this.actions.request();
             const pictures = await reportPictures(this.result, request, { meta: this.meta, drawings: this.drawings });
-            const doc = buildWordReport({ result: this.result, request, inputs: this.actions.inputs(), meta: this.meta, comments: this.comments, pictures });
+            if (this.substation) await this.actions.stationReady();
+            const place = this.substation ? this.actions.stationPlace() : null;
+            const built = place ? buildStation(this.result, request, place, this.actions.station()) : null;
+            if (built) pictures.substation = await substationPictures(built, this.meta, this.actions.poland());
+            const doc = buildWordReport({ result: this.result, request, inputs: this.actions.inputs(), meta: this.meta, comments: this.comments, pictures, station: built ? stationReport(built) : null });
             const name = [this.meta.number || 'offshore-wind-farm-design-report', this.meta.revision ? `rev-${this.meta.revision}` : ''].filter(Boolean).join('-').replace(/[^\w.-]+/g, '-');
             const a = el('a', { href: URL.createObjectURL(new Blob([await doc.bytes()], { type: DOCX_MIME })), download: `${name}.docx` });
             a.click();

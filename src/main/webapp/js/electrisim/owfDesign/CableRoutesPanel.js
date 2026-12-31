@@ -3,9 +3,9 @@
  * proposal of cable routes, landfall and onshore substation made with them (cableRouting.js).
  */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
-import { PLOT_LEGEND, PLOTS_CSS, PlotRoutesPanel } from './PlotRoutesPanel.js?v=a48f63aa73';
-import { DrillingsPanel } from './DrillingsPanel.js?v=e856ac3d98';
-import { SubstationPlotPanel } from './SubstationPlotPanel.js?v=80776f64ab';
+import { PLOT_LEGEND, PLOTS_CSS, PlotRoutesPanel } from './PlotRoutesPanel.js?v=5b4d4fa096';
+import { DrillingsPanel } from './DrillingsPanel.js?v=eb049e2928';
+import { SubstationPlotPanel } from './SubstationPlotPanel.js?v=c82e5f9725';
 import { CREDIT, choiceOf, corridorChoices, corridorsAt, covered, loadRouteData, proposeRoutes } from './cableRouting.js?v=56df56efab';
 
 const PANE = 'cable-routes';

@@ -110,7 +110,7 @@ export class DrillingsPanel {
         rows.forEach((d, i) => {
             const text = `Drilling ${i + 1}: ${drillingText(d)}\n${d.route}, from km ${d.from.toFixed(2)}`;
             const add = (shape) => {
-                shape.bindTooltip(() => { const s = document.createElement('span'); s.style.whiteSpace = 'pre-line'; s.textContent = text; return s; }, { sticky: true });
+                shape.bindTooltip(() => { const s = document.createElement('span'); s.style.cssText = 'display:block;white-space:pre-line;width:max-content;max-width:340px'; s.textContent = text; return s; }, { sticky: true });
                 shape.on('click', (e) => { L.DomEvent.stopPropagation(e); const route = editor.mode === 'select' && editor._routeNear(e.latlng); if (route) editor.select(route); else editor._mapClick(e.latlng); });
                 this.layer.addLayer(shape);
             };

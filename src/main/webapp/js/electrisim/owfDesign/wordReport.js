@@ -6,7 +6,7 @@ import { describeLoad } from './loadProfile.js?v=4101333f79';
 import { DocxDocument } from '../utils/docxWriter.js?v=3de1258aba';
 import { countFacts } from './ExportCableCount.js?v=e4b005343d';
 import { levelTable, pointTable, reported } from './furtherStudies.js?v=e587824ca9';
-import { CHECK_NAMES, COST_NAMES, CURRENT_PLACES, STATUS, optionName, resultTables } from './designReport.js?v=f4862e5ab8';
+import { CHECK_NAMES, COST_NAMES, COVERS, CURRENT_PLACES, STATUS, investment, optionName, resultTables } from './designReport.js?v=3514d63861';
 
 /** Fields of the comments a user can add: [key, label, hint]. */
 export const COMMENT_FIELDS = [
@@ -86,8 +86,9 @@ export function commentary(result) {
     }
 
     // design
-    const biggest = Object.entries(result.capex).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    out.design.push(`The electrical system costs ${million(s.capex_total)} with the unit costs of this study. ${num(100 * biggest[0][1] / s.capex_total)} % of it are ${lower(COST_NAMES[biggest[0][0]] || biggest[0][0])} and ${num(100 * biggest[1][1] / s.capex_total)} % ${lower(COST_NAMES[biggest[1][0]] || biggest[1][0])}.`);
+    const cost = investment(result);
+    const biggest = Object.entries(result.capex).filter(([k]) => k !== 'offshore_platforms').sort((a, b) => b[1] - a[1]).slice(0, 2);
+    out.design.push(`The electrical system costs ${million(cost.system)} with the unit costs of this study, without the offshore platforms (${million(cost.platforms)}). ${num(100 * biggest[0][1] / cost.system)} % of it are ${lower(COST_NAMES[biggest[0][0]] || biggest[0][0])} and ${num(100 * biggest[1][1] / cost.system)} % ${lower(COST_NAMES[biggest[1][0]] || biggest[1][0])}.`);
     if (d.hvdc) out.design.push(`Export by HVDC: ${num(d.hvdc.links)} link${d.hvdc.links > 1 ? 's' : ''}, ${d.hvdc.link}. The turbines are connected to the converter platform at ${num(d.array_kv)} kV. One outage of a converter or a cable loses ${num(d.hvdc.converter_mw)} MW${d.hvdc.poles > 1 ? ', the other pole goes on' : ''}.`);
     else if (d.stations === 1 && d.circuits_per_station === 1) out.design.push('There is one export circuit: after a failure of the export cable the whole wind farm is out of service until the repair, typically for weeks to months.');
     if (link?.chosen) out.design.push('The interlink between the offshore substations is open in normal operation. The switching sequence, the protection and the transfer capacity after a failure have to be agreed with the operator.');
@@ -128,7 +129,7 @@ function addTable(doc, tab, { columns = null, rows = null, caption = null, size 
  * The report. pictures: { drawings: [{ picture, title }], options, loading, levels, profile: { picture, title }, temperature: { picture, title }, pq, uq, stability, harmonics, losses, capex, interlinks },
  * each a PNG { data, width, height } or missing. inputs: [[step, field, value, unit]].
  */
-export function buildWordReport({ result, request, inputs = [], meta = {}, comments = {}, pictures = {}, date = new Date() }) {
+export function buildWordReport({ result, request, inputs = [], meta = {}, comments = {}, pictures = {}, station = null, date = new Date() }) {
     const { design: d, summary: s, checks: c, energy: e, layout, interlink: link, cable_loading: loads } = result;
     const t = resultTables(result);
     const say = commentary(result);
@@ -160,7 +161,7 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         ['Shunt reactors', `${num(n * (d.reactor_off_mvar + d.reactor_on_mvar) + (d.filter_reactor_mvar || 0))} Mvar`], ['STATCOMs', d.statcom_mvar ? `${n} × ±${num(d.statcom_mvar)} Mvar` : 'not needed'], ['Harmonic filter', d.filter_mvar ? `${num(d.filter_mvar)} Mvar${d.filter_reactor_mvar ? `, with a shunt reactor of ${num(d.filter_reactor_mvar)} Mvar` : ''}` : 'none'],
         ...(link ? [['Interlink between the substations', link.chosen ? `${num(link.rows.find((r) => r.kind === link.chosen).kv)} kV` : 'none']] : []),
         ...(loads ? [['Highest cable loading', loads.text.replace('Highest loading ', '').replace(/\.$/, '')]] : []),
-        ['Electrical losses', `${num(e.losses_pct, 2)} % of the generation`], ['Energy at the connection point', `${num(e.net_mwh / 1000)} GWh per year`], ['Investment', million(s.capex_total)], ['Lifetime cost', `${million(s.lcc)}, present value over ${num(result.economics.years)} years`]
+        ['Electrical losses', `${num(e.losses_pct, 2)} % of the generation`], ['Energy at the connection point', `${num(e.net_mwh / 1000)} GWh per year`], ['Investment, electrical system', million(investment(result).system)], ['Offshore platforms, not included', million(investment(result).platforms)], ['Lifetime cost', `${million(s.lcc)}, present value over ${num(result.economics.years)} years`]
     ], { widths: [2, 4], caption: 'Key figures', size: 9.5 });
     own('summary');
     const checks = Object.keys(CHECK_NAMES).filter((k) => c[k]);
@@ -251,6 +252,23 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
         doc.text(link.text);
         picture(pictures.interlinks, 'Interlinks: value of the energy saved against cost');
         addTable(doc, t.interlinks, { columns: [0, 1, 2, 3, 4, 7, 8, 9, 10], caption: 'Interlinks compared' });
+    }
+
+    // ---- the onshore substation: text, checks and tables of stationReport(), with its drawings and pictures
+    if (station) {
+        doc.heading(1, 'Onshore substation');
+        const own3 = pictures.substation || {};
+        station.text.forEach((x) => doc.text(x));
+        if (own3.views?.[0]) picture(own3.views[0].picture, own3.views[0].title);
+        doc.table(['Check', 'Result', 'Finding'], station.checks.map((x) => [x.title, { text: { pass: 'fits', review: 'look at this', fail: 'does not fit' }[x.status], bold: true, fill: FILL[x.status] }, x.text]), { widths: [2, 1.2, 8], caption: 'Checks of the layout' });
+        if (own3.views?.[1]) picture(own3.views[1].picture, own3.views[1].title);
+        station.tables.forEach((x) => addTable(doc, x));
+        if (own3.drawings?.length) {
+            doc.section('a3');
+            doc.heading(2, 'Drawings of the onshore substation');
+            own3.drawings.forEach((x) => picture(x.picture, x.title, { reserve: 30 }));
+            doc.section('portrait');
+        }
     }
 
     // ---- 5 results
@@ -355,7 +373,8 @@ export function buildWordReport({ result, request, inputs = [], meta = {}, comme
     doc.text(say.energy);
     picture(pictures.losses, 'Energy losses per year', { w: 135 });
     addTable(doc, t.losses);
-    picture(pictures.capex, 'Investment', { w: 135 });
+    doc.text(COVERS);
+    picture(pictures.capex, 'Investment in the electrical system', { w: 135 });
     addTable(doc, t.capex);
     addTable(doc, t.economics);
 
