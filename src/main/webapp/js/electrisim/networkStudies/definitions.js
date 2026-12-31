@@ -319,7 +319,7 @@ export const STUDIES = {
     site_hourly: {
         title: 'Site Study: DC Power Flow for 8,760 Hours',
         menu: 'Site Study: DC Power Flow for 8,760 Hours',
-        description: '<strong>In which hours of the year can the network serve one site?</strong><br>DC power flow for every hour, with load, wind, sun and the site changing from hour to hour: the hours in which a line or transformer is overloaded, the power available at the site, and what limits it. Made for large cases, such as a PSS/E planning case with thousands of buses.',
+        description: '<strong>In which hours of the year can the network serve one site?</strong><br>DC power flow for every hour, with load, wind, sun and the site changing from hour to hour: the hours in which a line or transformer is overloaded, the power available at the site, and what limits it, also with any one line or transformer out of service (N-1). Made for large cases, such as a PSS/E planning case with thousands of buses.',
         progress: 'DC power flow for 8,760 hours…',
         button: 'Run 8,760 hours',
         parameters: [section('Site'), { id: 'bus_id', label: 'Bus where the site is connected', type: 'bus', description: 'Select the bus on the diagram before you open this window to have it chosen here.' },
@@ -330,7 +330,9 @@ export const STUDIES = {
             { id: 'wind_names', label: 'Wind farms: part of the name', type: 'text', value: 'wind, wnd', description: 'Wind machines of a PSS/E case are found without it.' }, { id: 'solar_names', label: 'Solar plants: part of the name', type: 'text', value: 'solar, sun, pv' },
             num('load_factor_percent', 'Load of the network (% of the case)', 100, 1, 300, 1),
             section('Limits'), num('limit_percent', 'Highest loading (% of the rating)', 100, 10, 200, 1), num('lowest_kv', 'Watch lines and transformers from (kV)', 60, 0, undefined, 1),
-            num('cutoff_percent', 'Watch them when they carry this share of the site\'s power or more (%)', 3, 0.1, 50, 0.1), tick('only_new', 'Do not count overloads that exist without the site', false), FREQUENCY],
+            num('cutoff_percent', 'Watch them when they carry this share of the site\'s power or more (%)', 3, 0.1, 50, 0.1), tick('only_new', 'Do not count overloads that exist without the site', false),
+            section('Outages (N-1)', 'Every hour is calculated again with each line and transformer out of service, one at a time. On a network of thousands of buses this can take a minute or two.'),
+            tick('n_1', 'Include the outage of any one line or transformer', false), num('outage_limit_percent', 'Highest loading after an outage (% of the rating)', 100, 10, 200, 1), FREQUENCY],
         validate: (v) => (!v.bus_id ? 'Choose the bus where the site is connected.' : !(Number(v.site_load_mw) > 0) && !(Number(v.site_generation_mw) > 0) && !/site_(load|generation)_mw/i.test(String(v.hourly_table || '')) ? 'Enter the load or the generation of the site.' : '')
     },
     generation_adequacy: {
