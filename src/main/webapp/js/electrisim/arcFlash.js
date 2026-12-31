@@ -212,7 +212,7 @@ PPE Cat ${cell.ppe_category ?? 'N/A'}${methodTag}`;
         const dialog = new ArcFlashDialog(a);
         dialog.show(async function (values) {
             if (values?.method === 'dguv' || values?.method === 'open_air') {
-                const { runNetworkStudy } = await import('./networkStudy.js?v=eef2ac528c');
+                const { runNetworkStudy } = await import('./networkStudy.js?v=69c1463bbb');
                 if (values.method === 'dguv') await runNetworkStudy('arc_flash_dguv', b, values);
                 else await runNetworkStudy('arc_flash_open_air', b, { clearing_s: values.clearing_s, distance_mm: values.air_distance_mm, gap_mm: values.gap_mm, rating_cal: values.rating_cal });
                 return;

@@ -103,7 +103,7 @@ function voltageStabilityPandaPower(a, b, c) {
             runVoltageStabilityStudy(graph, values);
             return;
         }
-        const { runNetworkStudy } = await import('./networkStudy.js?v=eef2ac528c');
+        const { runNetworkStudy } = await import('./networkStudy.js?v=69c1463bbb');
         runNetworkStudy('pv_contingency', graph, { frequency: values.frequency });
     });
 }
