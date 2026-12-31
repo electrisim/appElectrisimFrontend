@@ -1,7 +1,7 @@
 /** Results of the Microgrid Design: one page with tabs, next to the map. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt } from '../owfDesign/designCharts.js?v=1334011d20';
-import { tableElement } from '../owfDesign/ResultsPage.js?v=0886809c48';
+import { tableElement } from '../owfDesign/ResultsPage.js?v=9aab40ba90';
 import { SINGLE_LINE_CSS, SingleLinePanel } from '../owfDesign/SingleLinePanel.js?v=75b7e2dbca';
 import { microgridSheets } from './singleLine.js?v=91efec5aa2';
 import { FORMS, resultTables } from './designReport.js?v=1dc12a668a';

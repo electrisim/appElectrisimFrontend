@@ -45,7 +45,7 @@ export function countFacts(r) {
     ];
     const { copper, aluminium } = r.metals || {};
     if (copper && aluminium) {
-        const need = (m) => (m.needed ? `${cables(m.needed)} per substation, up to ${fmt(m.capacity_mw, 0)} MW each` : 'more than 8 per substation');
+        const need = (m) => (m.needed ? `${cables(m.needed)} per substation, up to ${fmt(m.capacity_mw, 0)} MW each` : 'more than 8 per substation') + (flow ? ' in the first estimate, without the Mvar' : '');
         facts.push(['With copper', need(copper)], ['With aluminium', need(aluminium)]);
     }
     return facts;
