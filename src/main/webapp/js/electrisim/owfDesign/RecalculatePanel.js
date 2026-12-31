@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: change the equipment of a calculated design and run the studies on it that this affects. */
 import { checkField, el, numberField, selectField } from '../map/mapDom.js?v=f81fa3089c';
-import { STUDIES, fixedOf } from './designModel.js?v=551919801f';
-import { CHECK_NAMES } from './designReport.js?v=f4862e5ab8';
+import { STUDIES, fixedOf } from './designModel.js?v=eefacab19e';
+import { CHECK_NAMES } from './designReport.js?v=3514d63861';
 import { fmt } from './designCharts.js?v=1334011d20';
 
 const SECTIONS = {
@@ -119,7 +119,7 @@ export class RecalculatePanel {
                 row('Shunt reactors', (r) => r.design.n_circuits * (r.design.reactor_off_mvar + r.design.reactor_on_mvar) + (r.design.filter_reactor_mvar || 0), 0, 'Mvar'),
                 row('STATCOMs, ±', (r) => r.design.n_circuits * r.design.statcom_mvar, 0, 'Mvar'),
                 row('Losses', (r) => r.energy.losses_pct, 2, '%'),
-                row('Investment', (r) => r.capex_total / 1000, 1, 'M€'),
+                row('Investment, electrical system', (r) => (r.capex_total - (r.capex.offshore_platforms || 0)) / 1000, 1, 'M€'),
                 row('Lifetime cost', (r) => r.economics.lcc / 1000, 1, 'M€')
             ])
         ])])];

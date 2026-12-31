@@ -2,7 +2,7 @@
 import { el, numberField } from '../map/mapDom.js?v=f81fa3089c';
 import { polygonAreaKm2 } from '../map/mapUtils.js?v=e6b3bcc053';
 import { loadPermits } from './plotRouting.js?v=a053b9d3a5';
-import { MOST_KM, SUGGEST_KM, concerns, drawnSite, plotInfo, plotTitle, plotsNear, suggestPlots, usualArea } from './plotSites.js?v=86a35368a4';
+import { MOST_KM, SUGGEST_KM, concerns, drawnSite, plotInfo, plotTitle, plotsNear, suggestPlots, usualArea } from './plotSites.js?v=dbd337e80d';
 
 const PANE = 'site-plots';
 const COLOUR = '#6a1b9a';
@@ -38,10 +38,13 @@ export class SubstationPlotPanel {
         this._draw();
     }
 
-    _need() { return this.ha === '' ? usualArea(this.host.power()) : this.ha; }
+    /** The area looked for: entered, that of the layout of a finished design, or the usual one for the power. */
+    _need() { return this.ha === '' ? this._usual()[0] : this.ha; }
+
+    _usual() { const layout = this.host.stationArea?.(); return layout ? [Math.ceil(layout * 10) / 10, 'layout'] : [usualArea(this.host.power()), 'typical']; }
 
     _drawArea() {
-        const box = numberField('Area of the substation', this.ha, 'ha', { min: 0.1, max: 100, placeholder: 'typical', title: 'Planning value of Electrisim: 6 ha for 1000 MW, at least 2 ha' }, (v) => { this.ha = v; this._drawList(); this._drawCard(); });
+        const box = numberField('Area of the substation', this.ha, 'ha', { min: 0.1, max: 100, placeholder: 'typical', title: 'Planning value of Electrisim: 6 ha for 1000 MW, at least 2 ha. After a design: the area of its onshore substation, see "Layout on the plot" in the results' }, (v) => { this.ha = v; this._drawList(); this._drawCard(); });
         this.areaInput = box.querySelector('input');
         const reach = numberField('Look for plots within', this.reach, 'km', { min: 0.3, max: MOST_KM, step: 0.1, title: `Distance from the grid connection point, up to ${MOST_KM} km. A larger distance asks the land register for more parts and takes longer` }, (v) => { this.reach = v === '' ? SUGGEST_KM : v; this.refresh(); });
         this.area.replaceChildren(el('div', { class: 'emap-row' }, [box, reach]));
@@ -52,7 +55,7 @@ export class SubstationPlotPanel {
         const grid = !!this.host.landSite().grid;
         this.now.textContent = p ? `The substation stands on ${plotTitle(p)}: ${plotLine(p)}.` : 'Choose the plot the substation is built on, or draw its area. It is placed where there is most room, and the routes on land lead there.';
         this.needGrid.style.display = grid ? 'none' : '';
-        this.areaInput.placeholder = `typical: ${usualArea(this.host.power())}`;
+        this.areaInput.placeholder = `${this._usual()[1]}: ${this._usual()[0]}`;
         this.suggestButton.disabled = !!this.controller || !grid;
         this.drawButton.disabled = !!this.controller;
         this.drawButton.setAttribute('aria-pressed', String(this.host.map()?.mode === 'draw_site'));
@@ -216,7 +219,7 @@ export class SubstationPlotPanel {
         this.layer = L.featureGroup([], { attribution: 'Plots: GUGiK' });
         const add = (p, text, style) => {
             const shape = L.polygon(p.polygons, { pane: PANE, color: COLOUR, weight: 1, fillOpacity: 0.06, ...style });
-            shape.bindTooltip(() => { const s = document.createElement('span'); s.style.whiteSpace = 'pre-line'; s.textContent = text; return s; }, { sticky: true });
+            shape.bindTooltip(() => { const s = document.createElement('span'); s.style.cssText = 'display:block;white-space:pre-line;width:max-content;max-width:340px'; s.textContent = text; return s; }, { sticky: true });
             shape.on('click', (e) => {
                 L.DomEvent.stopPropagation(e);
                 if (editor.mode !== 'select' && editor.mode !== 'pick_plot') editor._mapClick(e.latlng);

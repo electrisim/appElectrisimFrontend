@@ -1,18 +1,22 @@
 /** Results of the Offshore Wind Farm Design: the steps "Results" and "Report" of its window, with their parts in a list at the side. */
 import { el } from '../map/mapDom.js?v=f81fa3089c';
 import { bars, fmt, harmonicChart, timeChart } from './designCharts.js?v=1334011d20';
-import { CHECK_NAMES, COST_NAMES, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, optionName, resultTables, technologyChart } from './designReport.js?v=f4862e5ab8';
+import { CHECK_NAMES, COST_NAMES, COVERS, LCC_PARTS, LOSS_NAMES, STATUS, inrushChart, investment, optionName, resultTables, technologyChart } from './designReport.js?v=3514d63861';
 import { loadChart } from './loadProfile.js?v=4101333f79';
-import { RecalculatePanel } from './RecalculatePanel.js?v=4578885ff5';
-import { CableLoadingPanel } from './CableLoadingPanel.js?v=b70c1a1c5b';
-import { CompliancePanel } from './CompliancePanel.js?v=a2b3e683fc';
+import { RecalculatePanel } from './RecalculatePanel.js?v=8ba9c309a6';
+import { CableLoadingPanel } from './CableLoadingPanel.js?v=6aa2d2fdae';
+import { CompliancePanel } from './CompliancePanel.js?v=ecc19642a0';
 import { countCards } from './ExportCableCount.js?v=e4b005343d';
 import { FURTHER_CSS, FurtherPanel } from './FurtherPanel.js?v=23baf4528b';
 import { stillValid } from './furtherStudies.js?v=e587824ca9';
-import { ReportPanel } from './ReportPanel.js?v=184831e175';
-import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=75b7e2dbca';
+import { ReportPanel } from './ReportPanel.js?v=f9379f6c8f';
+import { STATION_DRAWING, readTitle } from './onshore/files.js?v=f35c04fbc0';
+import { stationSheets } from './onshore/drawing.js?v=3ac97c088a';
+import { buildStation } from './onshore/station.js?v=fbee40e647';
+import { STATION_CSS, StationPanel } from './onshore/StationPanel.js?v=a309f3d231';
+import { SINGLE_LINE_CSS, SingleLinePanel } from './SingleLinePanel.js?v=9c4e78be50';
 
-export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}
+export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}${STATION_CSS}
 .owf-page{position:absolute;inset:0;background:#fff;overflow:auto;padding:14px 18px;z-index:1200}
 .owf-page h3{font-size:16px;margin:0 0 6px}
 .owf-page h4{font-size:14px;margin:18px 0 6px}
@@ -21,7 +25,7 @@ export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}
 .owf-parts{display:flex;gap:26px;align-items:flex-start;margin-top:14px}
 .owf-parts>.owf-body{flex:1;min-width:0}
 .owf-parts>.owf-body>:first-child{margin-top:0}
-.owf-list{flex:0 0 212px;position:sticky;top:0;border-right:1px solid #dde3e8;padding-right:8px}
+.owf-list{flex:0 0 212px;position:sticky;top:0;border-right:1px solid #dde3e8;padding-right:8px;max-height:calc(100vh - 172px);overflow-y:auto;overscroll-behavior:contain}
 .owf-list b{display:block;font-size:12px;color:#52606d;margin:14px 0 4px 10px}
 .owf-list b:first-child{margin-top:0}
 .emap .owf-list button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;background:none;padding:6px 8px 6px 9px}
@@ -33,7 +37,7 @@ export const RESULTS_CSS = `${SINGLE_LINE_CSS}${FURTHER_CSS}
 .owf-page .owf-cards h4{margin:0}
 .owf-cards p{margin:0;flex:1;font-size:13px;color:#3e4c59}
 .owf-engine{color:#52606d;font-size:13px;margin:-6px 0 12px}
-@media (max-width:900px){.owf-parts{flex-direction:column}.owf-list{position:static;width:100%;border-right:0;border-bottom:1px solid #dde3e8;padding:0 0 8px}}
+@media (max-width:900px){.owf-parts{flex-direction:column;align-items:stretch}.owf-list{position:static;max-height:none;width:100%;border-right:0;border-bottom:1px solid #dde3e8;padding:0 0 8px}}
 .owf-scroll{overflow-x:auto;max-width:1180px}
 .owf-scroll .emap-table td{vertical-align:top}
 .owf-scroll .emap-table th{vertical-align:bottom;white-space:normal}
@@ -82,6 +86,7 @@ export class ResultsPage {
      */
     show(result, stale, proposed = null, tab = null, step = 'results') {
         if (tab) this.tab[step] = tab;
+        this.leave();
         this.result = result;
         this.panel = new RecalculatePanel(result, proposed, this.actions);
         this.tables = resultTables(result);
@@ -102,12 +107,18 @@ export class ResultsPage {
             buttons.push(b);
             return b;
         };
-        const open = (key) => {
+        const mark = (key) => {
             this.tab[step] = key;
             buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.key === key)));
+        };
+        this.mark = mark;
+        const open = (key) => {
+            this.leave();
+            mark(key);
             const chosen = buttons.find((b) => b.dataset.key === key);
             body.replaceChildren(...chosen.render().filter(Boolean));
         };
+        Object.assign(this, { open, step });
         const nav = el('div', { class: 'owf-list', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': step === 'report' ? 'Reports and drawings' : 'Results' },
             groups.flatMap(([title, parts]) => [title ? el('b', { text: title }) : null, ...parts.map(item)]).filter(Boolean));
         this.host.append(el('h3', { text: `${fmt(s.installed_mw, 0)} MW offshore wind farm: ${proposed ? 'your version of the design' : 'proposed design'}` }),
@@ -116,6 +127,24 @@ export class ResultsPage {
             el('div', { class: `owf-banner owf-${s.status}`, role: 'status', text: banner }), el('div', { class: 'owf-parts' }, [nav, body]));
         open(buttons.some((b) => b.dataset.key === this.tab[step]) ? this.tab[step] : buttons[0].dataset.key);
         this.host.scrollTop = 0;
+    }
+
+    /** The surroundings of the onshore substation became known: its layout is made again. */
+    placeChanged() {
+        this.station?.placeChanged();
+        if (this.step === 'report' && this.tab.report === 'substation') this.open('substation');
+    }
+
+    /** Frees the 3D view when another part is opened. */
+    leave() {
+        this.station?.end();
+        this.station = null;
+    }
+
+    /** The onshore substation: 'plan' or 'solid' (3D). */
+    _station(mode) {
+        this.station = new StationPanel(this.result, this.actions, this.state.station ||= {}, tableElement, (now) => this.mark(now === 'solid' ? 'station3d' : 'station'));
+        return this.station.render(mode);
     }
 
     /** The parts of the step "Results": the design, what the studies found, and what to do with it. */
@@ -127,6 +156,7 @@ export class ResultsPage {
             ['Design', [['overview', 'Overview', () => this._overview()], ['equipment', 'Equipment', () => this._equipment()], ['cables', 'Export cables', () => this._cables()], ['strings', 'Array cables', () => this._table('strings')],
                 ...(result.interlink ? [['interlinks', 'Interlinks', () => this._interlinks()]] : []), ...(this._reactive().length ? [['reactive', 'Reactive power', () => this._reactive()]] : []),
                 ['options', 'Options compared', () => this._options()], ['cost', 'Losses and cost', () => this._cost()]]],
+            ['Onshore substation', [['station', 'Layout on the plot', () => this._station('plan')], ['station3d', '3D view', () => this._station('solid')]]],
             ['Studies', [...(result.cable_loading ? [['loading', 'Cable loading', () => [...this._found('load_flow'), ...new CableLoadingPanel(result).render(tableElement)], ['load_flow']]] : []),
                 ['checks', 'Cable ratings', () => this._ratings(), ['ampacity']], ...(has('pq', 'uq') ? [['compliance', 'P-Q and U-Q', () => new CompliancePanel(result, this.actions).render((k) => this._table(k)), ['pq', 'uq']]] : []),
                 ...(has('short_circuit') ? [['short_circuit', 'Short circuit', () => [...this._found('short_circuit'), ...this._table('short_circuit')], ['short_circuit']]] : []),
@@ -150,9 +180,23 @@ export class ResultsPage {
             card('Network diagram', 'Draws the design into the Electrisim diagram, with every turbine, cable and controller, ready for every study there.', 'Draw the network diagram', actions.draw, { class: 'emap-primary' }),
             card('Word report', `Basis, design, options, results of every study${n ? `, ${n} further ${n === 1 ? 'analysis' : 'analyses'}` : ''}, comments and recommendations, with drawings and charts.`, 'Set up the Word report…', show('word')),
             card('Single line diagram', 'Drawing set with switchgear, equipment and ratings, as PDF, SVG or PNG.', 'Open the drawing set…', show('drawing')),
+            card('Onshore substation drawings', 'General arrangement on the plot, sections and equipment with coordinates, to scale. The CAD file and the 3D model are under "Layout on the plot" in the results.', 'Open the substation drawings…', show('substation')),
             card('Excel report', 'Every table of the results and the input data, one sheet for each study.', 'Save the Excel report', actions.excel),
             card('PowerFactory model', 'The electrical model as a DGS file for PowerFactory.', 'Export the model…', actions.powerfactory)])]],
-        ['word', 'Word report', () => new ReportPanel(result, actions).render()], ['drawing', 'Single line diagram', () => new SingleLinePanel(result, actions.request()).render()]]]];
+        ['word', 'Word report', () => new ReportPanel(result, actions).render()], ['drawing', 'Single line diagram', () => new SingleLinePanel(result, actions.request()).render()], ['substation', 'Onshore substation', () => this._substationDrawings()]]]];
+    }
+
+    /** Drawing set of the onshore substation with its title block. */
+    _substationDrawings() {
+        const { result, actions } = this;
+        const place = actions.stationPlace();
+        if (!place) return [el('p', { class: 'emap-warning', style: 'max-width:900px', text: 'The onshore substation is not on the map. Place it in the step "Site".' })];
+        const station = buildStation(result, actions.request(), place, actions.station());
+        return new SingleLinePanel(result, actions.request(), {
+            store: STATION_DRAWING, first: readTitle(), title: 'Offshore wind farm', subject: 'onshore substation', file: 'onshore-substation', plain: true, warning: station.checks.some((c) => c.status === 'fail') ? `Look at the layout first: ${station.checks.filter((c) => c.status === 'fail').map((c) => c.text).join(' ')}` : null,
+            note: 'Drawing set of the onshore substation: general arrangement on the plot with dimensions and coordinates, sections through the bays, and the equipment. Change the layout under "Layout on the plot" in the step "Results".',
+            sheets: (o) => stationSheets(station, { ...o, poland: actions.poland() })
+        }).render();
     }
 
     /** The finding of a study, and what calculated it. */
@@ -173,6 +217,7 @@ export class ResultsPage {
         const tile = (label, value, sub) => el('div', { class: 'emap-tile' }, [el('span', { text: label }), el('b', { text: value }), sub ? el('small', { text: sub }) : null]);
         const n = d.n_circuits;
         const total = d.statcom_mvar * n;
+        const cost = investment(this.result);
         return [
             el('div', { class: 'emap-tiles' }, [
                 tile('Array voltage', `${fmt(d.array_kv, 0)} kV`, `${this.result.layout.totals.strings} strings, ${fmt(this.result.layout.totals.length_km, 0)} km`),
@@ -190,10 +235,11 @@ export class ResultsPage {
                 tile('Harmonic filter', d.filter_mvar ? `${fmt(d.filter_mvar, 0)} Mvar` : 'none', d.filter_reactor_mvar ? `with a shunt reactor of ${fmt(d.filter_reactor_mvar, 0)} Mvar` : c.harmonics ? null : 'not studied'),
                 tile('Electrical losses', `${fmt(e.losses_pct, 2)} %`, `${fmt(e.losses_total_mwh / 1000, 0)} GWh per year`),
                 tile('Energy to the grid', `${fmt(e.net_mwh / 1000, 0)} GWh/a`, `capacity factor ${fmt(100 * e.capacity_factor, 0)} %`),
-                tile('Investment', million(s.capex_total), 'with your unit costs'),
+                tile('Investment', million(cost.system), `electrical system; offshore platforms ${million(cost.platforms)} extra`),
                 tile('Lifetime cost', million(s.lcc), `present value, ${fmt(this.result.economics.years, 0)} years`),
                 tile('Electrical system', `${fmt(e.cost_eur_per_mwh, 1)} €/MWh`, 'lifetime cost per MWh')
             ]),
+            el('div', { class: 'owf-actions' }, [['station', 'Onshore substation: layout on the plot'], ['station3d', 'Onshore substation in 3D']].map(([tab, text]) => el('button', { type: 'button', text, onclick: () => this.actions.go('results', tab) }))),
             ...this._table('checks', { status: Object.keys(CHECK_NAMES).filter((k) => c[k]).map((k) => c[k].status) }),
             ...this._notes()
         ];
@@ -339,7 +385,8 @@ export class ResultsPage {
         const single = (source, names, factor) => Object.entries(source).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: names[k] || k, parts: [v * factor] }));
         return [
             bars({ title: 'Energy losses per year (GWh)', rows: single(this.result.energy.losses_mwh, LOSS_NAMES, 0.001), unit: 'GWh', digits: 1 }),
-            bars({ title: 'Investment (M€)', rows: single(this.result.capex, COST_NAMES, 0.001), unit: 'M€', digits: 1 }),
+            el('p', { style: 'max-width:1000px', text: COVERS }),
+            bars({ title: 'Investment in the electrical system (M€)', rows: single({ ...this.result.capex, offshore_platforms: 0 }, COST_NAMES, 0.001), unit: 'M€', digits: 1 }),
             ...this._table('economics'), ...this._table('losses'), ...this._table('capex')
         ];
     }

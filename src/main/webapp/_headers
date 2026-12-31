@@ -7,7 +7,7 @@
 #               (the Anthropic SDK is bundled in js/vendor/anthropic-sdk.js, so it needs no CDN)
 #   style-src   'unsafe-inline': mxGraph/draw.io, AG Grid, MathJax and the dialogs set inline styles;
 #               cdn.jsdelivr.net: bootstrap.css
-#   img-src     data:/blob: diagram images and exports; server.arcgisonline.com: Map Editor tiles;
+#   img-src     data:/blob: diagram images and exports; server.arcgisonline.com: Map Editor tiles, ground of the onshore substation;
 #               content.linkedin.com: LinkedIn sign-in logo
 #   font-src    data: AG Grid icon fonts. No Google Fonts (privacy, see js/electrisim/third-party-optimizer.js)
 #   connect-src sim.electrisim.com: simulation backend; api.electrisim.com: auth and subscription API;

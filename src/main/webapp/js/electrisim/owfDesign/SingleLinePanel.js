@@ -1,7 +1,7 @@
 /** Offshore Wind Farm Design: the single line diagram for a report. Preview of the sheets, title block, export as PDF, SVG and PNG. */
 import { checkField, el, selectField, textField } from '../map/mapDom.js?v=f81fa3089c';
 import { sheetToSvg, sheetsToPdf } from '../utils/vectorDrawing.js?v=ecaa69fcf6';
-import { PAPER, singleLineSheets } from './singleLine.js?v=c6bcec7ae4';
+import { PAPER, singleLineSheets } from './singleLine.js?v=850c91fe65';
 
 export const DRAWING_STORE = 'electrisim-owf-drawing';
 const STORE = DRAWING_STORE;
@@ -59,7 +59,7 @@ export class SingleLinePanel {
             sheets: (o) => singleLineSheets(result, request, { ...o, turbines: request?.site?.turbines || [] })
         };
         const { meta, options } = stored(this.drawing.store);
-        this.meta = { revision: '0', status: 'Preliminary design', ...meta, ...(this.drawing.project ? { project: this.drawing.project } : {}), date: new Date().toISOString().slice(0, 10) };
+        this.meta = { revision: '0', status: 'Preliminary design', ...(this.drawing.first || {}), ...meta, ...(this.drawing.project ? { project: this.drawing.project } : {}), date: new Date().toISOString().slice(0, 10) };
         this.options = { detailed: true, coloured: true, paper: 'auto', ...options };
         this.page = 0;
         this.zoom = 1;
@@ -89,8 +89,8 @@ export class SingleLinePanel {
                 this.message
             ]),
             el('div', { class: 'owf-sld-bar' }, [
-                checkField('Colours by voltage', this.options.coloured, option('coloured')),
-                checkField('Earthing switches, CTs, arresters', this.options.detailed, option('detailed')),
+                ...(this.drawing.plain ? [] : [checkField('Colours by voltage', this.options.coloured, option('coloured')),
+                    checkField('Earthing switches, CTs, arresters', this.options.detailed, option('detailed'))]),
                 selectField('Paper', [['auto', 'Smallest that is readable'], ...Object.keys(PAPER).map((k) => [k, k])], this.options.paper, option('paper'))
             ]),
             el('div', { class: 'owf-sld-bar' }, [this.tabs, el('span', { style: 'flex:1' }), button('−', () => this._zoom(0.8), { title: 'Smaller' }), button('Fit', () => this._zoom(0), { title: 'Whole width' }), button('+', () => this._zoom(1.25), { title: 'Larger' }),
@@ -133,10 +133,10 @@ export class SingleLinePanel {
     async _export(kind) {
         const sheet = this.sheets?.[this.page];
         if (!sheet) return;
-        const name = `${(this.meta.number || 'single-line-diagram').replace(/[^\w.-]+/g, '-')}${this.meta.revision ? `-rev-${this.meta.revision.replace(/[^\w.-]+/g, '-')}` : ''}`;
+        const name = `${(this.meta.number || this.drawing.file || 'single-line-diagram').replace(/[^\w.-]+/g, '-')}${this.meta.revision ? `-rev-${this.meta.revision.replace(/[^\w.-]+/g, '-')}` : ''}`;
         try {
             this.message.textContent = 'Writing…';
-            if (kind === 'pdf') save(`${name}.pdf`, await sheetsToPdf(this.sheets, { title: `${this.meta.project || this.drawing.title}: single line diagram`, author: this.meta.drawn }), 'application/pdf');
+            if (kind === 'pdf') save(`${name}.pdf`, await sheetsToPdf(this.sheets, { title: `${this.meta.project || this.drawing.title}: ${this.drawing.subject || 'single line diagram'}`, author: this.meta.drawn }), 'application/pdf');
             else if (kind === 'svg') save(`${name}-sheet-${sheet.index}.svg`, sheetToSvg(sheet), 'image/svg+xml');
             else save(`${name}-sheet-${sheet.index}.png`, await sheetToPng(sheet));
             this.message.textContent = 'Saved to your downloads.';

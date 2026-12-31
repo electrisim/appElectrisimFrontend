@@ -7,7 +7,7 @@ import ENV from '../config/environment.js?v=d8318d17a9';
 import { MapEditor, NODE_TYPES as T, nodeDisplayName } from '../map/MapEditor.js?v=c36dd453a4';
 import { selectionPanel } from '../map/selectionPanel.js?v=748d566c86';
 import { cableStyle } from '../map/arrayCables.js?v=7768f04b10';
-import { distanceKm, polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e6b3bcc053';
+import { distanceKm, pointInPolygon, polygonAreaKm2, polylineLengthKm } from '../map/mapUtils.js?v=e6b3bcc053';
 import { el, downloadText, numberField, textField, selectField, checkField } from '../map/mapDom.js?v=f81fa3089c';
 import { showConfirmDialog } from '../utils/confirmDialog.js?v=f83f7cac6d';
 import { ensureSubscriptionFunctions } from '../ensureSubscriptionFunctions.js?v=99777c1f1a';
@@ -21,25 +21,28 @@ import { parkOverlayForCanvas } from '../utils/dialogStyles.js?v=c6070de861';
 import {
     CUSTOM, EXAMPLE_SETTINGS, PHASES, SECTIONS, STEPS, STUDIES, affectedStudies, buildRequest, busCoordinates, busCount, checkInputs, costOrigin, defaultSettings, designChoices, designSignature, exampleSite, fixedOf, inputRows, layoutKey,
     interlinkPairs, mergeResults, mergeSettings, plannedInterlinks, readSeries, requestSignature, sectionFields, sitePlot, resultOverlay, routeFits, siteSummary
-} from '../owfDesign/designModel.js?v=551919801f';
+} from '../owfDesign/designModel.js?v=eefacab19e';
 import { describeLoad, loadChart, loadEvents } from '../owfDesign/loadProfile.js?v=4101333f79';
 import { ROLES, groupShapes, readSiteFiles } from '../owfDesign/geoImport.js?v=30bf79ac1f';
-import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=f4862e5ab8';
+import { buildDesignWorkbook } from '../owfDesign/designReport.js?v=3514d63861';
 import { CHART_CSS, turbineChart } from '../owfDesign/designCharts.js?v=1334011d20';
-import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=9aab40ba90';
+import { RESULTS_CSS, ResultsPage } from '../owfDesign/ResultsPage.js?v=6625245f2e';
+import { loadRouteData } from '../owfDesign/cableRouting.js?v=56df56efab';
+import { buildStation, stationArea, stationReport } from '../owfDesign/onshore/station.js?v=fbee40e647';
+import { planForMap } from '../owfDesign/onshore/plan.js?v=45fa2b2b5e';
 import { PowerFactoryExportDialog } from './PowerFactoryExportDialog.js?v=8272401b26';
 import { PUBLIC_AREAS_CSS, PublicAreasPanel } from '../owfDesign/PublicAreasPanel.js?v=74ab35bdae';
-import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=e77429c552';
-import { keptPlot, plotTitle } from '../owfDesign/plotSites.js?v=86a35368a4';
+import { CableRoutesPanel, ROUTES_CSS, inPoland } from '../owfDesign/CableRoutesPanel.js?v=fb6a01955b';
+import { HOMES_KM, homesNear, keptPlot, plotTitle, plotsNear } from '../owfDesign/plotSites.js?v=dbd337e80d';
 import { thin } from '../owfDesign/drillings.js?v=e0ec425eef';
 import { furtherEntry, stillValid } from '../owfDesign/furtherStudies.js?v=e587824ca9';
-import { plotLine } from '../owfDesign/SubstationPlotPanel.js?v=80776f64ab';
+import { plotLine } from '../owfDesign/SubstationPlotPanel.js?v=c82e5f9725';
 import { PLACE_CSS, PlaceSearch } from '../map/placeSearch.js?v=462a49c076';
 import { RESIZE_CSS, sidebarGrip } from '../map/sidebarResize.js?v=56fec4072b';
-import { PHASE_CSS, PhaseBar } from '../owfDesign/PhaseBar.js?v=0d03652cbd';
-import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=9cc483fdbc';
+import { PHASE_CSS, PhaseBar } from '../owfDesign/PhaseBar.js?v=0f30424905';
+import { GUIDE_CSS, SiteGuide, suggestStations } from '../owfDesign/siteGuide.js?v=6c2bd18b0f';
 import { CAPABILITY_CURVES, OWN_CURVE, capabilityProblem, capabilityRows, scaleRows } from '../owfDesign/turbineCapability.js?v=fc5070dca4';
-import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=f9cdf17db4';
+import { HARMONIC_CSS, HarmonicDataPanel } from '../owfDesign/HarmonicDataPanel.js?v=0dd67ddbee';
 import { COUNT_CSS, countCards, linkCards } from '../owfDesign/ExportCableCount.js?v=e4b005343d';
 import { PROGRESS_CSS, DesignProgress } from '../owfDesign/DesignProgress.js?v=f7ff490ad1';
 import { drawDesign, drawnCells } from '../owfDesign/designToModel.js?v=3ccc50fdff';
@@ -159,6 +162,7 @@ export class OffshoreWindDesignDialog {
         this.map.on('pick', (at) => this.cableRoutes.site.picked(at));
         this.map.on('site', (coords) => this.cableRoutes.site.drawn(coords));
         this.map.on('overlay', (info) => this._lineChosen(info));
+        this.map.map.on('zoomend', () => { if (this.map) this._drawStation(); });
         this.places = new PlaceSearch(this.map, this.mapBox);
         this._restoreDraft();
         this._renderForm();
@@ -254,7 +258,7 @@ export class OffshoreWindDesignDialog {
             map: () => this.map, site: () => this._routeSite(), apply: (p, chosen) => this._applyRoutes(p, chosen), fits: () => this._routesFit(),
             place: (kind, item) => this._usePlace(kind, item), corridor: (c) => this._useCorridor(c),
             power: () => siteSummary(this.map.getData()).turbines.length * this.settings.turbine.p_mw, sitePlot: () => sitePlot(siteSummary(this.map.getData()).onshore), usePlot: (p) => this._usePlot(p),
-            landSite: () => this._landSite(), kind: (use) => this._landLine(use), setKind: (use, v) => { this._set('export', `${use}_line`, v); this._renderForm(); },
+            stationArea: () => (this.result && !this.result.stale ? stationArea(this.result.data, this.result.request, this.settings.station) : null), landSite: () => this._landSite(), kind: (use) => this._landLine(use), setKind: (use, v) => { this._set('export', `${use}_line`, v); this._renderForm(); },
             routes: () => [...this.map.corridors.values()].filter((c) => c.kind === 'line' && (c.use === 'land' || c.use === 'grid')), applyLand: (r) => this._applyLand(r),
             placeGrid: () => this.map.setMode('add_node', T.GRID_POINT), register: (at) => inPoland([at]), drillRoutes: () => this._drillRoutes(), applyDrillings: (list) => this._applyDrillings(list),
             found: () => [...this.map.corridors.values()].filter((c) => c.kind === 'line')
@@ -277,6 +281,8 @@ export class OffshoreWindDesignDialog {
         this.message = el('div', { class: 'emap-message', role: 'status' });
         this.page = el('div', { class: 'owf-page', style: 'display:none' });
         this.results = new ResultsPage(this.page, { draw: () => this._draw(), excel: () => this._excel(), powerfactory: () => this._powerFactory(), report: (r) => this._report(r), compliance: (kind, r) => this._compliance(kind, r), detail: () => this._detail(), study: (kind, share, entry) => this._study(kind, share, entry), keep: () => this._keepDraft(),
+            station: () => this.settings.station, setStation: (s) => { this.settings.station = s; this._stationChanged(); }, stationPlace: () => this._stationPlace(), stationReady: () => this._linesReady(),
+            homes: () => (this._inRegister() ? () => this._loadHomes() : null), poland: () => this._inRegister(), stationFile: (kind, station, save) => this._stationFile(kind, station, save),
             go: (step, tab) => { this._go(step); this._showResult(tab); }, request: () => this.result.request, inputs: () => this.result.inputs || [],
             recalculate: (fixed, studies, sizeAgain) => this.recalculate(fixed, studies, sizeAgain), restore: () => this._restoreProposed(), affected: (fixed) => this._affected(fixed) });
         this.statusText = el('span', { role: 'status' });
@@ -390,7 +396,7 @@ export class OffshoreWindDesignDialog {
         if (!this.map || parked === this || (e.target !== document.body && !this.overlay.contains(e.target))) return;
         if (document.querySelector('.export-availability-results-overlay')) return;
         if (document.querySelector('.emap-overlay ~ div [role=dialog], .emap-overlay ~ div [role=alertdialog]')) return;
-        e.stopPropagation(); // the diagram behind has the same shortcuts
+        if (!e.target.closest?.('.owf-keys')) e.stopPropagation(); // the diagram behind has the same shortcuts
         if (this.pop) {
             if (e.key === 'Escape') this._closePop();
             return;
@@ -399,6 +405,7 @@ export class OffshoreWindDesignDialog {
             if (e.key === 'Escape') e.target.blur();
             return;
         }
+        if (e.target.closest?.('.owf-keys') && !((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')) return;
         const ctrl = e.ctrlKey || e.metaKey;
         const key = e.key.toLowerCase();
         const { onMap } = this;
@@ -604,7 +611,9 @@ export class OffshoreWindDesignDialog {
         } finally { this._applying = false; }
         map.setMode('select');
         this._status(`The onshore substation stands on ${plotTitle(p)}. Drag it to move it there.`);
-        if (inPoland([p.at])) this.cableRoutes.plots.run();
+        if (!inPoland([p.at])) return;
+        this.cableRoutes.plots.run();
+        this._loadHomes().catch((err) => console.warn('Houses around the substation', err));       // for its layout; it can be asked for again there
     }
 
     /** What is looked at for drillings: the routes on land, the ends of the routes at sea, and the length at the landfall from the design margins. */
@@ -659,6 +668,105 @@ export class OffshoreWindDesignDialog {
         this._plotShown = key;
         this.plotShape?.remove();
         this.plotShape = plot ? L.polygon(plot.outline, { color: '#6a1b9a', weight: 2, dashArray: '5 4', fillOpacity: 0.1, interactive: false }).addTo(this.map.map) : null;
+    }
+
+    // ---- the onshore substation ------------------------------------------------------------------------------------------------------
+
+    /** Where the onshore substation stands, and from where its cables come: a place on each route some way off. */
+    _stationPlace() {
+        const data = this.map.getData();
+        const s = siteSummary(data);
+        const node = s.onshore;
+        if (!node) return null;
+        const lines = (data.corridors || []).filter((c) => c.kind === 'line' && ['land', 'grid'].includes(c.use) && c.coords.length > 1);
+        const away = (use, other) => {
+            const line = lines.find((c) => c.use === use)?.coords;
+            if (!line) return other ? [other.lat, other.lng] : null;
+            const far = (p) => distanceKm(p[0], p[1], node.lat, node.lng);
+            const outwards = far(line[0]) < far(line[line.length - 1]) ? line : [...line].reverse();
+            return outwards.find((p) => far(p) > 0.25) || outwards[outwards.length - 1];
+        };
+        const zones = (data.exclusions || []).map((z) => z.coords).filter((z) => z.some(([a, b]) => distanceKm(a, b, node.lat, node.lng) < 1.5) || pointInPolygon(node.lat, node.lng, z));
+        return { lines: this._powerLines(node), zones, node: { lat: node.lat, lng: node.lng }, plot: sitePlot(node), land: away('land', s.landfall || s.substations[0]), grid: away('grid', s.grid), homes: node.homes_at && distanceKm(...node.homes_at, node.lat, node.lng) < 0.3 ? node.homes : null, routes: lines.map(({ use, coords }) => ({ use, coords })) };
+    }
+
+    /** The public lines and cables are loaded once; resolves when they are there, or when they cannot be had. The layout is made again then. */
+    _linesReady() {
+        const { onshore } = siteSummary(this.map.getData());
+        if (this.routeData || !onshore || !inPoland([onshore])) return Promise.resolve();
+        this.routeLoad ||= loadRouteData().then((d) => { this.routeData = d; if (this.map) { this._drawStation(); this.results.placeChanged(); } })
+            .catch((err) => { this.routeLoad = null; console.warn('Power lines around the substation', err); });
+        return this.routeLoad;
+    }
+
+    /** Lines and cables from 220 kV around a place, from the public route data. */
+    _powerLines(node) {
+        if (!inPoland([node])) return [];
+        if (!this.routeData) { this._linesReady(); return []; }
+        const near = ([a, b]) => distanceKm(a, b, node.lat, node.lng);
+        return this.routeData.lines.flatMap(({ kv, cable, planned, coords }) => {
+            const runs = [];
+            coords.slice(1).forEach((q, i) => {
+                const p = coords[i];
+                // nearest place of the piece to the substation, on a flat map
+                const [k, dx, dy] = [Math.cos(node.lat * Math.PI / 180), (q[1] - p[1]), q[0] - p[0]];
+                const t = Math.max(0, Math.min(1, -(((p[1] - node.lng) * dx * k * k) + (p[0] - node.lat) * dy) / ((dx * k) ** 2 + dy * dy || 1)));
+                if (near([p[0] + t * dy, p[1] + t * dx]) > 1.2) return;
+                const last = runs[runs.length - 1];
+                if (last && last[last.length - 1] === p) last.push(q); else runs.push([p, q]);
+            });
+            return runs.map((r) => ({ kv, cable, planned, coords: r }));
+        });
+    }
+
+    /** Does the onshore substation stand where the Polish land register and its coordinates apply? */
+    _inRegister() {
+        const { onshore } = siteSummary(this.map.getData());
+        return !!onshore && inPoland([onshore]);
+    }
+
+    /** The houses around it, from the land register; they stay with the substation. Returns their number. */
+    async _loadHomes() {
+        const { onshore: node } = siteSummary(this.map.getData());
+        const found = await plotsNear(node, HOMES_KM + 0.05);
+        const own = this.map?.nodes.get(node.id);
+        if (!own) return 0;
+        own.homes = homesNear(node, found.buildings);           // no step to undo
+        own.homes_at = [node.lat, node.lng];
+        this._stationChanged();
+        return own.homes.length;
+    }
+
+    _stationChanged() {
+        this._drawStation();
+        clearTimeout(this._draftTimer);
+        this._draftTimer = setTimeout(() => this._keepDraft(), 500);
+    }
+
+    /** The layout of the substation on the map, where it is close enough to be seen. */
+    _drawStation() {
+        const { map } = this.map;
+        const on = !!this.result && map.getZoom() >= 14;
+        const place = on ? this._stationPlace() : null;
+        const key = place ? JSON.stringify([this.settings.station, place, this.result.signature]) : '';
+        if (this._stationShown === key) return;
+        this._stationShown = key;
+        this.stationShape?.remove();
+        this.stationShape = null;
+        if (!place) return;
+        try {
+            const station = buildStation(this.result.data, this.result.request, place, this.settings.station);
+            const { svg, bounds } = planForMap(station);
+            if (!map.getPane('station')) map.createPane('station').style.zIndex = 395;
+            map.getPane('station').style.pointerEvents = 'none';
+            const node = document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true);
+            this.stationShape = L.svgOverlay(node, bounds, { pane: 'station', interactive: false }).addTo(map);
+        } catch (err) { console.warn('Onshore substation on the map', err); }
+    }
+
+    async _stationFile(kind, station, save) {
+        const files = await import('../owfDesign/onshore/files.js?v=f35c04fbc0');
+        await files.saveStation(kind, station, { save, poland: this._inRegister() });
     }
 
     /** Which offshore substations get an interlink; only a question with more than two of them. */
@@ -1020,7 +1128,7 @@ export class OffshoreWindDesignDialog {
     /** What the number of cables depends on; the choice of the voltage among those calculated is not part of it. */
     _countSignature() {
         const { site, turbine, environment, cable_load, options, wind, grid } = buildRequest(this.map.getData(), this.settings);
-        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations, options.technology, options.dc_voltages, options.dc_max_link_mw, options.dc_max_loss_mw]);
+        return JSON.stringify([site, turbine.p_mw, environment, cable_load, wind, grid.kv, options.sea_materials, options.landfall_materials, options.land_materials, options.sea_armour, options.landfall_armour, options.landfall_form, options.max_cable_loading_pct, options.length_allowance_pct, options.landfall_km, options.substations, options.technology, options.dc_voltages, options.dc_max_link_mw, options.dc_max_loss_mw]);
     }
 
     async _countCables() {
@@ -1164,7 +1272,9 @@ export class OffshoreWindDesignDialog {
             if (node.type === T.ONSHORE_SUBSTATION) {
                 const plot = sitePlot(node);
                 panel.append(el('h4', { text: 'Plot' }), el('p', { class: 'emap-note', text: plot ? `${plotTitle(plot).replace(/^./, (x) => x.toUpperCase())}: ${plotLine(plot)}.` : 'No plot was chosen for it.' }),
-                    el('button', { type: 'button', class: 'emap-wide', text: plot ? 'Choose or draw another plot…' : 'Choose or draw a plot…', onclick: () => this._choosePlot(false) }));
+                    el('button', { type: 'button', class: 'emap-wide', text: plot ? 'Choose or draw another plot…' : 'Choose or draw a plot…', onclick: () => this._choosePlot(false) }),
+                    el('h4', { text: 'Equipment on the plot' }), ...(this.result ? [el('div', { class: 'emap-row' }, [['station', 'Layout'], ['station3d', '3D view']].map(([tab, text]) => el('button', { type: 'button', class: 'emap-primary', text, onclick: () => { this._go('results'); this._showResult(tab); } })))]
+                        : [el('p', { class: 'emap-note', text: 'The layout of the substation and its 3D view come with the design: see "Onshore substation" in the step "Results".' })]));
             }
             if (node.type === T.OFFSHORE_WIND_TURBINE) panel.append(this._powerField());
             panel.append(remove);
@@ -1300,6 +1410,7 @@ export class OffshoreWindDesignDialog {
         }
         this._drawInterlinks();
         this._drawPlot();
+        this._drawStation();
         this.cableRoutes.drill.draw();
         this._overlayLines();
     }
@@ -1716,7 +1827,7 @@ export class OffshoreWindDesignDialog {
     async _study(kind, share = null, again = null) {
         const { data, request } = this.result;
         try {
-            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=8a3f156286');
+            const { openDesignStudy } = await import('../owfDesign/designStudies.js?v=4feb103cfd');
             await openDesignStudy(kind, this.ui, {
                 result: data, request, share, template: this.settings.code[kind === 'pq' ? 'template' : 'uq_template'], values: again?.values || null, same: !!again && stillValid(again, data),
                 done: (report, params, values) => {
@@ -1805,7 +1916,9 @@ export class OffshoreWindDesignDialog {
 
     async _excel() {
         try {
-            const book = buildDesignWorkbook(this.result.data, this.result.inputs);
+            await this._linesReady();
+            const place = this._stationPlace();
+            const book = buildDesignWorkbook(this.result.data, this.result.inputs, new Date(), place ? stationReport(buildStation(this.result.data, this.result.request, place, this.settings.station)) : null);
             const a = el('a', { href: URL.createObjectURL(new Blob([await book.bytes()], { type: XLSX_MIME })), download: `offshore-wind-design-${new Date().toISOString().slice(0, 10)}.xlsx` });
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1822,6 +1935,7 @@ export class OffshoreWindDesignDialog {
         document.removeEventListener('keydown', this._keyHandler, true);
         this.cableRoutes.plots.controller?.abort();
         this.drawing?.abort();
+        this.results.leave();
         this.map?.destroy();
         this.map = null;
         controller?.abort();

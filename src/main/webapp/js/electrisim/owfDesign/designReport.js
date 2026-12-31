@@ -40,7 +40,14 @@ export function inrushChart(rvc) {
 }
 
 /** Parts of the lifetime cost, in the order of the chart. */
-export const LCC_PARTS = [['capex', 'Investment'], ['pv_losses', 'Losses'], ['pv_ens', 'Energy not exported'], ['pv_opex', 'Operation and maintenance']];
+/** The investment in thousand EUR: the electrical system, and the platforms at sea that carry its substations. */
+export function investment(result) {
+    const platforms = result.capex.offshore_platforms || 0;
+    return { system: result.capex_total - platforms, platforms };
+}
+export const COVERS = 'The investment covers the electrical system: array, export and grid cables with their laying, landfall, transformers, reactors, STATCOMs, filter, switchgear and the onshore substation. ' +
+    'It does not cover the wind turbines and their foundations, nor the offshore substation platforms with their foundations. The platforms are listed separately, because the comparison of the options and the lifetime cost need them.';
+export const LCC_PARTS = [['capex', 'Investment with platforms'], ['pv_losses', 'Losses'], ['pv_ens', 'Energy not exported'], ['pv_opex', 'Operation and maintenance']];
 
 const MATERIAL = { copper: 'copper', aluminium: 'aluminium', overhead: 'aluminium with steel core' };
 /** Name of a cable on land, or of the overhead line in its place. */
@@ -106,7 +113,7 @@ export function equipmentRows(result) {
     const rows = [];
     const trafo = (t) => `vk ${g(t.vk_percent)} %, ${t.vector_group}, taps ±${t.tap_range} × ${g(t.tap_step_percent)} %, no-load losses ${Math.round(t.pfe_kw)} kW`;
     const cable = (c) => `${MATERIAL[c.material]}, ${g(c.area_mm2)} mm², ${Math.round(1000 * c.max_i_ka)} A in this installation` +
-        (c.steady_i_ka && c.steady_i_ka !== c.max_i_ka ? ` (${Math.round(1000 * c.steady_i_ka)} A continuously)` : '');
+        (c.steady_i_ka && c.steady_i_ka !== c.max_i_ka ? ` (${Math.round(1000 * c.steady_i_ka)} A continuously)` : '') + (c.armour ? `, ${c.armour === 'steel' ? 'galvanised' : 'stainless'} steel armour` : '') + (c.ducts > 1 ? ', single-core cables, each in its own duct' : '');
     const km = (list, key) => `${sum(list, (c) => c[key]).toFixed(1)} km in total`;
     result.layout.cable_totals.forEach((c) => rows.push(['Wind farm', `Array cable ${c.name}`, `${c.length_km.toFixed(1)} km`, cable(d.array_cables[c.cable]),
         `${c.sections} sections`]));
@@ -152,12 +159,12 @@ export function resultTables(result) {
     const add = (key, title, head, rows, digits) => { if (rows && rows.length) t[key] = { title, head, rows, digits }; };
     add('equipment', 'Equipment', ['Place', 'Equipment', 'Number', 'Rating', 'Data'], equipmentRows(result), [null, null, null, null, null]);
     add('options', 'Options compared', ['Option', 'Submarine cable', 'Landfall cable', 'Land cable', 'Transformers offshore', 'Loading %', 'STATCOM Mvar', 'Reactors Mvar',
-        'Investment M€', 'Losses M€', 'Not exported M€', 'O&M M€', 'Lifetime cost M€', 'Remarks'],
+        'Investment with platforms M€', 'Losses M€', 'Not exported M€', 'O&M M€', 'Lifetime cost M€', 'Remarks'],
     result.alternatives.map((a) => [optionName(a) + (a.own ? ' (your version)' : a.chosen ? ' (chosen)' : ''), a.sea, a.landfall || '–', a.land || '–', a.transformers, a.loading_pct, a.sized ? a.statcom_mvar : null,
         a.sized ? a.reactors_mvar : null, a.capex / 1000, a.pv_losses / 1000, a.pv_ens / 1000, a.pv_opex / 1000, a.lcc / 1000,
         [...(a.sized ? [] : ['not sized in detail']), ...(a.notes || [])].join(' ')]),
     [null, null, null, null, null, 1, 0, 0, 1, 1, 1, 1, 1, null]);
-    add('technology', 'AC and HVDC compared, before the harmonic filter', ['Technology', 'Investment M€', 'Losses M€', 'Not exported M€', 'O&M M€', 'Lifetime cost M€', 'Losses GWh per year', 'Not exported GWh per year', 'Lost with one outage MW'],
+    add('technology', 'AC and HVDC compared, before the harmonic filter', ['Technology', 'Investment with platforms M€', 'Losses M€', 'Not exported M€', 'O&M M€', 'Lifetime cost M€', 'Losses GWh per year', 'Not exported GWh per year', 'Lost with one outage MW'],
         (result.technology?.rows || []).map((r) => [r.name, r.capex_total / 1000, r.pv_losses / 1000, r.pv_ens / 1000, r.pv_opex / 1000, r.lcc / 1000, r.losses_mwh / 1000, r.ens_mwh / 1000, r.outage_mw]), [null, 1, 1, 1, 1, 1, 0, 1, 0]);
     add('rejected', 'Options that are not possible', ['Reason', 'Options'], Object.entries(result.rejected || {}), [null, 0]);
     const engines = Object.values(c).some((x) => x?.engine);            // a result of an earlier version does not say what calculated it
@@ -260,10 +267,12 @@ export function resultTables(result) {
     const losses = Object.entries(result.energy.losses_mwh).filter(([, v]) => v > 0);
     add('losses', 'Energy losses per year', ['Part', 'Losses MWh', 'Share of the generation %'],
         [...losses.map(([k, v]) => [LOSS_NAMES[k] || k, v, 100 * v / result.energy.gross_mwh]), ['Total', result.energy.losses_total_mwh, result.energy.losses_pct]], [null, 0, 3]);
-    add('capex', 'Investment', ['Part', 'M€', 'Share %'],
-        [...Object.entries(result.capex).filter(([, v]) => v > 0).map(([k, v]) => [COST_NAMES[k] || k, v / 1000, 100 * v / result.capex_total]), ['Total', result.capex_total / 1000, 100]], [null, 1, 1]);
+    const cost = investment(result);
+    add('capex', 'Investment in the electrical system', ['Part', 'M€', 'Share %'],
+        [...Object.entries(result.capex).filter(([k, v]) => v > 0 && k !== 'offshore_platforms').map(([k, v]) => [COST_NAMES[k] || k, v / 1000, 100 * v / cost.system]), ['Total', cost.system / 1000, 100],
+            ...(cost.platforms ? [['Not included: offshore platforms with their foundations', cost.platforms / 1000, null]] : [])], [null, 1, 1]);
     const e = result.economics;
-    add('economics', `Lifetime cost, ${g(e.years)} years, present value`, ['Part', 'M€'], [['Investment', result.capex_total / 1000], ['Losses', e.pv_losses / 1000], ['Energy not exported', e.pv_ens / 1000],
+    add('economics', `Lifetime cost, ${g(e.years)} years, present value`, ['Part', 'M€'], [['Investment, electrical system', cost.system / 1000], ...(cost.platforms ? [['Offshore platforms', cost.platforms / 1000]] : []), ['Losses', e.pv_losses / 1000], ['Energy not exported', e.pv_ens / 1000],
         ['Operation and maintenance', e.pv_opex / 1000], ['Total', e.lcc / 1000]], [null, 1]);
     add('strings', 'Array cable strings', ['String', 'Substation', 'Turbines', 'MW', 'Length km', 'Highest loading %'], result.layout.strings.map((s) => [s.string,
         (result.layout.stations.find((x) => x.id === s.substation) || {}).name || s.substation, s.n, s.mw, s.length_km, s.max_loading_pct]), [0, null, 0, 1, 2, 1]);
@@ -277,7 +286,7 @@ const SHEETS = [
 ];
 
 /** Excel report: a summary, the tables, the input data and the assumptions. `inputs`: [[step, field, value, unit]]. */
-export function buildDesignWorkbook(result, inputs = [], date = new Date()) {
+export function buildDesignWorkbook(result, inputs = [], date = new Date(), station = null) {
     const book = new XlsxWorkbook({ title: 'Offshore wind farm design', creator: 'Electrisim' });
     const tables = resultTables(result);
     const s = result.summary;
@@ -302,7 +311,7 @@ export function buildDesignWorkbook(result, inputs = [], date = new Date()) {
             s.failed.length ? `Not met: ${s.failed.map((k) => CHECK_NAMES[k] || k).join(', ')}.` : '',
             s.review.length ? `To check: ${s.review.map((k) => CHECK_NAMES[k] || k).join(', ')}.` : ''].filter(Boolean).join(' ')],
         ['Electrical losses', `${s.losses_pct.toFixed(2)} % of the generation`], ['Energy at the connection point', `${(s.net_mwh / 1000).toFixed(0)} GWh per year`],
-        ['Investment', `${(s.capex_total / 1000).toFixed(1)} M€ with the unit costs of this study`], ['Lifetime cost', `${(s.lcc / 1000).toFixed(1)} M€, present value`]];
+        ['Investment', `${(investment(result).system / 1000).toFixed(1)} M€ for the electrical system with the unit costs of this study, and ${(investment(result).platforms / 1000).toFixed(1)} M€ for the offshore platforms. ${COVERS}`], ['Lifetime cost', `${(s.lcc / 1000).toFixed(1)} M€, present value`]];
     facts.forEach(([a, b], i) => { first.set(3 + i, 1, a, { ...text, font: { bold: true } }); first.set(3 + i, 2, b, wrap); });
     let row = 4 + facts.length;
     [['Notes', result.notes || []], ['Assumptions and limits', result.assumptions || []]].forEach(([name, list]) => {
@@ -320,6 +329,12 @@ export function buildDesignWorkbook(result, inputs = [], date = new Date()) {
         longest.forEach((n, i) => sheet.width(i + 1, Math.min(60, n + 2)));
         own.reduce((at, tab) => table(sheet, at, tab), 1);
     });
+    if (station) {                              // stationReport()
+        const sheet = book.sheet('Onshore substation');
+        [34, 62, 14, 14, 14, 14, 14].forEach((w, i) => sheet.width(i + 1, w));
+        const checks = { title: 'Checks of the layout', head: ['Check', 'Finding', 'Result'], digits: [null, null, null], rows: station.checks.map((x) => [x.title, x.text, { pass: 'fits', review: 'look at this', fail: 'does not fit' }[x.status]]) };
+        [...station.tables, checks].reduce((at, tab) => table(sheet, at, tab), 1);
+    }
     const further = reported(result);
     if (further.length) {
         const sheet = book.sheet('Further analyses');

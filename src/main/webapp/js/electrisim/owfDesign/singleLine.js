@@ -297,7 +297,7 @@ export function newSheet(paper, title, meta) {
     row(top + 11, 11, [[1, 'Title', title, { size: 3.1, bold: true }]]);
     row(top + 22, 9, [[1, 'Client', meta.client || '']]);
     row(top + 31, 9, [[1 / 3, 'Drawn', meta.drawn || ''], [1 / 3, 'Checked', meta.checked || ''], [1 / 3, 'Approved', meta.approved || '']]);
-    row(top + 40, 9, [[1 / 3, 'Date', meta.date || ''], [1 / 3, 'Status', meta.status || 'Preliminary design'], [1 / 3, 'Scale', 'not to scale']]);
+    row(top + 40, 9, [[1 / 3, 'Date', meta.date || ''], [1 / 3, 'Status', meta.status || 'Preliminary design'], [1 / 3, 'Scale', meta.scale || 'not to scale']]);
     row(top + 49, 11, [[0.62, 'Drawing number', meta.number || '', { size: 3, bold: true }], [0.38, 'Revision', meta.revision || '0', { size: 3, bold: true }]]);
     sheet.number = () => {                          // when the number of sheets is known
         row(top + 60, 9, [[0.62, 'Sheet', `${sheet.index} of ${sheet.total}`, { bold: true }], [0.38, 'Format', paper]]);
@@ -308,7 +308,7 @@ export function newSheet(paper, title, meta) {
     return sheet;
 }
 
-function heading(sheet, text) {
+export function heading(sheet, text) {
     const { strip } = sheet;
     sheet.text(strip.x, strip.y, text, { size: L, bold: true });
     strip.y += 4.6;

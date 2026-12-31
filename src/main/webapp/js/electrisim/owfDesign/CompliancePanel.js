@@ -4,7 +4,7 @@
  */
 import { el, selectField } from '../map/mapDom.js?v=f81fa3089c';
 import { capabilityChart, fmt, pointChart } from './designCharts.js?v=1334011d20';
-import { CHECK_NAMES, CURRENT_PLACES } from './designReport.js?v=f4862e5ab8';
+import { CHECK_NAMES, CURRENT_PLACES } from './designReport.js?v=3514d63861';
 
 const SIDES = [['supply', 'Most reactive power supplied'], ['absorb', 'Most reactive power absorbed']];
 
